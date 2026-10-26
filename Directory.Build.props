@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <!-- Every file lists its own usings. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <!-- Java integer arithmetic wraps silently; the port relies on the same behaviour. -->
+    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+
+    <!-- Code style (tools/CodeStyle/README.md): the .editorconfig rules are reported by the build... -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- ...including unused usings (IDE0005), which needs the documentation comments parsed. Not every member
+         is documented, so missing comments aren't reported. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- ...and the repository's own rules, YP0001-YP0006, with their word list. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'YPool.CodeStyle.Analyzers'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)tools/CodeStyle/YPool.CodeStyle.Analyzers/YPool.CodeStyle.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)tools/CodeStyle/abbreviations.txt" Link="abbreviations.txt" Visible="false" />
+  </ItemGroup>
+</Project>

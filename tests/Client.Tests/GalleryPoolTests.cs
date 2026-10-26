@@ -1,0 +1,326 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Xunit;
+using YPool.Client.Awt;
+using YPool.Client.Pool;
+using YPool.Client.Toolkit;
+using YPool.Server.Tests;
+
+namespace YPool.Client.Tests;
+
+/// <summary>
+/// The pool table drawing (y.po) against the Java classes (tools/ui-reference/GalleryPool.java): the generated
+/// images pixel for pixel, and the scenes (racks, table colours, the aimed cue and ghost ball styles, english, power,
+/// ball in hand, called pocket, the editors and the select-type dialog) pixel for pixel. Both sides drive the same
+/// game (<see cref="PoolTestTable"/>) with the same calls and the same input.
+/// </summary>
+public class GalleryPoolTests(ITestOutputHelper output)
+{
+    private sealed class Scene
+    {
+        public PoolTestTable? Table;
+        public YahooComponent? Panel;
+    }
+
+    private sealed class SelectTypeOwner : ISelectTypeDialogOwner
+    {
+        private static readonly IStringLookup Strings = new ClientStringLookup(YPool.Client.Core.Text.ClientStrings.Load("us"));
+
+        public List<int> Selected { get; } = [];
+
+        public IStringLookup GetApplet() => Strings;
+
+        public void SelectMyType(int type) => Selected.Add(type);
+    }
+
+    private static Scene Build(string scene, YahooContainer container)
+    {
+        var layout = new Scene();
+
+        if (scene.StartsWith("pool_editor", StringComparison.Ordinal) || scene.StartsWith("pool_cuecontrol", StringComparison.Ordinal)
+            || scene.StartsWith("pool_selecttype", StringComparison.Ordinal))
+        {
+            container.SetBackColor(new JColor(0x88aeb2));
+
+            if (scene.StartsWith("pool_editor", StringComparison.Ordinal))
+            {
+                var editor = new TableColorEditor(null) { Clipped = true, HitTestDisabled = false };
+                layout.Panel = editor;
+                container.Add(editor, 10, 0, 0, 1, 1, 0, 0, 6, 6, 6, 6);
+            }
+            else if (scene.StartsWith("pool_cuecontrol", StringComparison.Ordinal))
+            {
+                var editor = new CueControlEditor(null) { Clipped = true, HitTestDisabled = false };
+                layout.Panel = editor;
+                container.Add(editor, 10, 0, 0, 1, 1, 0, 0, 6, 6, 6, 6);
+            }
+            else
+            {
+                container.Add(new YahooComponent(320, 200), 1, 1, 0, 0);
+            }
+
+            return layout;
+        }
+
+        var properties = scene.StartsWith("pool_9ball", StringComparison.Ordinal) ? PoolTestTable.Props("nineBallGame", "")
+            : scene.StartsWith("pool_training", StringComparison.Ordinal) ? PoolTestTable.Props("training", "")
+            : PoolTestTable.Props("timer", "30");
+        layout.Table = new PoolTestTable(properties, scene.StartsWith("pool_small", StringComparison.Ordinal));
+        container.Add(layout.Table.Area, 1, 1, 0, 0);
+
+        return layout;
+    }
+
+    private static void Send(Headless headless, int id, int x, int y, int modifiers = 0) => headless.Send(id, x, y, 0, modifiers);
+
+    private static void PaintNow(Headless headless)
+    {
+        headless.Container.Invalidate();
+        headless.Container.RequestRepaint();
+        headless.Snapshot(1000).Dispose();
+    }
+
+    private static void Act(string scene, Headless headless, Scene layout)
+    {
+        var container = headless.Container;
+
+        if (scene.StartsWith("pool_selecttype", StringComparison.Ordinal))
+        {
+            _ = new SelectTypeDialog(new SelectTypeOwner(), container);
+            container.RequestRepaint();
+
+            return;
+        }
+
+        if (layout.Panel is not null)
+        {
+            int x = layout.Panel.GetWorldLeft(container), y = layout.Panel.GetWorldTop(container);
+
+            if (scene == "pool_editor_drag")
+            {
+                Send(headless, JEvent.MouseDown, x + 54 + 100, y + 61);
+                Send(headless, JEvent.MouseDrag, x + 54 + 31, y + 62);
+                Send(headless, JEvent.MouseUp, x + 54 + 31, y + 62);
+            }
+
+            if (scene == "pool_editor_color")
+            {
+                ((TableColorEditor)layout.Panel).SetColor(new JColor(200, 40, 60));
+            }
+
+            if (scene == "pool_cuecontrol_drag")
+            {
+                Send(headless, JEvent.MouseDown, x + 70 + 40, y + 87);
+                Send(headless, JEvent.MouseUp, x + 70 + 40, y + 87);
+                Send(headless, JEvent.MouseDown, x + 70 + 90, y + 112);
+                Send(headless, JEvent.MouseUp, x + 70 + 90, y + 112);
+                ((CueControlEditor)layout.Panel).SetValues(20, 60, 1200, 2500);
+            }
+
+            return;
+        }
+
+        var table = layout.Table!;
+        var area = table.Area;
+
+        if (scene.StartsWith("pool_color_", StringComparison.Ordinal))
+        {
+            var color = scene == "pool_color_aqua" ? new JColor(0, 168, 168)
+                : scene == "pool_color_black" ? new JColor(18, 18, 18)
+                : scene == "pool_color_ivory" ? new JColor(214, 214, 194) : new JColor(200, 40, 60);
+            area.PoolAimer.SetTableColor(color);
+            area.SetTableColor(color);
+        }
+
+        table.Start();
+
+        if (scene.StartsWith("pool_training", StringComparison.Ordinal))
+        {
+            area.ShowResetButton();
+        }
+
+        table.FixRolls();
+        PaintNow(headless);
+        int aimerX = area.PoolAimer.GetWorldLeft(container), aimerY = area.PoolAimer.GetWorldTop(container);
+        var white = table.Pool.GetBall(0);
+        float whiteX = white.FloatX, whiteY = white.FloatY;
+
+        if (scene.StartsWith("pool_aim", StringComparison.Ordinal) || scene == "pool_power" || scene == "pool_english")
+        {
+            float directionX = whiteX - 275F, directionY = whiteY - 148F;
+            var length = (float)Math.Sqrt(directionX * directionX + directionY * directionY);
+            directionX /= length;
+            directionY /= length;
+            int pressX = aimerX + (int)(whiteX + directionX * 60F), pressY = aimerY + (int)(whiteY + directionY * 60F);
+
+            var target = table.Pool.GetBall(1);
+            float targetDeltaX = target.FloatX - whiteX, targetDeltaY = target.FloatY - 9F - whiteY;
+            var targetDistance = (float)Math.Sqrt(targetDeltaX * targetDeltaX + targetDeltaY * targetDeltaY);
+            int pullX = aimerX + (int)(whiteX - targetDeltaX / targetDistance * 70F), pullY = aimerY + (int)(whiteY - targetDeltaY / targetDistance * 70F);
+
+            Send(headless, JEvent.MouseDown, pressX, pressY);
+            Send(headless, JEvent.MouseDrag, (pressX + pullX) / 2, (pressY + pullY) / 2);
+            Send(headless, JEvent.MouseDrag, pullX, pullY);
+            Send(headless, JEvent.MouseUp, pullX, pullY);
+
+            if (scene == "pool_aim_white")
+            {
+                area.PoolAimer.SetGhostStyle(1);
+            }
+
+            if (scene == "pool_aim_green")
+            {
+                area.PoolAimer.SetGhostStyle(2);
+            }
+
+            if (scene == "pool_aim_red")
+            {
+                area.PoolAimer.SetGhostStyle(3);
+            }
+
+            if (scene == "pool_aim_rail")
+            {
+                Send(headless, JEvent.MouseDown, pullX, pullY);
+                Send(headless, JEvent.MouseDrag, aimerX + (int)(whiteX + 40F), aimerY + (int)(whiteY + 25F));
+                Send(headless, JEvent.MouseUp, aimerX + (int)(whiteX + 40F), aimerY + (int)(whiteY + 25F));
+            }
+
+            if (scene == "pool_power")
+            {
+                PaintNow(headless);
+                float middleDeltaX = (whiteX + (pullX - aimerX)) / 2F - whiteX, by = (whiteY + (pullY - aimerY)) / 2F - whiteY;
+                var middleDistance = (float)Math.Sqrt(middleDeltaX * middleDeltaX + by * by);
+                int powerX = aimerX + (int)(whiteX + middleDeltaX / middleDistance * 50F), powerY = aimerY + (int)(whiteY + by / middleDistance * 50F);
+                Send(headless, JEvent.MouseDown, powerX, powerY, 4);
+                Send(headless, JEvent.MouseDrag, powerX + (int)(middleDeltaX / middleDistance * 30F), powerY + (int)(by / middleDistance * 30F), 4);
+                Send(headless, JEvent.MouseDrag, powerX + (int)(middleDeltaX / middleDistance * 75F), powerY + (int)(by / middleDistance * 75F), 4);
+            }
+
+            if (scene == "pool_english")
+            {
+                int englishX = area.English.GetWorldLeft(container), englishY = area.English.GetWorldTop(container);
+                Send(headless, JEvent.MouseDown, englishX + 2 + 23 + 9, englishY + 20 + 23 - 6);
+                Send(headless, JEvent.MouseDrag, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
+                Send(headless, JEvent.MouseUp, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
+            }
+        }
+
+        if (scene is "pool_ballinhand" or "pool_placed")
+        {
+            int ballX = aimerX + (int)whiteX, by = aimerY + (int)whiteY;
+            Send(headless, JEvent.MouseDown, ballX, by);
+            Send(headless, JEvent.MouseDrag, ballX - 20, by - 25);
+            Send(headless, JEvent.MouseDrag, ballX - 40, by - 50);
+
+            if (scene == "pool_placed")
+            {
+                Send(headless, JEvent.MouseUp, ballX - 40, by - 50);
+            }
+        }
+
+        if (scene == "pool_called")
+        {
+            table.Pool.Type0 = 1024;
+            table.Pool.Type1 = 2048;
+            table.OnGroupsAssigned(1024);
+            table.Pool.SelectedSlotIndex = 2;
+            table.OnPocketSelected(2);
+        }
+    }
+
+    public static readonly TheoryData<string> Scenes =
+    [
+        "pool_8ball", "pool_9ball", "pool_training", "pool_small",
+        "pool_color_aqua", "pool_color_black", "pool_color_ivory", "pool_color_custom",
+        "pool_aim", "pool_aim_white", "pool_aim_green", "pool_aim_red", "pool_aim_rail",
+        "pool_power", "pool_english", "pool_ballinhand", "pool_placed", "pool_called",
+        "pool_editor", "pool_editor_drag", "pool_editor_color", "pool_cuecontrol", "pool_cuecontrol_drag",
+        "pool_selecttype",
+    ];
+
+    [Theory]
+    [MemberData(nameof(Scenes))]
+    public void SceneMatchesJava(string scene)
+    {
+        using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
+        using var headless = new Headless();
+        var layout = Build(scene, headless.Container);
+        headless.Show();
+        Act(scene, headless, layout);
+        headless.Container.Invalidate();
+        headless.Container.RequestRepaint();
+        // the repaint timer's interval grows with the paint time (Java YahooContainer): give it time to fire
+        using var actual = headless.Snapshot(1000);
+        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}{(layout.Table is null ? "" : $" {string.Join(";", layout.Table.Log)}")}");
+        var differences = Rendering.Differences(expected, actual);
+        output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
+
+        foreach (var (x, y) in differences.Take(10))
+        {
+            output.WriteLine($"  ({x},{y}) java {(uint)expected.GetPixel(x, y):x8} c# {(uint)actual.GetPixel(x, y):x8}");
+        }
+
+        Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
+        Assert.True(Rendering.ColourCount(expected) > 3, "the Java scene is blank: nothing to compare");
+        // Every pixel matches, drawOval outlines (the English reach circle, the outlined ghost balls) included.
+        Assert.Empty(differences);
+    }
+
+    /// <summary>Every image of the image list, the ball bases, tinted cushions/pockets and cloths: exact pixels.</summary>
+    [Fact]
+    public void GeneratedImagesMatchJava()
+    {
+        var java = new Dictionary<string, (int W, int H, int[] Px)>();
+
+        foreach (var line in TestData.ReadLines(TestData.PathOf("ui", "gallery", "pool_images.txt.gz")))
+        {
+            var fields = line.Split(' ');
+            int width = int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture), height = int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture);
+            java[fields[0]] = (width, height, fields.Skip(3).Select(TestData.Hex32).ToArray());
+        }
+
+        var imageList = YahooPoolImageList.LoadImages();
+        var mine = new Dictionary<string, JImage>();
+
+        for (var i = 0; i < imageList.Image.Length; i++)
+        {
+            mine[$"image{i}"] = imageList.Image[i];
+        }
+
+        for (var i = 0; i < imageList.BallBases.Length; i++)
+        {
+            mine[$"base{i}"] = imageList.BallBases[i];
+        }
+
+        JColor[] colors = [new(0, 168, 168), new(18, 18, 18), new(214, 214, 194), new(200, 40, 60)];
+        JImage[] bases = [imageList.CushionTop, imageList.CushionBottom, imageList.CushionLeft, imageList.CushionRight, imageList.PocketTopLeft, imageList.PocketBottomLeft, imageList.PocketTopMiddle, imageList.PocketBottomMiddle, imageList.PocketTopRight, imageList.PocketBottomRight];
+
+        for (var k = 0; k < colors.Length; k++)
+        {
+            for (var baseIndex = 0; baseIndex < bases.Length; baseIndex++)
+            {
+                mine[$"tint{k}_{baseIndex}"] = PoolAimer.TintTableImage(bases[baseIndex], colors[k]);
+            }
+
+            mine[$"cloth{k}"] = PoolAimer.CreateTableBackground(colors[k]);
+        }
+
+        mine["cloth_default"] = PoolAimer.CreateTableBackground(new JColor(45, 109, 43));
+        Assert.Equal(java.Keys.Order(), mine.Keys.Order());
+        var bad = new List<string>();
+
+        foreach (var (name, image) in mine)
+        {
+            var (width, height, pixels) = java[name];
+
+            if (width != image.Width || height != image.Height || !pixels.SequenceEqual(image.Pixels))
+            {
+                bad.Add(name);
+            }
+        }
+
+        output.WriteLine($"{mine.Count} images compared");
+        Assert.Empty(bad);
+    }
+}

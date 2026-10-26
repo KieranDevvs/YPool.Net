@@ -1,0 +1,9 @@
+default	rd=	eightBallGame=
+nineball_timer	nineBallGame=	rd=	timer=30
+eightball_timer45	rd=	timer=45	eightBallGame=
+eightball_training	training=
+nineball_training	nineBallGame=	training=
+eightball_unrated_noff_desc	ff=	dc=friendly game	eightBallGame=
+nineball_all	nineBallGame=	ff=	rd=	dc=Good players only	timer=15
+training_then_eightball	timer=7	eightBallGame=
+timer_text_empty	rd=	timer=	eightBallGame=

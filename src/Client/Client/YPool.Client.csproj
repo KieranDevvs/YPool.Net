@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsTrimmable>true</IsTrimmable>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Client.Core\YPool.Client.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Fonts are plain embedded resources so the drawing layer works without Avalonia (tests, tools). -->
+    <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="YPool.Client.Assets.Fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\Sounds\*.au" LogicalName="YPool.Client.Assets.Sounds.%(Filename)%(Extension)" />
+    <!-- Avalonia text (the browser's window title bars) uses the same sans font, as an Avalonia resource. -->
+    <AvaloniaResource Include="Assets\Fonts\LiberationSans-Regular.ttf;Assets\Fonts\LiberationSans-Bold.ttf" />
+    <InternalsVisibleTo Include="YPool.Client.Tests" />
+  </ItemGroup>
+
+</Project>

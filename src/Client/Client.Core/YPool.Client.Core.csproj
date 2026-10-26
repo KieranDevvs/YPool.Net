@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>YPool.Client.Core</RootNamespace>
+    <!-- Shared by the desktop and browser (WebAssembly) clients: no threads, no blocking I/O, no file paths. -->
+    <IsTrimmable>true</IsTrimmable>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Common\YPool.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The legacy client's string tables (yog/y/po/*-ti.ldict), one per language. -->
+    <EmbeddedResource Include="Text\Dictionaries\*.ldict" LogicalName="YPool.Client.Core.Text.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Text\ui_messages.tsv" LogicalName="YPool.Client.Core.Text.ui_messages.tsv" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="YPool.Client.Core.Tests" />
+  </ItemGroup>
+
+</Project>

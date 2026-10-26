@@ -1,0 +1,70 @@
+using YPool.Client.Awt;
+using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Dialogs;
+
+namespace YPool.Client.Room;
+
+/// <summary>
+/// Java <c>y.ydialogs.OptionsDialog</c>: the room's Options dialog: Messenger link, invitations, profanity filter,
+/// the extra options (small windows) and the avatar chooser. The check boxes belong to the applet, which acts on
+/// them; Done sends the chosen avatar.
+/// </summary>
+public class OptionsDialog : YahooDialog
+{
+    private readonly RoomApplet _applet;
+
+    public OptionsDialog(YahooControl owner, RoomApplet applet)
+        : base(owner, applet.LookupString(0x66500d35))
+    {
+        _applet = applet;
+        DoneButton = new YahooButton(applet.LookupString(0x66500d36));
+        Add(new YahooLabel("Yahoo! Messenger Preferences:"), 17, 0, 0, 2, 1, 0, 0);
+        Add(applet.ShowLinkToYahooMessengerCheckBox, 17, 0, 0, 1, 1, 0, 1, 0, 10, 0, 0);
+        Add(applet.HelpButton, 17, 0, 0, 1, 1, 1, 1);
+        var separator = new YahooComponent(1, 1);
+        separator.SetBackColor(new JColor(0x666666));
+        Add(separator, 2, 1, 0, 2, false, 3, 10, 3, 10);
+        var row = 2;
+
+        if (applet.GetParameter("yourastar") is not null && applet.GetParameter("league_id") == "yahoo")
+        {
+            Add(applet.ShowAllStarMemberShipCheckBox, 17, 0, 0, 1, 1, 0, ++row);
+        }
+
+        Add(applet.DeclineAllInvitesCheckBox, 17, 0, 0, 1, 1, 0, ++row);
+
+        var profanity = new YahooControl();
+        profanity.Add(new YahooLabel(applet.LookupString(0x66500de8)), 3, 1, 0, 0, true);
+        profanity.Add(applet.ProfanityNoneCheckBox, 1, 1, 0, 1);
+        profanity.Add(applet.ProfanityWeakCheckBox, 1, 1, 1, 1);
+        profanity.Add(applet.ProfanityStrongCheckBox, 1, 1, 2, 1);
+        Add(profanity, 17, 0, 0, 1, 1, 0, ++row);
+
+        Add(applet.ExtraOptions, 18, 0, 0, 1, 1, 0, ++row);
+        Add(applet.UnusedPanel, 17, 1, 1, 2, 1, 0, ++row);
+
+        var avatars = new YahooControl();
+        Add(avatars, 1, row - 3, 1, 3);
+        avatars.Add(new YahooLabel(applet.LookupString(0x66500dde)), 17, 0, 0, 1, 1, 0, 0);
+        avatars.Add(applet.AvatarList, 17, 2, 0, 1, 1, 0, 1);
+
+        Add(DoneButton, 2, 1, 0, ++row);
+    }
+
+    /// <summary>Java <c>btnDone</c>.</summary>
+    public YahooButton DoneButton { get; }
+
+    public override bool OnActionEvent(JEvent e, object? arg)
+    {
+        if (e.Target == DoneButton)
+        {
+            Recentre();
+            Close();
+            _applet.ChangeAvatar(_applet.AvatarList.GetCurrentAvatar());
+
+            return true;
+        }
+
+        return false;
+    }
+}

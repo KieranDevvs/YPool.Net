@@ -1,0 +1,52 @@
+using YPool.Client.Awt;
+
+namespace YPool.Client.Toolkit;
+
+/// <summary>
+/// Java <c>_cls103</c>: the clipped viewport of a <see cref="YahooList"/>. Paints the list's content shifted by
+/// the scroll position and passes presses on in content coordinates.
+/// </summary>
+public class ListCanvas : YahooComponent
+{
+    /// <summary>Java <c>a103</c>.</summary>
+    public readonly YahooList List;
+
+    public ListCanvas(YahooList list)
+        : base(true)
+    {
+        List = list;
+    }
+
+    public override bool OnMouseDown(JEvent e, int x, int y)
+    {
+        List.CanvasMouseDown(e, x, y + List.ScrollTop);
+        return true;
+    }
+
+    public override bool OnMouseUp(JEvent e, int x, int y)
+    {
+        List.CanvasMouseUp(e, x, y + List.ScrollTop);
+        return true;
+    }
+
+    public override int GetPreferredHeight() => List.GetCanvasHeight();
+
+    public override int GetPreferredWidth() => List.GetCanvasWidth();
+
+    public override void Layout()
+    {
+        base.Layout();
+        List.OnViewResized(Width, Height);
+        List.ViewHeight = Height;
+        List.ViewWidth = Width;
+        List.ClampScroll();
+        List.UpdateScrollBar();
+    }
+
+    public override void Paint(YahooGraphics g)
+    {
+        g.Left -= List.ScrollLeft;
+        g.Top -= List.ScrollTop;
+        List.PaintArea(g, List.ScrollLeft, List.ScrollLeft + List.ViewWidth, List.ScrollTop, List.ScrollTop + List.ViewHeight);
+    }
+}

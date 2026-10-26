@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Client\YPool.Client.csproj" />
+  </ItemGroup>
+
+  <!--
+    Without the wasm-tools workload the SDK only warns and ships its stock runtime, without SkiaSharp's native code:
+    the page then stops at "Loading YPool..." (TypeInitializationException for SkiaSharp.SKImageInfo). Fail instead.
+  -->
+  <Target Name="RequireWasmTools" BeforeTargets="Build" Condition="'$(WasmNativeWorkloadAvailable)' != 'true'">
+    <Error Code="YPOOL0001" Text="The browser client needs the .NET WebAssembly build tools (the wasm-tools workload) to link in its graphics library (SkiaSharp). Install them with 'dotnet workload install wasm-tools' (from an administrator prompt on Windows), or in the Visual Studio Installer under Individual components: '.NET WebAssembly Build Tools'. To build the server without the browser client, use -p:WebClient=false." />
+  </Target>
+
+</Project>

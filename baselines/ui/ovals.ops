@@ -1,0 +1,9039 @@
+size 2700 3300
+color 255 255 255
+fill 0 0 2700 3300
+color 0 0 0
+push 0 0 53 53
+oval 1 1 0 0
+pop
+push 53 0 53 53
+oval 1 1 1 0
+pop
+push 106 0 53 53
+oval 1 1 2 0
+pop
+push 159 0 53 53
+oval 1 1 3 0
+pop
+push 212 0 53 53
+oval 1 1 4 0
+pop
+push 265 0 53 53
+oval 1 1 5 0
+pop
+push 318 0 53 53
+oval 1 1 6 0
+pop
+push 371 0 53 53
+oval 1 1 7 0
+pop
+push 424 0 53 53
+oval 1 1 8 0
+pop
+push 477 0 53 53
+oval 1 1 9 0
+pop
+push 530 0 53 53
+oval 1 1 10 0
+pop
+push 583 0 53 53
+oval 1 1 11 0
+pop
+push 636 0 53 53
+oval 1 1 12 0
+pop
+push 689 0 53 53
+oval 1 1 13 0
+pop
+push 742 0 53 53
+oval 1 1 14 0
+pop
+push 795 0 53 53
+oval 1 1 15 0
+pop
+push 848 0 53 53
+oval 1 1 16 0
+pop
+push 901 0 53 53
+oval 1 1 17 0
+pop
+push 954 0 53 53
+oval 1 1 18 0
+pop
+push 1007 0 53 53
+oval 1 1 19 0
+pop
+push 1060 0 53 53
+oval 1 1 20 0
+pop
+push 1113 0 53 53
+oval 1 1 21 0
+pop
+push 1166 0 53 53
+oval 1 1 22 0
+pop
+push 1219 0 53 53
+oval 1 1 23 0
+pop
+push 1272 0 53 53
+oval 1 1 24 0
+pop
+push 1325 0 53 53
+oval 1 1 25 0
+pop
+push 1378 0 53 53
+oval 1 1 26 0
+pop
+push 1431 0 53 53
+oval 1 1 27 0
+pop
+push 1484 0 53 53
+oval 1 1 28 0
+pop
+push 1537 0 53 53
+oval 1 1 29 0
+pop
+push 1590 0 53 53
+oval 1 1 30 0
+pop
+push 1643 0 53 53
+oval 1 1 31 0
+pop
+push 1696 0 53 53
+oval 1 1 32 0
+pop
+push 1749 0 53 53
+oval 1 1 33 0
+pop
+push 1802 0 53 53
+oval 1 1 34 0
+pop
+push 1855 0 53 53
+oval 1 1 35 0
+pop
+push 1908 0 53 53
+oval 1 1 36 0
+pop
+push 1961 0 53 53
+oval 1 1 37 0
+pop
+push 2014 0 53 53
+oval 1 1 38 0
+pop
+push 2067 0 53 53
+oval 1 1 39 0
+pop
+push 2120 0 53 53
+oval 1 1 40 0
+pop
+push 2173 0 53 53
+oval 1 1 41 0
+pop
+push 2226 0 53 53
+oval 1 1 42 0
+pop
+push 2279 0 53 53
+oval 1 1 43 0
+pop
+push 2332 0 53 53
+oval 1 1 44 0
+pop
+push 2385 0 53 53
+oval 1 1 45 0
+pop
+push 2438 0 53 53
+oval 1 1 46 0
+pop
+push 2491 0 53 53
+oval 1 1 47 0
+pop
+push 2544 0 53 53
+oval 1 1 48 0
+pop
+push 2597 0 53 53
+oval 1 1 49 0
+pop
+push 2650 0 53 53
+oval 1 1 50 0
+pop
+push 0 53 53 53
+oval 1 1 0 1
+pop
+push 53 53 53 53
+oval 1 1 1 1
+pop
+push 106 53 53 53
+oval 1 1 2 1
+pop
+push 159 53 53 53
+oval 1 1 3 1
+pop
+push 212 53 53 53
+oval 1 1 4 1
+pop
+push 265 53 53 53
+oval 1 1 5 1
+pop
+push 318 53 53 53
+oval 1 1 6 1
+pop
+push 371 53 53 53
+oval 1 1 7 1
+pop
+push 424 53 53 53
+oval 1 1 8 1
+pop
+push 477 53 53 53
+oval 1 1 9 1
+pop
+push 530 53 53 53
+oval 1 1 10 1
+pop
+push 583 53 53 53
+oval 1 1 11 1
+pop
+push 636 53 53 53
+oval 1 1 12 1
+pop
+push 689 53 53 53
+oval 1 1 13 1
+pop
+push 742 53 53 53
+oval 1 1 14 1
+pop
+push 795 53 53 53
+oval 1 1 15 1
+pop
+push 848 53 53 53
+oval 1 1 16 1
+pop
+push 901 53 53 53
+oval 1 1 17 1
+pop
+push 954 53 53 53
+oval 1 1 18 1
+pop
+push 1007 53 53 53
+oval 1 1 19 1
+pop
+push 1060 53 53 53
+oval 1 1 20 1
+pop
+push 1113 53 53 53
+oval 1 1 21 1
+pop
+push 1166 53 53 53
+oval 1 1 22 1
+pop
+push 1219 53 53 53
+oval 1 1 23 1
+pop
+push 1272 53 53 53
+oval 1 1 24 1
+pop
+push 1325 53 53 53
+oval 1 1 25 1
+pop
+push 1378 53 53 53
+oval 1 1 26 1
+pop
+push 1431 53 53 53
+oval 1 1 27 1
+pop
+push 1484 53 53 53
+oval 1 1 28 1
+pop
+push 1537 53 53 53
+oval 1 1 29 1
+pop
+push 1590 53 53 53
+oval 1 1 30 1
+pop
+push 1643 53 53 53
+oval 1 1 31 1
+pop
+push 1696 53 53 53
+oval 1 1 32 1
+pop
+push 1749 53 53 53
+oval 1 1 33 1
+pop
+push 1802 53 53 53
+oval 1 1 34 1
+pop
+push 1855 53 53 53
+oval 1 1 35 1
+pop
+push 1908 53 53 53
+oval 1 1 36 1
+pop
+push 1961 53 53 53
+oval 1 1 37 1
+pop
+push 2014 53 53 53
+oval 1 1 38 1
+pop
+push 2067 53 53 53
+oval 1 1 39 1
+pop
+push 2120 53 53 53
+oval 1 1 40 1
+pop
+push 2173 53 53 53
+oval 1 1 41 1
+pop
+push 2226 53 53 53
+oval 1 1 42 1
+pop
+push 2279 53 53 53
+oval 1 1 43 1
+pop
+push 2332 53 53 53
+oval 1 1 44 1
+pop
+push 2385 53 53 53
+oval 1 1 45 1
+pop
+push 2438 53 53 53
+oval 1 1 46 1
+pop
+push 2491 53 53 53
+oval 1 1 47 1
+pop
+push 2544 53 53 53
+oval 1 1 48 1
+pop
+push 2597 53 53 53
+oval 1 1 49 1
+pop
+push 2650 53 53 53
+oval 1 1 50 1
+pop
+push 0 106 53 53
+oval 1 1 0 2
+pop
+push 53 106 53 53
+oval 1 1 1 2
+pop
+push 106 106 53 53
+oval 1 1 2 2
+pop
+push 159 106 53 53
+oval 1 1 3 2
+pop
+push 212 106 53 53
+oval 1 1 4 2
+pop
+push 265 106 53 53
+oval 1 1 5 2
+pop
+push 318 106 53 53
+oval 1 1 6 2
+pop
+push 371 106 53 53
+oval 1 1 7 2
+pop
+push 424 106 53 53
+oval 1 1 8 2
+pop
+push 477 106 53 53
+oval 1 1 9 2
+pop
+push 530 106 53 53
+oval 1 1 10 2
+pop
+push 583 106 53 53
+oval 1 1 11 2
+pop
+push 636 106 53 53
+oval 1 1 12 2
+pop
+push 689 106 53 53
+oval 1 1 13 2
+pop
+push 742 106 53 53
+oval 1 1 14 2
+pop
+push 795 106 53 53
+oval 1 1 15 2
+pop
+push 848 106 53 53
+oval 1 1 16 2
+pop
+push 901 106 53 53
+oval 1 1 17 2
+pop
+push 954 106 53 53
+oval 1 1 18 2
+pop
+push 1007 106 53 53
+oval 1 1 19 2
+pop
+push 1060 106 53 53
+oval 1 1 20 2
+pop
+push 1113 106 53 53
+oval 1 1 21 2
+pop
+push 1166 106 53 53
+oval 1 1 22 2
+pop
+push 1219 106 53 53
+oval 1 1 23 2
+pop
+push 1272 106 53 53
+oval 1 1 24 2
+pop
+push 1325 106 53 53
+oval 1 1 25 2
+pop
+push 1378 106 53 53
+oval 1 1 26 2
+pop
+push 1431 106 53 53
+oval 1 1 27 2
+pop
+push 1484 106 53 53
+oval 1 1 28 2
+pop
+push 1537 106 53 53
+oval 1 1 29 2
+pop
+push 1590 106 53 53
+oval 1 1 30 2
+pop
+push 1643 106 53 53
+oval 1 1 31 2
+pop
+push 1696 106 53 53
+oval 1 1 32 2
+pop
+push 1749 106 53 53
+oval 1 1 33 2
+pop
+push 1802 106 53 53
+oval 1 1 34 2
+pop
+push 1855 106 53 53
+oval 1 1 35 2
+pop
+push 1908 106 53 53
+oval 1 1 36 2
+pop
+push 1961 106 53 53
+oval 1 1 37 2
+pop
+push 2014 106 53 53
+oval 1 1 38 2
+pop
+push 2067 106 53 53
+oval 1 1 39 2
+pop
+push 2120 106 53 53
+oval 1 1 40 2
+pop
+push 2173 106 53 53
+oval 1 1 41 2
+pop
+push 2226 106 53 53
+oval 1 1 42 2
+pop
+push 2279 106 53 53
+oval 1 1 43 2
+pop
+push 2332 106 53 53
+oval 1 1 44 2
+pop
+push 2385 106 53 53
+oval 1 1 45 2
+pop
+push 2438 106 53 53
+oval 1 1 46 2
+pop
+push 2491 106 53 53
+oval 1 1 47 2
+pop
+push 2544 106 53 53
+oval 1 1 48 2
+pop
+push 2597 106 53 53
+oval 1 1 49 2
+pop
+push 2650 106 53 53
+oval 1 1 50 2
+pop
+push 0 159 53 53
+oval 1 1 0 3
+pop
+push 53 159 53 53
+oval 1 1 1 3
+pop
+push 106 159 53 53
+oval 1 1 2 3
+pop
+push 159 159 53 53
+oval 1 1 3 3
+pop
+push 212 159 53 53
+oval 1 1 4 3
+pop
+push 265 159 53 53
+oval 1 1 5 3
+pop
+push 318 159 53 53
+oval 1 1 6 3
+pop
+push 371 159 53 53
+oval 1 1 7 3
+pop
+push 424 159 53 53
+oval 1 1 8 3
+pop
+push 477 159 53 53
+oval 1 1 9 3
+pop
+push 530 159 53 53
+oval 1 1 10 3
+pop
+push 583 159 53 53
+oval 1 1 11 3
+pop
+push 636 159 53 53
+oval 1 1 12 3
+pop
+push 689 159 53 53
+oval 1 1 13 3
+pop
+push 742 159 53 53
+oval 1 1 14 3
+pop
+push 795 159 53 53
+oval 1 1 15 3
+pop
+push 848 159 53 53
+oval 1 1 16 3
+pop
+push 901 159 53 53
+oval 1 1 17 3
+pop
+push 954 159 53 53
+oval 1 1 18 3
+pop
+push 1007 159 53 53
+oval 1 1 19 3
+pop
+push 1060 159 53 53
+oval 1 1 20 3
+pop
+push 1113 159 53 53
+oval 1 1 21 3
+pop
+push 1166 159 53 53
+oval 1 1 22 3
+pop
+push 1219 159 53 53
+oval 1 1 23 3
+pop
+push 1272 159 53 53
+oval 1 1 24 3
+pop
+push 1325 159 53 53
+oval 1 1 25 3
+pop
+push 1378 159 53 53
+oval 1 1 26 3
+pop
+push 1431 159 53 53
+oval 1 1 27 3
+pop
+push 1484 159 53 53
+oval 1 1 28 3
+pop
+push 1537 159 53 53
+oval 1 1 29 3
+pop
+push 1590 159 53 53
+oval 1 1 30 3
+pop
+push 1643 159 53 53
+oval 1 1 31 3
+pop
+push 1696 159 53 53
+oval 1 1 32 3
+pop
+push 1749 159 53 53
+oval 1 1 33 3
+pop
+push 1802 159 53 53
+oval 1 1 34 3
+pop
+push 1855 159 53 53
+oval 1 1 35 3
+pop
+push 1908 159 53 53
+oval 1 1 36 3
+pop
+push 1961 159 53 53
+oval 1 1 37 3
+pop
+push 2014 159 53 53
+oval 1 1 38 3
+pop
+push 2067 159 53 53
+oval 1 1 39 3
+pop
+push 2120 159 53 53
+oval 1 1 40 3
+pop
+push 2173 159 53 53
+oval 1 1 41 3
+pop
+push 2226 159 53 53
+oval 1 1 42 3
+pop
+push 2279 159 53 53
+oval 1 1 43 3
+pop
+push 2332 159 53 53
+oval 1 1 44 3
+pop
+push 2385 159 53 53
+oval 1 1 45 3
+pop
+push 2438 159 53 53
+oval 1 1 46 3
+pop
+push 2491 159 53 53
+oval 1 1 47 3
+pop
+push 2544 159 53 53
+oval 1 1 48 3
+pop
+push 2597 159 53 53
+oval 1 1 49 3
+pop
+push 2650 159 53 53
+oval 1 1 50 3
+pop
+push 0 212 53 53
+oval 1 1 0 4
+pop
+push 53 212 53 53
+oval 1 1 1 4
+pop
+push 106 212 53 53
+oval 1 1 2 4
+pop
+push 159 212 53 53
+oval 1 1 3 4
+pop
+push 212 212 53 53
+oval 1 1 4 4
+pop
+push 265 212 53 53
+oval 1 1 5 4
+pop
+push 318 212 53 53
+oval 1 1 6 4
+pop
+push 371 212 53 53
+oval 1 1 7 4
+pop
+push 424 212 53 53
+oval 1 1 8 4
+pop
+push 477 212 53 53
+oval 1 1 9 4
+pop
+push 530 212 53 53
+oval 1 1 10 4
+pop
+push 583 212 53 53
+oval 1 1 11 4
+pop
+push 636 212 53 53
+oval 1 1 12 4
+pop
+push 689 212 53 53
+oval 1 1 13 4
+pop
+push 742 212 53 53
+oval 1 1 14 4
+pop
+push 795 212 53 53
+oval 1 1 15 4
+pop
+push 848 212 53 53
+oval 1 1 16 4
+pop
+push 901 212 53 53
+oval 1 1 17 4
+pop
+push 954 212 53 53
+oval 1 1 18 4
+pop
+push 1007 212 53 53
+oval 1 1 19 4
+pop
+push 1060 212 53 53
+oval 1 1 20 4
+pop
+push 1113 212 53 53
+oval 1 1 21 4
+pop
+push 1166 212 53 53
+oval 1 1 22 4
+pop
+push 1219 212 53 53
+oval 1 1 23 4
+pop
+push 1272 212 53 53
+oval 1 1 24 4
+pop
+push 1325 212 53 53
+oval 1 1 25 4
+pop
+push 1378 212 53 53
+oval 1 1 26 4
+pop
+push 1431 212 53 53
+oval 1 1 27 4
+pop
+push 1484 212 53 53
+oval 1 1 28 4
+pop
+push 1537 212 53 53
+oval 1 1 29 4
+pop
+push 1590 212 53 53
+oval 1 1 30 4
+pop
+push 1643 212 53 53
+oval 1 1 31 4
+pop
+push 1696 212 53 53
+oval 1 1 32 4
+pop
+push 1749 212 53 53
+oval 1 1 33 4
+pop
+push 1802 212 53 53
+oval 1 1 34 4
+pop
+push 1855 212 53 53
+oval 1 1 35 4
+pop
+push 1908 212 53 53
+oval 1 1 36 4
+pop
+push 1961 212 53 53
+oval 1 1 37 4
+pop
+push 2014 212 53 53
+oval 1 1 38 4
+pop
+push 2067 212 53 53
+oval 1 1 39 4
+pop
+push 2120 212 53 53
+oval 1 1 40 4
+pop
+push 2173 212 53 53
+oval 1 1 41 4
+pop
+push 2226 212 53 53
+oval 1 1 42 4
+pop
+push 2279 212 53 53
+oval 1 1 43 4
+pop
+push 2332 212 53 53
+oval 1 1 44 4
+pop
+push 2385 212 53 53
+oval 1 1 45 4
+pop
+push 2438 212 53 53
+oval 1 1 46 4
+pop
+push 2491 212 53 53
+oval 1 1 47 4
+pop
+push 2544 212 53 53
+oval 1 1 48 4
+pop
+push 2597 212 53 53
+oval 1 1 49 4
+pop
+push 2650 212 53 53
+oval 1 1 50 4
+pop
+push 0 265 53 53
+oval 1 1 0 5
+pop
+push 53 265 53 53
+oval 1 1 1 5
+pop
+push 106 265 53 53
+oval 1 1 2 5
+pop
+push 159 265 53 53
+oval 1 1 3 5
+pop
+push 212 265 53 53
+oval 1 1 4 5
+pop
+push 265 265 53 53
+oval 1 1 5 5
+pop
+push 318 265 53 53
+oval 1 1 6 5
+pop
+push 371 265 53 53
+oval 1 1 7 5
+pop
+push 424 265 53 53
+oval 1 1 8 5
+pop
+push 477 265 53 53
+oval 1 1 9 5
+pop
+push 530 265 53 53
+oval 1 1 10 5
+pop
+push 583 265 53 53
+oval 1 1 11 5
+pop
+push 636 265 53 53
+oval 1 1 12 5
+pop
+push 689 265 53 53
+oval 1 1 13 5
+pop
+push 742 265 53 53
+oval 1 1 14 5
+pop
+push 795 265 53 53
+oval 1 1 15 5
+pop
+push 848 265 53 53
+oval 1 1 16 5
+pop
+push 901 265 53 53
+oval 1 1 17 5
+pop
+push 954 265 53 53
+oval 1 1 18 5
+pop
+push 1007 265 53 53
+oval 1 1 19 5
+pop
+push 1060 265 53 53
+oval 1 1 20 5
+pop
+push 1113 265 53 53
+oval 1 1 21 5
+pop
+push 1166 265 53 53
+oval 1 1 22 5
+pop
+push 1219 265 53 53
+oval 1 1 23 5
+pop
+push 1272 265 53 53
+oval 1 1 24 5
+pop
+push 1325 265 53 53
+oval 1 1 25 5
+pop
+push 1378 265 53 53
+oval 1 1 26 5
+pop
+push 1431 265 53 53
+oval 1 1 27 5
+pop
+push 1484 265 53 53
+oval 1 1 28 5
+pop
+push 1537 265 53 53
+oval 1 1 29 5
+pop
+push 1590 265 53 53
+oval 1 1 30 5
+pop
+push 1643 265 53 53
+oval 1 1 31 5
+pop
+push 1696 265 53 53
+oval 1 1 32 5
+pop
+push 1749 265 53 53
+oval 1 1 33 5
+pop
+push 1802 265 53 53
+oval 1 1 34 5
+pop
+push 1855 265 53 53
+oval 1 1 35 5
+pop
+push 1908 265 53 53
+oval 1 1 36 5
+pop
+push 1961 265 53 53
+oval 1 1 37 5
+pop
+push 2014 265 53 53
+oval 1 1 38 5
+pop
+push 2067 265 53 53
+oval 1 1 39 5
+pop
+push 2120 265 53 53
+oval 1 1 40 5
+pop
+push 2173 265 53 53
+oval 1 1 41 5
+pop
+push 2226 265 53 53
+oval 1 1 42 5
+pop
+push 2279 265 53 53
+oval 1 1 43 5
+pop
+push 2332 265 53 53
+oval 1 1 44 5
+pop
+push 2385 265 53 53
+oval 1 1 45 5
+pop
+push 2438 265 53 53
+oval 1 1 46 5
+pop
+push 2491 265 53 53
+oval 1 1 47 5
+pop
+push 2544 265 53 53
+oval 1 1 48 5
+pop
+push 2597 265 53 53
+oval 1 1 49 5
+pop
+push 2650 265 53 53
+oval 1 1 50 5
+pop
+push 0 318 53 53
+oval 1 1 0 6
+pop
+push 53 318 53 53
+oval 1 1 1 6
+pop
+push 106 318 53 53
+oval 1 1 2 6
+pop
+push 159 318 53 53
+oval 1 1 3 6
+pop
+push 212 318 53 53
+oval 1 1 4 6
+pop
+push 265 318 53 53
+oval 1 1 5 6
+pop
+push 318 318 53 53
+oval 1 1 6 6
+pop
+push 371 318 53 53
+oval 1 1 7 6
+pop
+push 424 318 53 53
+oval 1 1 8 6
+pop
+push 477 318 53 53
+oval 1 1 9 6
+pop
+push 530 318 53 53
+oval 1 1 10 6
+pop
+push 583 318 53 53
+oval 1 1 11 6
+pop
+push 636 318 53 53
+oval 1 1 12 6
+pop
+push 689 318 53 53
+oval 1 1 13 6
+pop
+push 742 318 53 53
+oval 1 1 14 6
+pop
+push 795 318 53 53
+oval 1 1 15 6
+pop
+push 848 318 53 53
+oval 1 1 16 6
+pop
+push 901 318 53 53
+oval 1 1 17 6
+pop
+push 954 318 53 53
+oval 1 1 18 6
+pop
+push 1007 318 53 53
+oval 1 1 19 6
+pop
+push 1060 318 53 53
+oval 1 1 20 6
+pop
+push 1113 318 53 53
+oval 1 1 21 6
+pop
+push 1166 318 53 53
+oval 1 1 22 6
+pop
+push 1219 318 53 53
+oval 1 1 23 6
+pop
+push 1272 318 53 53
+oval 1 1 24 6
+pop
+push 1325 318 53 53
+oval 1 1 25 6
+pop
+push 1378 318 53 53
+oval 1 1 26 6
+pop
+push 1431 318 53 53
+oval 1 1 27 6
+pop
+push 1484 318 53 53
+oval 1 1 28 6
+pop
+push 1537 318 53 53
+oval 1 1 29 6
+pop
+push 1590 318 53 53
+oval 1 1 30 6
+pop
+push 1643 318 53 53
+oval 1 1 31 6
+pop
+push 1696 318 53 53
+oval 1 1 32 6
+pop
+push 1749 318 53 53
+oval 1 1 33 6
+pop
+push 1802 318 53 53
+oval 1 1 34 6
+pop
+push 1855 318 53 53
+oval 1 1 35 6
+pop
+push 1908 318 53 53
+oval 1 1 36 6
+pop
+push 1961 318 53 53
+oval 1 1 37 6
+pop
+push 2014 318 53 53
+oval 1 1 38 6
+pop
+push 2067 318 53 53
+oval 1 1 39 6
+pop
+push 2120 318 53 53
+oval 1 1 40 6
+pop
+push 2173 318 53 53
+oval 1 1 41 6
+pop
+push 2226 318 53 53
+oval 1 1 42 6
+pop
+push 2279 318 53 53
+oval 1 1 43 6
+pop
+push 2332 318 53 53
+oval 1 1 44 6
+pop
+push 2385 318 53 53
+oval 1 1 45 6
+pop
+push 2438 318 53 53
+oval 1 1 46 6
+pop
+push 2491 318 53 53
+oval 1 1 47 6
+pop
+push 2544 318 53 53
+oval 1 1 48 6
+pop
+push 2597 318 53 53
+oval 1 1 49 6
+pop
+push 2650 318 53 53
+oval 1 1 50 6
+pop
+push 0 371 53 53
+oval 1 1 0 7
+pop
+push 53 371 53 53
+oval 1 1 1 7
+pop
+push 106 371 53 53
+oval 1 1 2 7
+pop
+push 159 371 53 53
+oval 1 1 3 7
+pop
+push 212 371 53 53
+oval 1 1 4 7
+pop
+push 265 371 53 53
+oval 1 1 5 7
+pop
+push 318 371 53 53
+oval 1 1 6 7
+pop
+push 371 371 53 53
+oval 1 1 7 7
+pop
+push 424 371 53 53
+oval 1 1 8 7
+pop
+push 477 371 53 53
+oval 1 1 9 7
+pop
+push 530 371 53 53
+oval 1 1 10 7
+pop
+push 583 371 53 53
+oval 1 1 11 7
+pop
+push 636 371 53 53
+oval 1 1 12 7
+pop
+push 689 371 53 53
+oval 1 1 13 7
+pop
+push 742 371 53 53
+oval 1 1 14 7
+pop
+push 795 371 53 53
+oval 1 1 15 7
+pop
+push 848 371 53 53
+oval 1 1 16 7
+pop
+push 901 371 53 53
+oval 1 1 17 7
+pop
+push 954 371 53 53
+oval 1 1 18 7
+pop
+push 1007 371 53 53
+oval 1 1 19 7
+pop
+push 1060 371 53 53
+oval 1 1 20 7
+pop
+push 1113 371 53 53
+oval 1 1 21 7
+pop
+push 1166 371 53 53
+oval 1 1 22 7
+pop
+push 1219 371 53 53
+oval 1 1 23 7
+pop
+push 1272 371 53 53
+oval 1 1 24 7
+pop
+push 1325 371 53 53
+oval 1 1 25 7
+pop
+push 1378 371 53 53
+oval 1 1 26 7
+pop
+push 1431 371 53 53
+oval 1 1 27 7
+pop
+push 1484 371 53 53
+oval 1 1 28 7
+pop
+push 1537 371 53 53
+oval 1 1 29 7
+pop
+push 1590 371 53 53
+oval 1 1 30 7
+pop
+push 1643 371 53 53
+oval 1 1 31 7
+pop
+push 1696 371 53 53
+oval 1 1 32 7
+pop
+push 1749 371 53 53
+oval 1 1 33 7
+pop
+push 1802 371 53 53
+oval 1 1 34 7
+pop
+push 1855 371 53 53
+oval 1 1 35 7
+pop
+push 1908 371 53 53
+oval 1 1 36 7
+pop
+push 1961 371 53 53
+oval 1 1 37 7
+pop
+push 2014 371 53 53
+oval 1 1 38 7
+pop
+push 2067 371 53 53
+oval 1 1 39 7
+pop
+push 2120 371 53 53
+oval 1 1 40 7
+pop
+push 2173 371 53 53
+oval 1 1 41 7
+pop
+push 2226 371 53 53
+oval 1 1 42 7
+pop
+push 2279 371 53 53
+oval 1 1 43 7
+pop
+push 2332 371 53 53
+oval 1 1 44 7
+pop
+push 2385 371 53 53
+oval 1 1 45 7
+pop
+push 2438 371 53 53
+oval 1 1 46 7
+pop
+push 2491 371 53 53
+oval 1 1 47 7
+pop
+push 2544 371 53 53
+oval 1 1 48 7
+pop
+push 2597 371 53 53
+oval 1 1 49 7
+pop
+push 2650 371 53 53
+oval 1 1 50 7
+pop
+push 0 424 53 53
+oval 1 1 0 8
+pop
+push 53 424 53 53
+oval 1 1 1 8
+pop
+push 106 424 53 53
+oval 1 1 2 8
+pop
+push 159 424 53 53
+oval 1 1 3 8
+pop
+push 212 424 53 53
+oval 1 1 4 8
+pop
+push 265 424 53 53
+oval 1 1 5 8
+pop
+push 318 424 53 53
+oval 1 1 6 8
+pop
+push 371 424 53 53
+oval 1 1 7 8
+pop
+push 424 424 53 53
+oval 1 1 8 8
+pop
+push 477 424 53 53
+oval 1 1 9 8
+pop
+push 530 424 53 53
+oval 1 1 10 8
+pop
+push 583 424 53 53
+oval 1 1 11 8
+pop
+push 636 424 53 53
+oval 1 1 12 8
+pop
+push 689 424 53 53
+oval 1 1 13 8
+pop
+push 742 424 53 53
+oval 1 1 14 8
+pop
+push 795 424 53 53
+oval 1 1 15 8
+pop
+push 848 424 53 53
+oval 1 1 16 8
+pop
+push 901 424 53 53
+oval 1 1 17 8
+pop
+push 954 424 53 53
+oval 1 1 18 8
+pop
+push 1007 424 53 53
+oval 1 1 19 8
+pop
+push 1060 424 53 53
+oval 1 1 20 8
+pop
+push 1113 424 53 53
+oval 1 1 21 8
+pop
+push 1166 424 53 53
+oval 1 1 22 8
+pop
+push 1219 424 53 53
+oval 1 1 23 8
+pop
+push 1272 424 53 53
+oval 1 1 24 8
+pop
+push 1325 424 53 53
+oval 1 1 25 8
+pop
+push 1378 424 53 53
+oval 1 1 26 8
+pop
+push 1431 424 53 53
+oval 1 1 27 8
+pop
+push 1484 424 53 53
+oval 1 1 28 8
+pop
+push 1537 424 53 53
+oval 1 1 29 8
+pop
+push 1590 424 53 53
+oval 1 1 30 8
+pop
+push 1643 424 53 53
+oval 1 1 31 8
+pop
+push 1696 424 53 53
+oval 1 1 32 8
+pop
+push 1749 424 53 53
+oval 1 1 33 8
+pop
+push 1802 424 53 53
+oval 1 1 34 8
+pop
+push 1855 424 53 53
+oval 1 1 35 8
+pop
+push 1908 424 53 53
+oval 1 1 36 8
+pop
+push 1961 424 53 53
+oval 1 1 37 8
+pop
+push 2014 424 53 53
+oval 1 1 38 8
+pop
+push 2067 424 53 53
+oval 1 1 39 8
+pop
+push 2120 424 53 53
+oval 1 1 40 8
+pop
+push 2173 424 53 53
+oval 1 1 41 8
+pop
+push 2226 424 53 53
+oval 1 1 42 8
+pop
+push 2279 424 53 53
+oval 1 1 43 8
+pop
+push 2332 424 53 53
+oval 1 1 44 8
+pop
+push 2385 424 53 53
+oval 1 1 45 8
+pop
+push 2438 424 53 53
+oval 1 1 46 8
+pop
+push 2491 424 53 53
+oval 1 1 47 8
+pop
+push 2544 424 53 53
+oval 1 1 48 8
+pop
+push 2597 424 53 53
+oval 1 1 49 8
+pop
+push 2650 424 53 53
+oval 1 1 50 8
+pop
+push 0 477 53 53
+oval 1 1 0 9
+pop
+push 53 477 53 53
+oval 1 1 1 9
+pop
+push 106 477 53 53
+oval 1 1 2 9
+pop
+push 159 477 53 53
+oval 1 1 3 9
+pop
+push 212 477 53 53
+oval 1 1 4 9
+pop
+push 265 477 53 53
+oval 1 1 5 9
+pop
+push 318 477 53 53
+oval 1 1 6 9
+pop
+push 371 477 53 53
+oval 1 1 7 9
+pop
+push 424 477 53 53
+oval 1 1 8 9
+pop
+push 477 477 53 53
+oval 1 1 9 9
+pop
+push 530 477 53 53
+oval 1 1 10 9
+pop
+push 583 477 53 53
+oval 1 1 11 9
+pop
+push 636 477 53 53
+oval 1 1 12 9
+pop
+push 689 477 53 53
+oval 1 1 13 9
+pop
+push 742 477 53 53
+oval 1 1 14 9
+pop
+push 795 477 53 53
+oval 1 1 15 9
+pop
+push 848 477 53 53
+oval 1 1 16 9
+pop
+push 901 477 53 53
+oval 1 1 17 9
+pop
+push 954 477 53 53
+oval 1 1 18 9
+pop
+push 1007 477 53 53
+oval 1 1 19 9
+pop
+push 1060 477 53 53
+oval 1 1 20 9
+pop
+push 1113 477 53 53
+oval 1 1 21 9
+pop
+push 1166 477 53 53
+oval 1 1 22 9
+pop
+push 1219 477 53 53
+oval 1 1 23 9
+pop
+push 1272 477 53 53
+oval 1 1 24 9
+pop
+push 1325 477 53 53
+oval 1 1 25 9
+pop
+push 1378 477 53 53
+oval 1 1 26 9
+pop
+push 1431 477 53 53
+oval 1 1 27 9
+pop
+push 1484 477 53 53
+oval 1 1 28 9
+pop
+push 1537 477 53 53
+oval 1 1 29 9
+pop
+push 1590 477 53 53
+oval 1 1 30 9
+pop
+push 1643 477 53 53
+oval 1 1 31 9
+pop
+push 1696 477 53 53
+oval 1 1 32 9
+pop
+push 1749 477 53 53
+oval 1 1 33 9
+pop
+push 1802 477 53 53
+oval 1 1 34 9
+pop
+push 1855 477 53 53
+oval 1 1 35 9
+pop
+push 1908 477 53 53
+oval 1 1 36 9
+pop
+push 1961 477 53 53
+oval 1 1 37 9
+pop
+push 2014 477 53 53
+oval 1 1 38 9
+pop
+push 2067 477 53 53
+oval 1 1 39 9
+pop
+push 2120 477 53 53
+oval 1 1 40 9
+pop
+push 2173 477 53 53
+oval 1 1 41 9
+pop
+push 2226 477 53 53
+oval 1 1 42 9
+pop
+push 2279 477 53 53
+oval 1 1 43 9
+pop
+push 2332 477 53 53
+oval 1 1 44 9
+pop
+push 2385 477 53 53
+oval 1 1 45 9
+pop
+push 2438 477 53 53
+oval 1 1 46 9
+pop
+push 2491 477 53 53
+oval 1 1 47 9
+pop
+push 2544 477 53 53
+oval 1 1 48 9
+pop
+push 2597 477 53 53
+oval 1 1 49 9
+pop
+push 2650 477 53 53
+oval 1 1 50 9
+pop
+push 0 530 53 53
+oval 1 1 0 10
+pop
+push 53 530 53 53
+oval 1 1 1 10
+pop
+push 106 530 53 53
+oval 1 1 2 10
+pop
+push 159 530 53 53
+oval 1 1 3 10
+pop
+push 212 530 53 53
+oval 1 1 4 10
+pop
+push 265 530 53 53
+oval 1 1 5 10
+pop
+push 318 530 53 53
+oval 1 1 6 10
+pop
+push 371 530 53 53
+oval 1 1 7 10
+pop
+push 424 530 53 53
+oval 1 1 8 10
+pop
+push 477 530 53 53
+oval 1 1 9 10
+pop
+push 530 530 53 53
+oval 1 1 10 10
+pop
+push 583 530 53 53
+oval 1 1 11 10
+pop
+push 636 530 53 53
+oval 1 1 12 10
+pop
+push 689 530 53 53
+oval 1 1 13 10
+pop
+push 742 530 53 53
+oval 1 1 14 10
+pop
+push 795 530 53 53
+oval 1 1 15 10
+pop
+push 848 530 53 53
+oval 1 1 16 10
+pop
+push 901 530 53 53
+oval 1 1 17 10
+pop
+push 954 530 53 53
+oval 1 1 18 10
+pop
+push 1007 530 53 53
+oval 1 1 19 10
+pop
+push 1060 530 53 53
+oval 1 1 20 10
+pop
+push 1113 530 53 53
+oval 1 1 21 10
+pop
+push 1166 530 53 53
+oval 1 1 22 10
+pop
+push 1219 530 53 53
+oval 1 1 23 10
+pop
+push 1272 530 53 53
+oval 1 1 24 10
+pop
+push 1325 530 53 53
+oval 1 1 25 10
+pop
+push 1378 530 53 53
+oval 1 1 26 10
+pop
+push 1431 530 53 53
+oval 1 1 27 10
+pop
+push 1484 530 53 53
+oval 1 1 28 10
+pop
+push 1537 530 53 53
+oval 1 1 29 10
+pop
+push 1590 530 53 53
+oval 1 1 30 10
+pop
+push 1643 530 53 53
+oval 1 1 31 10
+pop
+push 1696 530 53 53
+oval 1 1 32 10
+pop
+push 1749 530 53 53
+oval 1 1 33 10
+pop
+push 1802 530 53 53
+oval 1 1 34 10
+pop
+push 1855 530 53 53
+oval 1 1 35 10
+pop
+push 1908 530 53 53
+oval 1 1 36 10
+pop
+push 1961 530 53 53
+oval 1 1 37 10
+pop
+push 2014 530 53 53
+oval 1 1 38 10
+pop
+push 2067 530 53 53
+oval 1 1 39 10
+pop
+push 2120 530 53 53
+oval 1 1 40 10
+pop
+push 2173 530 53 53
+oval 1 1 41 10
+pop
+push 2226 530 53 53
+oval 1 1 42 10
+pop
+push 2279 530 53 53
+oval 1 1 43 10
+pop
+push 2332 530 53 53
+oval 1 1 44 10
+pop
+push 2385 530 53 53
+oval 1 1 45 10
+pop
+push 2438 530 53 53
+oval 1 1 46 10
+pop
+push 2491 530 53 53
+oval 1 1 47 10
+pop
+push 2544 530 53 53
+oval 1 1 48 10
+pop
+push 2597 530 53 53
+oval 1 1 49 10
+pop
+push 2650 530 53 53
+oval 1 1 50 10
+pop
+push 0 583 53 53
+oval 1 1 0 11
+pop
+push 53 583 53 53
+oval 1 1 1 11
+pop
+push 106 583 53 53
+oval 1 1 2 11
+pop
+push 159 583 53 53
+oval 1 1 3 11
+pop
+push 212 583 53 53
+oval 1 1 4 11
+pop
+push 265 583 53 53
+oval 1 1 5 11
+pop
+push 318 583 53 53
+oval 1 1 6 11
+pop
+push 371 583 53 53
+oval 1 1 7 11
+pop
+push 424 583 53 53
+oval 1 1 8 11
+pop
+push 477 583 53 53
+oval 1 1 9 11
+pop
+push 530 583 53 53
+oval 1 1 10 11
+pop
+push 583 583 53 53
+oval 1 1 11 11
+pop
+push 636 583 53 53
+oval 1 1 12 11
+pop
+push 689 583 53 53
+oval 1 1 13 11
+pop
+push 742 583 53 53
+oval 1 1 14 11
+pop
+push 795 583 53 53
+oval 1 1 15 11
+pop
+push 848 583 53 53
+oval 1 1 16 11
+pop
+push 901 583 53 53
+oval 1 1 17 11
+pop
+push 954 583 53 53
+oval 1 1 18 11
+pop
+push 1007 583 53 53
+oval 1 1 19 11
+pop
+push 1060 583 53 53
+oval 1 1 20 11
+pop
+push 1113 583 53 53
+oval 1 1 21 11
+pop
+push 1166 583 53 53
+oval 1 1 22 11
+pop
+push 1219 583 53 53
+oval 1 1 23 11
+pop
+push 1272 583 53 53
+oval 1 1 24 11
+pop
+push 1325 583 53 53
+oval 1 1 25 11
+pop
+push 1378 583 53 53
+oval 1 1 26 11
+pop
+push 1431 583 53 53
+oval 1 1 27 11
+pop
+push 1484 583 53 53
+oval 1 1 28 11
+pop
+push 1537 583 53 53
+oval 1 1 29 11
+pop
+push 1590 583 53 53
+oval 1 1 30 11
+pop
+push 1643 583 53 53
+oval 1 1 31 11
+pop
+push 1696 583 53 53
+oval 1 1 32 11
+pop
+push 1749 583 53 53
+oval 1 1 33 11
+pop
+push 1802 583 53 53
+oval 1 1 34 11
+pop
+push 1855 583 53 53
+oval 1 1 35 11
+pop
+push 1908 583 53 53
+oval 1 1 36 11
+pop
+push 1961 583 53 53
+oval 1 1 37 11
+pop
+push 2014 583 53 53
+oval 1 1 38 11
+pop
+push 2067 583 53 53
+oval 1 1 39 11
+pop
+push 2120 583 53 53
+oval 1 1 40 11
+pop
+push 2173 583 53 53
+oval 1 1 41 11
+pop
+push 2226 583 53 53
+oval 1 1 42 11
+pop
+push 2279 583 53 53
+oval 1 1 43 11
+pop
+push 2332 583 53 53
+oval 1 1 44 11
+pop
+push 2385 583 53 53
+oval 1 1 45 11
+pop
+push 2438 583 53 53
+oval 1 1 46 11
+pop
+push 2491 583 53 53
+oval 1 1 47 11
+pop
+push 2544 583 53 53
+oval 1 1 48 11
+pop
+push 2597 583 53 53
+oval 1 1 49 11
+pop
+push 2650 583 53 53
+oval 1 1 50 11
+pop
+push 0 636 53 53
+oval 1 1 0 12
+pop
+push 53 636 53 53
+oval 1 1 1 12
+pop
+push 106 636 53 53
+oval 1 1 2 12
+pop
+push 159 636 53 53
+oval 1 1 3 12
+pop
+push 212 636 53 53
+oval 1 1 4 12
+pop
+push 265 636 53 53
+oval 1 1 5 12
+pop
+push 318 636 53 53
+oval 1 1 6 12
+pop
+push 371 636 53 53
+oval 1 1 7 12
+pop
+push 424 636 53 53
+oval 1 1 8 12
+pop
+push 477 636 53 53
+oval 1 1 9 12
+pop
+push 530 636 53 53
+oval 1 1 10 12
+pop
+push 583 636 53 53
+oval 1 1 11 12
+pop
+push 636 636 53 53
+oval 1 1 12 12
+pop
+push 689 636 53 53
+oval 1 1 13 12
+pop
+push 742 636 53 53
+oval 1 1 14 12
+pop
+push 795 636 53 53
+oval 1 1 15 12
+pop
+push 848 636 53 53
+oval 1 1 16 12
+pop
+push 901 636 53 53
+oval 1 1 17 12
+pop
+push 954 636 53 53
+oval 1 1 18 12
+pop
+push 1007 636 53 53
+oval 1 1 19 12
+pop
+push 1060 636 53 53
+oval 1 1 20 12
+pop
+push 1113 636 53 53
+oval 1 1 21 12
+pop
+push 1166 636 53 53
+oval 1 1 22 12
+pop
+push 1219 636 53 53
+oval 1 1 23 12
+pop
+push 1272 636 53 53
+oval 1 1 24 12
+pop
+push 1325 636 53 53
+oval 1 1 25 12
+pop
+push 1378 636 53 53
+oval 1 1 26 12
+pop
+push 1431 636 53 53
+oval 1 1 27 12
+pop
+push 1484 636 53 53
+oval 1 1 28 12
+pop
+push 1537 636 53 53
+oval 1 1 29 12
+pop
+push 1590 636 53 53
+oval 1 1 30 12
+pop
+push 1643 636 53 53
+oval 1 1 31 12
+pop
+push 1696 636 53 53
+oval 1 1 32 12
+pop
+push 1749 636 53 53
+oval 1 1 33 12
+pop
+push 1802 636 53 53
+oval 1 1 34 12
+pop
+push 1855 636 53 53
+oval 1 1 35 12
+pop
+push 1908 636 53 53
+oval 1 1 36 12
+pop
+push 1961 636 53 53
+oval 1 1 37 12
+pop
+push 2014 636 53 53
+oval 1 1 38 12
+pop
+push 2067 636 53 53
+oval 1 1 39 12
+pop
+push 2120 636 53 53
+oval 1 1 40 12
+pop
+push 2173 636 53 53
+oval 1 1 41 12
+pop
+push 2226 636 53 53
+oval 1 1 42 12
+pop
+push 2279 636 53 53
+oval 1 1 43 12
+pop
+push 2332 636 53 53
+oval 1 1 44 12
+pop
+push 2385 636 53 53
+oval 1 1 45 12
+pop
+push 2438 636 53 53
+oval 1 1 46 12
+pop
+push 2491 636 53 53
+oval 1 1 47 12
+pop
+push 2544 636 53 53
+oval 1 1 48 12
+pop
+push 2597 636 53 53
+oval 1 1 49 12
+pop
+push 2650 636 53 53
+oval 1 1 50 12
+pop
+push 0 689 53 53
+oval 1 1 0 13
+pop
+push 53 689 53 53
+oval 1 1 1 13
+pop
+push 106 689 53 53
+oval 1 1 2 13
+pop
+push 159 689 53 53
+oval 1 1 3 13
+pop
+push 212 689 53 53
+oval 1 1 4 13
+pop
+push 265 689 53 53
+oval 1 1 5 13
+pop
+push 318 689 53 53
+oval 1 1 6 13
+pop
+push 371 689 53 53
+oval 1 1 7 13
+pop
+push 424 689 53 53
+oval 1 1 8 13
+pop
+push 477 689 53 53
+oval 1 1 9 13
+pop
+push 530 689 53 53
+oval 1 1 10 13
+pop
+push 583 689 53 53
+oval 1 1 11 13
+pop
+push 636 689 53 53
+oval 1 1 12 13
+pop
+push 689 689 53 53
+oval 1 1 13 13
+pop
+push 742 689 53 53
+oval 1 1 14 13
+pop
+push 795 689 53 53
+oval 1 1 15 13
+pop
+push 848 689 53 53
+oval 1 1 16 13
+pop
+push 901 689 53 53
+oval 1 1 17 13
+pop
+push 954 689 53 53
+oval 1 1 18 13
+pop
+push 1007 689 53 53
+oval 1 1 19 13
+pop
+push 1060 689 53 53
+oval 1 1 20 13
+pop
+push 1113 689 53 53
+oval 1 1 21 13
+pop
+push 1166 689 53 53
+oval 1 1 22 13
+pop
+push 1219 689 53 53
+oval 1 1 23 13
+pop
+push 1272 689 53 53
+oval 1 1 24 13
+pop
+push 1325 689 53 53
+oval 1 1 25 13
+pop
+push 1378 689 53 53
+oval 1 1 26 13
+pop
+push 1431 689 53 53
+oval 1 1 27 13
+pop
+push 1484 689 53 53
+oval 1 1 28 13
+pop
+push 1537 689 53 53
+oval 1 1 29 13
+pop
+push 1590 689 53 53
+oval 1 1 30 13
+pop
+push 1643 689 53 53
+oval 1 1 31 13
+pop
+push 1696 689 53 53
+oval 1 1 32 13
+pop
+push 1749 689 53 53
+oval 1 1 33 13
+pop
+push 1802 689 53 53
+oval 1 1 34 13
+pop
+push 1855 689 53 53
+oval 1 1 35 13
+pop
+push 1908 689 53 53
+oval 1 1 36 13
+pop
+push 1961 689 53 53
+oval 1 1 37 13
+pop
+push 2014 689 53 53
+oval 1 1 38 13
+pop
+push 2067 689 53 53
+oval 1 1 39 13
+pop
+push 2120 689 53 53
+oval 1 1 40 13
+pop
+push 2173 689 53 53
+oval 1 1 41 13
+pop
+push 2226 689 53 53
+oval 1 1 42 13
+pop
+push 2279 689 53 53
+oval 1 1 43 13
+pop
+push 2332 689 53 53
+oval 1 1 44 13
+pop
+push 2385 689 53 53
+oval 1 1 45 13
+pop
+push 2438 689 53 53
+oval 1 1 46 13
+pop
+push 2491 689 53 53
+oval 1 1 47 13
+pop
+push 2544 689 53 53
+oval 1 1 48 13
+pop
+push 2597 689 53 53
+oval 1 1 49 13
+pop
+push 2650 689 53 53
+oval 1 1 50 13
+pop
+push 0 742 53 53
+oval 1 1 0 14
+pop
+push 53 742 53 53
+oval 1 1 1 14
+pop
+push 106 742 53 53
+oval 1 1 2 14
+pop
+push 159 742 53 53
+oval 1 1 3 14
+pop
+push 212 742 53 53
+oval 1 1 4 14
+pop
+push 265 742 53 53
+oval 1 1 5 14
+pop
+push 318 742 53 53
+oval 1 1 6 14
+pop
+push 371 742 53 53
+oval 1 1 7 14
+pop
+push 424 742 53 53
+oval 1 1 8 14
+pop
+push 477 742 53 53
+oval 1 1 9 14
+pop
+push 530 742 53 53
+oval 1 1 10 14
+pop
+push 583 742 53 53
+oval 1 1 11 14
+pop
+push 636 742 53 53
+oval 1 1 12 14
+pop
+push 689 742 53 53
+oval 1 1 13 14
+pop
+push 742 742 53 53
+oval 1 1 14 14
+pop
+push 795 742 53 53
+oval 1 1 15 14
+pop
+push 848 742 53 53
+oval 1 1 16 14
+pop
+push 901 742 53 53
+oval 1 1 17 14
+pop
+push 954 742 53 53
+oval 1 1 18 14
+pop
+push 1007 742 53 53
+oval 1 1 19 14
+pop
+push 1060 742 53 53
+oval 1 1 20 14
+pop
+push 1113 742 53 53
+oval 1 1 21 14
+pop
+push 1166 742 53 53
+oval 1 1 22 14
+pop
+push 1219 742 53 53
+oval 1 1 23 14
+pop
+push 1272 742 53 53
+oval 1 1 24 14
+pop
+push 1325 742 53 53
+oval 1 1 25 14
+pop
+push 1378 742 53 53
+oval 1 1 26 14
+pop
+push 1431 742 53 53
+oval 1 1 27 14
+pop
+push 1484 742 53 53
+oval 1 1 28 14
+pop
+push 1537 742 53 53
+oval 1 1 29 14
+pop
+push 1590 742 53 53
+oval 1 1 30 14
+pop
+push 1643 742 53 53
+oval 1 1 31 14
+pop
+push 1696 742 53 53
+oval 1 1 32 14
+pop
+push 1749 742 53 53
+oval 1 1 33 14
+pop
+push 1802 742 53 53
+oval 1 1 34 14
+pop
+push 1855 742 53 53
+oval 1 1 35 14
+pop
+push 1908 742 53 53
+oval 1 1 36 14
+pop
+push 1961 742 53 53
+oval 1 1 37 14
+pop
+push 2014 742 53 53
+oval 1 1 38 14
+pop
+push 2067 742 53 53
+oval 1 1 39 14
+pop
+push 2120 742 53 53
+oval 1 1 40 14
+pop
+push 2173 742 53 53
+oval 1 1 41 14
+pop
+push 2226 742 53 53
+oval 1 1 42 14
+pop
+push 2279 742 53 53
+oval 1 1 43 14
+pop
+push 2332 742 53 53
+oval 1 1 44 14
+pop
+push 2385 742 53 53
+oval 1 1 45 14
+pop
+push 2438 742 53 53
+oval 1 1 46 14
+pop
+push 2491 742 53 53
+oval 1 1 47 14
+pop
+push 2544 742 53 53
+oval 1 1 48 14
+pop
+push 2597 742 53 53
+oval 1 1 49 14
+pop
+push 2650 742 53 53
+oval 1 1 50 14
+pop
+push 0 795 53 53
+oval 1 1 0 15
+pop
+push 53 795 53 53
+oval 1 1 1 15
+pop
+push 106 795 53 53
+oval 1 1 2 15
+pop
+push 159 795 53 53
+oval 1 1 3 15
+pop
+push 212 795 53 53
+oval 1 1 4 15
+pop
+push 265 795 53 53
+oval 1 1 5 15
+pop
+push 318 795 53 53
+oval 1 1 6 15
+pop
+push 371 795 53 53
+oval 1 1 7 15
+pop
+push 424 795 53 53
+oval 1 1 8 15
+pop
+push 477 795 53 53
+oval 1 1 9 15
+pop
+push 530 795 53 53
+oval 1 1 10 15
+pop
+push 583 795 53 53
+oval 1 1 11 15
+pop
+push 636 795 53 53
+oval 1 1 12 15
+pop
+push 689 795 53 53
+oval 1 1 13 15
+pop
+push 742 795 53 53
+oval 1 1 14 15
+pop
+push 795 795 53 53
+oval 1 1 15 15
+pop
+push 848 795 53 53
+oval 1 1 16 15
+pop
+push 901 795 53 53
+oval 1 1 17 15
+pop
+push 954 795 53 53
+oval 1 1 18 15
+pop
+push 1007 795 53 53
+oval 1 1 19 15
+pop
+push 1060 795 53 53
+oval 1 1 20 15
+pop
+push 1113 795 53 53
+oval 1 1 21 15
+pop
+push 1166 795 53 53
+oval 1 1 22 15
+pop
+push 1219 795 53 53
+oval 1 1 23 15
+pop
+push 1272 795 53 53
+oval 1 1 24 15
+pop
+push 1325 795 53 53
+oval 1 1 25 15
+pop
+push 1378 795 53 53
+oval 1 1 26 15
+pop
+push 1431 795 53 53
+oval 1 1 27 15
+pop
+push 1484 795 53 53
+oval 1 1 28 15
+pop
+push 1537 795 53 53
+oval 1 1 29 15
+pop
+push 1590 795 53 53
+oval 1 1 30 15
+pop
+push 1643 795 53 53
+oval 1 1 31 15
+pop
+push 1696 795 53 53
+oval 1 1 32 15
+pop
+push 1749 795 53 53
+oval 1 1 33 15
+pop
+push 1802 795 53 53
+oval 1 1 34 15
+pop
+push 1855 795 53 53
+oval 1 1 35 15
+pop
+push 1908 795 53 53
+oval 1 1 36 15
+pop
+push 1961 795 53 53
+oval 1 1 37 15
+pop
+push 2014 795 53 53
+oval 1 1 38 15
+pop
+push 2067 795 53 53
+oval 1 1 39 15
+pop
+push 2120 795 53 53
+oval 1 1 40 15
+pop
+push 2173 795 53 53
+oval 1 1 41 15
+pop
+push 2226 795 53 53
+oval 1 1 42 15
+pop
+push 2279 795 53 53
+oval 1 1 43 15
+pop
+push 2332 795 53 53
+oval 1 1 44 15
+pop
+push 2385 795 53 53
+oval 1 1 45 15
+pop
+push 2438 795 53 53
+oval 1 1 46 15
+pop
+push 2491 795 53 53
+oval 1 1 47 15
+pop
+push 2544 795 53 53
+oval 1 1 48 15
+pop
+push 2597 795 53 53
+oval 1 1 49 15
+pop
+push 2650 795 53 53
+oval 1 1 50 15
+pop
+push 0 848 53 53
+oval 1 1 0 16
+pop
+push 53 848 53 53
+oval 1 1 1 16
+pop
+push 106 848 53 53
+oval 1 1 2 16
+pop
+push 159 848 53 53
+oval 1 1 3 16
+pop
+push 212 848 53 53
+oval 1 1 4 16
+pop
+push 265 848 53 53
+oval 1 1 5 16
+pop
+push 318 848 53 53
+oval 1 1 6 16
+pop
+push 371 848 53 53
+oval 1 1 7 16
+pop
+push 424 848 53 53
+oval 1 1 8 16
+pop
+push 477 848 53 53
+oval 1 1 9 16
+pop
+push 530 848 53 53
+oval 1 1 10 16
+pop
+push 583 848 53 53
+oval 1 1 11 16
+pop
+push 636 848 53 53
+oval 1 1 12 16
+pop
+push 689 848 53 53
+oval 1 1 13 16
+pop
+push 742 848 53 53
+oval 1 1 14 16
+pop
+push 795 848 53 53
+oval 1 1 15 16
+pop
+push 848 848 53 53
+oval 1 1 16 16
+pop
+push 901 848 53 53
+oval 1 1 17 16
+pop
+push 954 848 53 53
+oval 1 1 18 16
+pop
+push 1007 848 53 53
+oval 1 1 19 16
+pop
+push 1060 848 53 53
+oval 1 1 20 16
+pop
+push 1113 848 53 53
+oval 1 1 21 16
+pop
+push 1166 848 53 53
+oval 1 1 22 16
+pop
+push 1219 848 53 53
+oval 1 1 23 16
+pop
+push 1272 848 53 53
+oval 1 1 24 16
+pop
+push 1325 848 53 53
+oval 1 1 25 16
+pop
+push 1378 848 53 53
+oval 1 1 26 16
+pop
+push 1431 848 53 53
+oval 1 1 27 16
+pop
+push 1484 848 53 53
+oval 1 1 28 16
+pop
+push 1537 848 53 53
+oval 1 1 29 16
+pop
+push 1590 848 53 53
+oval 1 1 30 16
+pop
+push 1643 848 53 53
+oval 1 1 31 16
+pop
+push 1696 848 53 53
+oval 1 1 32 16
+pop
+push 1749 848 53 53
+oval 1 1 33 16
+pop
+push 1802 848 53 53
+oval 1 1 34 16
+pop
+push 1855 848 53 53
+oval 1 1 35 16
+pop
+push 1908 848 53 53
+oval 1 1 36 16
+pop
+push 1961 848 53 53
+oval 1 1 37 16
+pop
+push 2014 848 53 53
+oval 1 1 38 16
+pop
+push 2067 848 53 53
+oval 1 1 39 16
+pop
+push 2120 848 53 53
+oval 1 1 40 16
+pop
+push 2173 848 53 53
+oval 1 1 41 16
+pop
+push 2226 848 53 53
+oval 1 1 42 16
+pop
+push 2279 848 53 53
+oval 1 1 43 16
+pop
+push 2332 848 53 53
+oval 1 1 44 16
+pop
+push 2385 848 53 53
+oval 1 1 45 16
+pop
+push 2438 848 53 53
+oval 1 1 46 16
+pop
+push 2491 848 53 53
+oval 1 1 47 16
+pop
+push 2544 848 53 53
+oval 1 1 48 16
+pop
+push 2597 848 53 53
+oval 1 1 49 16
+pop
+push 2650 848 53 53
+oval 1 1 50 16
+pop
+push 0 901 53 53
+oval 1 1 0 17
+pop
+push 53 901 53 53
+oval 1 1 1 17
+pop
+push 106 901 53 53
+oval 1 1 2 17
+pop
+push 159 901 53 53
+oval 1 1 3 17
+pop
+push 212 901 53 53
+oval 1 1 4 17
+pop
+push 265 901 53 53
+oval 1 1 5 17
+pop
+push 318 901 53 53
+oval 1 1 6 17
+pop
+push 371 901 53 53
+oval 1 1 7 17
+pop
+push 424 901 53 53
+oval 1 1 8 17
+pop
+push 477 901 53 53
+oval 1 1 9 17
+pop
+push 530 901 53 53
+oval 1 1 10 17
+pop
+push 583 901 53 53
+oval 1 1 11 17
+pop
+push 636 901 53 53
+oval 1 1 12 17
+pop
+push 689 901 53 53
+oval 1 1 13 17
+pop
+push 742 901 53 53
+oval 1 1 14 17
+pop
+push 795 901 53 53
+oval 1 1 15 17
+pop
+push 848 901 53 53
+oval 1 1 16 17
+pop
+push 901 901 53 53
+oval 1 1 17 17
+pop
+push 954 901 53 53
+oval 1 1 18 17
+pop
+push 1007 901 53 53
+oval 1 1 19 17
+pop
+push 1060 901 53 53
+oval 1 1 20 17
+pop
+push 1113 901 53 53
+oval 1 1 21 17
+pop
+push 1166 901 53 53
+oval 1 1 22 17
+pop
+push 1219 901 53 53
+oval 1 1 23 17
+pop
+push 1272 901 53 53
+oval 1 1 24 17
+pop
+push 1325 901 53 53
+oval 1 1 25 17
+pop
+push 1378 901 53 53
+oval 1 1 26 17
+pop
+push 1431 901 53 53
+oval 1 1 27 17
+pop
+push 1484 901 53 53
+oval 1 1 28 17
+pop
+push 1537 901 53 53
+oval 1 1 29 17
+pop
+push 1590 901 53 53
+oval 1 1 30 17
+pop
+push 1643 901 53 53
+oval 1 1 31 17
+pop
+push 1696 901 53 53
+oval 1 1 32 17
+pop
+push 1749 901 53 53
+oval 1 1 33 17
+pop
+push 1802 901 53 53
+oval 1 1 34 17
+pop
+push 1855 901 53 53
+oval 1 1 35 17
+pop
+push 1908 901 53 53
+oval 1 1 36 17
+pop
+push 1961 901 53 53
+oval 1 1 37 17
+pop
+push 2014 901 53 53
+oval 1 1 38 17
+pop
+push 2067 901 53 53
+oval 1 1 39 17
+pop
+push 2120 901 53 53
+oval 1 1 40 17
+pop
+push 2173 901 53 53
+oval 1 1 41 17
+pop
+push 2226 901 53 53
+oval 1 1 42 17
+pop
+push 2279 901 53 53
+oval 1 1 43 17
+pop
+push 2332 901 53 53
+oval 1 1 44 17
+pop
+push 2385 901 53 53
+oval 1 1 45 17
+pop
+push 2438 901 53 53
+oval 1 1 46 17
+pop
+push 2491 901 53 53
+oval 1 1 47 17
+pop
+push 2544 901 53 53
+oval 1 1 48 17
+pop
+push 2597 901 53 53
+oval 1 1 49 17
+pop
+push 2650 901 53 53
+oval 1 1 50 17
+pop
+push 0 954 53 53
+oval 1 1 0 18
+pop
+push 53 954 53 53
+oval 1 1 1 18
+pop
+push 106 954 53 53
+oval 1 1 2 18
+pop
+push 159 954 53 53
+oval 1 1 3 18
+pop
+push 212 954 53 53
+oval 1 1 4 18
+pop
+push 265 954 53 53
+oval 1 1 5 18
+pop
+push 318 954 53 53
+oval 1 1 6 18
+pop
+push 371 954 53 53
+oval 1 1 7 18
+pop
+push 424 954 53 53
+oval 1 1 8 18
+pop
+push 477 954 53 53
+oval 1 1 9 18
+pop
+push 530 954 53 53
+oval 1 1 10 18
+pop
+push 583 954 53 53
+oval 1 1 11 18
+pop
+push 636 954 53 53
+oval 1 1 12 18
+pop
+push 689 954 53 53
+oval 1 1 13 18
+pop
+push 742 954 53 53
+oval 1 1 14 18
+pop
+push 795 954 53 53
+oval 1 1 15 18
+pop
+push 848 954 53 53
+oval 1 1 16 18
+pop
+push 901 954 53 53
+oval 1 1 17 18
+pop
+push 954 954 53 53
+oval 1 1 18 18
+pop
+push 1007 954 53 53
+oval 1 1 19 18
+pop
+push 1060 954 53 53
+oval 1 1 20 18
+pop
+push 1113 954 53 53
+oval 1 1 21 18
+pop
+push 1166 954 53 53
+oval 1 1 22 18
+pop
+push 1219 954 53 53
+oval 1 1 23 18
+pop
+push 1272 954 53 53
+oval 1 1 24 18
+pop
+push 1325 954 53 53
+oval 1 1 25 18
+pop
+push 1378 954 53 53
+oval 1 1 26 18
+pop
+push 1431 954 53 53
+oval 1 1 27 18
+pop
+push 1484 954 53 53
+oval 1 1 28 18
+pop
+push 1537 954 53 53
+oval 1 1 29 18
+pop
+push 1590 954 53 53
+oval 1 1 30 18
+pop
+push 1643 954 53 53
+oval 1 1 31 18
+pop
+push 1696 954 53 53
+oval 1 1 32 18
+pop
+push 1749 954 53 53
+oval 1 1 33 18
+pop
+push 1802 954 53 53
+oval 1 1 34 18
+pop
+push 1855 954 53 53
+oval 1 1 35 18
+pop
+push 1908 954 53 53
+oval 1 1 36 18
+pop
+push 1961 954 53 53
+oval 1 1 37 18
+pop
+push 2014 954 53 53
+oval 1 1 38 18
+pop
+push 2067 954 53 53
+oval 1 1 39 18
+pop
+push 2120 954 53 53
+oval 1 1 40 18
+pop
+push 2173 954 53 53
+oval 1 1 41 18
+pop
+push 2226 954 53 53
+oval 1 1 42 18
+pop
+push 2279 954 53 53
+oval 1 1 43 18
+pop
+push 2332 954 53 53
+oval 1 1 44 18
+pop
+push 2385 954 53 53
+oval 1 1 45 18
+pop
+push 2438 954 53 53
+oval 1 1 46 18
+pop
+push 2491 954 53 53
+oval 1 1 47 18
+pop
+push 2544 954 53 53
+oval 1 1 48 18
+pop
+push 2597 954 53 53
+oval 1 1 49 18
+pop
+push 2650 954 53 53
+oval 1 1 50 18
+pop
+push 0 1007 53 53
+oval 1 1 0 19
+pop
+push 53 1007 53 53
+oval 1 1 1 19
+pop
+push 106 1007 53 53
+oval 1 1 2 19
+pop
+push 159 1007 53 53
+oval 1 1 3 19
+pop
+push 212 1007 53 53
+oval 1 1 4 19
+pop
+push 265 1007 53 53
+oval 1 1 5 19
+pop
+push 318 1007 53 53
+oval 1 1 6 19
+pop
+push 371 1007 53 53
+oval 1 1 7 19
+pop
+push 424 1007 53 53
+oval 1 1 8 19
+pop
+push 477 1007 53 53
+oval 1 1 9 19
+pop
+push 530 1007 53 53
+oval 1 1 10 19
+pop
+push 583 1007 53 53
+oval 1 1 11 19
+pop
+push 636 1007 53 53
+oval 1 1 12 19
+pop
+push 689 1007 53 53
+oval 1 1 13 19
+pop
+push 742 1007 53 53
+oval 1 1 14 19
+pop
+push 795 1007 53 53
+oval 1 1 15 19
+pop
+push 848 1007 53 53
+oval 1 1 16 19
+pop
+push 901 1007 53 53
+oval 1 1 17 19
+pop
+push 954 1007 53 53
+oval 1 1 18 19
+pop
+push 1007 1007 53 53
+oval 1 1 19 19
+pop
+push 1060 1007 53 53
+oval 1 1 20 19
+pop
+push 1113 1007 53 53
+oval 1 1 21 19
+pop
+push 1166 1007 53 53
+oval 1 1 22 19
+pop
+push 1219 1007 53 53
+oval 1 1 23 19
+pop
+push 1272 1007 53 53
+oval 1 1 24 19
+pop
+push 1325 1007 53 53
+oval 1 1 25 19
+pop
+push 1378 1007 53 53
+oval 1 1 26 19
+pop
+push 1431 1007 53 53
+oval 1 1 27 19
+pop
+push 1484 1007 53 53
+oval 1 1 28 19
+pop
+push 1537 1007 53 53
+oval 1 1 29 19
+pop
+push 1590 1007 53 53
+oval 1 1 30 19
+pop
+push 1643 1007 53 53
+oval 1 1 31 19
+pop
+push 1696 1007 53 53
+oval 1 1 32 19
+pop
+push 1749 1007 53 53
+oval 1 1 33 19
+pop
+push 1802 1007 53 53
+oval 1 1 34 19
+pop
+push 1855 1007 53 53
+oval 1 1 35 19
+pop
+push 1908 1007 53 53
+oval 1 1 36 19
+pop
+push 1961 1007 53 53
+oval 1 1 37 19
+pop
+push 2014 1007 53 53
+oval 1 1 38 19
+pop
+push 2067 1007 53 53
+oval 1 1 39 19
+pop
+push 2120 1007 53 53
+oval 1 1 40 19
+pop
+push 2173 1007 53 53
+oval 1 1 41 19
+pop
+push 2226 1007 53 53
+oval 1 1 42 19
+pop
+push 2279 1007 53 53
+oval 1 1 43 19
+pop
+push 2332 1007 53 53
+oval 1 1 44 19
+pop
+push 2385 1007 53 53
+oval 1 1 45 19
+pop
+push 2438 1007 53 53
+oval 1 1 46 19
+pop
+push 2491 1007 53 53
+oval 1 1 47 19
+pop
+push 2544 1007 53 53
+oval 1 1 48 19
+pop
+push 2597 1007 53 53
+oval 1 1 49 19
+pop
+push 2650 1007 53 53
+oval 1 1 50 19
+pop
+push 0 1060 53 53
+oval 1 1 0 20
+pop
+push 53 1060 53 53
+oval 1 1 1 20
+pop
+push 106 1060 53 53
+oval 1 1 2 20
+pop
+push 159 1060 53 53
+oval 1 1 3 20
+pop
+push 212 1060 53 53
+oval 1 1 4 20
+pop
+push 265 1060 53 53
+oval 1 1 5 20
+pop
+push 318 1060 53 53
+oval 1 1 6 20
+pop
+push 371 1060 53 53
+oval 1 1 7 20
+pop
+push 424 1060 53 53
+oval 1 1 8 20
+pop
+push 477 1060 53 53
+oval 1 1 9 20
+pop
+push 530 1060 53 53
+oval 1 1 10 20
+pop
+push 583 1060 53 53
+oval 1 1 11 20
+pop
+push 636 1060 53 53
+oval 1 1 12 20
+pop
+push 689 1060 53 53
+oval 1 1 13 20
+pop
+push 742 1060 53 53
+oval 1 1 14 20
+pop
+push 795 1060 53 53
+oval 1 1 15 20
+pop
+push 848 1060 53 53
+oval 1 1 16 20
+pop
+push 901 1060 53 53
+oval 1 1 17 20
+pop
+push 954 1060 53 53
+oval 1 1 18 20
+pop
+push 1007 1060 53 53
+oval 1 1 19 20
+pop
+push 1060 1060 53 53
+oval 1 1 20 20
+pop
+push 1113 1060 53 53
+oval 1 1 21 20
+pop
+push 1166 1060 53 53
+oval 1 1 22 20
+pop
+push 1219 1060 53 53
+oval 1 1 23 20
+pop
+push 1272 1060 53 53
+oval 1 1 24 20
+pop
+push 1325 1060 53 53
+oval 1 1 25 20
+pop
+push 1378 1060 53 53
+oval 1 1 26 20
+pop
+push 1431 1060 53 53
+oval 1 1 27 20
+pop
+push 1484 1060 53 53
+oval 1 1 28 20
+pop
+push 1537 1060 53 53
+oval 1 1 29 20
+pop
+push 1590 1060 53 53
+oval 1 1 30 20
+pop
+push 1643 1060 53 53
+oval 1 1 31 20
+pop
+push 1696 1060 53 53
+oval 1 1 32 20
+pop
+push 1749 1060 53 53
+oval 1 1 33 20
+pop
+push 1802 1060 53 53
+oval 1 1 34 20
+pop
+push 1855 1060 53 53
+oval 1 1 35 20
+pop
+push 1908 1060 53 53
+oval 1 1 36 20
+pop
+push 1961 1060 53 53
+oval 1 1 37 20
+pop
+push 2014 1060 53 53
+oval 1 1 38 20
+pop
+push 2067 1060 53 53
+oval 1 1 39 20
+pop
+push 2120 1060 53 53
+oval 1 1 40 20
+pop
+push 2173 1060 53 53
+oval 1 1 41 20
+pop
+push 2226 1060 53 53
+oval 1 1 42 20
+pop
+push 2279 1060 53 53
+oval 1 1 43 20
+pop
+push 2332 1060 53 53
+oval 1 1 44 20
+pop
+push 2385 1060 53 53
+oval 1 1 45 20
+pop
+push 2438 1060 53 53
+oval 1 1 46 20
+pop
+push 2491 1060 53 53
+oval 1 1 47 20
+pop
+push 2544 1060 53 53
+oval 1 1 48 20
+pop
+push 2597 1060 53 53
+oval 1 1 49 20
+pop
+push 2650 1060 53 53
+oval 1 1 50 20
+pop
+push 0 1113 53 53
+oval 1 1 0 21
+pop
+push 53 1113 53 53
+oval 1 1 1 21
+pop
+push 106 1113 53 53
+oval 1 1 2 21
+pop
+push 159 1113 53 53
+oval 1 1 3 21
+pop
+push 212 1113 53 53
+oval 1 1 4 21
+pop
+push 265 1113 53 53
+oval 1 1 5 21
+pop
+push 318 1113 53 53
+oval 1 1 6 21
+pop
+push 371 1113 53 53
+oval 1 1 7 21
+pop
+push 424 1113 53 53
+oval 1 1 8 21
+pop
+push 477 1113 53 53
+oval 1 1 9 21
+pop
+push 530 1113 53 53
+oval 1 1 10 21
+pop
+push 583 1113 53 53
+oval 1 1 11 21
+pop
+push 636 1113 53 53
+oval 1 1 12 21
+pop
+push 689 1113 53 53
+oval 1 1 13 21
+pop
+push 742 1113 53 53
+oval 1 1 14 21
+pop
+push 795 1113 53 53
+oval 1 1 15 21
+pop
+push 848 1113 53 53
+oval 1 1 16 21
+pop
+push 901 1113 53 53
+oval 1 1 17 21
+pop
+push 954 1113 53 53
+oval 1 1 18 21
+pop
+push 1007 1113 53 53
+oval 1 1 19 21
+pop
+push 1060 1113 53 53
+oval 1 1 20 21
+pop
+push 1113 1113 53 53
+oval 1 1 21 21
+pop
+push 1166 1113 53 53
+oval 1 1 22 21
+pop
+push 1219 1113 53 53
+oval 1 1 23 21
+pop
+push 1272 1113 53 53
+oval 1 1 24 21
+pop
+push 1325 1113 53 53
+oval 1 1 25 21
+pop
+push 1378 1113 53 53
+oval 1 1 26 21
+pop
+push 1431 1113 53 53
+oval 1 1 27 21
+pop
+push 1484 1113 53 53
+oval 1 1 28 21
+pop
+push 1537 1113 53 53
+oval 1 1 29 21
+pop
+push 1590 1113 53 53
+oval 1 1 30 21
+pop
+push 1643 1113 53 53
+oval 1 1 31 21
+pop
+push 1696 1113 53 53
+oval 1 1 32 21
+pop
+push 1749 1113 53 53
+oval 1 1 33 21
+pop
+push 1802 1113 53 53
+oval 1 1 34 21
+pop
+push 1855 1113 53 53
+oval 1 1 35 21
+pop
+push 1908 1113 53 53
+oval 1 1 36 21
+pop
+push 1961 1113 53 53
+oval 1 1 37 21
+pop
+push 2014 1113 53 53
+oval 1 1 38 21
+pop
+push 2067 1113 53 53
+oval 1 1 39 21
+pop
+push 2120 1113 53 53
+oval 1 1 40 21
+pop
+push 2173 1113 53 53
+oval 1 1 41 21
+pop
+push 2226 1113 53 53
+oval 1 1 42 21
+pop
+push 2279 1113 53 53
+oval 1 1 43 21
+pop
+push 2332 1113 53 53
+oval 1 1 44 21
+pop
+push 2385 1113 53 53
+oval 1 1 45 21
+pop
+push 2438 1113 53 53
+oval 1 1 46 21
+pop
+push 2491 1113 53 53
+oval 1 1 47 21
+pop
+push 2544 1113 53 53
+oval 1 1 48 21
+pop
+push 2597 1113 53 53
+oval 1 1 49 21
+pop
+push 2650 1113 53 53
+oval 1 1 50 21
+pop
+push 0 1166 53 53
+oval 1 1 0 22
+pop
+push 53 1166 53 53
+oval 1 1 1 22
+pop
+push 106 1166 53 53
+oval 1 1 2 22
+pop
+push 159 1166 53 53
+oval 1 1 3 22
+pop
+push 212 1166 53 53
+oval 1 1 4 22
+pop
+push 265 1166 53 53
+oval 1 1 5 22
+pop
+push 318 1166 53 53
+oval 1 1 6 22
+pop
+push 371 1166 53 53
+oval 1 1 7 22
+pop
+push 424 1166 53 53
+oval 1 1 8 22
+pop
+push 477 1166 53 53
+oval 1 1 9 22
+pop
+push 530 1166 53 53
+oval 1 1 10 22
+pop
+push 583 1166 53 53
+oval 1 1 11 22
+pop
+push 636 1166 53 53
+oval 1 1 12 22
+pop
+push 689 1166 53 53
+oval 1 1 13 22
+pop
+push 742 1166 53 53
+oval 1 1 14 22
+pop
+push 795 1166 53 53
+oval 1 1 15 22
+pop
+push 848 1166 53 53
+oval 1 1 16 22
+pop
+push 901 1166 53 53
+oval 1 1 17 22
+pop
+push 954 1166 53 53
+oval 1 1 18 22
+pop
+push 1007 1166 53 53
+oval 1 1 19 22
+pop
+push 1060 1166 53 53
+oval 1 1 20 22
+pop
+push 1113 1166 53 53
+oval 1 1 21 22
+pop
+push 1166 1166 53 53
+oval 1 1 22 22
+pop
+push 1219 1166 53 53
+oval 1 1 23 22
+pop
+push 1272 1166 53 53
+oval 1 1 24 22
+pop
+push 1325 1166 53 53
+oval 1 1 25 22
+pop
+push 1378 1166 53 53
+oval 1 1 26 22
+pop
+push 1431 1166 53 53
+oval 1 1 27 22
+pop
+push 1484 1166 53 53
+oval 1 1 28 22
+pop
+push 1537 1166 53 53
+oval 1 1 29 22
+pop
+push 1590 1166 53 53
+oval 1 1 30 22
+pop
+push 1643 1166 53 53
+oval 1 1 31 22
+pop
+push 1696 1166 53 53
+oval 1 1 32 22
+pop
+push 1749 1166 53 53
+oval 1 1 33 22
+pop
+push 1802 1166 53 53
+oval 1 1 34 22
+pop
+push 1855 1166 53 53
+oval 1 1 35 22
+pop
+push 1908 1166 53 53
+oval 1 1 36 22
+pop
+push 1961 1166 53 53
+oval 1 1 37 22
+pop
+push 2014 1166 53 53
+oval 1 1 38 22
+pop
+push 2067 1166 53 53
+oval 1 1 39 22
+pop
+push 2120 1166 53 53
+oval 1 1 40 22
+pop
+push 2173 1166 53 53
+oval 1 1 41 22
+pop
+push 2226 1166 53 53
+oval 1 1 42 22
+pop
+push 2279 1166 53 53
+oval 1 1 43 22
+pop
+push 2332 1166 53 53
+oval 1 1 44 22
+pop
+push 2385 1166 53 53
+oval 1 1 45 22
+pop
+push 2438 1166 53 53
+oval 1 1 46 22
+pop
+push 2491 1166 53 53
+oval 1 1 47 22
+pop
+push 2544 1166 53 53
+oval 1 1 48 22
+pop
+push 2597 1166 53 53
+oval 1 1 49 22
+pop
+push 2650 1166 53 53
+oval 1 1 50 22
+pop
+push 0 1219 53 53
+oval 1 1 0 23
+pop
+push 53 1219 53 53
+oval 1 1 1 23
+pop
+push 106 1219 53 53
+oval 1 1 2 23
+pop
+push 159 1219 53 53
+oval 1 1 3 23
+pop
+push 212 1219 53 53
+oval 1 1 4 23
+pop
+push 265 1219 53 53
+oval 1 1 5 23
+pop
+push 318 1219 53 53
+oval 1 1 6 23
+pop
+push 371 1219 53 53
+oval 1 1 7 23
+pop
+push 424 1219 53 53
+oval 1 1 8 23
+pop
+push 477 1219 53 53
+oval 1 1 9 23
+pop
+push 530 1219 53 53
+oval 1 1 10 23
+pop
+push 583 1219 53 53
+oval 1 1 11 23
+pop
+push 636 1219 53 53
+oval 1 1 12 23
+pop
+push 689 1219 53 53
+oval 1 1 13 23
+pop
+push 742 1219 53 53
+oval 1 1 14 23
+pop
+push 795 1219 53 53
+oval 1 1 15 23
+pop
+push 848 1219 53 53
+oval 1 1 16 23
+pop
+push 901 1219 53 53
+oval 1 1 17 23
+pop
+push 954 1219 53 53
+oval 1 1 18 23
+pop
+push 1007 1219 53 53
+oval 1 1 19 23
+pop
+push 1060 1219 53 53
+oval 1 1 20 23
+pop
+push 1113 1219 53 53
+oval 1 1 21 23
+pop
+push 1166 1219 53 53
+oval 1 1 22 23
+pop
+push 1219 1219 53 53
+oval 1 1 23 23
+pop
+push 1272 1219 53 53
+oval 1 1 24 23
+pop
+push 1325 1219 53 53
+oval 1 1 25 23
+pop
+push 1378 1219 53 53
+oval 1 1 26 23
+pop
+push 1431 1219 53 53
+oval 1 1 27 23
+pop
+push 1484 1219 53 53
+oval 1 1 28 23
+pop
+push 1537 1219 53 53
+oval 1 1 29 23
+pop
+push 1590 1219 53 53
+oval 1 1 30 23
+pop
+push 1643 1219 53 53
+oval 1 1 31 23
+pop
+push 1696 1219 53 53
+oval 1 1 32 23
+pop
+push 1749 1219 53 53
+oval 1 1 33 23
+pop
+push 1802 1219 53 53
+oval 1 1 34 23
+pop
+push 1855 1219 53 53
+oval 1 1 35 23
+pop
+push 1908 1219 53 53
+oval 1 1 36 23
+pop
+push 1961 1219 53 53
+oval 1 1 37 23
+pop
+push 2014 1219 53 53
+oval 1 1 38 23
+pop
+push 2067 1219 53 53
+oval 1 1 39 23
+pop
+push 2120 1219 53 53
+oval 1 1 40 23
+pop
+push 2173 1219 53 53
+oval 1 1 41 23
+pop
+push 2226 1219 53 53
+oval 1 1 42 23
+pop
+push 2279 1219 53 53
+oval 1 1 43 23
+pop
+push 2332 1219 53 53
+oval 1 1 44 23
+pop
+push 2385 1219 53 53
+oval 1 1 45 23
+pop
+push 2438 1219 53 53
+oval 1 1 46 23
+pop
+push 2491 1219 53 53
+oval 1 1 47 23
+pop
+push 2544 1219 53 53
+oval 1 1 48 23
+pop
+push 2597 1219 53 53
+oval 1 1 49 23
+pop
+push 2650 1219 53 53
+oval 1 1 50 23
+pop
+push 0 1272 53 53
+oval 1 1 0 24
+pop
+push 53 1272 53 53
+oval 1 1 1 24
+pop
+push 106 1272 53 53
+oval 1 1 2 24
+pop
+push 159 1272 53 53
+oval 1 1 3 24
+pop
+push 212 1272 53 53
+oval 1 1 4 24
+pop
+push 265 1272 53 53
+oval 1 1 5 24
+pop
+push 318 1272 53 53
+oval 1 1 6 24
+pop
+push 371 1272 53 53
+oval 1 1 7 24
+pop
+push 424 1272 53 53
+oval 1 1 8 24
+pop
+push 477 1272 53 53
+oval 1 1 9 24
+pop
+push 530 1272 53 53
+oval 1 1 10 24
+pop
+push 583 1272 53 53
+oval 1 1 11 24
+pop
+push 636 1272 53 53
+oval 1 1 12 24
+pop
+push 689 1272 53 53
+oval 1 1 13 24
+pop
+push 742 1272 53 53
+oval 1 1 14 24
+pop
+push 795 1272 53 53
+oval 1 1 15 24
+pop
+push 848 1272 53 53
+oval 1 1 16 24
+pop
+push 901 1272 53 53
+oval 1 1 17 24
+pop
+push 954 1272 53 53
+oval 1 1 18 24
+pop
+push 1007 1272 53 53
+oval 1 1 19 24
+pop
+push 1060 1272 53 53
+oval 1 1 20 24
+pop
+push 1113 1272 53 53
+oval 1 1 21 24
+pop
+push 1166 1272 53 53
+oval 1 1 22 24
+pop
+push 1219 1272 53 53
+oval 1 1 23 24
+pop
+push 1272 1272 53 53
+oval 1 1 24 24
+pop
+push 1325 1272 53 53
+oval 1 1 25 24
+pop
+push 1378 1272 53 53
+oval 1 1 26 24
+pop
+push 1431 1272 53 53
+oval 1 1 27 24
+pop
+push 1484 1272 53 53
+oval 1 1 28 24
+pop
+push 1537 1272 53 53
+oval 1 1 29 24
+pop
+push 1590 1272 53 53
+oval 1 1 30 24
+pop
+push 1643 1272 53 53
+oval 1 1 31 24
+pop
+push 1696 1272 53 53
+oval 1 1 32 24
+pop
+push 1749 1272 53 53
+oval 1 1 33 24
+pop
+push 1802 1272 53 53
+oval 1 1 34 24
+pop
+push 1855 1272 53 53
+oval 1 1 35 24
+pop
+push 1908 1272 53 53
+oval 1 1 36 24
+pop
+push 1961 1272 53 53
+oval 1 1 37 24
+pop
+push 2014 1272 53 53
+oval 1 1 38 24
+pop
+push 2067 1272 53 53
+oval 1 1 39 24
+pop
+push 2120 1272 53 53
+oval 1 1 40 24
+pop
+push 2173 1272 53 53
+oval 1 1 41 24
+pop
+push 2226 1272 53 53
+oval 1 1 42 24
+pop
+push 2279 1272 53 53
+oval 1 1 43 24
+pop
+push 2332 1272 53 53
+oval 1 1 44 24
+pop
+push 2385 1272 53 53
+oval 1 1 45 24
+pop
+push 2438 1272 53 53
+oval 1 1 46 24
+pop
+push 2491 1272 53 53
+oval 1 1 47 24
+pop
+push 2544 1272 53 53
+oval 1 1 48 24
+pop
+push 2597 1272 53 53
+oval 1 1 49 24
+pop
+push 2650 1272 53 53
+oval 1 1 50 24
+pop
+push 0 1325 53 53
+oval 1 1 0 25
+pop
+push 53 1325 53 53
+oval 1 1 1 25
+pop
+push 106 1325 53 53
+oval 1 1 2 25
+pop
+push 159 1325 53 53
+oval 1 1 3 25
+pop
+push 212 1325 53 53
+oval 1 1 4 25
+pop
+push 265 1325 53 53
+oval 1 1 5 25
+pop
+push 318 1325 53 53
+oval 1 1 6 25
+pop
+push 371 1325 53 53
+oval 1 1 7 25
+pop
+push 424 1325 53 53
+oval 1 1 8 25
+pop
+push 477 1325 53 53
+oval 1 1 9 25
+pop
+push 530 1325 53 53
+oval 1 1 10 25
+pop
+push 583 1325 53 53
+oval 1 1 11 25
+pop
+push 636 1325 53 53
+oval 1 1 12 25
+pop
+push 689 1325 53 53
+oval 1 1 13 25
+pop
+push 742 1325 53 53
+oval 1 1 14 25
+pop
+push 795 1325 53 53
+oval 1 1 15 25
+pop
+push 848 1325 53 53
+oval 1 1 16 25
+pop
+push 901 1325 53 53
+oval 1 1 17 25
+pop
+push 954 1325 53 53
+oval 1 1 18 25
+pop
+push 1007 1325 53 53
+oval 1 1 19 25
+pop
+push 1060 1325 53 53
+oval 1 1 20 25
+pop
+push 1113 1325 53 53
+oval 1 1 21 25
+pop
+push 1166 1325 53 53
+oval 1 1 22 25
+pop
+push 1219 1325 53 53
+oval 1 1 23 25
+pop
+push 1272 1325 53 53
+oval 1 1 24 25
+pop
+push 1325 1325 53 53
+oval 1 1 25 25
+pop
+push 1378 1325 53 53
+oval 1 1 26 25
+pop
+push 1431 1325 53 53
+oval 1 1 27 25
+pop
+push 1484 1325 53 53
+oval 1 1 28 25
+pop
+push 1537 1325 53 53
+oval 1 1 29 25
+pop
+push 1590 1325 53 53
+oval 1 1 30 25
+pop
+push 1643 1325 53 53
+oval 1 1 31 25
+pop
+push 1696 1325 53 53
+oval 1 1 32 25
+pop
+push 1749 1325 53 53
+oval 1 1 33 25
+pop
+push 1802 1325 53 53
+oval 1 1 34 25
+pop
+push 1855 1325 53 53
+oval 1 1 35 25
+pop
+push 1908 1325 53 53
+oval 1 1 36 25
+pop
+push 1961 1325 53 53
+oval 1 1 37 25
+pop
+push 2014 1325 53 53
+oval 1 1 38 25
+pop
+push 2067 1325 53 53
+oval 1 1 39 25
+pop
+push 2120 1325 53 53
+oval 1 1 40 25
+pop
+push 2173 1325 53 53
+oval 1 1 41 25
+pop
+push 2226 1325 53 53
+oval 1 1 42 25
+pop
+push 2279 1325 53 53
+oval 1 1 43 25
+pop
+push 2332 1325 53 53
+oval 1 1 44 25
+pop
+push 2385 1325 53 53
+oval 1 1 45 25
+pop
+push 2438 1325 53 53
+oval 1 1 46 25
+pop
+push 2491 1325 53 53
+oval 1 1 47 25
+pop
+push 2544 1325 53 53
+oval 1 1 48 25
+pop
+push 2597 1325 53 53
+oval 1 1 49 25
+pop
+push 2650 1325 53 53
+oval 1 1 50 25
+pop
+push 0 1378 53 53
+oval 1 1 0 26
+pop
+push 53 1378 53 53
+oval 1 1 1 26
+pop
+push 106 1378 53 53
+oval 1 1 2 26
+pop
+push 159 1378 53 53
+oval 1 1 3 26
+pop
+push 212 1378 53 53
+oval 1 1 4 26
+pop
+push 265 1378 53 53
+oval 1 1 5 26
+pop
+push 318 1378 53 53
+oval 1 1 6 26
+pop
+push 371 1378 53 53
+oval 1 1 7 26
+pop
+push 424 1378 53 53
+oval 1 1 8 26
+pop
+push 477 1378 53 53
+oval 1 1 9 26
+pop
+push 530 1378 53 53
+oval 1 1 10 26
+pop
+push 583 1378 53 53
+oval 1 1 11 26
+pop
+push 636 1378 53 53
+oval 1 1 12 26
+pop
+push 689 1378 53 53
+oval 1 1 13 26
+pop
+push 742 1378 53 53
+oval 1 1 14 26
+pop
+push 795 1378 53 53
+oval 1 1 15 26
+pop
+push 848 1378 53 53
+oval 1 1 16 26
+pop
+push 901 1378 53 53
+oval 1 1 17 26
+pop
+push 954 1378 53 53
+oval 1 1 18 26
+pop
+push 1007 1378 53 53
+oval 1 1 19 26
+pop
+push 1060 1378 53 53
+oval 1 1 20 26
+pop
+push 1113 1378 53 53
+oval 1 1 21 26
+pop
+push 1166 1378 53 53
+oval 1 1 22 26
+pop
+push 1219 1378 53 53
+oval 1 1 23 26
+pop
+push 1272 1378 53 53
+oval 1 1 24 26
+pop
+push 1325 1378 53 53
+oval 1 1 25 26
+pop
+push 1378 1378 53 53
+oval 1 1 26 26
+pop
+push 1431 1378 53 53
+oval 1 1 27 26
+pop
+push 1484 1378 53 53
+oval 1 1 28 26
+pop
+push 1537 1378 53 53
+oval 1 1 29 26
+pop
+push 1590 1378 53 53
+oval 1 1 30 26
+pop
+push 1643 1378 53 53
+oval 1 1 31 26
+pop
+push 1696 1378 53 53
+oval 1 1 32 26
+pop
+push 1749 1378 53 53
+oval 1 1 33 26
+pop
+push 1802 1378 53 53
+oval 1 1 34 26
+pop
+push 1855 1378 53 53
+oval 1 1 35 26
+pop
+push 1908 1378 53 53
+oval 1 1 36 26
+pop
+push 1961 1378 53 53
+oval 1 1 37 26
+pop
+push 2014 1378 53 53
+oval 1 1 38 26
+pop
+push 2067 1378 53 53
+oval 1 1 39 26
+pop
+push 2120 1378 53 53
+oval 1 1 40 26
+pop
+push 2173 1378 53 53
+oval 1 1 41 26
+pop
+push 2226 1378 53 53
+oval 1 1 42 26
+pop
+push 2279 1378 53 53
+oval 1 1 43 26
+pop
+push 2332 1378 53 53
+oval 1 1 44 26
+pop
+push 2385 1378 53 53
+oval 1 1 45 26
+pop
+push 2438 1378 53 53
+oval 1 1 46 26
+pop
+push 2491 1378 53 53
+oval 1 1 47 26
+pop
+push 2544 1378 53 53
+oval 1 1 48 26
+pop
+push 2597 1378 53 53
+oval 1 1 49 26
+pop
+push 2650 1378 53 53
+oval 1 1 50 26
+pop
+push 0 1431 53 53
+oval 1 1 0 27
+pop
+push 53 1431 53 53
+oval 1 1 1 27
+pop
+push 106 1431 53 53
+oval 1 1 2 27
+pop
+push 159 1431 53 53
+oval 1 1 3 27
+pop
+push 212 1431 53 53
+oval 1 1 4 27
+pop
+push 265 1431 53 53
+oval 1 1 5 27
+pop
+push 318 1431 53 53
+oval 1 1 6 27
+pop
+push 371 1431 53 53
+oval 1 1 7 27
+pop
+push 424 1431 53 53
+oval 1 1 8 27
+pop
+push 477 1431 53 53
+oval 1 1 9 27
+pop
+push 530 1431 53 53
+oval 1 1 10 27
+pop
+push 583 1431 53 53
+oval 1 1 11 27
+pop
+push 636 1431 53 53
+oval 1 1 12 27
+pop
+push 689 1431 53 53
+oval 1 1 13 27
+pop
+push 742 1431 53 53
+oval 1 1 14 27
+pop
+push 795 1431 53 53
+oval 1 1 15 27
+pop
+push 848 1431 53 53
+oval 1 1 16 27
+pop
+push 901 1431 53 53
+oval 1 1 17 27
+pop
+push 954 1431 53 53
+oval 1 1 18 27
+pop
+push 1007 1431 53 53
+oval 1 1 19 27
+pop
+push 1060 1431 53 53
+oval 1 1 20 27
+pop
+push 1113 1431 53 53
+oval 1 1 21 27
+pop
+push 1166 1431 53 53
+oval 1 1 22 27
+pop
+push 1219 1431 53 53
+oval 1 1 23 27
+pop
+push 1272 1431 53 53
+oval 1 1 24 27
+pop
+push 1325 1431 53 53
+oval 1 1 25 27
+pop
+push 1378 1431 53 53
+oval 1 1 26 27
+pop
+push 1431 1431 53 53
+oval 1 1 27 27
+pop
+push 1484 1431 53 53
+oval 1 1 28 27
+pop
+push 1537 1431 53 53
+oval 1 1 29 27
+pop
+push 1590 1431 53 53
+oval 1 1 30 27
+pop
+push 1643 1431 53 53
+oval 1 1 31 27
+pop
+push 1696 1431 53 53
+oval 1 1 32 27
+pop
+push 1749 1431 53 53
+oval 1 1 33 27
+pop
+push 1802 1431 53 53
+oval 1 1 34 27
+pop
+push 1855 1431 53 53
+oval 1 1 35 27
+pop
+push 1908 1431 53 53
+oval 1 1 36 27
+pop
+push 1961 1431 53 53
+oval 1 1 37 27
+pop
+push 2014 1431 53 53
+oval 1 1 38 27
+pop
+push 2067 1431 53 53
+oval 1 1 39 27
+pop
+push 2120 1431 53 53
+oval 1 1 40 27
+pop
+push 2173 1431 53 53
+oval 1 1 41 27
+pop
+push 2226 1431 53 53
+oval 1 1 42 27
+pop
+push 2279 1431 53 53
+oval 1 1 43 27
+pop
+push 2332 1431 53 53
+oval 1 1 44 27
+pop
+push 2385 1431 53 53
+oval 1 1 45 27
+pop
+push 2438 1431 53 53
+oval 1 1 46 27
+pop
+push 2491 1431 53 53
+oval 1 1 47 27
+pop
+push 2544 1431 53 53
+oval 1 1 48 27
+pop
+push 2597 1431 53 53
+oval 1 1 49 27
+pop
+push 2650 1431 53 53
+oval 1 1 50 27
+pop
+push 0 1484 53 53
+oval 1 1 0 28
+pop
+push 53 1484 53 53
+oval 1 1 1 28
+pop
+push 106 1484 53 53
+oval 1 1 2 28
+pop
+push 159 1484 53 53
+oval 1 1 3 28
+pop
+push 212 1484 53 53
+oval 1 1 4 28
+pop
+push 265 1484 53 53
+oval 1 1 5 28
+pop
+push 318 1484 53 53
+oval 1 1 6 28
+pop
+push 371 1484 53 53
+oval 1 1 7 28
+pop
+push 424 1484 53 53
+oval 1 1 8 28
+pop
+push 477 1484 53 53
+oval 1 1 9 28
+pop
+push 530 1484 53 53
+oval 1 1 10 28
+pop
+push 583 1484 53 53
+oval 1 1 11 28
+pop
+push 636 1484 53 53
+oval 1 1 12 28
+pop
+push 689 1484 53 53
+oval 1 1 13 28
+pop
+push 742 1484 53 53
+oval 1 1 14 28
+pop
+push 795 1484 53 53
+oval 1 1 15 28
+pop
+push 848 1484 53 53
+oval 1 1 16 28
+pop
+push 901 1484 53 53
+oval 1 1 17 28
+pop
+push 954 1484 53 53
+oval 1 1 18 28
+pop
+push 1007 1484 53 53
+oval 1 1 19 28
+pop
+push 1060 1484 53 53
+oval 1 1 20 28
+pop
+push 1113 1484 53 53
+oval 1 1 21 28
+pop
+push 1166 1484 53 53
+oval 1 1 22 28
+pop
+push 1219 1484 53 53
+oval 1 1 23 28
+pop
+push 1272 1484 53 53
+oval 1 1 24 28
+pop
+push 1325 1484 53 53
+oval 1 1 25 28
+pop
+push 1378 1484 53 53
+oval 1 1 26 28
+pop
+push 1431 1484 53 53
+oval 1 1 27 28
+pop
+push 1484 1484 53 53
+oval 1 1 28 28
+pop
+push 1537 1484 53 53
+oval 1 1 29 28
+pop
+push 1590 1484 53 53
+oval 1 1 30 28
+pop
+push 1643 1484 53 53
+oval 1 1 31 28
+pop
+push 1696 1484 53 53
+oval 1 1 32 28
+pop
+push 1749 1484 53 53
+oval 1 1 33 28
+pop
+push 1802 1484 53 53
+oval 1 1 34 28
+pop
+push 1855 1484 53 53
+oval 1 1 35 28
+pop
+push 1908 1484 53 53
+oval 1 1 36 28
+pop
+push 1961 1484 53 53
+oval 1 1 37 28
+pop
+push 2014 1484 53 53
+oval 1 1 38 28
+pop
+push 2067 1484 53 53
+oval 1 1 39 28
+pop
+push 2120 1484 53 53
+oval 1 1 40 28
+pop
+push 2173 1484 53 53
+oval 1 1 41 28
+pop
+push 2226 1484 53 53
+oval 1 1 42 28
+pop
+push 2279 1484 53 53
+oval 1 1 43 28
+pop
+push 2332 1484 53 53
+oval 1 1 44 28
+pop
+push 2385 1484 53 53
+oval 1 1 45 28
+pop
+push 2438 1484 53 53
+oval 1 1 46 28
+pop
+push 2491 1484 53 53
+oval 1 1 47 28
+pop
+push 2544 1484 53 53
+oval 1 1 48 28
+pop
+push 2597 1484 53 53
+oval 1 1 49 28
+pop
+push 2650 1484 53 53
+oval 1 1 50 28
+pop
+push 0 1537 53 53
+oval 1 1 0 29
+pop
+push 53 1537 53 53
+oval 1 1 1 29
+pop
+push 106 1537 53 53
+oval 1 1 2 29
+pop
+push 159 1537 53 53
+oval 1 1 3 29
+pop
+push 212 1537 53 53
+oval 1 1 4 29
+pop
+push 265 1537 53 53
+oval 1 1 5 29
+pop
+push 318 1537 53 53
+oval 1 1 6 29
+pop
+push 371 1537 53 53
+oval 1 1 7 29
+pop
+push 424 1537 53 53
+oval 1 1 8 29
+pop
+push 477 1537 53 53
+oval 1 1 9 29
+pop
+push 530 1537 53 53
+oval 1 1 10 29
+pop
+push 583 1537 53 53
+oval 1 1 11 29
+pop
+push 636 1537 53 53
+oval 1 1 12 29
+pop
+push 689 1537 53 53
+oval 1 1 13 29
+pop
+push 742 1537 53 53
+oval 1 1 14 29
+pop
+push 795 1537 53 53
+oval 1 1 15 29
+pop
+push 848 1537 53 53
+oval 1 1 16 29
+pop
+push 901 1537 53 53
+oval 1 1 17 29
+pop
+push 954 1537 53 53
+oval 1 1 18 29
+pop
+push 1007 1537 53 53
+oval 1 1 19 29
+pop
+push 1060 1537 53 53
+oval 1 1 20 29
+pop
+push 1113 1537 53 53
+oval 1 1 21 29
+pop
+push 1166 1537 53 53
+oval 1 1 22 29
+pop
+push 1219 1537 53 53
+oval 1 1 23 29
+pop
+push 1272 1537 53 53
+oval 1 1 24 29
+pop
+push 1325 1537 53 53
+oval 1 1 25 29
+pop
+push 1378 1537 53 53
+oval 1 1 26 29
+pop
+push 1431 1537 53 53
+oval 1 1 27 29
+pop
+push 1484 1537 53 53
+oval 1 1 28 29
+pop
+push 1537 1537 53 53
+oval 1 1 29 29
+pop
+push 1590 1537 53 53
+oval 1 1 30 29
+pop
+push 1643 1537 53 53
+oval 1 1 31 29
+pop
+push 1696 1537 53 53
+oval 1 1 32 29
+pop
+push 1749 1537 53 53
+oval 1 1 33 29
+pop
+push 1802 1537 53 53
+oval 1 1 34 29
+pop
+push 1855 1537 53 53
+oval 1 1 35 29
+pop
+push 1908 1537 53 53
+oval 1 1 36 29
+pop
+push 1961 1537 53 53
+oval 1 1 37 29
+pop
+push 2014 1537 53 53
+oval 1 1 38 29
+pop
+push 2067 1537 53 53
+oval 1 1 39 29
+pop
+push 2120 1537 53 53
+oval 1 1 40 29
+pop
+push 2173 1537 53 53
+oval 1 1 41 29
+pop
+push 2226 1537 53 53
+oval 1 1 42 29
+pop
+push 2279 1537 53 53
+oval 1 1 43 29
+pop
+push 2332 1537 53 53
+oval 1 1 44 29
+pop
+push 2385 1537 53 53
+oval 1 1 45 29
+pop
+push 2438 1537 53 53
+oval 1 1 46 29
+pop
+push 2491 1537 53 53
+oval 1 1 47 29
+pop
+push 2544 1537 53 53
+oval 1 1 48 29
+pop
+push 2597 1537 53 53
+oval 1 1 49 29
+pop
+push 2650 1537 53 53
+oval 1 1 50 29
+pop
+push 0 1590 53 53
+oval 1 1 0 30
+pop
+push 53 1590 53 53
+oval 1 1 1 30
+pop
+push 106 1590 53 53
+oval 1 1 2 30
+pop
+push 159 1590 53 53
+oval 1 1 3 30
+pop
+push 212 1590 53 53
+oval 1 1 4 30
+pop
+push 265 1590 53 53
+oval 1 1 5 30
+pop
+push 318 1590 53 53
+oval 1 1 6 30
+pop
+push 371 1590 53 53
+oval 1 1 7 30
+pop
+push 424 1590 53 53
+oval 1 1 8 30
+pop
+push 477 1590 53 53
+oval 1 1 9 30
+pop
+push 530 1590 53 53
+oval 1 1 10 30
+pop
+push 583 1590 53 53
+oval 1 1 11 30
+pop
+push 636 1590 53 53
+oval 1 1 12 30
+pop
+push 689 1590 53 53
+oval 1 1 13 30
+pop
+push 742 1590 53 53
+oval 1 1 14 30
+pop
+push 795 1590 53 53
+oval 1 1 15 30
+pop
+push 848 1590 53 53
+oval 1 1 16 30
+pop
+push 901 1590 53 53
+oval 1 1 17 30
+pop
+push 954 1590 53 53
+oval 1 1 18 30
+pop
+push 1007 1590 53 53
+oval 1 1 19 30
+pop
+push 1060 1590 53 53
+oval 1 1 20 30
+pop
+push 1113 1590 53 53
+oval 1 1 21 30
+pop
+push 1166 1590 53 53
+oval 1 1 22 30
+pop
+push 1219 1590 53 53
+oval 1 1 23 30
+pop
+push 1272 1590 53 53
+oval 1 1 24 30
+pop
+push 1325 1590 53 53
+oval 1 1 25 30
+pop
+push 1378 1590 53 53
+oval 1 1 26 30
+pop
+push 1431 1590 53 53
+oval 1 1 27 30
+pop
+push 1484 1590 53 53
+oval 1 1 28 30
+pop
+push 1537 1590 53 53
+oval 1 1 29 30
+pop
+push 1590 1590 53 53
+oval 1 1 30 30
+pop
+push 1643 1590 53 53
+oval 1 1 31 30
+pop
+push 1696 1590 53 53
+oval 1 1 32 30
+pop
+push 1749 1590 53 53
+oval 1 1 33 30
+pop
+push 1802 1590 53 53
+oval 1 1 34 30
+pop
+push 1855 1590 53 53
+oval 1 1 35 30
+pop
+push 1908 1590 53 53
+oval 1 1 36 30
+pop
+push 1961 1590 53 53
+oval 1 1 37 30
+pop
+push 2014 1590 53 53
+oval 1 1 38 30
+pop
+push 2067 1590 53 53
+oval 1 1 39 30
+pop
+push 2120 1590 53 53
+oval 1 1 40 30
+pop
+push 2173 1590 53 53
+oval 1 1 41 30
+pop
+push 2226 1590 53 53
+oval 1 1 42 30
+pop
+push 2279 1590 53 53
+oval 1 1 43 30
+pop
+push 2332 1590 53 53
+oval 1 1 44 30
+pop
+push 2385 1590 53 53
+oval 1 1 45 30
+pop
+push 2438 1590 53 53
+oval 1 1 46 30
+pop
+push 2491 1590 53 53
+oval 1 1 47 30
+pop
+push 2544 1590 53 53
+oval 1 1 48 30
+pop
+push 2597 1590 53 53
+oval 1 1 49 30
+pop
+push 2650 1590 53 53
+oval 1 1 50 30
+pop
+push 0 1643 53 53
+oval 1 1 0 31
+pop
+push 53 1643 53 53
+oval 1 1 1 31
+pop
+push 106 1643 53 53
+oval 1 1 2 31
+pop
+push 159 1643 53 53
+oval 1 1 3 31
+pop
+push 212 1643 53 53
+oval 1 1 4 31
+pop
+push 265 1643 53 53
+oval 1 1 5 31
+pop
+push 318 1643 53 53
+oval 1 1 6 31
+pop
+push 371 1643 53 53
+oval 1 1 7 31
+pop
+push 424 1643 53 53
+oval 1 1 8 31
+pop
+push 477 1643 53 53
+oval 1 1 9 31
+pop
+push 530 1643 53 53
+oval 1 1 10 31
+pop
+push 583 1643 53 53
+oval 1 1 11 31
+pop
+push 636 1643 53 53
+oval 1 1 12 31
+pop
+push 689 1643 53 53
+oval 1 1 13 31
+pop
+push 742 1643 53 53
+oval 1 1 14 31
+pop
+push 795 1643 53 53
+oval 1 1 15 31
+pop
+push 848 1643 53 53
+oval 1 1 16 31
+pop
+push 901 1643 53 53
+oval 1 1 17 31
+pop
+push 954 1643 53 53
+oval 1 1 18 31
+pop
+push 1007 1643 53 53
+oval 1 1 19 31
+pop
+push 1060 1643 53 53
+oval 1 1 20 31
+pop
+push 1113 1643 53 53
+oval 1 1 21 31
+pop
+push 1166 1643 53 53
+oval 1 1 22 31
+pop
+push 1219 1643 53 53
+oval 1 1 23 31
+pop
+push 1272 1643 53 53
+oval 1 1 24 31
+pop
+push 1325 1643 53 53
+oval 1 1 25 31
+pop
+push 1378 1643 53 53
+oval 1 1 26 31
+pop
+push 1431 1643 53 53
+oval 1 1 27 31
+pop
+push 1484 1643 53 53
+oval 1 1 28 31
+pop
+push 1537 1643 53 53
+oval 1 1 29 31
+pop
+push 1590 1643 53 53
+oval 1 1 30 31
+pop
+push 1643 1643 53 53
+oval 1 1 31 31
+pop
+push 1696 1643 53 53
+oval 1 1 32 31
+pop
+push 1749 1643 53 53
+oval 1 1 33 31
+pop
+push 1802 1643 53 53
+oval 1 1 34 31
+pop
+push 1855 1643 53 53
+oval 1 1 35 31
+pop
+push 1908 1643 53 53
+oval 1 1 36 31
+pop
+push 1961 1643 53 53
+oval 1 1 37 31
+pop
+push 2014 1643 53 53
+oval 1 1 38 31
+pop
+push 2067 1643 53 53
+oval 1 1 39 31
+pop
+push 2120 1643 53 53
+oval 1 1 40 31
+pop
+push 2173 1643 53 53
+oval 1 1 41 31
+pop
+push 2226 1643 53 53
+oval 1 1 42 31
+pop
+push 2279 1643 53 53
+oval 1 1 43 31
+pop
+push 2332 1643 53 53
+oval 1 1 44 31
+pop
+push 2385 1643 53 53
+oval 1 1 45 31
+pop
+push 2438 1643 53 53
+oval 1 1 46 31
+pop
+push 2491 1643 53 53
+oval 1 1 47 31
+pop
+push 2544 1643 53 53
+oval 1 1 48 31
+pop
+push 2597 1643 53 53
+oval 1 1 49 31
+pop
+push 2650 1643 53 53
+oval 1 1 50 31
+pop
+push 0 1696 53 53
+oval 1 1 0 32
+pop
+push 53 1696 53 53
+oval 1 1 1 32
+pop
+push 106 1696 53 53
+oval 1 1 2 32
+pop
+push 159 1696 53 53
+oval 1 1 3 32
+pop
+push 212 1696 53 53
+oval 1 1 4 32
+pop
+push 265 1696 53 53
+oval 1 1 5 32
+pop
+push 318 1696 53 53
+oval 1 1 6 32
+pop
+push 371 1696 53 53
+oval 1 1 7 32
+pop
+push 424 1696 53 53
+oval 1 1 8 32
+pop
+push 477 1696 53 53
+oval 1 1 9 32
+pop
+push 530 1696 53 53
+oval 1 1 10 32
+pop
+push 583 1696 53 53
+oval 1 1 11 32
+pop
+push 636 1696 53 53
+oval 1 1 12 32
+pop
+push 689 1696 53 53
+oval 1 1 13 32
+pop
+push 742 1696 53 53
+oval 1 1 14 32
+pop
+push 795 1696 53 53
+oval 1 1 15 32
+pop
+push 848 1696 53 53
+oval 1 1 16 32
+pop
+push 901 1696 53 53
+oval 1 1 17 32
+pop
+push 954 1696 53 53
+oval 1 1 18 32
+pop
+push 1007 1696 53 53
+oval 1 1 19 32
+pop
+push 1060 1696 53 53
+oval 1 1 20 32
+pop
+push 1113 1696 53 53
+oval 1 1 21 32
+pop
+push 1166 1696 53 53
+oval 1 1 22 32
+pop
+push 1219 1696 53 53
+oval 1 1 23 32
+pop
+push 1272 1696 53 53
+oval 1 1 24 32
+pop
+push 1325 1696 53 53
+oval 1 1 25 32
+pop
+push 1378 1696 53 53
+oval 1 1 26 32
+pop
+push 1431 1696 53 53
+oval 1 1 27 32
+pop
+push 1484 1696 53 53
+oval 1 1 28 32
+pop
+push 1537 1696 53 53
+oval 1 1 29 32
+pop
+push 1590 1696 53 53
+oval 1 1 30 32
+pop
+push 1643 1696 53 53
+oval 1 1 31 32
+pop
+push 1696 1696 53 53
+oval 1 1 32 32
+pop
+push 1749 1696 53 53
+oval 1 1 33 32
+pop
+push 1802 1696 53 53
+oval 1 1 34 32
+pop
+push 1855 1696 53 53
+oval 1 1 35 32
+pop
+push 1908 1696 53 53
+oval 1 1 36 32
+pop
+push 1961 1696 53 53
+oval 1 1 37 32
+pop
+push 2014 1696 53 53
+oval 1 1 38 32
+pop
+push 2067 1696 53 53
+oval 1 1 39 32
+pop
+push 2120 1696 53 53
+oval 1 1 40 32
+pop
+push 2173 1696 53 53
+oval 1 1 41 32
+pop
+push 2226 1696 53 53
+oval 1 1 42 32
+pop
+push 2279 1696 53 53
+oval 1 1 43 32
+pop
+push 2332 1696 53 53
+oval 1 1 44 32
+pop
+push 2385 1696 53 53
+oval 1 1 45 32
+pop
+push 2438 1696 53 53
+oval 1 1 46 32
+pop
+push 2491 1696 53 53
+oval 1 1 47 32
+pop
+push 2544 1696 53 53
+oval 1 1 48 32
+pop
+push 2597 1696 53 53
+oval 1 1 49 32
+pop
+push 2650 1696 53 53
+oval 1 1 50 32
+pop
+push 0 1749 53 53
+oval 1 1 0 33
+pop
+push 53 1749 53 53
+oval 1 1 1 33
+pop
+push 106 1749 53 53
+oval 1 1 2 33
+pop
+push 159 1749 53 53
+oval 1 1 3 33
+pop
+push 212 1749 53 53
+oval 1 1 4 33
+pop
+push 265 1749 53 53
+oval 1 1 5 33
+pop
+push 318 1749 53 53
+oval 1 1 6 33
+pop
+push 371 1749 53 53
+oval 1 1 7 33
+pop
+push 424 1749 53 53
+oval 1 1 8 33
+pop
+push 477 1749 53 53
+oval 1 1 9 33
+pop
+push 530 1749 53 53
+oval 1 1 10 33
+pop
+push 583 1749 53 53
+oval 1 1 11 33
+pop
+push 636 1749 53 53
+oval 1 1 12 33
+pop
+push 689 1749 53 53
+oval 1 1 13 33
+pop
+push 742 1749 53 53
+oval 1 1 14 33
+pop
+push 795 1749 53 53
+oval 1 1 15 33
+pop
+push 848 1749 53 53
+oval 1 1 16 33
+pop
+push 901 1749 53 53
+oval 1 1 17 33
+pop
+push 954 1749 53 53
+oval 1 1 18 33
+pop
+push 1007 1749 53 53
+oval 1 1 19 33
+pop
+push 1060 1749 53 53
+oval 1 1 20 33
+pop
+push 1113 1749 53 53
+oval 1 1 21 33
+pop
+push 1166 1749 53 53
+oval 1 1 22 33
+pop
+push 1219 1749 53 53
+oval 1 1 23 33
+pop
+push 1272 1749 53 53
+oval 1 1 24 33
+pop
+push 1325 1749 53 53
+oval 1 1 25 33
+pop
+push 1378 1749 53 53
+oval 1 1 26 33
+pop
+push 1431 1749 53 53
+oval 1 1 27 33
+pop
+push 1484 1749 53 53
+oval 1 1 28 33
+pop
+push 1537 1749 53 53
+oval 1 1 29 33
+pop
+push 1590 1749 53 53
+oval 1 1 30 33
+pop
+push 1643 1749 53 53
+oval 1 1 31 33
+pop
+push 1696 1749 53 53
+oval 1 1 32 33
+pop
+push 1749 1749 53 53
+oval 1 1 33 33
+pop
+push 1802 1749 53 53
+oval 1 1 34 33
+pop
+push 1855 1749 53 53
+oval 1 1 35 33
+pop
+push 1908 1749 53 53
+oval 1 1 36 33
+pop
+push 1961 1749 53 53
+oval 1 1 37 33
+pop
+push 2014 1749 53 53
+oval 1 1 38 33
+pop
+push 2067 1749 53 53
+oval 1 1 39 33
+pop
+push 2120 1749 53 53
+oval 1 1 40 33
+pop
+push 2173 1749 53 53
+oval 1 1 41 33
+pop
+push 2226 1749 53 53
+oval 1 1 42 33
+pop
+push 2279 1749 53 53
+oval 1 1 43 33
+pop
+push 2332 1749 53 53
+oval 1 1 44 33
+pop
+push 2385 1749 53 53
+oval 1 1 45 33
+pop
+push 2438 1749 53 53
+oval 1 1 46 33
+pop
+push 2491 1749 53 53
+oval 1 1 47 33
+pop
+push 2544 1749 53 53
+oval 1 1 48 33
+pop
+push 2597 1749 53 53
+oval 1 1 49 33
+pop
+push 2650 1749 53 53
+oval 1 1 50 33
+pop
+push 0 1802 53 53
+oval 1 1 0 34
+pop
+push 53 1802 53 53
+oval 1 1 1 34
+pop
+push 106 1802 53 53
+oval 1 1 2 34
+pop
+push 159 1802 53 53
+oval 1 1 3 34
+pop
+push 212 1802 53 53
+oval 1 1 4 34
+pop
+push 265 1802 53 53
+oval 1 1 5 34
+pop
+push 318 1802 53 53
+oval 1 1 6 34
+pop
+push 371 1802 53 53
+oval 1 1 7 34
+pop
+push 424 1802 53 53
+oval 1 1 8 34
+pop
+push 477 1802 53 53
+oval 1 1 9 34
+pop
+push 530 1802 53 53
+oval 1 1 10 34
+pop
+push 583 1802 53 53
+oval 1 1 11 34
+pop
+push 636 1802 53 53
+oval 1 1 12 34
+pop
+push 689 1802 53 53
+oval 1 1 13 34
+pop
+push 742 1802 53 53
+oval 1 1 14 34
+pop
+push 795 1802 53 53
+oval 1 1 15 34
+pop
+push 848 1802 53 53
+oval 1 1 16 34
+pop
+push 901 1802 53 53
+oval 1 1 17 34
+pop
+push 954 1802 53 53
+oval 1 1 18 34
+pop
+push 1007 1802 53 53
+oval 1 1 19 34
+pop
+push 1060 1802 53 53
+oval 1 1 20 34
+pop
+push 1113 1802 53 53
+oval 1 1 21 34
+pop
+push 1166 1802 53 53
+oval 1 1 22 34
+pop
+push 1219 1802 53 53
+oval 1 1 23 34
+pop
+push 1272 1802 53 53
+oval 1 1 24 34
+pop
+push 1325 1802 53 53
+oval 1 1 25 34
+pop
+push 1378 1802 53 53
+oval 1 1 26 34
+pop
+push 1431 1802 53 53
+oval 1 1 27 34
+pop
+push 1484 1802 53 53
+oval 1 1 28 34
+pop
+push 1537 1802 53 53
+oval 1 1 29 34
+pop
+push 1590 1802 53 53
+oval 1 1 30 34
+pop
+push 1643 1802 53 53
+oval 1 1 31 34
+pop
+push 1696 1802 53 53
+oval 1 1 32 34
+pop
+push 1749 1802 53 53
+oval 1 1 33 34
+pop
+push 1802 1802 53 53
+oval 1 1 34 34
+pop
+push 1855 1802 53 53
+oval 1 1 35 34
+pop
+push 1908 1802 53 53
+oval 1 1 36 34
+pop
+push 1961 1802 53 53
+oval 1 1 37 34
+pop
+push 2014 1802 53 53
+oval 1 1 38 34
+pop
+push 2067 1802 53 53
+oval 1 1 39 34
+pop
+push 2120 1802 53 53
+oval 1 1 40 34
+pop
+push 2173 1802 53 53
+oval 1 1 41 34
+pop
+push 2226 1802 53 53
+oval 1 1 42 34
+pop
+push 2279 1802 53 53
+oval 1 1 43 34
+pop
+push 2332 1802 53 53
+oval 1 1 44 34
+pop
+push 2385 1802 53 53
+oval 1 1 45 34
+pop
+push 2438 1802 53 53
+oval 1 1 46 34
+pop
+push 2491 1802 53 53
+oval 1 1 47 34
+pop
+push 2544 1802 53 53
+oval 1 1 48 34
+pop
+push 2597 1802 53 53
+oval 1 1 49 34
+pop
+push 2650 1802 53 53
+oval 1 1 50 34
+pop
+push 0 1855 53 53
+oval 1 1 0 35
+pop
+push 53 1855 53 53
+oval 1 1 1 35
+pop
+push 106 1855 53 53
+oval 1 1 2 35
+pop
+push 159 1855 53 53
+oval 1 1 3 35
+pop
+push 212 1855 53 53
+oval 1 1 4 35
+pop
+push 265 1855 53 53
+oval 1 1 5 35
+pop
+push 318 1855 53 53
+oval 1 1 6 35
+pop
+push 371 1855 53 53
+oval 1 1 7 35
+pop
+push 424 1855 53 53
+oval 1 1 8 35
+pop
+push 477 1855 53 53
+oval 1 1 9 35
+pop
+push 530 1855 53 53
+oval 1 1 10 35
+pop
+push 583 1855 53 53
+oval 1 1 11 35
+pop
+push 636 1855 53 53
+oval 1 1 12 35
+pop
+push 689 1855 53 53
+oval 1 1 13 35
+pop
+push 742 1855 53 53
+oval 1 1 14 35
+pop
+push 795 1855 53 53
+oval 1 1 15 35
+pop
+push 848 1855 53 53
+oval 1 1 16 35
+pop
+push 901 1855 53 53
+oval 1 1 17 35
+pop
+push 954 1855 53 53
+oval 1 1 18 35
+pop
+push 1007 1855 53 53
+oval 1 1 19 35
+pop
+push 1060 1855 53 53
+oval 1 1 20 35
+pop
+push 1113 1855 53 53
+oval 1 1 21 35
+pop
+push 1166 1855 53 53
+oval 1 1 22 35
+pop
+push 1219 1855 53 53
+oval 1 1 23 35
+pop
+push 1272 1855 53 53
+oval 1 1 24 35
+pop
+push 1325 1855 53 53
+oval 1 1 25 35
+pop
+push 1378 1855 53 53
+oval 1 1 26 35
+pop
+push 1431 1855 53 53
+oval 1 1 27 35
+pop
+push 1484 1855 53 53
+oval 1 1 28 35
+pop
+push 1537 1855 53 53
+oval 1 1 29 35
+pop
+push 1590 1855 53 53
+oval 1 1 30 35
+pop
+push 1643 1855 53 53
+oval 1 1 31 35
+pop
+push 1696 1855 53 53
+oval 1 1 32 35
+pop
+push 1749 1855 53 53
+oval 1 1 33 35
+pop
+push 1802 1855 53 53
+oval 1 1 34 35
+pop
+push 1855 1855 53 53
+oval 1 1 35 35
+pop
+push 1908 1855 53 53
+oval 1 1 36 35
+pop
+push 1961 1855 53 53
+oval 1 1 37 35
+pop
+push 2014 1855 53 53
+oval 1 1 38 35
+pop
+push 2067 1855 53 53
+oval 1 1 39 35
+pop
+push 2120 1855 53 53
+oval 1 1 40 35
+pop
+push 2173 1855 53 53
+oval 1 1 41 35
+pop
+push 2226 1855 53 53
+oval 1 1 42 35
+pop
+push 2279 1855 53 53
+oval 1 1 43 35
+pop
+push 2332 1855 53 53
+oval 1 1 44 35
+pop
+push 2385 1855 53 53
+oval 1 1 45 35
+pop
+push 2438 1855 53 53
+oval 1 1 46 35
+pop
+push 2491 1855 53 53
+oval 1 1 47 35
+pop
+push 2544 1855 53 53
+oval 1 1 48 35
+pop
+push 2597 1855 53 53
+oval 1 1 49 35
+pop
+push 2650 1855 53 53
+oval 1 1 50 35
+pop
+push 0 1908 53 53
+oval 1 1 0 36
+pop
+push 53 1908 53 53
+oval 1 1 1 36
+pop
+push 106 1908 53 53
+oval 1 1 2 36
+pop
+push 159 1908 53 53
+oval 1 1 3 36
+pop
+push 212 1908 53 53
+oval 1 1 4 36
+pop
+push 265 1908 53 53
+oval 1 1 5 36
+pop
+push 318 1908 53 53
+oval 1 1 6 36
+pop
+push 371 1908 53 53
+oval 1 1 7 36
+pop
+push 424 1908 53 53
+oval 1 1 8 36
+pop
+push 477 1908 53 53
+oval 1 1 9 36
+pop
+push 530 1908 53 53
+oval 1 1 10 36
+pop
+push 583 1908 53 53
+oval 1 1 11 36
+pop
+push 636 1908 53 53
+oval 1 1 12 36
+pop
+push 689 1908 53 53
+oval 1 1 13 36
+pop
+push 742 1908 53 53
+oval 1 1 14 36
+pop
+push 795 1908 53 53
+oval 1 1 15 36
+pop
+push 848 1908 53 53
+oval 1 1 16 36
+pop
+push 901 1908 53 53
+oval 1 1 17 36
+pop
+push 954 1908 53 53
+oval 1 1 18 36
+pop
+push 1007 1908 53 53
+oval 1 1 19 36
+pop
+push 1060 1908 53 53
+oval 1 1 20 36
+pop
+push 1113 1908 53 53
+oval 1 1 21 36
+pop
+push 1166 1908 53 53
+oval 1 1 22 36
+pop
+push 1219 1908 53 53
+oval 1 1 23 36
+pop
+push 1272 1908 53 53
+oval 1 1 24 36
+pop
+push 1325 1908 53 53
+oval 1 1 25 36
+pop
+push 1378 1908 53 53
+oval 1 1 26 36
+pop
+push 1431 1908 53 53
+oval 1 1 27 36
+pop
+push 1484 1908 53 53
+oval 1 1 28 36
+pop
+push 1537 1908 53 53
+oval 1 1 29 36
+pop
+push 1590 1908 53 53
+oval 1 1 30 36
+pop
+push 1643 1908 53 53
+oval 1 1 31 36
+pop
+push 1696 1908 53 53
+oval 1 1 32 36
+pop
+push 1749 1908 53 53
+oval 1 1 33 36
+pop
+push 1802 1908 53 53
+oval 1 1 34 36
+pop
+push 1855 1908 53 53
+oval 1 1 35 36
+pop
+push 1908 1908 53 53
+oval 1 1 36 36
+pop
+push 1961 1908 53 53
+oval 1 1 37 36
+pop
+push 2014 1908 53 53
+oval 1 1 38 36
+pop
+push 2067 1908 53 53
+oval 1 1 39 36
+pop
+push 2120 1908 53 53
+oval 1 1 40 36
+pop
+push 2173 1908 53 53
+oval 1 1 41 36
+pop
+push 2226 1908 53 53
+oval 1 1 42 36
+pop
+push 2279 1908 53 53
+oval 1 1 43 36
+pop
+push 2332 1908 53 53
+oval 1 1 44 36
+pop
+push 2385 1908 53 53
+oval 1 1 45 36
+pop
+push 2438 1908 53 53
+oval 1 1 46 36
+pop
+push 2491 1908 53 53
+oval 1 1 47 36
+pop
+push 2544 1908 53 53
+oval 1 1 48 36
+pop
+push 2597 1908 53 53
+oval 1 1 49 36
+pop
+push 2650 1908 53 53
+oval 1 1 50 36
+pop
+push 0 1961 53 53
+oval 1 1 0 37
+pop
+push 53 1961 53 53
+oval 1 1 1 37
+pop
+push 106 1961 53 53
+oval 1 1 2 37
+pop
+push 159 1961 53 53
+oval 1 1 3 37
+pop
+push 212 1961 53 53
+oval 1 1 4 37
+pop
+push 265 1961 53 53
+oval 1 1 5 37
+pop
+push 318 1961 53 53
+oval 1 1 6 37
+pop
+push 371 1961 53 53
+oval 1 1 7 37
+pop
+push 424 1961 53 53
+oval 1 1 8 37
+pop
+push 477 1961 53 53
+oval 1 1 9 37
+pop
+push 530 1961 53 53
+oval 1 1 10 37
+pop
+push 583 1961 53 53
+oval 1 1 11 37
+pop
+push 636 1961 53 53
+oval 1 1 12 37
+pop
+push 689 1961 53 53
+oval 1 1 13 37
+pop
+push 742 1961 53 53
+oval 1 1 14 37
+pop
+push 795 1961 53 53
+oval 1 1 15 37
+pop
+push 848 1961 53 53
+oval 1 1 16 37
+pop
+push 901 1961 53 53
+oval 1 1 17 37
+pop
+push 954 1961 53 53
+oval 1 1 18 37
+pop
+push 1007 1961 53 53
+oval 1 1 19 37
+pop
+push 1060 1961 53 53
+oval 1 1 20 37
+pop
+push 1113 1961 53 53
+oval 1 1 21 37
+pop
+push 1166 1961 53 53
+oval 1 1 22 37
+pop
+push 1219 1961 53 53
+oval 1 1 23 37
+pop
+push 1272 1961 53 53
+oval 1 1 24 37
+pop
+push 1325 1961 53 53
+oval 1 1 25 37
+pop
+push 1378 1961 53 53
+oval 1 1 26 37
+pop
+push 1431 1961 53 53
+oval 1 1 27 37
+pop
+push 1484 1961 53 53
+oval 1 1 28 37
+pop
+push 1537 1961 53 53
+oval 1 1 29 37
+pop
+push 1590 1961 53 53
+oval 1 1 30 37
+pop
+push 1643 1961 53 53
+oval 1 1 31 37
+pop
+push 1696 1961 53 53
+oval 1 1 32 37
+pop
+push 1749 1961 53 53
+oval 1 1 33 37
+pop
+push 1802 1961 53 53
+oval 1 1 34 37
+pop
+push 1855 1961 53 53
+oval 1 1 35 37
+pop
+push 1908 1961 53 53
+oval 1 1 36 37
+pop
+push 1961 1961 53 53
+oval 1 1 37 37
+pop
+push 2014 1961 53 53
+oval 1 1 38 37
+pop
+push 2067 1961 53 53
+oval 1 1 39 37
+pop
+push 2120 1961 53 53
+oval 1 1 40 37
+pop
+push 2173 1961 53 53
+oval 1 1 41 37
+pop
+push 2226 1961 53 53
+oval 1 1 42 37
+pop
+push 2279 1961 53 53
+oval 1 1 43 37
+pop
+push 2332 1961 53 53
+oval 1 1 44 37
+pop
+push 2385 1961 53 53
+oval 1 1 45 37
+pop
+push 2438 1961 53 53
+oval 1 1 46 37
+pop
+push 2491 1961 53 53
+oval 1 1 47 37
+pop
+push 2544 1961 53 53
+oval 1 1 48 37
+pop
+push 2597 1961 53 53
+oval 1 1 49 37
+pop
+push 2650 1961 53 53
+oval 1 1 50 37
+pop
+push 0 2014 53 53
+oval 1 1 0 38
+pop
+push 53 2014 53 53
+oval 1 1 1 38
+pop
+push 106 2014 53 53
+oval 1 1 2 38
+pop
+push 159 2014 53 53
+oval 1 1 3 38
+pop
+push 212 2014 53 53
+oval 1 1 4 38
+pop
+push 265 2014 53 53
+oval 1 1 5 38
+pop
+push 318 2014 53 53
+oval 1 1 6 38
+pop
+push 371 2014 53 53
+oval 1 1 7 38
+pop
+push 424 2014 53 53
+oval 1 1 8 38
+pop
+push 477 2014 53 53
+oval 1 1 9 38
+pop
+push 530 2014 53 53
+oval 1 1 10 38
+pop
+push 583 2014 53 53
+oval 1 1 11 38
+pop
+push 636 2014 53 53
+oval 1 1 12 38
+pop
+push 689 2014 53 53
+oval 1 1 13 38
+pop
+push 742 2014 53 53
+oval 1 1 14 38
+pop
+push 795 2014 53 53
+oval 1 1 15 38
+pop
+push 848 2014 53 53
+oval 1 1 16 38
+pop
+push 901 2014 53 53
+oval 1 1 17 38
+pop
+push 954 2014 53 53
+oval 1 1 18 38
+pop
+push 1007 2014 53 53
+oval 1 1 19 38
+pop
+push 1060 2014 53 53
+oval 1 1 20 38
+pop
+push 1113 2014 53 53
+oval 1 1 21 38
+pop
+push 1166 2014 53 53
+oval 1 1 22 38
+pop
+push 1219 2014 53 53
+oval 1 1 23 38
+pop
+push 1272 2014 53 53
+oval 1 1 24 38
+pop
+push 1325 2014 53 53
+oval 1 1 25 38
+pop
+push 1378 2014 53 53
+oval 1 1 26 38
+pop
+push 1431 2014 53 53
+oval 1 1 27 38
+pop
+push 1484 2014 53 53
+oval 1 1 28 38
+pop
+push 1537 2014 53 53
+oval 1 1 29 38
+pop
+push 1590 2014 53 53
+oval 1 1 30 38
+pop
+push 1643 2014 53 53
+oval 1 1 31 38
+pop
+push 1696 2014 53 53
+oval 1 1 32 38
+pop
+push 1749 2014 53 53
+oval 1 1 33 38
+pop
+push 1802 2014 53 53
+oval 1 1 34 38
+pop
+push 1855 2014 53 53
+oval 1 1 35 38
+pop
+push 1908 2014 53 53
+oval 1 1 36 38
+pop
+push 1961 2014 53 53
+oval 1 1 37 38
+pop
+push 2014 2014 53 53
+oval 1 1 38 38
+pop
+push 2067 2014 53 53
+oval 1 1 39 38
+pop
+push 2120 2014 53 53
+oval 1 1 40 38
+pop
+push 2173 2014 53 53
+oval 1 1 41 38
+pop
+push 2226 2014 53 53
+oval 1 1 42 38
+pop
+push 2279 2014 53 53
+oval 1 1 43 38
+pop
+push 2332 2014 53 53
+oval 1 1 44 38
+pop
+push 2385 2014 53 53
+oval 1 1 45 38
+pop
+push 2438 2014 53 53
+oval 1 1 46 38
+pop
+push 2491 2014 53 53
+oval 1 1 47 38
+pop
+push 2544 2014 53 53
+oval 1 1 48 38
+pop
+push 2597 2014 53 53
+oval 1 1 49 38
+pop
+push 2650 2014 53 53
+oval 1 1 50 38
+pop
+push 0 2067 53 53
+oval 1 1 0 39
+pop
+push 53 2067 53 53
+oval 1 1 1 39
+pop
+push 106 2067 53 53
+oval 1 1 2 39
+pop
+push 159 2067 53 53
+oval 1 1 3 39
+pop
+push 212 2067 53 53
+oval 1 1 4 39
+pop
+push 265 2067 53 53
+oval 1 1 5 39
+pop
+push 318 2067 53 53
+oval 1 1 6 39
+pop
+push 371 2067 53 53
+oval 1 1 7 39
+pop
+push 424 2067 53 53
+oval 1 1 8 39
+pop
+push 477 2067 53 53
+oval 1 1 9 39
+pop
+push 530 2067 53 53
+oval 1 1 10 39
+pop
+push 583 2067 53 53
+oval 1 1 11 39
+pop
+push 636 2067 53 53
+oval 1 1 12 39
+pop
+push 689 2067 53 53
+oval 1 1 13 39
+pop
+push 742 2067 53 53
+oval 1 1 14 39
+pop
+push 795 2067 53 53
+oval 1 1 15 39
+pop
+push 848 2067 53 53
+oval 1 1 16 39
+pop
+push 901 2067 53 53
+oval 1 1 17 39
+pop
+push 954 2067 53 53
+oval 1 1 18 39
+pop
+push 1007 2067 53 53
+oval 1 1 19 39
+pop
+push 1060 2067 53 53
+oval 1 1 20 39
+pop
+push 1113 2067 53 53
+oval 1 1 21 39
+pop
+push 1166 2067 53 53
+oval 1 1 22 39
+pop
+push 1219 2067 53 53
+oval 1 1 23 39
+pop
+push 1272 2067 53 53
+oval 1 1 24 39
+pop
+push 1325 2067 53 53
+oval 1 1 25 39
+pop
+push 1378 2067 53 53
+oval 1 1 26 39
+pop
+push 1431 2067 53 53
+oval 1 1 27 39
+pop
+push 1484 2067 53 53
+oval 1 1 28 39
+pop
+push 1537 2067 53 53
+oval 1 1 29 39
+pop
+push 1590 2067 53 53
+oval 1 1 30 39
+pop
+push 1643 2067 53 53
+oval 1 1 31 39
+pop
+push 1696 2067 53 53
+oval 1 1 32 39
+pop
+push 1749 2067 53 53
+oval 1 1 33 39
+pop
+push 1802 2067 53 53
+oval 1 1 34 39
+pop
+push 1855 2067 53 53
+oval 1 1 35 39
+pop
+push 1908 2067 53 53
+oval 1 1 36 39
+pop
+push 1961 2067 53 53
+oval 1 1 37 39
+pop
+push 2014 2067 53 53
+oval 1 1 38 39
+pop
+push 2067 2067 53 53
+oval 1 1 39 39
+pop
+push 2120 2067 53 53
+oval 1 1 40 39
+pop
+push 2173 2067 53 53
+oval 1 1 41 39
+pop
+push 2226 2067 53 53
+oval 1 1 42 39
+pop
+push 2279 2067 53 53
+oval 1 1 43 39
+pop
+push 2332 2067 53 53
+oval 1 1 44 39
+pop
+push 2385 2067 53 53
+oval 1 1 45 39
+pop
+push 2438 2067 53 53
+oval 1 1 46 39
+pop
+push 2491 2067 53 53
+oval 1 1 47 39
+pop
+push 2544 2067 53 53
+oval 1 1 48 39
+pop
+push 2597 2067 53 53
+oval 1 1 49 39
+pop
+push 2650 2067 53 53
+oval 1 1 50 39
+pop
+push 0 2120 53 53
+oval 1 1 0 40
+pop
+push 53 2120 53 53
+oval 1 1 1 40
+pop
+push 106 2120 53 53
+oval 1 1 2 40
+pop
+push 159 2120 53 53
+oval 1 1 3 40
+pop
+push 212 2120 53 53
+oval 1 1 4 40
+pop
+push 265 2120 53 53
+oval 1 1 5 40
+pop
+push 318 2120 53 53
+oval 1 1 6 40
+pop
+push 371 2120 53 53
+oval 1 1 7 40
+pop
+push 424 2120 53 53
+oval 1 1 8 40
+pop
+push 477 2120 53 53
+oval 1 1 9 40
+pop
+push 530 2120 53 53
+oval 1 1 10 40
+pop
+push 583 2120 53 53
+oval 1 1 11 40
+pop
+push 636 2120 53 53
+oval 1 1 12 40
+pop
+push 689 2120 53 53
+oval 1 1 13 40
+pop
+push 742 2120 53 53
+oval 1 1 14 40
+pop
+push 795 2120 53 53
+oval 1 1 15 40
+pop
+push 848 2120 53 53
+oval 1 1 16 40
+pop
+push 901 2120 53 53
+oval 1 1 17 40
+pop
+push 954 2120 53 53
+oval 1 1 18 40
+pop
+push 1007 2120 53 53
+oval 1 1 19 40
+pop
+push 1060 2120 53 53
+oval 1 1 20 40
+pop
+push 1113 2120 53 53
+oval 1 1 21 40
+pop
+push 1166 2120 53 53
+oval 1 1 22 40
+pop
+push 1219 2120 53 53
+oval 1 1 23 40
+pop
+push 1272 2120 53 53
+oval 1 1 24 40
+pop
+push 1325 2120 53 53
+oval 1 1 25 40
+pop
+push 1378 2120 53 53
+oval 1 1 26 40
+pop
+push 1431 2120 53 53
+oval 1 1 27 40
+pop
+push 1484 2120 53 53
+oval 1 1 28 40
+pop
+push 1537 2120 53 53
+oval 1 1 29 40
+pop
+push 1590 2120 53 53
+oval 1 1 30 40
+pop
+push 1643 2120 53 53
+oval 1 1 31 40
+pop
+push 1696 2120 53 53
+oval 1 1 32 40
+pop
+push 1749 2120 53 53
+oval 1 1 33 40
+pop
+push 1802 2120 53 53
+oval 1 1 34 40
+pop
+push 1855 2120 53 53
+oval 1 1 35 40
+pop
+push 1908 2120 53 53
+oval 1 1 36 40
+pop
+push 1961 2120 53 53
+oval 1 1 37 40
+pop
+push 2014 2120 53 53
+oval 1 1 38 40
+pop
+push 2067 2120 53 53
+oval 1 1 39 40
+pop
+push 2120 2120 53 53
+oval 1 1 40 40
+pop
+push 2173 2120 53 53
+oval 1 1 41 40
+pop
+push 2226 2120 53 53
+oval 1 1 42 40
+pop
+push 2279 2120 53 53
+oval 1 1 43 40
+pop
+push 2332 2120 53 53
+oval 1 1 44 40
+pop
+push 2385 2120 53 53
+oval 1 1 45 40
+pop
+push 2438 2120 53 53
+oval 1 1 46 40
+pop
+push 2491 2120 53 53
+oval 1 1 47 40
+pop
+push 2544 2120 53 53
+oval 1 1 48 40
+pop
+push 2597 2120 53 53
+oval 1 1 49 40
+pop
+push 2650 2120 53 53
+oval 1 1 50 40
+pop
+push 0 2173 53 53
+oval 1 1 0 41
+pop
+push 53 2173 53 53
+oval 1 1 1 41
+pop
+push 106 2173 53 53
+oval 1 1 2 41
+pop
+push 159 2173 53 53
+oval 1 1 3 41
+pop
+push 212 2173 53 53
+oval 1 1 4 41
+pop
+push 265 2173 53 53
+oval 1 1 5 41
+pop
+push 318 2173 53 53
+oval 1 1 6 41
+pop
+push 371 2173 53 53
+oval 1 1 7 41
+pop
+push 424 2173 53 53
+oval 1 1 8 41
+pop
+push 477 2173 53 53
+oval 1 1 9 41
+pop
+push 530 2173 53 53
+oval 1 1 10 41
+pop
+push 583 2173 53 53
+oval 1 1 11 41
+pop
+push 636 2173 53 53
+oval 1 1 12 41
+pop
+push 689 2173 53 53
+oval 1 1 13 41
+pop
+push 742 2173 53 53
+oval 1 1 14 41
+pop
+push 795 2173 53 53
+oval 1 1 15 41
+pop
+push 848 2173 53 53
+oval 1 1 16 41
+pop
+push 901 2173 53 53
+oval 1 1 17 41
+pop
+push 954 2173 53 53
+oval 1 1 18 41
+pop
+push 1007 2173 53 53
+oval 1 1 19 41
+pop
+push 1060 2173 53 53
+oval 1 1 20 41
+pop
+push 1113 2173 53 53
+oval 1 1 21 41
+pop
+push 1166 2173 53 53
+oval 1 1 22 41
+pop
+push 1219 2173 53 53
+oval 1 1 23 41
+pop
+push 1272 2173 53 53
+oval 1 1 24 41
+pop
+push 1325 2173 53 53
+oval 1 1 25 41
+pop
+push 1378 2173 53 53
+oval 1 1 26 41
+pop
+push 1431 2173 53 53
+oval 1 1 27 41
+pop
+push 1484 2173 53 53
+oval 1 1 28 41
+pop
+push 1537 2173 53 53
+oval 1 1 29 41
+pop
+push 1590 2173 53 53
+oval 1 1 30 41
+pop
+push 1643 2173 53 53
+oval 1 1 31 41
+pop
+push 1696 2173 53 53
+oval 1 1 32 41
+pop
+push 1749 2173 53 53
+oval 1 1 33 41
+pop
+push 1802 2173 53 53
+oval 1 1 34 41
+pop
+push 1855 2173 53 53
+oval 1 1 35 41
+pop
+push 1908 2173 53 53
+oval 1 1 36 41
+pop
+push 1961 2173 53 53
+oval 1 1 37 41
+pop
+push 2014 2173 53 53
+oval 1 1 38 41
+pop
+push 2067 2173 53 53
+oval 1 1 39 41
+pop
+push 2120 2173 53 53
+oval 1 1 40 41
+pop
+push 2173 2173 53 53
+oval 1 1 41 41
+pop
+push 2226 2173 53 53
+oval 1 1 42 41
+pop
+push 2279 2173 53 53
+oval 1 1 43 41
+pop
+push 2332 2173 53 53
+oval 1 1 44 41
+pop
+push 2385 2173 53 53
+oval 1 1 45 41
+pop
+push 2438 2173 53 53
+oval 1 1 46 41
+pop
+push 2491 2173 53 53
+oval 1 1 47 41
+pop
+push 2544 2173 53 53
+oval 1 1 48 41
+pop
+push 2597 2173 53 53
+oval 1 1 49 41
+pop
+push 2650 2173 53 53
+oval 1 1 50 41
+pop
+push 0 2226 53 53
+oval 1 1 0 42
+pop
+push 53 2226 53 53
+oval 1 1 1 42
+pop
+push 106 2226 53 53
+oval 1 1 2 42
+pop
+push 159 2226 53 53
+oval 1 1 3 42
+pop
+push 212 2226 53 53
+oval 1 1 4 42
+pop
+push 265 2226 53 53
+oval 1 1 5 42
+pop
+push 318 2226 53 53
+oval 1 1 6 42
+pop
+push 371 2226 53 53
+oval 1 1 7 42
+pop
+push 424 2226 53 53
+oval 1 1 8 42
+pop
+push 477 2226 53 53
+oval 1 1 9 42
+pop
+push 530 2226 53 53
+oval 1 1 10 42
+pop
+push 583 2226 53 53
+oval 1 1 11 42
+pop
+push 636 2226 53 53
+oval 1 1 12 42
+pop
+push 689 2226 53 53
+oval 1 1 13 42
+pop
+push 742 2226 53 53
+oval 1 1 14 42
+pop
+push 795 2226 53 53
+oval 1 1 15 42
+pop
+push 848 2226 53 53
+oval 1 1 16 42
+pop
+push 901 2226 53 53
+oval 1 1 17 42
+pop
+push 954 2226 53 53
+oval 1 1 18 42
+pop
+push 1007 2226 53 53
+oval 1 1 19 42
+pop
+push 1060 2226 53 53
+oval 1 1 20 42
+pop
+push 1113 2226 53 53
+oval 1 1 21 42
+pop
+push 1166 2226 53 53
+oval 1 1 22 42
+pop
+push 1219 2226 53 53
+oval 1 1 23 42
+pop
+push 1272 2226 53 53
+oval 1 1 24 42
+pop
+push 1325 2226 53 53
+oval 1 1 25 42
+pop
+push 1378 2226 53 53
+oval 1 1 26 42
+pop
+push 1431 2226 53 53
+oval 1 1 27 42
+pop
+push 1484 2226 53 53
+oval 1 1 28 42
+pop
+push 1537 2226 53 53
+oval 1 1 29 42
+pop
+push 1590 2226 53 53
+oval 1 1 30 42
+pop
+push 1643 2226 53 53
+oval 1 1 31 42
+pop
+push 1696 2226 53 53
+oval 1 1 32 42
+pop
+push 1749 2226 53 53
+oval 1 1 33 42
+pop
+push 1802 2226 53 53
+oval 1 1 34 42
+pop
+push 1855 2226 53 53
+oval 1 1 35 42
+pop
+push 1908 2226 53 53
+oval 1 1 36 42
+pop
+push 1961 2226 53 53
+oval 1 1 37 42
+pop
+push 2014 2226 53 53
+oval 1 1 38 42
+pop
+push 2067 2226 53 53
+oval 1 1 39 42
+pop
+push 2120 2226 53 53
+oval 1 1 40 42
+pop
+push 2173 2226 53 53
+oval 1 1 41 42
+pop
+push 2226 2226 53 53
+oval 1 1 42 42
+pop
+push 2279 2226 53 53
+oval 1 1 43 42
+pop
+push 2332 2226 53 53
+oval 1 1 44 42
+pop
+push 2385 2226 53 53
+oval 1 1 45 42
+pop
+push 2438 2226 53 53
+oval 1 1 46 42
+pop
+push 2491 2226 53 53
+oval 1 1 47 42
+pop
+push 2544 2226 53 53
+oval 1 1 48 42
+pop
+push 2597 2226 53 53
+oval 1 1 49 42
+pop
+push 2650 2226 53 53
+oval 1 1 50 42
+pop
+push 0 2279 53 53
+oval 1 1 0 43
+pop
+push 53 2279 53 53
+oval 1 1 1 43
+pop
+push 106 2279 53 53
+oval 1 1 2 43
+pop
+push 159 2279 53 53
+oval 1 1 3 43
+pop
+push 212 2279 53 53
+oval 1 1 4 43
+pop
+push 265 2279 53 53
+oval 1 1 5 43
+pop
+push 318 2279 53 53
+oval 1 1 6 43
+pop
+push 371 2279 53 53
+oval 1 1 7 43
+pop
+push 424 2279 53 53
+oval 1 1 8 43
+pop
+push 477 2279 53 53
+oval 1 1 9 43
+pop
+push 530 2279 53 53
+oval 1 1 10 43
+pop
+push 583 2279 53 53
+oval 1 1 11 43
+pop
+push 636 2279 53 53
+oval 1 1 12 43
+pop
+push 689 2279 53 53
+oval 1 1 13 43
+pop
+push 742 2279 53 53
+oval 1 1 14 43
+pop
+push 795 2279 53 53
+oval 1 1 15 43
+pop
+push 848 2279 53 53
+oval 1 1 16 43
+pop
+push 901 2279 53 53
+oval 1 1 17 43
+pop
+push 954 2279 53 53
+oval 1 1 18 43
+pop
+push 1007 2279 53 53
+oval 1 1 19 43
+pop
+push 1060 2279 53 53
+oval 1 1 20 43
+pop
+push 1113 2279 53 53
+oval 1 1 21 43
+pop
+push 1166 2279 53 53
+oval 1 1 22 43
+pop
+push 1219 2279 53 53
+oval 1 1 23 43
+pop
+push 1272 2279 53 53
+oval 1 1 24 43
+pop
+push 1325 2279 53 53
+oval 1 1 25 43
+pop
+push 1378 2279 53 53
+oval 1 1 26 43
+pop
+push 1431 2279 53 53
+oval 1 1 27 43
+pop
+push 1484 2279 53 53
+oval 1 1 28 43
+pop
+push 1537 2279 53 53
+oval 1 1 29 43
+pop
+push 1590 2279 53 53
+oval 1 1 30 43
+pop
+push 1643 2279 53 53
+oval 1 1 31 43
+pop
+push 1696 2279 53 53
+oval 1 1 32 43
+pop
+push 1749 2279 53 53
+oval 1 1 33 43
+pop
+push 1802 2279 53 53
+oval 1 1 34 43
+pop
+push 1855 2279 53 53
+oval 1 1 35 43
+pop
+push 1908 2279 53 53
+oval 1 1 36 43
+pop
+push 1961 2279 53 53
+oval 1 1 37 43
+pop
+push 2014 2279 53 53
+oval 1 1 38 43
+pop
+push 2067 2279 53 53
+oval 1 1 39 43
+pop
+push 2120 2279 53 53
+oval 1 1 40 43
+pop
+push 2173 2279 53 53
+oval 1 1 41 43
+pop
+push 2226 2279 53 53
+oval 1 1 42 43
+pop
+push 2279 2279 53 53
+oval 1 1 43 43
+pop
+push 2332 2279 53 53
+oval 1 1 44 43
+pop
+push 2385 2279 53 53
+oval 1 1 45 43
+pop
+push 2438 2279 53 53
+oval 1 1 46 43
+pop
+push 2491 2279 53 53
+oval 1 1 47 43
+pop
+push 2544 2279 53 53
+oval 1 1 48 43
+pop
+push 2597 2279 53 53
+oval 1 1 49 43
+pop
+push 2650 2279 53 53
+oval 1 1 50 43
+pop
+push 0 2332 53 53
+oval 1 1 0 44
+pop
+push 53 2332 53 53
+oval 1 1 1 44
+pop
+push 106 2332 53 53
+oval 1 1 2 44
+pop
+push 159 2332 53 53
+oval 1 1 3 44
+pop
+push 212 2332 53 53
+oval 1 1 4 44
+pop
+push 265 2332 53 53
+oval 1 1 5 44
+pop
+push 318 2332 53 53
+oval 1 1 6 44
+pop
+push 371 2332 53 53
+oval 1 1 7 44
+pop
+push 424 2332 53 53
+oval 1 1 8 44
+pop
+push 477 2332 53 53
+oval 1 1 9 44
+pop
+push 530 2332 53 53
+oval 1 1 10 44
+pop
+push 583 2332 53 53
+oval 1 1 11 44
+pop
+push 636 2332 53 53
+oval 1 1 12 44
+pop
+push 689 2332 53 53
+oval 1 1 13 44
+pop
+push 742 2332 53 53
+oval 1 1 14 44
+pop
+push 795 2332 53 53
+oval 1 1 15 44
+pop
+push 848 2332 53 53
+oval 1 1 16 44
+pop
+push 901 2332 53 53
+oval 1 1 17 44
+pop
+push 954 2332 53 53
+oval 1 1 18 44
+pop
+push 1007 2332 53 53
+oval 1 1 19 44
+pop
+push 1060 2332 53 53
+oval 1 1 20 44
+pop
+push 1113 2332 53 53
+oval 1 1 21 44
+pop
+push 1166 2332 53 53
+oval 1 1 22 44
+pop
+push 1219 2332 53 53
+oval 1 1 23 44
+pop
+push 1272 2332 53 53
+oval 1 1 24 44
+pop
+push 1325 2332 53 53
+oval 1 1 25 44
+pop
+push 1378 2332 53 53
+oval 1 1 26 44
+pop
+push 1431 2332 53 53
+oval 1 1 27 44
+pop
+push 1484 2332 53 53
+oval 1 1 28 44
+pop
+push 1537 2332 53 53
+oval 1 1 29 44
+pop
+push 1590 2332 53 53
+oval 1 1 30 44
+pop
+push 1643 2332 53 53
+oval 1 1 31 44
+pop
+push 1696 2332 53 53
+oval 1 1 32 44
+pop
+push 1749 2332 53 53
+oval 1 1 33 44
+pop
+push 1802 2332 53 53
+oval 1 1 34 44
+pop
+push 1855 2332 53 53
+oval 1 1 35 44
+pop
+push 1908 2332 53 53
+oval 1 1 36 44
+pop
+push 1961 2332 53 53
+oval 1 1 37 44
+pop
+push 2014 2332 53 53
+oval 1 1 38 44
+pop
+push 2067 2332 53 53
+oval 1 1 39 44
+pop
+push 2120 2332 53 53
+oval 1 1 40 44
+pop
+push 2173 2332 53 53
+oval 1 1 41 44
+pop
+push 2226 2332 53 53
+oval 1 1 42 44
+pop
+push 2279 2332 53 53
+oval 1 1 43 44
+pop
+push 2332 2332 53 53
+oval 1 1 44 44
+pop
+push 2385 2332 53 53
+oval 1 1 45 44
+pop
+push 2438 2332 53 53
+oval 1 1 46 44
+pop
+push 2491 2332 53 53
+oval 1 1 47 44
+pop
+push 2544 2332 53 53
+oval 1 1 48 44
+pop
+push 2597 2332 53 53
+oval 1 1 49 44
+pop
+push 2650 2332 53 53
+oval 1 1 50 44
+pop
+push 0 2385 53 53
+oval 1 1 0 45
+pop
+push 53 2385 53 53
+oval 1 1 1 45
+pop
+push 106 2385 53 53
+oval 1 1 2 45
+pop
+push 159 2385 53 53
+oval 1 1 3 45
+pop
+push 212 2385 53 53
+oval 1 1 4 45
+pop
+push 265 2385 53 53
+oval 1 1 5 45
+pop
+push 318 2385 53 53
+oval 1 1 6 45
+pop
+push 371 2385 53 53
+oval 1 1 7 45
+pop
+push 424 2385 53 53
+oval 1 1 8 45
+pop
+push 477 2385 53 53
+oval 1 1 9 45
+pop
+push 530 2385 53 53
+oval 1 1 10 45
+pop
+push 583 2385 53 53
+oval 1 1 11 45
+pop
+push 636 2385 53 53
+oval 1 1 12 45
+pop
+push 689 2385 53 53
+oval 1 1 13 45
+pop
+push 742 2385 53 53
+oval 1 1 14 45
+pop
+push 795 2385 53 53
+oval 1 1 15 45
+pop
+push 848 2385 53 53
+oval 1 1 16 45
+pop
+push 901 2385 53 53
+oval 1 1 17 45
+pop
+push 954 2385 53 53
+oval 1 1 18 45
+pop
+push 1007 2385 53 53
+oval 1 1 19 45
+pop
+push 1060 2385 53 53
+oval 1 1 20 45
+pop
+push 1113 2385 53 53
+oval 1 1 21 45
+pop
+push 1166 2385 53 53
+oval 1 1 22 45
+pop
+push 1219 2385 53 53
+oval 1 1 23 45
+pop
+push 1272 2385 53 53
+oval 1 1 24 45
+pop
+push 1325 2385 53 53
+oval 1 1 25 45
+pop
+push 1378 2385 53 53
+oval 1 1 26 45
+pop
+push 1431 2385 53 53
+oval 1 1 27 45
+pop
+push 1484 2385 53 53
+oval 1 1 28 45
+pop
+push 1537 2385 53 53
+oval 1 1 29 45
+pop
+push 1590 2385 53 53
+oval 1 1 30 45
+pop
+push 1643 2385 53 53
+oval 1 1 31 45
+pop
+push 1696 2385 53 53
+oval 1 1 32 45
+pop
+push 1749 2385 53 53
+oval 1 1 33 45
+pop
+push 1802 2385 53 53
+oval 1 1 34 45
+pop
+push 1855 2385 53 53
+oval 1 1 35 45
+pop
+push 1908 2385 53 53
+oval 1 1 36 45
+pop
+push 1961 2385 53 53
+oval 1 1 37 45
+pop
+push 2014 2385 53 53
+oval 1 1 38 45
+pop
+push 2067 2385 53 53
+oval 1 1 39 45
+pop
+push 2120 2385 53 53
+oval 1 1 40 45
+pop
+push 2173 2385 53 53
+oval 1 1 41 45
+pop
+push 2226 2385 53 53
+oval 1 1 42 45
+pop
+push 2279 2385 53 53
+oval 1 1 43 45
+pop
+push 2332 2385 53 53
+oval 1 1 44 45
+pop
+push 2385 2385 53 53
+oval 1 1 45 45
+pop
+push 2438 2385 53 53
+oval 1 1 46 45
+pop
+push 2491 2385 53 53
+oval 1 1 47 45
+pop
+push 2544 2385 53 53
+oval 1 1 48 45
+pop
+push 2597 2385 53 53
+oval 1 1 49 45
+pop
+push 2650 2385 53 53
+oval 1 1 50 45
+pop
+push 0 2438 53 53
+oval 1 1 0 46
+pop
+push 53 2438 53 53
+oval 1 1 1 46
+pop
+push 106 2438 53 53
+oval 1 1 2 46
+pop
+push 159 2438 53 53
+oval 1 1 3 46
+pop
+push 212 2438 53 53
+oval 1 1 4 46
+pop
+push 265 2438 53 53
+oval 1 1 5 46
+pop
+push 318 2438 53 53
+oval 1 1 6 46
+pop
+push 371 2438 53 53
+oval 1 1 7 46
+pop
+push 424 2438 53 53
+oval 1 1 8 46
+pop
+push 477 2438 53 53
+oval 1 1 9 46
+pop
+push 530 2438 53 53
+oval 1 1 10 46
+pop
+push 583 2438 53 53
+oval 1 1 11 46
+pop
+push 636 2438 53 53
+oval 1 1 12 46
+pop
+push 689 2438 53 53
+oval 1 1 13 46
+pop
+push 742 2438 53 53
+oval 1 1 14 46
+pop
+push 795 2438 53 53
+oval 1 1 15 46
+pop
+push 848 2438 53 53
+oval 1 1 16 46
+pop
+push 901 2438 53 53
+oval 1 1 17 46
+pop
+push 954 2438 53 53
+oval 1 1 18 46
+pop
+push 1007 2438 53 53
+oval 1 1 19 46
+pop
+push 1060 2438 53 53
+oval 1 1 20 46
+pop
+push 1113 2438 53 53
+oval 1 1 21 46
+pop
+push 1166 2438 53 53
+oval 1 1 22 46
+pop
+push 1219 2438 53 53
+oval 1 1 23 46
+pop
+push 1272 2438 53 53
+oval 1 1 24 46
+pop
+push 1325 2438 53 53
+oval 1 1 25 46
+pop
+push 1378 2438 53 53
+oval 1 1 26 46
+pop
+push 1431 2438 53 53
+oval 1 1 27 46
+pop
+push 1484 2438 53 53
+oval 1 1 28 46
+pop
+push 1537 2438 53 53
+oval 1 1 29 46
+pop
+push 1590 2438 53 53
+oval 1 1 30 46
+pop
+push 1643 2438 53 53
+oval 1 1 31 46
+pop
+push 1696 2438 53 53
+oval 1 1 32 46
+pop
+push 1749 2438 53 53
+oval 1 1 33 46
+pop
+push 1802 2438 53 53
+oval 1 1 34 46
+pop
+push 1855 2438 53 53
+oval 1 1 35 46
+pop
+push 1908 2438 53 53
+oval 1 1 36 46
+pop
+push 1961 2438 53 53
+oval 1 1 37 46
+pop
+push 2014 2438 53 53
+oval 1 1 38 46
+pop
+push 2067 2438 53 53
+oval 1 1 39 46
+pop
+push 2120 2438 53 53
+oval 1 1 40 46
+pop
+push 2173 2438 53 53
+oval 1 1 41 46
+pop
+push 2226 2438 53 53
+oval 1 1 42 46
+pop
+push 2279 2438 53 53
+oval 1 1 43 46
+pop
+push 2332 2438 53 53
+oval 1 1 44 46
+pop
+push 2385 2438 53 53
+oval 1 1 45 46
+pop
+push 2438 2438 53 53
+oval 1 1 46 46
+pop
+push 2491 2438 53 53
+oval 1 1 47 46
+pop
+push 2544 2438 53 53
+oval 1 1 48 46
+pop
+push 2597 2438 53 53
+oval 1 1 49 46
+pop
+push 2650 2438 53 53
+oval 1 1 50 46
+pop
+push 0 2491 53 53
+oval 1 1 0 47
+pop
+push 53 2491 53 53
+oval 1 1 1 47
+pop
+push 106 2491 53 53
+oval 1 1 2 47
+pop
+push 159 2491 53 53
+oval 1 1 3 47
+pop
+push 212 2491 53 53
+oval 1 1 4 47
+pop
+push 265 2491 53 53
+oval 1 1 5 47
+pop
+push 318 2491 53 53
+oval 1 1 6 47
+pop
+push 371 2491 53 53
+oval 1 1 7 47
+pop
+push 424 2491 53 53
+oval 1 1 8 47
+pop
+push 477 2491 53 53
+oval 1 1 9 47
+pop
+push 530 2491 53 53
+oval 1 1 10 47
+pop
+push 583 2491 53 53
+oval 1 1 11 47
+pop
+push 636 2491 53 53
+oval 1 1 12 47
+pop
+push 689 2491 53 53
+oval 1 1 13 47
+pop
+push 742 2491 53 53
+oval 1 1 14 47
+pop
+push 795 2491 53 53
+oval 1 1 15 47
+pop
+push 848 2491 53 53
+oval 1 1 16 47
+pop
+push 901 2491 53 53
+oval 1 1 17 47
+pop
+push 954 2491 53 53
+oval 1 1 18 47
+pop
+push 1007 2491 53 53
+oval 1 1 19 47
+pop
+push 1060 2491 53 53
+oval 1 1 20 47
+pop
+push 1113 2491 53 53
+oval 1 1 21 47
+pop
+push 1166 2491 53 53
+oval 1 1 22 47
+pop
+push 1219 2491 53 53
+oval 1 1 23 47
+pop
+push 1272 2491 53 53
+oval 1 1 24 47
+pop
+push 1325 2491 53 53
+oval 1 1 25 47
+pop
+push 1378 2491 53 53
+oval 1 1 26 47
+pop
+push 1431 2491 53 53
+oval 1 1 27 47
+pop
+push 1484 2491 53 53
+oval 1 1 28 47
+pop
+push 1537 2491 53 53
+oval 1 1 29 47
+pop
+push 1590 2491 53 53
+oval 1 1 30 47
+pop
+push 1643 2491 53 53
+oval 1 1 31 47
+pop
+push 1696 2491 53 53
+oval 1 1 32 47
+pop
+push 1749 2491 53 53
+oval 1 1 33 47
+pop
+push 1802 2491 53 53
+oval 1 1 34 47
+pop
+push 1855 2491 53 53
+oval 1 1 35 47
+pop
+push 1908 2491 53 53
+oval 1 1 36 47
+pop
+push 1961 2491 53 53
+oval 1 1 37 47
+pop
+push 2014 2491 53 53
+oval 1 1 38 47
+pop
+push 2067 2491 53 53
+oval 1 1 39 47
+pop
+push 2120 2491 53 53
+oval 1 1 40 47
+pop
+push 2173 2491 53 53
+oval 1 1 41 47
+pop
+push 2226 2491 53 53
+oval 1 1 42 47
+pop
+push 2279 2491 53 53
+oval 1 1 43 47
+pop
+push 2332 2491 53 53
+oval 1 1 44 47
+pop
+push 2385 2491 53 53
+oval 1 1 45 47
+pop
+push 2438 2491 53 53
+oval 1 1 46 47
+pop
+push 2491 2491 53 53
+oval 1 1 47 47
+pop
+push 2544 2491 53 53
+oval 1 1 48 47
+pop
+push 2597 2491 53 53
+oval 1 1 49 47
+pop
+push 2650 2491 53 53
+oval 1 1 50 47
+pop
+push 0 2544 53 53
+oval 1 1 0 48
+pop
+push 53 2544 53 53
+oval 1 1 1 48
+pop
+push 106 2544 53 53
+oval 1 1 2 48
+pop
+push 159 2544 53 53
+oval 1 1 3 48
+pop
+push 212 2544 53 53
+oval 1 1 4 48
+pop
+push 265 2544 53 53
+oval 1 1 5 48
+pop
+push 318 2544 53 53
+oval 1 1 6 48
+pop
+push 371 2544 53 53
+oval 1 1 7 48
+pop
+push 424 2544 53 53
+oval 1 1 8 48
+pop
+push 477 2544 53 53
+oval 1 1 9 48
+pop
+push 530 2544 53 53
+oval 1 1 10 48
+pop
+push 583 2544 53 53
+oval 1 1 11 48
+pop
+push 636 2544 53 53
+oval 1 1 12 48
+pop
+push 689 2544 53 53
+oval 1 1 13 48
+pop
+push 742 2544 53 53
+oval 1 1 14 48
+pop
+push 795 2544 53 53
+oval 1 1 15 48
+pop
+push 848 2544 53 53
+oval 1 1 16 48
+pop
+push 901 2544 53 53
+oval 1 1 17 48
+pop
+push 954 2544 53 53
+oval 1 1 18 48
+pop
+push 1007 2544 53 53
+oval 1 1 19 48
+pop
+push 1060 2544 53 53
+oval 1 1 20 48
+pop
+push 1113 2544 53 53
+oval 1 1 21 48
+pop
+push 1166 2544 53 53
+oval 1 1 22 48
+pop
+push 1219 2544 53 53
+oval 1 1 23 48
+pop
+push 1272 2544 53 53
+oval 1 1 24 48
+pop
+push 1325 2544 53 53
+oval 1 1 25 48
+pop
+push 1378 2544 53 53
+oval 1 1 26 48
+pop
+push 1431 2544 53 53
+oval 1 1 27 48
+pop
+push 1484 2544 53 53
+oval 1 1 28 48
+pop
+push 1537 2544 53 53
+oval 1 1 29 48
+pop
+push 1590 2544 53 53
+oval 1 1 30 48
+pop
+push 1643 2544 53 53
+oval 1 1 31 48
+pop
+push 1696 2544 53 53
+oval 1 1 32 48
+pop
+push 1749 2544 53 53
+oval 1 1 33 48
+pop
+push 1802 2544 53 53
+oval 1 1 34 48
+pop
+push 1855 2544 53 53
+oval 1 1 35 48
+pop
+push 1908 2544 53 53
+oval 1 1 36 48
+pop
+push 1961 2544 53 53
+oval 1 1 37 48
+pop
+push 2014 2544 53 53
+oval 1 1 38 48
+pop
+push 2067 2544 53 53
+oval 1 1 39 48
+pop
+push 2120 2544 53 53
+oval 1 1 40 48
+pop
+push 2173 2544 53 53
+oval 1 1 41 48
+pop
+push 2226 2544 53 53
+oval 1 1 42 48
+pop
+push 2279 2544 53 53
+oval 1 1 43 48
+pop
+push 2332 2544 53 53
+oval 1 1 44 48
+pop
+push 2385 2544 53 53
+oval 1 1 45 48
+pop
+push 2438 2544 53 53
+oval 1 1 46 48
+pop
+push 2491 2544 53 53
+oval 1 1 47 48
+pop
+push 2544 2544 53 53
+oval 1 1 48 48
+pop
+push 2597 2544 53 53
+oval 1 1 49 48
+pop
+push 2650 2544 53 53
+oval 1 1 50 48
+pop
+push 0 2597 53 53
+oval 1 1 0 49
+pop
+push 53 2597 53 53
+oval 1 1 1 49
+pop
+push 106 2597 53 53
+oval 1 1 2 49
+pop
+push 159 2597 53 53
+oval 1 1 3 49
+pop
+push 212 2597 53 53
+oval 1 1 4 49
+pop
+push 265 2597 53 53
+oval 1 1 5 49
+pop
+push 318 2597 53 53
+oval 1 1 6 49
+pop
+push 371 2597 53 53
+oval 1 1 7 49
+pop
+push 424 2597 53 53
+oval 1 1 8 49
+pop
+push 477 2597 53 53
+oval 1 1 9 49
+pop
+push 530 2597 53 53
+oval 1 1 10 49
+pop
+push 583 2597 53 53
+oval 1 1 11 49
+pop
+push 636 2597 53 53
+oval 1 1 12 49
+pop
+push 689 2597 53 53
+oval 1 1 13 49
+pop
+push 742 2597 53 53
+oval 1 1 14 49
+pop
+push 795 2597 53 53
+oval 1 1 15 49
+pop
+push 848 2597 53 53
+oval 1 1 16 49
+pop
+push 901 2597 53 53
+oval 1 1 17 49
+pop
+push 954 2597 53 53
+oval 1 1 18 49
+pop
+push 1007 2597 53 53
+oval 1 1 19 49
+pop
+push 1060 2597 53 53
+oval 1 1 20 49
+pop
+push 1113 2597 53 53
+oval 1 1 21 49
+pop
+push 1166 2597 53 53
+oval 1 1 22 49
+pop
+push 1219 2597 53 53
+oval 1 1 23 49
+pop
+push 1272 2597 53 53
+oval 1 1 24 49
+pop
+push 1325 2597 53 53
+oval 1 1 25 49
+pop
+push 1378 2597 53 53
+oval 1 1 26 49
+pop
+push 1431 2597 53 53
+oval 1 1 27 49
+pop
+push 1484 2597 53 53
+oval 1 1 28 49
+pop
+push 1537 2597 53 53
+oval 1 1 29 49
+pop
+push 1590 2597 53 53
+oval 1 1 30 49
+pop
+push 1643 2597 53 53
+oval 1 1 31 49
+pop
+push 1696 2597 53 53
+oval 1 1 32 49
+pop
+push 1749 2597 53 53
+oval 1 1 33 49
+pop
+push 1802 2597 53 53
+oval 1 1 34 49
+pop
+push 1855 2597 53 53
+oval 1 1 35 49
+pop
+push 1908 2597 53 53
+oval 1 1 36 49
+pop
+push 1961 2597 53 53
+oval 1 1 37 49
+pop
+push 2014 2597 53 53
+oval 1 1 38 49
+pop
+push 2067 2597 53 53
+oval 1 1 39 49
+pop
+push 2120 2597 53 53
+oval 1 1 40 49
+pop
+push 2173 2597 53 53
+oval 1 1 41 49
+pop
+push 2226 2597 53 53
+oval 1 1 42 49
+pop
+push 2279 2597 53 53
+oval 1 1 43 49
+pop
+push 2332 2597 53 53
+oval 1 1 44 49
+pop
+push 2385 2597 53 53
+oval 1 1 45 49
+pop
+push 2438 2597 53 53
+oval 1 1 46 49
+pop
+push 2491 2597 53 53
+oval 1 1 47 49
+pop
+push 2544 2597 53 53
+oval 1 1 48 49
+pop
+push 2597 2597 53 53
+oval 1 1 49 49
+pop
+push 2650 2597 53 53
+oval 1 1 50 49
+pop
+push 0 2650 53 53
+oval 1 1 0 50
+pop
+push 53 2650 53 53
+oval 1 1 1 50
+pop
+push 106 2650 53 53
+oval 1 1 2 50
+pop
+push 159 2650 53 53
+oval 1 1 3 50
+pop
+push 212 2650 53 53
+oval 1 1 4 50
+pop
+push 265 2650 53 53
+oval 1 1 5 50
+pop
+push 318 2650 53 53
+oval 1 1 6 50
+pop
+push 371 2650 53 53
+oval 1 1 7 50
+pop
+push 424 2650 53 53
+oval 1 1 8 50
+pop
+push 477 2650 53 53
+oval 1 1 9 50
+pop
+push 530 2650 53 53
+oval 1 1 10 50
+pop
+push 583 2650 53 53
+oval 1 1 11 50
+pop
+push 636 2650 53 53
+oval 1 1 12 50
+pop
+push 689 2650 53 53
+oval 1 1 13 50
+pop
+push 742 2650 53 53
+oval 1 1 14 50
+pop
+push 795 2650 53 53
+oval 1 1 15 50
+pop
+push 848 2650 53 53
+oval 1 1 16 50
+pop
+push 901 2650 53 53
+oval 1 1 17 50
+pop
+push 954 2650 53 53
+oval 1 1 18 50
+pop
+push 1007 2650 53 53
+oval 1 1 19 50
+pop
+push 1060 2650 53 53
+oval 1 1 20 50
+pop
+push 1113 2650 53 53
+oval 1 1 21 50
+pop
+push 1166 2650 53 53
+oval 1 1 22 50
+pop
+push 1219 2650 53 53
+oval 1 1 23 50
+pop
+push 1272 2650 53 53
+oval 1 1 24 50
+pop
+push 1325 2650 53 53
+oval 1 1 25 50
+pop
+push 1378 2650 53 53
+oval 1 1 26 50
+pop
+push 1431 2650 53 53
+oval 1 1 27 50
+pop
+push 1484 2650 53 53
+oval 1 1 28 50
+pop
+push 1537 2650 53 53
+oval 1 1 29 50
+pop
+push 1590 2650 53 53
+oval 1 1 30 50
+pop
+push 1643 2650 53 53
+oval 1 1 31 50
+pop
+push 1696 2650 53 53
+oval 1 1 32 50
+pop
+push 1749 2650 53 53
+oval 1 1 33 50
+pop
+push 1802 2650 53 53
+oval 1 1 34 50
+pop
+push 1855 2650 53 53
+oval 1 1 35 50
+pop
+push 1908 2650 53 53
+oval 1 1 36 50
+pop
+push 1961 2650 53 53
+oval 1 1 37 50
+pop
+push 2014 2650 53 53
+oval 1 1 38 50
+pop
+push 2067 2650 53 53
+oval 1 1 39 50
+pop
+push 2120 2650 53 53
+oval 1 1 40 50
+pop
+push 2173 2650 53 53
+oval 1 1 41 50
+pop
+push 2226 2650 53 53
+oval 1 1 42 50
+pop
+push 2279 2650 53 53
+oval 1 1 43 50
+pop
+push 2332 2650 53 53
+oval 1 1 44 50
+pop
+push 2385 2650 53 53
+oval 1 1 45 50
+pop
+push 2438 2650 53 53
+oval 1 1 46 50
+pop
+push 2491 2650 53 53
+oval 1 1 47 50
+pop
+push 2544 2650 53 53
+oval 1 1 48 50
+pop
+push 2597 2650 53 53
+oval 1 1 49 50
+pop
+push 2650 2650 53 53
+oval 1 1 50 50
+pop
+color 0 0 160
+push 0 2713 700 700
+oval 0 0 60 42
+oval 3 2 97 67
+oval 6 4 128 89
+oval 9 6 181 126
+oval 12 8 255 178
+oval 15 10 256 179
+oval 18 12 257 179
+oval 21 14 300 210
+oval 24 16 411 287
+oval 27 18 512 358
+oval 30 20 600 420
+oval 33 22 699 489
+pop
+color 160 0 0
+push 1588 2907 33 30
+oval -14 0 113 18
+pop
+push 1015 3105 93 22
+oval 38 -42 13 86
+pop
+push 2000 3100 14 50
+oval 11 -117 21 123
+pop
+push 1938 3037 12 17
+oval 0 -10 8 65
+pop
+push 1166 2965 10 7
+oval -39 6 83 58
+pop
+push 1668 2852 80 46
+oval 57 19 57 34
+pop
+push 2060 2739 51 42
+oval 54 5 58 30
+pop
+push 1057 3049 45 70
+oval 12 35 77 102
+pop
+push 2491 2855 75 55
+oval 70 0 14 10
+pop
+push 883 2790 53 83
+oval 18 -9 15 135
+pop
+push 1442 2912 33 28
+oval 14 -84 69 99
+pop
+push 1077 3103 5 82
+oval -4 71 52 110
+pop
+push 1472 3145 41 86
+oval -128 -31 123 56
+pop
+push 1663 2900 33 73
+oval -70 -74 116 131
+pop
+push 2550 3079 84 31
+oval -89 -27 87 50
+pop
+push 1768 2838 89 12
+oval 77 -6 41 40
+pop
+push 2574 3063 71 52
+oval 58 -1 52 108
+pop
+push 837 2836 61 36
+oval 63 -52 54 50
+pop
+push 1744 3040 91 74
+oval -29 -12 61 136
+pop
+push 2206 3017 47 43
+oval -28 -23 47 80
+pop
+push 1913 3083 69 52
+oval 36 -18 67 81
+pop
+push 1512 2922 29 45
+oval 1 47 20 127
+pop
+push 1602 2717 14 30
+oval -20 32 49 33
+pop
+push 2162 2718 81 97
+oval -15 -30 24 30
+pop
+push 1914 3166 85 65
+oval 5 -48 97 57
+pop
+push 848 2772 64 20
+oval -10 9 46 72
+pop
+push 2328 2817 91 88
+oval 18 -9 94 18
+pop
+push 1810 2988 37 25
+oval -1 13 1 22
+pop
+push 724 2783 53 84
+oval 7 -16 122 46
+pop
+push 1690 3175 55 92
+oval -39 -4 138 5
+pop
+push 2283 2713 97 55
+oval 5 27 9 39
+pop
+push 1592 2918 24 87
+oval -3 77 90 85
+pop
+push 2529 3003 40 39
+oval -14 -35 117 105
+pop
+push 1324 3080 91 94
+oval 42 57 65 121
+pop
+push 1034 2810 56 86
+oval -44 58 77 137
+pop
+push 2047 2741 13 21
+oval 8 6 14 30
+pop
+push 2040 3013 58 47
+oval -13 -21 76 46
+pop
+push 1701 3153 89 22
+oval 66 -49 77 80
+pop
+push 2564 2767 8 60
+oval -1 -43 28 42
+pop
+push 769 2967 57 75
+oval 11 -67 87 71
+pop
+push 1004 3066 55 23
+oval -2 25 11 22
+pop
+push 1633 3143 82 28
+oval -27 -39 69 121
+pop
+push 925 3016 5 46
+oval -11 2 13 38
+pop
+push 1320 2837 80 45
+oval 54 13 77 60
+pop
+push 2070 2881 91 8
+oval -18 -60 35 96
+pop
+push 1641 3086 59 50
+oval -51 -67 72 62
+pop
+push 2115 3060 56 31
+oval 33 -57 9 130
+pop
+push 1657 2995 39 50
+oval 38 -73 41 92
+pop
+push 890 2903 9 22
+oval -12 -24 37 127
+pop
+push 2445 2964 98 14
+oval -77 1 117 45
+pop
+push 2433 3169 94 60
+oval -79 33 94 131
+pop
+push 1860 3017 96 17
+oval 2 18 82 99
+pop
+push 824 2911 54 13
+oval -40 -15 46 78
+pop
+push 1307 3106 9 11
+oval -3 16 9 69
+pop
+push 2046 3149 10 73
+oval -4 0 50 75
+pop
+push 1637 2735 46 69
+oval -32 42 57 99
+pop
+push 1181 3169 8 70
+oval -49 40 82 16
+pop
+push 1102 2970 28 21
+oval -20 -72 21 96
+pop
+push 1235 3001 99 96
+oval 77 -2 131 45
+pop
+push 2331 2853 83 58
+oval -5 -7 112 136
+pop
+push 1698 3067 76 67
+oval -23 -15 127 99
+pop
+push 2092 3136 65 92
+oval 43 -7 31 10
+pop
+push 1400 2806 22 76
+oval -56 19 120 41
+pop
+push 825 3167 70 52
+oval 47 -37 59 62
+pop
+push 2526 3090 27 27
+oval -8 -28 15 58
+pop
+push 1122 3065 25 6
+oval -46 -6 127 48
+pop
+push 1717 2943 62 91
+oval -24 -8 62 40
+pop
+push 2189 3156 66 61
+oval 64 50 136 85
+pop
+push 1816 3017 51 53
+oval 18 -63 58 130
+pop
+push 845 3053 88 23
+oval -26 -19 98 90
+pop
+push 784 2754 70 78
+oval -37 32 56 96
+pop
+push 1668 3021 36 24
+oval -28 1 29 70
+pop
+push 2408 2763 45 24
+oval -34 -62 47 103
+pop
+push 2252 2992 48 59
+oval -41 -27 139 93
+pop
+push 2163 2882 42 39
+oval 45 -48 91 61
+pop
+push 1154 2951 26 66
+oval 20 -71 1 110
+pop
+push 2339 2877 45 49
+oval 20 1 0 67
+pop
+push 1817 2794 94 56
+oval 47 -5 110 13
+pop
+push 794 3161 82 69
+oval -8 63 77 138
+pop
+push 2460 2784 96 63
+oval -102 -11 99 69
+pop
+push 2071 2798 63 51
+oval 13 -66 118 62
+pop
+push 1376 3179 43 33
+oval 25 -27 9 103
+pop
+push 1239 2830 43 95
+oval 31 38 10 104
+pop
+push 759 3036 59 16
+oval 23 -27 22 125
+pop
+push 2087 3158 62 44
+oval 50 42 23 106
+pop
+push 1133 2918 73 47
+oval -79 -2 130 18
+pop
+push 2564 3037 100 43
+oval -5 -90 40 121
+pop
+push 1911 3152 7 27
+oval -3 0 15 25
+pop
+push 1808 2723 32 38
+oval -11 41 7 44
+pop
+push 875 3125 49 6
+oval 0 -7 4 6
+pop
+push 2315 3149 13 23
+oval -1 16 109 32
+pop
+push 1490 3053 24 14
+oval -13 10 71 80
+pop
+push 845 2902 100 68
+oval -2 -34 90 39
+pop
+push 1822 2900 27 96
+oval 0 -56 22 136
+pop
+push 2163 2937 79 31
+oval -26 -66 25 131
+pop
+push 1035 2924 63 13
+oval -50 -28 86 114
+pop
+push 2008 3113 54 81
+oval 32 49 20 112
+pop
+push 778 2847 78 62
+oval 11 -4 124 110
+pop
+push 917 3061 38 93
+oval -12 -40 130 140
+pop
+push 1913 3160 36 14
+oval 20 4 6 121
+pop
+push 1618 3017 82 82
+oval -3 23 76 97
+pop
+push 1625 2813 52 49
+oval -31 23 29 9
+pop
+push 2367 2857 84 19
+oval 15 -57 36 57
+pop
+push 1666 2756 26 80
+oval -89 72 103 6
+pop
+push 1891 2970 86 52
+oval 62 -68 105 110
+pop
+push 1675 3123 85 50
+oval -86 47 89 74
+pop
+push 2224 3147 62 70
+oval -66 28 118 106
+pop
+push 1268 3099 89 6
+oval 5 -36 39 84
+pop
+push 1426 3066 55 15
+oval 22 -19 50 21
+pop
+push 2002 2815 33 40
+oval -43 21 91 123
+pop
+push 1008 3173 17 84
+oval 2 -21 64 16
+pop
+push 2080 3047 57 79
+oval 33 40 85 62
+pop
+push 1522 2990 49 54
+oval 34 -30 48 108
+pop
+push 2219 2771 57 47
+oval 30 -88 13 121
+pop
+push 1211 3108 40 15
+oval -3 1 51 5
+pop
+push 1894 3132 44 49
+oval 14 -69 123 78
+pop
+push 1377 2951 38 50
+oval 2 15 140 111
+pop
+push 1629 3166 67 96
+oval -66 1 125 78
+pop
+push 1823 3093 7 89
+oval -36 58 31 65
+pop
+push 2128 2844 53 31
+oval -56 0 76 131
+pop
+push 1696 3155 100 19
+oval -129 -29 128 53
+pop
+push 839 3156 66 74
+oval -11 -10 85 109
+pop
+push 1779 2771 67 77
+oval -56 37 68 7
+pop
+push 988 2741 86 28
+oval -120 18 135 106
+pop
+push 2070 2950 36 76
+oval 39 36 94 139
+pop
+push 2075 3026 40 67
+oval -72 -17 131 72
+pop
+push 1010 2847 20 18
+oval 12 -26 6 138
+pop
+push 1394 3035 86 86
+oval -18 11 40 136
+pop
+push 2256 3094 16 58
+oval -6 -22 106 36
+pop
+push 2378 3051 37 96
+oval 15 -30 138 136
+pop
+push 1086 2926 60 92
+oval 65 -58 28 60
+pop
+push 1247 3102 8 5
+oval -21 4 91 88
+pop
+push 1151 2811 83 43
+oval 72 8 23 91
+pop
+push 2251 3029 68 10
+oval 22 -7 68 107
+pop
+push 1541 2922 70 86
+oval 19 81 63 72
+pop
+push 1301 3157 85 29
+oval 6 13 22 52
+pop
+push 920 2842 84 94
+oval -33 11 51 48
+pop
+push 1638 2926 84 6
+oval 53 -11 92 97
+pop
+push 1934 2776 19 100
+oval -9 89 103 60
+pop
+push 2476 2937 15 23
+oval -25 -53 47 115
+pop
+push 1122 2736 69 88
+oval 58 27 102 56
+pop
+push 1636 2819 7 18
+oval -1 -38 35 50
+pop
+push 2361 3090 71 37
+oval -30 -72 89 106
+pop
+push 2494 3146 75 11
+oval -26 13 124 4
+pop
+push 2572 2876 52 54
+oval -4 -21 55 52
+pop
+push 2004 2757 19 19
+oval -45 -125 130 135
+pop
+push 2375 2791 21 9
+oval -109 -2 113 88
+pop
+push 1403 3080 53 26
+oval 31 5 12 74
+pop
+push 1897 2906 93 90
+oval 72 -32 0 135
+pop
+push 1658 3136 83 81
+oval 69 -32 32 96
+pop
+push 1649 3005 57 76
+oval 50 -1 5 112
+pop
+push 1435 3155 23 57
+oval 14 1 1 71
+pop
+push 1725 2805 76 12
+oval 38 -28 51 95
+pop
+push 1086 3004 95 26
+oval -73 -93 68 130
+pop
+push 1048 3166 79 76
+oval 8 -96 37 102
+pop
+push 2572 3171 34 96
+oval 39 -58 14 116
+pop
+push 2281 2795 39 6
+oval -87 -42 120 78
+pop
+push 764 3154 33 61
+oval -60 -6 135 50
+pop
+push 820 3053 39 14
+oval 20 -126 10 121
+pop
+push 1266 3032 29 12
+oval 10 -25 51 126
+pop
+push 1771 2772 98 21
+oval 75 26 92 133
+pop
+push 1255 2978 22 66
+oval -143 13 138 99
+pop
+push 1044 2840 38 93
+oval 20 -11 47 31
+pop
+push 1559 3057 40 17
+oval -22 -10 39 30
+pop
+push 1299 2838 34 79
+oval -29 -43 34 130
+pop
+push 1358 2780 51 48
+oval -40 -69 38 103
+pop
+push 2325 3002 82 36
+oval 48 -18 13 127
+pop
+push 1482 3138 42 22
+oval 47 -4 38 55
+pop
+push 1327 2954 60 47
+oval 16 -58 11 74
+pop
+push 746 3078 96 24
+oval 56 2 6 59
+pop
+push 2531 2857 94 86
+oval 43 -130 140 132
+pop
+push 1007 2881 73 25
+oval -88 3 95 64
+pop
+push 2250 2831 48 83
+oval 29 -111 107 131
+pop
+push 2422 2748 86 32
+oval 31 -17 137 41
+pop
+push 2257 3047 16 73
+oval 2 -19 140 20
+pop
+push 2086 2807 47 55
+oval -8 1 118 120
+pop
+push 2204 2722 28 60
+oval 32 -42 138 134
+pop
+push 2088 2773 22 60
+oval -10 -102 29 130
+pop
+push 1044 2727 8 91
+oval -56 -57 133 77
+pop
+push 2160 2907 46 71
+oval 44 30 137 1
+pop
+push 1407 3047 29 19
+oval -57 7 103 85
+pop
+push 1015 3115 28 78
+oval -9 -21 32 95
+pop
+push 1216 3078 64 99
+oval 51 44 131 102
+pop
+push 1610 3059 21 97
+oval -79 77 103 18
+pop
+push 1915 2720 25 66
+oval -106 50 138 134
+pop
+push 2077 2735 27 13
+oval -27 7 76 32
+pop
+push 2451 3136 65 16
+oval -17 -99 127 104
+pop
+push 1005 2888 88 12
+oval 48 -37 14 53
+pop
+push 2540 2748 89 70
+oval 65 6 14 33
+pop
+push 1081 2932 93 56
+oval 66 45 35 98
+pop
+push 860 2730 63 47
+oval 39 49 14 96
+pop
+push 2008 3134 23 27
+oval -67 20 91 72
+pop
+push 770 2837 16 7
+oval 15 -31 40 53
+pop
+push 1607 2892 100 71
+oval 67 -15 133 12
+pop
+push 2388 3088 76 18
+oval 54 -7 4 44
+pop
+push 743 3051 20 26
+oval 20 -98 36 106
+pop
+push 2538 3150 97 21
+oval 40 -6 13 73
+pop
+push 2430 3044 82 14
+oval 71 -46 138 125
+pop
+push 1715 2956 93 67
+oval -58 -72 124 68
+pop
+push 1681 3009 48 81
+oval 52 27 100 20
+pop
+push 2294 2735 17 32
+oval -47 12 99 2
+pop
+push 2375 2976 17 44
+oval -134 36 129 69
+pop
+push 1606 2944 99 8
+oval 11 -66 89 97
+pop
+push 850 3074 41 84
+oval -66 44 131 115
+pop
+push 1234 2721 41 12
+oval 34 7 33 61
+pop
+push 2153 2776 53 58
+oval -2 -36 16 62
+pop
+push 1993 3140 7 62
+oval -18 -24 26 28
+pop
+push 751 3005 16 94
+oval -19 -8 96 94
+pop
+push 925 2836 83 6
+oval 81 -40 50 137
+pop
+push 2088 3089 82 44
+oval -8 -83 57 127
+pop
+push 832 2934 80 90
+oval 18 -70 116 111
+pop
+push 1306 3131 96 8
+oval -20 5 75 137
+pop
+push 2261 2833 46 96
+oval 10 -4 112 99
+pop
+push 1131 2901 83 72
+oval 7 18 75 7
+pop
+push 1416 3060 24 41
+oval -80 23 101 62
+pop
+push 2452 3056 43 97
+oval 35 -57 57 74
+pop
+push 1661 3044 41 60
+oval 41 -30 30 130
+pop
+push 1391 2965 39 25
+oval 38 16 135 48
+pop
+push 1531 3081 36 11
+oval 11 -56 45 136
+pop
+push 2487 3169 14 93
+oval -25 -134 30 134
+pop
+push 1673 2750 35 84
+oval 37 38 102 7
+pop
+push 803 2921 90 80
+oval -24 -57 88 123
+pop
+push 938 2926 57 99
+oval -17 16 85 98
+pop
+push 2277 2835 23 80
+oval -86 32 138 16
+pop
+push 1161 3015 49 59
+oval -10 36 22 132
+pop
+push 800 2897 19 5
+oval -23 -84 91 108
+pop
+push 1386 2946 17 39
+oval -31 27 33 119
+pop
+push 1244 3110 41 55
+oval -82 -64 113 133
+pop
+push 1454 3171 17 84
+oval 8 -64 3 104
+pop
+push 2386 3119 85 60
+oval 83 -25 4 79
+pop
+push 2179 3146 42 17
+oval -1 -81 106 131
+pop
+push 2031 3081 79 78
+oval -22 16 46 1
+pop
+push 2104 2928 35 82
+oval -37 75 33 13
+pop
+push 1833 2967 41 82
+oval -10 58 75 66
+pop
+push 1184 2893 83 73
+oval 36 -35 126 98
+pop
+push 2081 2794 41 58
+oval -24 40 41 112
+pop
+push 2240 2792 55 26
+oval -75 -54 102 119
+pop
+push 2036 3017 21 19
+oval 7 10 129 61
+pop
+push 1140 2731 29 28
+oval 8 12 61 6
+pop
+push 1325 2765 35 89
+oval 6 -47 44 119
+pop
+push 2556 2837 40 82
+oval 3 18 118 24
+pop
+push 2090 2867 95 53
+oval 72 38 90 55
+pop
+push 2091 2934 8 88
+oval -97 65 139 17
+pop
+push 1289 3000 55 43
+oval 13 26 43 118
+pop
+push 1869 2800 56 60
+oval 34 26 97 32
+pop
+push 854 3066 73 83
+oval 26 -100 2 95
+pop
+push 1349 2763 74 66
+oval -20 -7 17 18
+pop
+push 2500 3015 57 7
+oval -56 -14 125 19
+pop
+push 1983 3166 54 93
+oval 36 32 68 17
+pop
+push 1552 3010 38 80
+oval -33 25 78 22
+pop
+push 2325 2857 64 80
+oval -42 -108 89 135
+pop
+push 2148 2965 82 83
+oval -47 61 118 137
+pop
+push 1457 2874 67 32
+oval -33 34 32 43
+pop
+push 1747 2721 38 37
+oval 19 4 63 52
+pop
+push 2349 2963 28 75
+oval -56 33 87 0
+pop
+push 1381 2819 75 96
+oval 22 59 91 32
+pop
+push 2152 2831 87 43
+oval 19 -88 8 103
+pop
+push 1049 3026 54 12
+oval -136 -31 134 76
+pop
+push 2125 2936 25 73
+oval -56 -5 119 130
+pop
+push 1976 2843 46 67
+oval 38 45 37 21
+pop
+push 1894 3094 57 60
+oval -76 15 99 24
+pop
+push 1284 3084 62 40
+oval 67 -44 125 64
+pop
+push 918 2729 22 69
+oval -33 40 87 1
+pop
+push 1166 3017 13 12
+oval 3 -4 4 88
+pop
+push 1477 2898 95 69
+oval 29 14 11 64
+pop
+push 2412 2957 32 99
+oval -57 -12 89 94
+pop
+push 1732 2722 76 66
+oval -100 -5 119 39
+pop
+push 913 2780 38 25
+oval 4 -43 14 67
+pop
+push 1308 2773 52 76
+oval 41 -96 130 113
+pop
+push 2374 3178 51 93
+oval 38 53 17 12
+pop
+push 1167 3010 66 49
+oval 71 -26 9 31
+pop
+push 1045 3131 31 67
+oval -16 -25 20 103
+pop
+push 2237 2867 63 98
+oval -114 20 110 45
+pop
+push 1124 2928 5 21
+oval -6 -29 16 37
+pop
+push 2292 2960 5 7
+oval -94 10 94 14
+pop
+push 2502 3067 41 85
+oval 2 -42 127 72
+pop
+push 2302 2729 65 71
+oval 23 -5 103 2
+pop
+push 1937 3123 74 89
+oval 49 56 9 134
+pop
+push 1781 3049 94 83
+oval -65 56 133 65
+pop
+push 1425 2789 49 24
+oval 26 -60 1 93
+pop
+push 1423 3140 84 88
+oval -107 52 127 10
+pop
+push 1852 2725 43 51
+oval -116 48 115 120
+pop
+push 1497 3165 82 44
+oval -37 -10 133 48
+pop
+push 2177 2905 62 40
+oval 38 8 81 48
+pop
+push 1739 3139 94 13
+oval 99 -2 61 4
+pop
+push 2386 2774 41 41
+oval 42 -52 42 49
+pop
+push 2276 3163 97 33
+oval -38 -68 122 63
+pop
+push 1461 3153 49 74
+oval -58 -25 81 33
+pop
+push 1971 2737 65 66
+oval -29 52 96 13
+pop
+push 2126 3025 16 26
+oval -40 -5 112 62
+pop
+push 1040 2834 33 12
+oval -33 -27 68 43
+pop
+push 2135 3029 97 16
+oval -26 -36 72 107
+pop
+push 1788 2755 71 49
+oval 43 48 10 11
+pop
+push 1867 2983 77 94
+oval 21 84 15 135
+pop
+push 1236 3027 72 92
+oval -112 -106 114 108
+pop
+push 995 3078 45 14
+oval -104 -6 103 93
+pop
+push 1893 3067 79 82
+oval -104 -52 138 105
+pop
+push 742 3011 40 73
+oval -76 -91 133 89
+pop
+push 1631 3097 40 10
+oval 0 -5 19 113
+pop
+push 1861 2994 95 45
+oval 22 -14 140 87
+pop
+push 1762 2759 98 96
+oval 57 -9 6 108
+pop
+push 1880 2962 33 5
+oval -36 -2 125 26
+pop
+push 965 3054 30 99
+oval -69 -111 81 138
+pop
+push 1144 2887 60 75
+oval -57 62 91 0
+pop
+push 1121 2829 89 86
+oval 74 46 29 48
+pop
+push 2569 2760 80 43
+oval -40 -6 65 138
+pop
+push 2439 3028 67 13
+oval 55 13 138 43
+pop
+push 865 2928 34 12
+oval -15 13 22 8
+pop
+push 1015 3120 75 15
+oval -37 -54 51 60
+pop
+push 1120 3058 20 54
+oval -20 38 26 105
+pop
+push 1764 3084 81 15
+oval -54 -35 84 97
+pop
+push 2267 3039 16 67
+oval 11 -28 59 61
+pop
+push 1489 3090 40 8
+oval 33 -43 14 100
+pop
+push 2124 2724 57 12
+oval -78 -6 86 36
+pop
+push 907 2841 17 59
+oval -24 15 48 95
+pop
+push 1742 3095 63 67
+oval 67 -36 57 57
+pop
+push 1329 2884 75 8
+oval 44 -52 68 58
+pop
+push 1521 3058 63 57
+oval -2 -10 51 17
+pop
+push 1597 3173 54 63
+oval -56 -87 79 94
+pop
+push 2377 2804 33 9
+oval 33 4 100 4
+pop
+push 2115 2755 52 96
+oval -7 -50 72 102
+pop
+push 2487 3095 33 32
+oval -73 -31 86 99
+pop
+push 1244 3104 24 53
+oval -99 41 135 69
+pop
+push 959 2987 88 11
+oval -23 -127 90 131
+pop
+push 2407 2865 68 66
+oval -82 -2 134 40
+pop
+push 2012 3131 12 58
+oval -53 -56 108 101
+pop
+push 1809 2925 86 35
+oval -4 -9 89 26
+pop
+push 1842 3011 50 64
+oval 39 56 86 38
+pop
+push 1561 3089 77 85
+oval -69 7 130 41
+pop
+push 1056 2795 26 39
+oval 17 44 55 20
+pop
+push 1214 2728 41 43
+oval -98 -110 96 115
+pop
+push 1423 3138 22 59
+oval -65 -21 84 66
+pop
+push 1358 3157 44 75
+oval -7 25 2 30
+pop
+push 2247 3155 19 6
+oval 21 -91 76 98
+pop
+push 735 2793 97 12
+oval -38 -72 99 85
+pop
+push 2339 2791 62 18
+oval -19 -70 14 140
+pop
+push 2109 2935 73 15
+oval 39 -27 119 41
+pop
+push 2226 3169 36 73
+oval 19 42 3 16
+pop
+push 1896 3083 68 87
+oval 24 87 4 115
+pop
+push 2403 2956 34 80
+oval -29 -23 32 110
+pop
+push 994 2961 51 41
+oval -68 39 121 89
+pop
+push 2006 2911 83 23
+oval 53 -43 61 85
+pop
+push 746 2799 82 93
+oval 25 9 71 95
+pop
+push 1148 2906 16 50
+oval 19 -88 1 96
+pop
+push 1007 2932 17 73
+oval -98 20 138 105
+pop
+push 1883 2720 46 18
+oval -52 -21 65 24
+pop
+push 1124 3139 32 77
+oval 2 -23 35 54
+pop
+push 1666 2873 74 45
+oval -31 -29 79 29
+pop
+push 2231 3099 68 42
+oval -89 47 133 50
+pop
+push 1043 2817 40 36
+oval -92 -54 136 53
+pop
+push 1691 3158 81 79
+oval 44 60 7 5
+pop
+push 1993 2992 94 97
+oval 3 -13 64 125
+pop
+push 1864 3088 99 78
+oval -69 43 86 31
+pop
+push 919 2942 63 11
+oval -40 -56 68 96
+pop
+push 1486 2777 59 88
+oval -45 77 47 17
+pop
+push 1120 3165 13 58
+oval -13 -17 137 59
+pop
+push 2259 2993 97 53
+oval 70 -44 3 47
+pop
+push 1341 3118 33 73
+oval 22 -38 1 47
+pop
+push 2399 2895 66 6
+oval -28 -53 29 106
+pop
+push 1300 3119 40 28
+oval -116 -23 129 63
+pop
+push 949 2982 47 26
+oval 21 22 5 15
+pop
+push 971 2973 30 60
+oval -44 -19 80 18
+pop
+push 2187 3062 35 5
+oval 36 8 88 16
+pop
+push 2570 3064 87 76
+oval -37 4 33 132
+pop
+push 1812 2769 56 87
+oval 24 40 69 16
+pop
+push 1963 2945 83 66
+oval 83 -108 108 113
+pop
+push 1808 3030 11 62
+oval -6 4 44 119
+pop
+push 2316 2942 38 9
+oval 43 -79 26 123
+pop
+push 1307 2713 48 16
+oval 40 -37 34 34
+pop
+push 814 3124 88 94
+oval 55 -30 33 93
+pop
+push 1382 2719 97 59
+oval 74 53 119 121
+pop
+push 1913 2861 25 18
+oval -113 -7 136 20
+pop
+push 2035 2916 66 95
+oval -94 77 133 82
+pop
+push 960 2843 11 9
+oval -24 -37 85 51
+pop
+push 1047 2975 47 64
+oval -33 33 99 138
+pop
+push 2305 3102 89 6
+oval 21 -78 71 77
+pop
+push 1455 3035 14 49
+oval -41 13 131 62
+pop
+push 812 2769 42 68
+oval 41 -68 23 117
+pop
+push 2360 2892 36 83
+oval -73 -75 116 77
+pop
+push 2527 3053 73 34
+oval -5 10 37 3
+pop
+push 1717 3068 16 21
+oval 1 -59 124 56
+pop
+push 2448 3059 84 62
+oval -14 -62 36 74
+pop
+push 1800 3021 70 49
+oval -44 35 71 22
+pop
+push 1151 3027 60 35
+oval -92 11 110 16
+pop
+push 2175 3093 33 73
+oval 25 -77 30 97
+pop
+push 1058 2936 47 59
+oval 31 -135 74 134
+pop
+push 1344 2958 65 88
+oval 26 -68 12 120
+pop
+push 1091 3057 74 59
+oval -29 -13 122 78
+pop
+push 2440 3099 59 61
+oval -30 -42 27 51
+pop
+push 2280 2881 51 83
+oval -14 67 80 124
+pop
+push 1950 3144 9 33
+oval 5 -67 43 78
+pop
+push 1649 3002 98 71
+oval 21 22 7 67
+pop
+push 934 3073 18 38
+oval -1 17 20 63
+pop
+push 881 2757 85 7
+oval 44 4 132 1
+pop
+push 1330 2983 100 61
+oval 41 -101 107 111
+pop
+push 1755 2973 38 97
+oval -1 12 82 129
+pop
+push 2569 2837 90 63
+oval 38 -114 119 121
+pop
+push 1745 2845 56 45
+oval 59 6 56 39
+pop
+push 1262 2916 6 75
+oval -19 54 15 91
+pop
+push 1547 2883 28 26
+oval -43 -129 52 139
+pop
+color 0 120 0
+push 654 2799 200 200
+oval 3 3 26 26
+pop
+push 300 3100 200 200
+oval 3 3 28 28
+pop
+push 301 3101 200 200
+oval 3 3 26 26
+pop
+push 123 3157 200 200
+oval 3 3 21 21
+pop
+push 124 3158 200 200
+oval 3 3 19 19
+pop

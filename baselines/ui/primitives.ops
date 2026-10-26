@@ -1,0 +1,187 @@
+size 400 360
+color 255 255 255
+fill 0 0 400 360
+color 0 0 0
+line 60 60 110 60
+line 60 60 109 68
+line 60 60 108 75
+line 60 60 105 83
+line 60 60 100 89
+line 60 60 95 95
+line 60 60 89 100
+line 60 60 83 105
+line 60 60 75 108
+line 60 60 68 109
+line 60 60 60 110
+line 60 60 52 109
+line 60 60 45 108
+line 60 60 37 105
+line 60 60 31 100
+line 60 60 25 95
+line 60 60 20 89
+line 60 60 15 83
+line 60 60 12 75
+line 60 60 11 68
+line 60 60 10 60
+line 60 60 11 52
+line 60 60 12 45
+line 60 60 15 37
+line 60 60 20 31
+line 60 60 25 25
+line 60 60 31 20
+line 60 60 37 15
+line 60 60 45 12
+line 60 60 52 11
+line 60 60 60 10
+line 60 60 68 11
+line 60 60 75 12
+line 60 60 83 15
+line 60 60 89 20
+line 60 60 95 25
+line 60 60 100 31
+line 60 60 105 37
+line 60 60 108 45
+line 60 60 109 52
+color 24 37 48
+line 295 24 332 88
+color 109 19 44
+line 317 79 159 69
+color 46 217 30
+line 352 58 165 35
+color 203 25 113
+line 193 33 161 78
+color 214 73 60
+line 153 76 198 42
+color 96 190 49
+line 287 76 222 18
+color 105 254 218
+line 162 77 160 84
+color 153 127 92
+line 290 64 362 51
+color 253 175 229
+line 254 15 283 72
+color 214 84 175
+line 277 82 167 20
+color 39 160 174
+line 207 67 345 10
+color 233 35 47
+line 309 81 384 79
+color 158 228 145
+line 268 65 163 12
+color 236 181 86
+line 327 90 307 7
+color 147 66 126
+line 189 68 160 32
+color 85 229 205
+line 333 55 384 15
+color 142 212 183
+line 272 22 350 75
+color 90 77 118
+line 324 34 207 15
+color 93 134 144
+line 249 6 378 80
+color 189 163 64
+line 132 23 344 73
+color 204 201 53
+line 157 63 330 55
+color 97 34 106
+line 376 86 335 12
+color 26 52 0
+line 355 25 186 48
+color 13 36 106
+line 207 73 181 51
+color 186 242 62
+line 322 24 259 49
+color 247 159 43
+line 189 67 368 66
+color 135 245 82
+line 203 18 305 99
+color 13 152 46
+line 141 31 315 23
+color 182 114 168
+line 263 71 317 26
+color 122 205 116
+line 244 83 229 108
+color 14 14 143
+line 232 71 382 50
+color 176 228 178
+line 371 38 229 93
+color 116 240 100
+line 316 15 242 18
+color 0 245 176
+line 302 31 377 84
+color 102 244 91
+line 173 89 191 54
+color 202 237 205
+line 352 106 300 16
+color 65 14 77
+line 173 97 211 26
+color 242 179 79
+line 368 108 204 83
+color 52 71 222
+line 197 7 137 107
+color 128 108 149
+line 229 110 238 8
+color 0 0 128
+rect 10 125 0 0
+rect 40 125 1 1
+rect 70 125 5 0
+rect 100 125 0 5
+rect 130 125 10 6
+rect 160 125 20 20
+color 200 30 30
+fill 10 155 1 1
+fill 40 155 5 3
+fill 70 155 12 12
+fill 100 155 20 9
+fill 130 155 0 4
+color 30 160 30
+oval 200 125 4 4
+foval 200 155 4 4
+oval 228 125 7 7
+foval 228 155 7 7
+oval 256 125 10 6
+foval 256 155 10 6
+oval 284 125 15 15
+foval 284 155 15 15
+oval 312 125 20 12
+foval 312 155 20 12
+oval 340 125 21 21
+foval 340 155 21 21
+oval 368 125 30 18
+foval 368 155 30 18
+color 194 180 147
+3d 10 185 40 20 1
+3d 60 185 40 20 0
+color 100 100 220
+rrect 110 185 50 22 10 10
+rrect 170 185 30 30 8 8
+color 0 0 0
+poly 3 220 190 260 210 215 215
+fpoly 3 270 190 310 210 265 215
+fpoly 5 320 190 360 185 380 210 350 220 330 205
+fpoly 4 10 220 14 220 14 224 10 224
+font Dialog 0 13
+color 0 0 255
+text 10 245 Who is Watching? AVATAR 0123 éü
+font Dialog 1 14
+color 30 0 225
+text 10 259 Who is Watching? AVATAR 0123 éü
+font Dialog 0 8
+color 60 0 195
+text 10 273 Who is Watching? AVATAR 0123 éü
+font Dialog 0 12
+color 90 0 165
+text 10 287 Who is Watching? AVATAR 0123 éü
+font Dialog 1 12
+color 120 0 135
+text 10 301 Who is Watching? AVATAR 0123 éü
+font Serif 0 13
+color 150 0 105
+text 10 315 Who is Watching? AVATAR 0123 éü
+font Monospaced 0 12
+color 180 0 75
+text 10 329 Who is Watching? AVATAR 0123 éü
+font Dialog 2 13
+color 210 0 45
+text 10 343 Who is Watching? AVATAR 0123 éü

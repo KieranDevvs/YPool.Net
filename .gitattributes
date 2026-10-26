@@ -1,0 +1,21 @@
+# Keep line endings stable regardless of core.autocrlf on the checkout machine.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.cs text eol=lf
+*.csproj text eol=lf
+*.slnx text eol=lf
+*.props text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.java text eol=lf
+*.trace.gz binary
+*.ycap text eol=lf
+*.ldict binary
+*.png binary
+*.ttf binary
+*.gz binary
+*.au binary

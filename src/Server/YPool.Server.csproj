@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>YPool.Server</RootNamespace>
+    <UserSecretsId>ypool-server</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Common\YPool.Common.csproj" />
+    <ProjectReference Include="..\Data\YPool.Data.csproj" />
+    <!-- Migrations for each supported database (picked at run time by Database:Provider). -->
+    <ProjectReference Include="..\Data.PostgreSql\YPool.Data.PostgreSql.csproj" />
+    <ProjectReference Include="..\Data.SqlServer\YPool.Data.SqlServer.csproj" />
+    <ProjectReference Include="..\Data.Sqlite\YPool.Data.Sqlite.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="YPool.Server.Tests" />
+    <InternalsVisibleTo Include="YPool.Client.Core.Tests" />
+    <InternalsVisibleTo Include="YPool.Client.Tests" />
+  </ItemGroup>
+
+  <!--
+    The browser client is part of the server: building, running or publishing the server builds it (WebAssembly; it
+    needs the wasm-tools workload) and puts its files in webclient/ next to the server, which serves them at /play/
+    (appsettings: WebClient). It's only rebuilt when the client's code or page changes. -p:WebClient=false leaves it out.
+  -->
+  <PropertyGroup>
+    <WebClient Condition="'$(WebClient)' == ''">true</WebClient>
+    <WebClientProject>$(MSBuildThisFileDirectory)../Client/Client.Browser/YPool.Client.Browser.csproj</WebClientProject>
+    <WebClientStaging>$(MSBuildThisFileDirectory)obj/webclient/$(Configuration)/</WebClientStaging>
+    <!-- Renamed when a fix to the client's build must rebuild clients built before it. -->
+    <WebClientStamp>$(WebClientStaging)client-v2.stamp</WebClientStamp>
+    <!-- Global properties of this build that mustn't reach the browser build (it has its own runtime and settings). -->
+    <WebClientRemovedProperties>RuntimeIdentifier;SelfContained;PublishSingleFile;PublishTrimmed;PublishReadyToRun;PublishAot;OutDir;OutputPath;WebClient</WebClientRemovedProperties>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(WebClient)' == 'true'">
+    <!-- What the client is built from: when none of it changed, the last build is used as it is. -->
+    <WebClientSource Include="$(MSBuildThisFileDirectory)../Client/Client.Browser/**/*;$(MSBuildThisFileDirectory)../Client/Client/**/*;$(MSBuildThisFileDirectory)../Client/Client.Core/**/*;$(MSBuildThisFileDirectory)../Common/**/*"
+                     Exclude="$(MSBuildThisFileDirectory)../**/bin/**;$(MSBuildThisFileDirectory)../**/obj/**" />
+    <WebClientSource Include="$(MSBuildThisFileDirectory)../../Directory.Build.props" />
+    <!-- Visual Studio's fast up-to-date check: a change to the client rebuilds the server (and so the client). -->
+    <UpToDateCheckInput Include="@(WebClientSource)" Set="WebClient" />
+  </ItemGroup>
+
+  <Target Name="StageWebClient" Condition="'$(WebClient)' == 'true'" Inputs="@(WebClientSource)" Outputs="$(WebClientStamp)">
+    <Message Importance="high" Text="Building the browser client (WebAssembly)..." />
+    <MSBuild Projects="$(WebClientProject)" Targets="Restore" Properties="Configuration=$(Configuration)" RemoveProperties="$(WebClientRemovedProperties)" />
+    <MSBuild Projects="$(WebClientProject)" Targets="Publish" Properties="Configuration=$(Configuration);PublishDir=$(WebClientStaging);_Restored=true"
+             RemoveProperties="$(WebClientRemovedProperties)" />
+    <Touch Files="$(WebClientStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="CollectWebClient" DependsOnTargets="StageWebClient" Condition="'$(WebClient)' == 'true'">
+    <ItemGroup>
+      <WebClientFile Include="$(WebClientStaging)wwwroot/**/*" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyWebClientToOutput" AfterTargets="Build" DependsOnTargets="CollectWebClient" Condition="'$(WebClient)' == 'true'">
+    <Copy SourceFiles="@(WebClientFile)" DestinationFiles="@(WebClientFile->'$(OutDir)webclient/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyWebClientToPublish" AfterTargets="Publish" DependsOnTargets="CollectWebClient" Condition="'$(WebClient)' == 'true'">
+    <Copy SourceFiles="@(WebClientFile)" DestinationFiles="@(WebClientFile->'$(PublishDir)webclient/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

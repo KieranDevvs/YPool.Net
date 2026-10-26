@@ -1,0 +1,28 @@
+# Optional: a local database for YPool.
+#   docker compose up -d                         PostgreSQL (matches the default connection string in appsettings.json)
+#   docker compose --profile sqlserver up -d     SQL Server 2022 as well; run the apps with
+#     Database__Provider=SqlServer
+#     ConnectionStrings__SqlServer="Server=localhost,1433;Database=ypool;User Id=sa;Password=YPool_dev_1;TrustServerCertificate=True"
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ypool-pg:/var/lib/postgresql
+  sqlserver:
+    profiles: [sqlserver]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: YPool_dev_1
+    ports:
+      - "1433:1433"
+    volumes:
+      - ypool-mssql:/var/opt/mssql
+volumes:
+  ypool-pg:
+  ypool-mssql:

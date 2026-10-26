@@ -1,0 +1,30 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Client/Client/YPool.Client.csproj" />
+    <Project Path="src/Client/Client.Desktop/YPool.Client.Desktop.csproj" />
+    <!-- Built by the server (src/Server/YPool.Server.csproj), which hosts it, so not by the solution itself. -->
+    <Project Path="src/Client/Client.Browser/YPool.Client.Browser.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="src/Client/Client.Core/YPool.Client.Core.csproj" />
+    <Project Path="src/Common/YPool.Common.csproj" />
+    <Project Path="src/Data/YPool.Data.csproj" />
+    <Project Path="src/Data.PostgreSql/YPool.Data.PostgreSql.csproj" />
+    <Project Path="src/Data.Sqlite/YPool.Data.Sqlite.csproj" />
+    <Project Path="src/Data.SqlServer/YPool.Data.SqlServer.csproj" />
+    <Project Path="src/Server/YPool.Server.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/CodeStyle/YPool.CodeStyle.Analyzers/YPool.CodeStyle.Analyzers.csproj" />
+    <Project Path="tools/CodeStyle/YPool.CodeStyle/YPool.CodeStyle.csproj" />
+    <Project Path="tools/YPool.Bot/YPool.Bot.csproj" />
+    <Project Path="tools/YPool.ShotTool/YPool.ShotTool.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Client.Core.Tests/YPool.Client.Core.Tests.csproj" />
+    <Project Path="tests/Client.Tests/YPool.Client.Tests.csproj" />
+    <Project Path="tests/Common.Tests/YPool.Common.Tests.csproj" />
+    <Project Path="tests/Data.Tests/YPool.Data.Tests.csproj" />
+    <Project Path="tests/Server.Tests/YPool.Server.Tests.csproj" />
+  </Folder>
+</Solution>

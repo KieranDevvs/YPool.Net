@@ -1,0 +1,166 @@
+using System.Collections.Generic;
+using Xunit;
+using YPool.Client.Awt;
+using YPool.Client.Pool;
+using YPool.Client.Toolkit;
+
+namespace YPool.Client.Tests;
+
+/// <summary>The editors and the select-type dialog: input and what reaches their owner.</summary>
+public class PoolEditorBehaviourTests
+{
+    private sealed class Owner : ITableColorEditorOwner, ICueControlEditorOwner, IColorChannelSliderOwner, ISelectTypeDialogOwner
+    {
+        public List<string> Log { get; } = [];
+
+        public void SetCustomTableColorPanelVisible(bool visible) => Log.Add($"colorPanel:{visible}");
+
+        public void HandleCustomTableColorChange(JColor color) => Log.Add($"color:{color.RedChannel},{color.GreenChannel},{color.BlueChannel}");
+
+        public void SetCueControlPanelVisible(bool visible) => Log.Add($"cuePanel:{visible}");
+
+        public void HandleCueControlChange(int tapUnits, int maxUnits, int accelDelayMs, int accelRampMs) =>
+            Log.Add($"cue:{tapUnits},{maxUnits},{accelDelayMs},{accelRampMs}");
+
+        public void HandleTableColorSliderChange(char channel, int value) => Log.Add($"slider:{channel}={value}");
+
+        public IStringLookup GetApplet() => new ClientStringLookup(YPool.Client.Core.Text.ClientStrings.Load("us"));
+
+        public void SelectMyType(int type) => Log.Add($"type:{type}");
+    }
+
+    private static (Headless H, T Panel) Show<T>(T panel)
+        where T : YahooComponent
+    {
+        var headless = new Headless();
+        headless.Container.Add(panel, 10, 0, 0, 1, 1, 0, 0, 6, 6, 6, 6);
+        headless.Show();
+
+        return (headless, panel);
+    }
+
+    [Fact]
+    public void TableColorEditorSlidersAndCloseBox()
+    {
+        var owner = new Owner();
+        var (headless, editor) = Show(new TableColorEditor(owner));
+
+        using (headless)
+        {
+            // hidden: clicks pass through it and it paints nothing
+            Assert.False(editor.Clipped);
+            Assert.True(editor.HitTestDisabled);
+            Assert.False(editor.OnMouseDown(new JEvent(editor, JEvent.MouseDown, null), 100, 34));
+            editor.Clipped = true;
+            editor.HitTestDisabled = false;
+            // the green row (y 60): x 54 + 62 is the middle
+            headless.Send(JEvent.MouseDown, 6 + 54 + 62, 6 + 58);
+            Assert.Equal(new JColor(45, 128, 43), editor.GetColor());
+            Assert.Equal(["color:45,128,43"], owner.Log);
+            // the drag stays on the row it started on, clamped to the track
+            headless.Send(JEvent.MouseDrag, 6 + 54 + 500, 6 + 34);
+            Assert.Equal(new JColor(45, 255, 43), editor.GetColor());
+            headless.Send(JEvent.MouseUp, 6, 6);
+
+            headless.Send(JEvent.MouseDown, 6 + 0, 6 + 90);
+            Assert.Equal(new JColor(45, 255, 0), editor.GetColor());
+            headless.Send(JEvent.MouseUp, 6, 6);
+
+            owner.Log.Clear();
+            headless.Send(JEvent.MouseDown, 6 + 236 - 13, 6 + 10);
+            Assert.Equal(["colorPanel:False"], owner.Log);
+
+            editor.SetColor(new JColor(1, 2, 3));
+            Assert.Equal(new JColor(1, 2, 3), editor.GetColor());
+        }
+    }
+
+    [Fact]
+    public void CueControlEditorSlidersDefaultButtonAndFormatting()
+    {
+        var owner = new Owner();
+        var (headless, editor) = Show(new CueControlEditor(owner) { Clipped = true, HitTestDisabled = false });
+
+        using (headless)
+        {
+            Assert.Equal("0.115d", editor.FormatValue(0)); // 8 units of 0.00025 rad
+            Assert.Equal("0.50s", editor.FormatValue(2));
+            Assert.Equal("0.90s", editor.FormatValue(3));
+            // the delay row: x 70 + 54 is half of 0..3000
+            headless.Send(JEvent.MouseDown, 6 + 70 + 54, 6 + 86);
+            headless.Send(JEvent.MouseUp, 6 + 70 + 54, 6 + 86);
+            Assert.Equal(1500, editor.GetAccelerationDelayMilliseconds());
+            Assert.Equal(["cue:8,8,1500,900"], owner.Log);
+            Assert.Equal("1.50s", editor.FormatValue(2));
+            // max: clamped to 1..140
+            headless.Send(JEvent.MouseDown, 6 + 70 + 108, 6 + 60);
+            Assert.Equal(140, editor.GetMaxUnits());
+            Assert.Equal("2.005d", editor.FormatValue(1));
+            headless.Send(JEvent.MouseUp, 0, 0);
+
+            owner.Log.Clear();
+            headless.Send(JEvent.MouseDown, 6 + 176 + 5, 6 + 130 + 5);
+            Assert.Equal(["cue:8,8,500,900"], owner.Log);
+            Assert.Equal((8, 8, 500, 900), (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
+
+            owner.Log.Clear();
+            headless.Send(JEvent.MouseDown, 6 + 252 - 13, 6 + 10);
+            Assert.Equal(["cuePanel:False"], owner.Log);
+
+            editor.SetValues(0, 999, -5, 99999);
+            Assert.Equal((1, 140, 0, 5000), (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
+        }
+    }
+
+    [Fact]
+    public void CueSpriteDirectionControlIsClamped()
+    {
+        var table = new PoolTestTable(PoolTestTable.Props());
+        table.Area.CueSprite.SetDirectionControl(0, 0, -1, 1);
+        Assert.Equal((1, 1, 0L, 100L), table.Area.CueSprite.DirectionControl);
+        table.Area.CueSprite.SetDirectionControl(50, 200, 9999, 9999);
+        Assert.Equal((40, 140, 3000L, 5000L), table.Area.CueSprite.DirectionControl);
+    }
+
+    [Fact]
+    public void ColorChannelSliderReportsItsChannel()
+    {
+        var owner = new Owner();
+        var (headless, slider) = Show(new ColorChannelSlider(owner, 'g', JColor.Green));
+
+        using (headless)
+        {
+            headless.Send(JEvent.MouseDown, 6 + 8 + 65, 6 + 10);
+            Assert.Equal(128, slider.GetValue());
+            headless.Send(JEvent.MouseDrag, 6 + 8 + 65, 6 + 10);
+            Assert.Equal(["slider:g=128"], owner.Log);
+            slider.SetValue(300);
+            Assert.Equal(255, slider.GetValue());
+        }
+    }
+
+    [Fact]
+    public void SelectTypeDialogChoosesAGroupAndCloses()
+    {
+        foreach (var solids in new[] { true, false })
+        {
+            var owner = new Owner();
+            using var headless = new Headless();
+            headless.Container.Add(new YahooComponent(320, 200), 1, 1, 0, 0);
+            headless.Show();
+
+            var dialog = new SelectTypeDialog(owner, headless.Container);
+            headless.Container.RequestRepaint();
+            headless.Snapshot(1000).Dispose();
+            Assert.Contains(dialog, headless.Container.Children);
+
+            var button = solids ? dialog.SolidsButton : dialog.StripesButton;
+            int x = button.GetWorldLeft(headless.Container) + 5, y = button.GetWorldTop(headless.Container) + 5;
+            headless.Send(JEvent.MouseDown, x, y);
+            headless.Send(JEvent.MouseUp, x, y);
+
+            Assert.Equal([solids ? "type:1024" : "type:2048"], owner.Log);
+            Assert.DoesNotContain(dialog, headless.Container.Children);
+        }
+    }
+}

@@ -1,0 +1,15 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+baselines/java-harness/build/
+__pycache__/
+tools/applet-test/logs/
+tools/ui-reference/rig/
+
+# Client diagnostics (YPOOL_FRAMESTATS / YPOOL_MOTIONTRACE)
+ypool-diagnostics.log
+
+# Code-style tool working output (tools/CodeStyle/README.md)
+tools/CodeStyle/names-report.tsv

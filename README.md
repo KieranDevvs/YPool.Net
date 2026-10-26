@@ -1,0 +1,467 @@
+# YPool
+
+YPool brings back **Yahoo! Pool**, the online pool game from Yahoo! Games, as a modern .NET application. It has a
+desktop client for Windows, macOS and Linux, a browser client, and a server you can host yourself. It looks and plays like the
+original: the same lobby, rooms, tables and physics, drawn pixel for pixel like the original Java applet but sharp
+at any screen size or DPI.
+
+- **Games:** 8-ball, 9-ball, and training modes for both, rated or unrated, with an optional shot clock.
+- **Lobby:** 277 classic rooms (15 listed in the room browser), room and table chat, private messages, invitations,
+  player information, avatars, ignores, and ratings with win/loss records and streaks.
+- **Moderation:** admins can mute and ban players, table hosts can boot them, and the server has flood protection.
+- **Client:** Windows, macOS and Linux (Avalonia), 50 languages, crisp scaling plus optional smooth motion.
+- **In the browser:** the same client compiled to WebAssembly. The server can host it at `/play/`, or you can put
+  its files on any static web host (see [Playing in a browser](#playing-in-a-browser)).
+- **Shot recorder:** every shot at your tables is recorded exactly, so you can step back through them, replay them
+  and export them to a file for diagnosing physics problems (see [Shot recorder](#shot-recorder)).
+- **Server:** one process that runs the game protocol (over TCP, and over a WebSocket for browsers), the account
+  endpoints and, optionally, the browser client's files. It's backed by PostgreSQL, SQL Server or SQLite. It creates and upgrades its database by itself.
+- **Compatible with the original:** the server speaks the original Yahoo! Pool protocol, so the original Java
+  applet can also play on it.
+
+## Quick start
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and its WebAssembly build tools (for the browser
+client, which the server builds and hosts): `dotnet workload install wasm-tools`. This uses SQLite, so there's
+nothing else to install.
+
+```sh
+# 1. Start the server (game protocol on TCP 11998, accounts and the browser client on http://localhost:5080)
+dotnet run --project src/Server -- --Database:Provider Sqlite
+# to play in a browser, open http://localhost:5080/play/
+
+# 2. In another terminal, start the client
+dotnet run --project src/Client/Client.Desktop
+```
+
+In the client's sign-in window choose **Register** to create an account, and you're in the Beginner Lounge. Start
+a second client and register another player to play against yourself, or create a **training** table to practise.
+
+To use PostgreSQL instead, which is the server's default: `docker compose up -d` starts one that matches the
+default connection string. Then run the server without `--Database:Provider` (see
+[Configuring the server](#configuring-the-server)).
+
+## How it fits together
+
+```
+ YPool client ──HTTP──▶ ┌──────────── YPool.Server ─────────────┐
+ (desktop app)          │  account endpoints  (HTTP, 5080)      │
+       │                │  game server        (TCP, 11998)      │──▶ database
+       └──────TCP──────▶│  rooms · tables · physics · ratings   │    (PostgreSQL / SQL Server / SQLite)
+                        │                                       │
+ YPool client ──HTTP──▶ │  /game: the game protocol over a      │
+ (browser)    ──WS────▶ │  WebSocket · /play/: the client files │
+                        └───────────────────────────────────────┘
+```
+
+1. The client signs in (or registers) over HTTP and gets back a session token.
+2. It connects to the game server (TCP from the desktop; a WebSocket to `/game` from a browser, which carries the
+   same bytes), opens a room and presents the token.
+3. From then on everything is the game protocol: room state, chat, tables, and the shots. The client sends each
+   strike; both the server and every client at the table simulate it with the same fixed-point physics, and the
+   server's result is authoritative. It also updates the ratings and records the game.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `src/Common` (`YPool.Common`) | Shared by client and server: the pool physics (16.16 fixed point), the rules for each game type, game state and its serialisation, and the protocol's frame codec. No I/O and no threads. |
+| `src/Data` (`YPool.Data`) | The database layer (Entity Framework Core): accounts and passwords (`AccountService`), pool profiles, bans, rooms and game records (`PoolStore`), provider selection and the room seed. |
+| `src/Data.PostgreSql`, `src/Data.SqlServer`, `src/Data.Sqlite` | The database migrations, one project per provider. |
+| `src/Server` (`YPool.Server`) | The server (ASP.NET Core). `GameServerService` and `Net/` accept game connections; `Rooms/` holds the lobby, rooms, tables, pool tables, ratings and the single game-loop thread; `Persistence/` queues database work off that thread; `Http/` has the account endpoints. Settings are in `appsettings.json`. |
+| `src/Client/Client.Core` (`YPool.Client.Core`) | The client minus the UI: the connection and transports (`Protocol/`, `Transport/`), the room and table protocol (`Room/`, `Pool/`), local physics, shot clock, account requests (`Accounts/`) and the strings in 50 languages (`Text/`). |
+| `src/Client/Client` (`YPool.Client`) | The client UI on Avalonia: a drawing layer that reproduces the applet's rendering (`Awt/`), the Yahoo widget toolkit (`Toolkit/`), the lobby (`Room/`), the table window (`Table/`), pool drawing (`Pool/`), audio, and the embedded fonts, sounds and images (`Assets/`). |
+| `src/Client/Client.Desktop` (`YPool.Client.Desktop`) | The desktop app (the `YPool` executable). |
+| `src/Client/Client.Browser` (`YPool.Client.Browser`) | The browser app (WebAssembly): the page (`wwwroot/`: `index.html`, `ypool.json`, `ypool.js` for sound, storage and downloads) and the platform glue. The frames are windows on the page (`Hosting/PageWindowSystem` in `YPool.Client`). |
+| `tests/` | xUnit tests for each project (see [Tests](#tests)). |
+| `tools/YPool.Bot` | A scripted player that signs in and chats, creates tables, sits and starts games, driven from stdin. |
+| `tools/CodeStyle` | The code-style rules (a Roslyn analyzer the build runs) and the tool that fixes them (see [Code style](#code-style)). |
+| `tools/YPool.ShotTool` | Reads shot recorder exports and replays their shots from the saved state (see [Shot recorder](#shot-recorder)). |
+| `tools/applet-test` | Runs the original Java applet against this server and records the session (Windows). |
+| `tools/ui-reference` | The reference rig that screenshots the original applet for pixel comparisons (Linux, Xvfb). |
+| `baselines/` | Reference data recorded from the original Java code (physics traces, protocol sessions, UI screenshots) that the tests check against. See its README. |
+| `docs/` | `name-map.md` (original Java names → these names, code and database) and `divergences.md` (every deliberate difference from the original). |
+
+## Configuring the server
+
+The settings are in `src/Server/appsettings.json`. Any of them can be overridden on the command line
+(`--Server:Port 12000`) or with an environment variable (`Server__Port=12000`).
+
+| Setting | Default | Notes |
+|---|---|---|
+| `Database:Provider` | `PostgreSql` | `PostgreSql`, `SqlServer` or `Sqlite` (case-insensitive; `postgres` and `mssql` work too) |
+| `ConnectionStrings:PostgreSql`, `:SqlServer`, `:Sqlite` | the provider's default (below) | one per provider, so changing `Database:Provider` is enough to switch |
+| `ConnectionStrings:YPool` | not set | if set, used whatever the provider |
+| `Server:Port` / `Server:BindAddress` | `11998` / `0.0.0.0` | the game protocol (TCP) |
+| `Urls` | `http://0.0.0.0:5080` | the account endpoints (HTTP); also `--urls` |
+| `Server:RequiredClientHash` | empty (off) | a SHA-256 the client must report in its agent string |
+| `WebClient:Enabled` | `true` | serve the browser client (when its files are in `WebClient:Folder`) |
+| `WebClient:Path` | `/play` | where it's served; `/` serves it at the site's root (the status line moves to `/status`) |
+| `WebClient:Folder` | `webclient` | the client's files (put there by the server's build); relative to the server's folder |
+| `Upnp:Enabled` | `false` | forward the server's ports on the router automatically (see [Players outside your network](#players-outside-your-network)) |
+| `Upnp:ForwardWebPort` | `true` | forward the web port too (sign-in, the browser client), not just the game port |
+| `Upnp:LeaseMinutes` | `60` | how long the router keeps each forwarding; renewed at half that. `0`: until the server removes it |
+| `Upnp:SearchAddress` | `239.255.255.250:1900` | where to look for the router: the UPnP multicast address (searched from every network adapter, and sent to each adapter's gateway), or one router's address (e.g. `192.168.1.1:1900`) |
+| `Upnp:DescriptionAddress` | empty | the router's UPnP description (e.g. `http://192.168.1.1:5000/rootDesc.xml`), to skip the search |
+| `WebClient:AllowedOrigins` | not set (any) | the sites whose pages may use the account endpoints and the game socket, e.g. `--WebClient:AllowedOrigins:0 https://pool.example.com`. The server's own pages are always allowed, and so are clients that aren't browsers. |
+
+On startup the server **creates the database if it doesn't exist**, applies any new migrations and adds the rooms.
+Requests are only served once the database is ready.
+
+| Provider | Default connection string | Other examples |
+|---|---|---|
+| PostgreSQL | `Host=localhost;Port=5432;Database=ypool;Username=postgres;Password=postgres` | |
+| SQL Server | `Server=localhost;Database=ypool;Integrated Security=True;TrustServerCertificate=True` (Windows login) | LocalDB: `Server=(localdb)\MSSQLLocalDB;Database=ypool;Integrated Security=True`; SQL login: `Server=host,1433;Database=ypool;User Id=ypool;Password=...;TrustServerCertificate=True` |
+| SQLite | `Data Source=<local app data>/YPool/ypool.db` (`%LOCALAPPDATA%\YPool\ypool.db` on Windows, `~/.local/share/YPool/ypool.db` on Linux) | `Data Source=C:\YPool\ypool.db` (relative paths are relative to the working directory) |
+
+- **PostgreSQL:** `docker compose up -d` starts PostgreSQL with the default login. `docker compose --profile
+  sqlserver up -d` adds a SQL Server too; `docker-compose.yml` shows its connection string.
+- **SQL Server:** the login needs permission to create the database on first start, or you can create an empty
+  `ypool` database for it. Names compare exactly (case-sensitive), as on the other providers.
+- **SQLite:** the folder and file are created as needed. Good for trying it out and small servers; use PostgreSQL
+  or SQL Server for anything busier.
+- Each provider starts with an empty database (apart from the rooms). There is no tool to copy data between them.
+
+**Admins.** An account is an admin when its `flags` include 4, for example
+`UPDATE accounts SET flags = flags | 4 WHERE name = 'alice';`. Admins get the moderation panel in player information.
+
+**Accounts over HTTP.** The client calls `POST /applet/login`, `/applet/register` and `/applet/change-password`.
+The original Java applet works against them too when its `login_url`, `register_url` and `change_password_url`
+parameters point at them (as `tools/applet-test` and `tools/ui-reference` do). `GET /` shows a status line.
+
+**Game socket.** `/game` is a WebSocket that carries the game protocol, byte for byte as on the TCP port, for the
+browser client. Behind a reverse proxy, forward WebSocket upgrades for it; on an `https` site the client uses `wss`.
+
+### Players outside your network
+
+Players on other networks need the router to forward two TCP ports to the server: the game port (`11998`) and the
+web port (`5080`, for signing in and the browser client). The server can ask the router to do it (UPnP):
+
+```sh
+dotnet run --project src/Server -- --Upnp:Enabled true
+```
+
+Once the server is listening it finds the router, forwards both ports to this computer, and logs the router's
+public address, which is what players outside connect to (`--host <address>` on the desktop, or
+`http://<address>:5080/play/` in a browser). The forwardings are renewed while the server runs and removed when it
+stops. The status page (`GET /`) shows how it went.
+
+- The router must have UPnP turned on (often called "UPnP" or "UPnP IGD" in its settings).
+- The search goes out of every network adapter (so virtual adapters from Hyper-V, WSL or Docker don't get in the
+  way) and straight to each adapter's gateway. If nothing answers, the server tries where common routers keep their
+  UPnP description (miniupnpd's `:5000/rootDesc.xml`, FRITZ!Box's `:49000/igddesc.xml`) on each gateway.
+- If it still isn't found, the log lists the adapters it searched from and what answered. Point it at the router with
+  `--Upnp:SearchAddress 192.168.1.1:1900`, or at its description with `--Upnp:DescriptionAddress <address>` (UPnP
+  tools such as `upnpc -l` show it), or forward the ports by hand. The server carries on either way.
+- If the router already forwards a port to another computer, that port is left alone and the server says so.
+- Only ports open to other computers are forwarded: a web server listening on `localhost` only isn't.
+- It's IPv4 UPnP (the `WANIPConnection` and `WANPPPConnection` services). NAT-PMP/PCP-only routers aren't
+  supported, and a provider's carrier-grade NAT can't be opened from home at all.
+
+## Running the client
+
+```sh
+dotnet run --project src/Client/Client.Desktop -- --host games.example.com --web https://games.example.com/
+```
+
+| Option | Default | Notes |
+|---|---|---|
+| `--host` / `--port` | `127.0.0.1` / `11998` | the game server (env `YPOOL_HOST`, `YPOOL_PORT`) |
+| `--web` | `http://127.0.0.1:5080/` | the server's HTTP address, used to sign in, register and change password |
+| `--intl_code` | `us` | the language (any of the 50 dictionary codes, e.g. `de`, `fr`, `es`) |
+| `--smooth on` / `off` | the saved setting (off) | smooth motion: moving balls are drawn between engine steps. **Ctrl+M** (Cmd+M on macOS) toggles it in the game; the choice is saved in `settings.json` in the user's application-data folder (`%APPDATA%\YPool` on Windows). Env `YPOOL_SMOOTH`. |
+| `YPOOL_ZOOM` | `1` | extra zoom on top of the screen's scaling |
+| `--composition` / `--rendering` | Avalonia's choice | Windows only: how frames are presented (`winui`, `dcomp`, `dxgi`, `redirect`) and the renderer (`angle`, `wgl`, `software`, `vulkan`). Env `YPOOL_COMPOSITION`, `YPOOL_RENDERING`. |
+| `YPOOL_FRAMESTATS=1`, `YPOOL_MOTIONTRACE=1` | off | frame-rate and motion diagnostics, written to `ypool-diagnostics.log` in the working directory (`YPOOL_DIAGLOG` to change it) |
+
+Any original applet parameter also works as `--name value` or `YPOOL_<NAME>`.
+
+From the lobby, pick a room, then create a table (game type, rated or not, shot clock) or join one from the table
+list and take a seat.
+
+## Playing in a browser
+
+The browser client is the same client, compiled to WebAssembly: the same lobby, tables, physics, sounds and shot
+recorder. Each window (the room, tables, private chats, the shot recorder) is a window on the page that you can
+drag by its title bar. It needs the `wasm-tools` workload to build:
+
+```sh
+dotnet workload install wasm-tools
+```
+
+**Hosted by the game server.** The client is part of the server: building, running or publishing the server
+builds the client too and serves it at `/play/`, so there's nothing extra to do:
+
+```sh
+dotnet run --project src/Server -- --Database:Provider Sqlite
+# then open http://localhost:5080/play/
+
+dotnet publish src/Server -c Release -o out/server   # the client is in out/server/webclient/
+```
+
+This works the same from Visual Studio or Rider: debugging the server builds the client, and the launch profile
+opens the browser at `/play/`. The client is only rebuilt when its code or page changes (a few seconds otherwise),
+and `-p:WebClient=false` leaves it out. The client's files go to `webclient/` next to the server
+(`WebClient:Folder`; `WebClient:Path` changes the address). The server sends the precompressed copies (Brotli or
+gzip), so the download is about 7 MB.
+
+**Hosted anywhere else.** Publish the client on its own and copy its `wwwroot` folder to any static web host:
+
+```sh
+dotnet publish src/Client/Client.Browser -c Release -o out/browser
+# upload out/browser/wwwroot/
+```
+
+Then edit `ypool.json` in that folder to point at the game server:
+
+```json
+{
+  "server": "https://games.example.com/",
+  "parameters": { "room": "beginner_lounge", "yport": "beginner_lounge", "label": "Beginner Lounge", "intl_code": "us" }
+}
+```
+
+- `server` is the game server's web address: the account endpoints and `/game` are under it. Empty (the default)
+  means the site the page came from, which is right when the game server hosts the client.
+- `parameters` are the applet parameters, as on the desktop (`--name value`).
+- The page's query string overrides both: `index.html?room=advanced_lounge&label=Advanced+Lounge&intl_code=de`, or
+  `?server=http://10.0.0.5:5080/`. `zoom` (e.g. `?zoom=1.5`) scales every window.
+- The host must serve `.wasm` files as `application/wasm`. Serving the `.br` or `.gz` copies with the matching
+  `Content-Encoding` makes the download much smaller.
+- The game server lets pages from any site sign in and connect unless `WebClient:AllowedOrigins` lists the sites
+  allowed (see [Configuring the server](#configuring-the-server)).
+
+**What's different in a browser.** Settings (smooth motion, recording shots) are kept in the browser's storage.
+The shot recorder's **Export** downloads the file, and **Open** uses the browser's file picker. Sounds start after
+your first click or key press, as browsers require. Closing the room, or **Exit Games**, shows a page with a button
+to enter the room again.
+
+## Shot recorder
+
+The shot recorder keeps every shot played at the tables you're at, yours and other players', so you can look at a
+shot again, replay it exactly, and save it to a file. It's there to diagnose physics problems: balls that jump
+("teleport"), go through each other, or end up somewhere a shot couldn't have sent them.
+
+Open it with **Options** in a table window (the button above Help and Quit). It opens on the latest shot.
+
+### What a recorded shot holds
+
+- **The exact state before the strike:** every ball's position, velocity, roll and spin, the hidden cached values
+  the physics depends on, the engine's own working state, and the rules (turn, groups, called pocket, ball in
+  hand). Restoring it and playing the shot again gives the same result, bit for bit.
+- **The shot itself:** which ball, the cue's angle (degrees; 0 points right along the table, 90 down the screen),
+  power, English (where the cue tip met the ball), the aim hint, and who shot. For your own shots it also keeps the
+  shot as you aimed it, before the client's opening-break adjustments.
+- **What came of it:** where every ball ended and what was pocketed, both in your client's own simulation and in
+  the server's result (which is authoritative), and where the two differ.
+
+### Using the window
+
+| Control | What it does |
+|---|---|
+| `\|<` `< Previous` `Next >` `>\|` | Steps through the recorded shots (oldest to newest). While you're on the newest, new shots are shown as they're played. |
+| **Before** | The table just before the shot, with the cue line, the aim line, the power and the English. |
+| **After** | The table when the balls stopped. |
+| **Server** | The table as the server's result left it. If your own table ended differently, switching between After and Server shows the jump you saw when the result arrived (the "teleport"). |
+| **Replay** / **Pause** | Plays the shot again on the window's own table, from its exact starting state. Your game isn't affected. |
+| **Step** | Plays one engine step (15 ms) at a time; the step number is shown. |
+| **Slow** | Replays at a quarter of the speed. |
+| **Record shots** | Recording on or off (on by default; the choice is remembered). Shots already recorded are kept. |
+| **Export shot...** | Saves the shown shot, with every ball's position on every engine step. |
+| **Export all...** | Saves every recorded shot. |
+| **Open...** | Imports the shots from an exported file (yours or someone else's) in place of the recorded ones. See [Viewing someone else's shots](#viewing-someone-elses-shots). |
+| **Clear** | Forgets every recorded shot. |
+
+The list under the buttons describes the shot: who took it, the angle, power and English, what was hit and
+pocketed, whether the server agreed, and every collision, cushion and pocket, by engine step. Lines marked **!** are
+worth a look:
+
+- **`out-of-bounds fix`**: a ball that ended a step off the table was pushed back towards the centre until clear of
+  the other balls. It can move a long way in one step.
+- **`shift from intersect (was overlapping ball n)`**: when the table settled, a ball found overlapping another
+  was moved towards the centre until clear.
+- **`placed clear of overlap`**: a ball put back on the table (re-spotted) was moved to a free spot.
+- **`jump`**: a ball moved further in one step than any ball's speed allows, without one of the moves above.
+- **Balls moved here after the server's last result**: between the previous shot's result and this shot, a ball
+  moved on your table without a shot or ball in hand, so your table and the server's no longer all agree. Your next
+  shots can then end with balls jumping to the server's positions.
+- **The server's result differs**: your client's simulation ended differently from the server's (the balls are
+  moved to the server's positions when its result arrives).
+
+The three fix-ups are part of the original game's engine; the recorder only reports them.
+
+### Memory and files
+
+A recorded shot takes about 3 to 6 KB of memory. The recorder keeps the last 1,000 shots (about 5 MB); after that
+each new shot replaces the oldest. Recorded shots live only in memory: close YPool and they're gone, unless you
+export them.
+
+Exports are JSON (`ypool-shot-<n>-<date>.json` or `ypool-shots-<date>.json`), readable in any text editor. Each
+shot has a readable part (time, table, game, shooter, the strike, both outcomes and their differences, what a
+replay found, every event) and `stateBefore`, the exact state by name (values not listed are zero). Positions are
+table pixels; the raw 16.16 fixed-point values (65,536 = 1 pixel) are kept as well. A shot is about 40 KB, or about
+180 KB with every engine step's positions (**Export shot...**). Exporting replays each shot to report what it
+found (about 10 ms a shot), so **Export all** with a full window takes about 10 seconds; the client keeps running
+meanwhile.
+
+To look at a file without the app, use `tools/YPool.ShotTool`:
+
+```sh
+dotnet run --project tools/YPool.ShotTool -- shots.json                                # every shot: summary and findings
+dotnet run --project tools/YPool.ShotTool -- shots.json --shot 12                      # one shot, every event
+dotnet run --project tools/YPool.ShotTool -- shots.json --shot 12 --csv positions.csv  # ...and positions per step
+```
+
+It replays each shot from its saved state and exits with 1 if anything looks wrong (a suspicious move, or a replay
+or server disagreement).
+
+### Viewing someone else's shots
+
+**Open...** imports an exported file into the recorder so you can step through, replay and compare its shots
+exactly as if you had recorded them.
+
+- Importing **replaces** the shots in the recorder. If there are any, a dialog asks "Importing clears the *n*
+  recorded shot(s). Clear them and import?": **Yes** goes on to pick the file, then clears the recorder and imports
+  the file's shots; **No** cancels and leaves everything as it was. Export first if you want to keep your own.
+- If the recorder is empty, there's nothing to lose, so it doesn't ask.
+- Nothing is cleared if you cancel the file picker or the file can't be read (the details list says why).
+- The window opens on the file's newest shot. Each shot keeps its original number, time, table and shooter; "you" is
+  whoever recorded the file.
+- If **Record shots** is on, shots you play afterwards are added after the imported ones, and the oldest are dropped
+  past 1,000 as usual. Turn it off to keep the imported set unchanged while you look at it.
+- The window is reached from **Options** in a table window, so you need to be at a table (any table, even
+  watching) to open it.
+
+### Issue found with it (fixed)
+
+The recorder found a desync in the original game. When a shot ended with two balls overlapping, the server sent its
+result before its engine separated them ("shift from intersect"), and every client's engine separated them at a
+different moment. The shooter's table could end up tens of pixels out of step with the server's, and later shots
+from that position ended with balls jumping to the server's positions (the "teleporting" balls).
+
+Now every engine separates overlapping balls just before it reports that the balls stopped, so the server's result
+includes the separation and every table agrees (docs/divergences.md, row 39). Shots recorded before the fix still
+show the jump: open one whose details say "The server's result differs" and switch between **After** (where that
+player's table put the balls) and **Server** (where the server's result moved them).
+
+## Development
+
+### Build and test
+
+```sh
+dotnet workload install wasm-tools   # once: the browser client needs it
+dotnet build
+dotnet test
+```
+
+The browser client isn't built by the solution itself but by the server project, which hosts it (see
+[Playing in a browser](#playing-in-a-browser)).
+
+The database tests run the same tests on each provider, each test class on its own throw-away database. A provider
+whose server isn't reachable is skipped:
+
+| Provider | Server the tests use |
+|---|---|
+| PostgreSQL | `YPOOL_TEST_POSTGRES` (a connection string to an existing database such as `postgres`), or `localhost:5432` with user and password `postgres` |
+| SQL Server | `YPOOL_TEST_SQLSERVER` (a connection string to the server), or on Windows LocalDB (`(localdb)\MSSQLLocalDB`, installed with Visual Studio) |
+| SQLite | always runs, in the temp folder |
+
+### Code style
+
+The build enforces the code style: braces on every block, `var`, file-scoped namespaces, explicit usings,
+strings built with interpolation, one type per file, blank lines around blocks, and names made of full words.
+A violation is a build error. Most are fixed automatically:
+
+```sh
+dotnet run --project tools/CodeStyle/YPool.CodeStyle -- fix     # fix what can be fixed
+dotnet run --project tools/CodeStyle/YPool.CodeStyle -- check   # list what's left
+```
+
+The rules are in `.editorconfig` (the .NET ones) and `tools/CodeStyle` (the repository's own, YP0001-YP0006, as a
+Roslyn analyzer). [tools/CodeStyle/README.md](tools/CodeStyle/README.md) lists every rule, the tool's commands
+(including renaming safely from a reviewed list) and how to change the rules.
+
+### Changing the database schema
+
+Edit the entities in `src/Data`, then add the migration **for every provider** (`DatabaseProviderTests` fails if
+one is missing):
+
+```sh
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/Data.PostgreSql --output-dir Migrations
+dotnet ef migrations add <Name> --project src/Data.SqlServer --output-dir Migrations
+dotnet ef migrations add <Name> --project src/Data.Sqlite --output-dir Migrations
+```
+
+Provider differences in the model (identity columns, the "now" default, collation, UTC timestamps) are in
+`YPoolDbContext`, behind `Database.IsNpgsql()` / `IsSqlServer()` / `IsSqlite()`.
+
+### Using the client core
+
+`YPool.Client.Core` is the whole client without the UI, which makes it handy for bots and tests:
+
+```csharp
+var accounts = AccountClient.ForBase(http, new Uri("http://127.0.0.1:5080/"));
+AccountResponse login = await accounts.LoginAsync(user, password);
+GameClient game = await GameClient.ConnectAsync(new TcpTransportFactory(), "127.0.0.1", 11998, "beginner_lounge", login.Credentials!);
+game.Room.JoinedTable += table => { /* open a table window; subscribe to its events */ };
+// On a ~15 ms UI timer:
+game.Poll(Environment.TickCount64);
+```
+
+- Only the transport is asynchronous. It queues what arrives, and `Poll` handles it on the caller's thread, then
+  runs the timers (the physics engine's 15 ms tick, the aim relay, the shot clock). Every event fires on the
+  calling (UI) thread, so no client state needs locking.
+- Each table runs its own copy of the physics, as the server does. The UI animates from `BallMoved` /
+  `BallsStopped`; the server's shot result is authoritative.
+- The core has no threads, timers or blocking calls, is trimmable and AOT-compatible, and keeps its strings as
+  embedded resources. A browser (WebAssembly) client only needs a WebSocket `ITransport`.
+
+`tools/YPool.Bot` is a small example: `dotnet run --project tools/YPool.Bot -- <name> <password> --port 11998`,
+then commands on stdin (`chat`, `create`, `sit`, `start`, `leave`, ...; see the top of its `Program.cs`).
+
+### Tools that use the original Java code
+
+`tools/applet-test`, `tools/ui-reference` and the scripts in `baselines/` run the original applet or Java code. They
+need the legacy Java repo (`ygames`): set `YPOOL_LEGACY_REPO` to its folder, or put it next to this one
+(`..\ygames`).
+
+- `tools\applet-test\start_csharp_test.cmd` (Windows) builds and starts the server (game port 12998, HTTP 5080), a
+  recording proxy and two applet windows, and saves the session to `baselines\protocol\`.
+- `baselines/java-harness/run-traces.sh` (or `.ps1`) regenerates the golden physics traces;
+  `baselines/capture/start_capture.cmd` records a session against the original Java server.
+- `tools/ui-reference` screenshots the applet for the pixel comparisons (its README has the setup).
+
+### Tests
+
+The tests check the code against the original wherever there's a reference to check against:
+
+- **Physics (`TraceReplayTests`):** 24 golden traces from the original (303 shots, 54,901 ticks) must match bit for
+  bit, every tick, including hidden vector caches, plus the rules outcome after every shot.
+- **Game state and Java behaviour (`GameStateTests`, `JavaCompatTests`):** serialised state, `java.util.Random`, the
+  turn RNG, modified UTF-8, `DataOutput`, float casts and 4,000 fixed-point maths samples, against the Java runtime.
+- **Server (`CaptureReplayTests`, `LobbyTests`, `TcpServerTests`):** a recorded two-player session against the
+  original server is replayed into this one, and all 332 messages it sends back must be byte-identical. Logins,
+  bans, floods, permissions, the table lifecycle, ratings, and the real TCP listener.
+- **Accounts and the whole server (`AccountEndpointTests`):** the HTTP endpoints, and signing in over HTTP then
+  joining a room over TCP on the same server, on each database provider.
+- **Database (`DatabaseTests`, `DatabaseProviderTests`):** creation and seeding, accounts and passwords, profiles,
+  results, bans, preferences, exact name comparison, UTC timestamps on every provider; settings, and migrations
+  that match the model.
+- **Client core (`ClientReplayTests`, `RoomClientTests`, `EndToEndTests`, `TcpEndToEndTests`):** given what the
+  server sent the recorded clients, this client must send exactly what they sent, and its own physics must agree
+  with the server's on every shot. Two clients play against the real server, in process and over TCP.
+- **Client UI (`YPool.Client.Tests`):** every widget, dialog, lobby and table scene is compared pixel for pixel
+  with screenshots of the original applet, and two headless clients play a table against the real server.
+- **Shot recorder (`TraceReplayTests`, `ShotReplayTests`, `ShotRecorderTests`, `ShotRecorderWindowTests`):** the
+  golden traces still match bit for bit when the game is captured and restored into a fresh one before every shot
+  and mid-shot, and replaying each shot from its captured state ends exactly as in the original. Recording at both
+  players' tables, the sliding window, export and import, the reported fix-ups and the desync above, and the
+  window itself (Options button, before/after, replay, step, export, open, clear).
+
+`baselines/capture/replay_tcp.py` replays a recorded session against a running server over TCP and diffs the
+replies.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

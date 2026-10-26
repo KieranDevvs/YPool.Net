@@ -1,0 +1,68 @@
+using System;
+using System.Linq;
+using YPool.Common.Java;
+
+namespace YPool.Common.Games;
+
+/// <summary>Port of <c>common.utils.Buffer</c>: a growable int list serialised as count + ints.</summary>
+public sealed class IntBuffer : IJavaSerializable
+{
+    private int[] _items;
+
+    public IntBuffer(int capacity = 10) => _items = new int[capacity];
+
+    public int Count { get; private set; }
+
+    public int this[int index] =>
+        index < Count ? _items[index] : throw new ArgumentOutOfRangeException(nameof(index));
+
+    public void Add(int value)
+    {
+        if (Count == _items.Length)
+        {
+            Array.Resize(ref _items, Math.Max(_items.Length * 2, 1));
+        }
+
+        _items[Count++] = value;
+    }
+
+    public void AddFloat(float value) => Add(JavaMath.FloatToIntBits(value));
+
+    public float GetFloat(int index) => BitConverter.Int32BitsToSingle(this[index]);
+
+    public void Clear() => Count = 0;
+
+    public void RemoveAt(int index)
+    {
+        if (index >= Count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        Array.Copy(_items, index + 1, _items, index, Count - index - 1);
+        Count--;
+    }
+
+    public void Read(JavaDataReader input)
+    {
+        Clear();
+        var count = input.ReadInt();
+
+        for (var i = 0; i < count; i++)
+        {
+            Add(input.ReadInt());
+        }
+    }
+
+    public void Write(JavaDataWriter output)
+    {
+        output.WriteInt(Count);
+
+        for (var i = 0; i < Count; i++)
+        {
+            output.WriteInt(_items[i]);
+        }
+    }
+
+    public override string ToString() => $"[{string.Join(", ", _items.Take(Count))}]";
+}

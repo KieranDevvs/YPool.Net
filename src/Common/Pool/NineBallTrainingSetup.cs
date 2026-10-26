@@ -1,0 +1,38 @@
+namespace YPool.Common.Pool;
+
+/// <summary>Port of <c>common.po.NineBallTrainingSetup</c> (9-ball practice; same quirks as <see cref="TrainingSetup"/>).</summary>
+public sealed class NineBallTrainingSetup : PoolSetup
+{
+    private readonly YIPoint[] _rackPositions;
+
+    public NineBallTrainingSetup(PoolGame pool) : base(pool) =>
+        _rackPositions = NineBallSetup.CreateRackPositions(pool.Context.MathRandom);
+
+    public override bool IsNineBall => true;
+
+    public override YRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
+
+    public override int GetBallCount() => 10;
+
+    public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint(0, 0) : _rackPositions[index];
+
+    public override int GetSlotIndex() => TrainingSetup.TrainingSlotIndex(Pool);
+
+    public override int GetState()
+    {
+        TurnChanged = false;
+        return 0;
+    }
+
+    public override PoolBall? GetWhiteBall() => null;
+
+    public override bool IsFoul() => TrainingSetup.TrainingIsFoul(Pool);
+
+    public override bool IsWhiteBall(PoolBall ball) => true;
+
+    public override bool RestrictsBreakPlacement() => false;
+
+    public override bool CanPlaceBall(PoolBall ball) => true;
+
+    public override bool WhiteBallPocketed() => false;
+}

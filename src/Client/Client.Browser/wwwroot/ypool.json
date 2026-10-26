@@ -1,0 +1,13 @@
+{
+  // The game server's web address. Empty: the site this page is served from (the server hosting the client).
+  // When the files are hosted elsewhere, set it, e.g. "https://games.example.com/".
+  "server": "",
+
+  // Applet parameters (the query string can override any of them: index.html?room=advanced_lounge).
+  "parameters": {
+    "room": "beginner_lounge",
+    "yport": "beginner_lounge",
+    "label": "Beginner Lounge",
+    "intl_code": "us"
+  }
+}
