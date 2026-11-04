@@ -8,7 +8,7 @@ namespace YPool.Client.Toolkit;
 /// <summary>
 /// A single-line text field drawn by the toolkit: a sunken frame, a caret that
 /// blinks on a 300 ms timer while the box has the focus, a selection (shift + arrows/Home/End or a mouse drag),
-/// keyboard editing, dead-key accents (<c>~ ^ ´ ` ¨</c> then a letter) and Ctrl+C/V/X through
+/// keyboard editing, dead-key accents (<c>~ ^ ´ ` ¨</c> then a letter), Ctrl+A to select all and Ctrl+C/V/X through
 /// <see cref="ClipboardGet"/> / <see cref="ClipboardSet"/>. ENTER fires an <see cref="ActionEvent"/> with the
 /// text. The text scrolls horizontally to keep the caret visible.
 /// </summary>
@@ -324,6 +324,9 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
                     switch (press.Key)
                     {
+                        case 1: // Ctrl+A
+                            SelectAll();
+                            break;
                         case 3 when EchoChar == '\0': // Ctrl+C
                             selection = GetSelectedText();
                             ClipboardSet?.Invoke(selection);
@@ -557,6 +560,15 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         Caret = TextLength = Math.Min(TextBuffer.Length, text.Length);
         ScrollStart = 0;
         text.CopyTo(0, TextBuffer, 0, Caret);
+        Invalidate();
+    }
+
+    /// <summary>Selects all the text, the caret at its end (as Ctrl+A does).</summary>
+    public void SelectAll()
+    {
+        Caret = TextLength;
+        SelectionAnchor = TextLength > 0 ? 0 : -1;
+        ScrollToCaret();
         Invalidate();
     }
 

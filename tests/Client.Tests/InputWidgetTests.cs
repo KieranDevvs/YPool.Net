@@ -101,6 +101,38 @@ public class InputWidgetTests
     }
 
     [Fact]
+    public void ControlASelectsAllTheText()
+    {
+        var (headless, box) = Show(timerEngine => new YahooTextBox(timerEngine, "Select all of this", 150));
+        string? clip = null;
+        YahooTextBox.ClipboardSet = text => clip = text;
+
+        try
+        {
+            using (headless)
+            {
+                GalleryInputsTests.Click(headless, box, 5, 5);
+                headless.Send(KeyEventKind.Press, 1, ModifierKeys.Control); // Ctrl+A
+                Assert.Equal("Select all of this", box.GetSelectedText());
+
+                headless.Send(KeyEventKind.Press, 3, ModifierKeys.Control); // Ctrl+C
+                Assert.Equal("Select all of this", clip);
+
+                GalleryInputsTests.Type(headless, "x");
+                Assert.Equal("x", box.GetText());
+
+                box.SetText("");
+                headless.Send(KeyEventKind.Press, 1, ModifierKeys.Control);
+                Assert.Null(box.GetSelectedText());
+            }
+        }
+        finally
+        {
+            YahooTextBox.ClipboardSet = null;
+        }
+    }
+
+    [Fact]
     public void TextBoxMouseDragSelectsAndScrollFollowsCaret()
     {
         var (headless, box) = Show(timerEngine => new YahooTextBox(timerEngine, "Drag to select text", 150));
