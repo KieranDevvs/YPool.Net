@@ -221,7 +221,7 @@ public class PoolAreaBehaviourTests
     }
 
     [Fact]
-    public void PullingForwardResetsTheCueButNotThePowerBar()
+    public void PullingForwardPutsTheCueBackAndEmptiesThePowerBar()
     {
         var (headless, table, aimerX, aimerY) = Start();
 
@@ -237,10 +237,19 @@ public class PoolAreaBehaviourTests
             var level = table.Area.PowerBar.Level;
             Assert.True(level > 0);
 
+            // Pushed forwards past the ball, still held: the cue is back at rest with no power, the bar empty.
             headless.Send(MouseEventKind.Drag, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
             Assert.Equal(cue.RestTip.X, cue.Tip.X);
-            // CueSprite sends "releasePowerBar", PoolArea waits for "releasePowerbar": the bar stays (kept from the original)
+            Assert.Equal(0, cue.PullPower);
+            Assert.Equal(0, table.Area.PowerBar.Level);
+            Assert.True(cue.IsChanged);
+
+            // Pulled again, the bar fills again.
+            headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 40), cueY + (int)(direction.Y * 40), Right);
             Assert.Equal(level, table.Area.PowerBar.Level);
+            headless.Send(MouseEventKind.Drag, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
+            Assert.Equal(0, table.Area.PowerBar.Level);
+
             // released near the ball: no strike
             headless.Send(MouseEventKind.Up, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
             Assert.DoesNotContain("strike", table.Log);
@@ -293,6 +302,41 @@ public class PoolAreaBehaviourTests
             {
                 CueSprite.Clock = () => Environment.TickCount64;
             }
+        }
+    }
+
+    /// <summary>Up arrow back to rest, or Esc, puts the cue back at rest and empties the power bar.</summary>
+    [Fact]
+    public void ResettingThePulledCueWithKeysEmptiesThePowerBar()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            var cue = table.Area.CueSprite;
+            var (cueX, cueY) = OnCue(table, aimerX, aimerY, 60);
+            headless.Send(MouseEventKind.Down, cueX, cueY);
+            headless.Send(MouseEventKind.Up, cueX, cueY);
+
+            headless.Send(KeyEventKind.ActionPress, Keys.Down);
+            headless.Send(KeyEventKind.ActionPress, Keys.Down);
+            Assert.Equal(4 * 160 / 120, table.Area.PowerBar.Level);
+            headless.Send(KeyEventKind.ActionPress, Keys.Up);
+            Assert.Equal(2 * 160 / 120, table.Area.PowerBar.Level);
+            headless.Send(KeyEventKind.ActionPress, Keys.Up);
+            Assert.False(cue.IsPulled);
+            Assert.Equal(0, cue.PullPower);
+            Assert.Equal(0, table.Area.PowerBar.Level);
+
+            headless.Send(KeyEventKind.ActionPress, Keys.Down);
+            headless.Send(KeyEventKind.ActionPress, Keys.Down);
+            Assert.True(table.Area.PowerBar.Level > 0);
+            headless.Send(KeyEventKind.Press, Keys.Escape);
+            Assert.False(cue.IsPulled);
+            Assert.Equal(cue.RestTip.X, cue.Tip.X);
+            Assert.Equal(0, cue.PullPower);
+            Assert.Equal(0, table.Area.PowerBar.Level);
+            Assert.DoesNotContain("strike", table.Log);
         }
     }
 

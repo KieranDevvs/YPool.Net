@@ -260,11 +260,11 @@ public class PoolArea : YahooControl
 
         if (e.Target == CueSprite)
         {
-            if (Equals(e.Argument, "releasePowerbar"))
+            if (Equals(e.Argument, CueSprite.ReleasePowerBarAction))
             {
                 ReleasePowerBar();
             }
-            else if (Equals(e.Argument, "pullCue"))
+            else if (Equals(e.Argument, CueSprite.PullCueAction))
             {
                 PullCue(e.Amount);
 
@@ -274,7 +274,7 @@ public class PoolArea : YahooControl
                     _handler.PullHintPending = false;
                 }
             }
-            else if (Equals(e.Argument, "strike"))
+            else if (Equals(e.Argument, CueSprite.StrikeAction))
             {
                 _handler.Strike();
             }

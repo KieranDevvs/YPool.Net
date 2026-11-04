@@ -17,12 +17,20 @@ namespace YPool.Client.Pool;
 /// <remarks>
 /// Coordinates: <see cref="RestTip"/>, <see cref="Tip"/> and <see cref="Cue"/> are in the aimer's pixels; the
 /// component sits at (world anchor + <c>_positionX</c>, world anchor + <c>_positionY</c>) in the container.
-/// Actions go to the <see cref="PoolArea"/> as action events through the aimer: <c>"pullCue"</c> (<c>Amount</c> = pull
-/// length), <c>"strike"</c> and <c>"releasePowerBar"</c> (which <see cref="PoolArea"/> compares with
-/// <c>"releasePowerbar"</c>, so it is never acted on — kept from the original).
+/// Actions go to the <see cref="PoolArea"/> as action events through the aimer: <see cref="PullCueAction"/>
+/// (<c>Amount</c> = pull length), <see cref="StrikeAction"/> and <see cref="ReleasePowerBarAction"/>.
 /// </remarks>
 public class CueSprite : YahooComponent, IWireSerializable
 {
+    /// <summary>The cue was pulled back (the event's <c>Amount</c> is the pull length).</summary>
+    public const string PullCueAction = "pullCue";
+
+    /// <summary>The cue struck.</summary>
+    public const string StrikeAction = "strike";
+
+    /// <summary>The cue went back to rest without striking: the power bar empties.</summary>
+    public const string ReleasePowerBarAction = "releasePowerBar";
+
     private const double DirectionStepUnit = 0.00025D;
     private const long DirectionRepeatStartMilliseconds = 220L;
 
@@ -359,7 +367,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         {
             if (f1 - 2.0F <= 0.0F)
             {
-                Tip.SetCoordinates(RestTip.X, RestTip.Y);
+                ReturnToRest();
                 SetPulled(false);
             }
             else
@@ -379,9 +387,21 @@ public class CueSprite : YahooComponent, IWireSerializable
         }
 
         ResetDirectionalHold();
-        Tip.SetCoordinates(RestTip.X, RestTip.Y);
+        ReturnToRest();
         SetPulled(false);
         Invalidate();
+    }
+
+    /// <summary>
+    /// Puts the tip back at rest with no power, and empties the power bar (<see cref="ReleasePowerBarAction"/>). (The
+    /// original never emptied it: the pool area waited for "releasePowerbar", so the bar kept the last pull.)
+    /// </summary>
+    private void ReturnToRest()
+    {
+        Tip.SetCoordinates(RestTip.X, RestTip.Y);
+        PullPower = 0;
+        _changed = true;
+        ForwardToAimer(new ActionEvent(this, ReleasePowerBarAction));
     }
 
     public void DoStrike(KeyEvent? uiEvent, int key)
@@ -783,7 +803,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         }
     }
 
-    /// <summary>Pulls the tip back <paramref name="distance"/> pixels and tells the pool area (<c>"pullCue"</c>).</summary>
+    /// <summary>Pulls the tip back <paramref name="distance"/> pixels and tells the pool area (<see cref="PullCueAction"/>).</summary>
     public void PullCue(float distance)
     {
         Cue.CopyTo(_scratchVector);
@@ -792,7 +812,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         Tip.SetCoordinates(RestTip.X + _scratchVector.X, RestTip.Y + _scratchVector.Y);
         PullPower = (int)distance;
         _changed = true;
-        var uiEvent = new ActionEvent(this, "pullCue")
+        var uiEvent = new ActionEvent(this, PullCueAction)
         {
             Amount = (int)distance,
         };
@@ -887,8 +907,7 @@ public class CueSprite : YahooComponent, IWireSerializable
             }
             else
             {
-                Tip.SetCoordinates(RestTip.X, RestTip.Y);
-                ForwardToAimer(new ActionEvent(this, "releasePowerBar"));
+                ReturnToRest();
             }
 
             Invalidate();
@@ -1017,7 +1036,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         PlaceTowards(_scratchPoint);
     }
 
-    /// <summary>Tells the pool area to strike (<c>"strike"</c>).</summary>
+    /// <summary>Tells the pool area to strike (<see cref="StrikeAction"/>).</summary>
     public void Strike()
     {
         if (IsPulled)
@@ -1027,7 +1046,7 @@ public class CueSprite : YahooComponent, IWireSerializable
             SetActive(false);
         }
 
-        ForwardToAimer(new ActionEvent(this, "strike"));
+        ForwardToAimer(new ActionEvent(this, StrikeAction));
     }
 
     public void AimAt(int x, int y, bool local) => AimAt((float)x, (float)y, local);
