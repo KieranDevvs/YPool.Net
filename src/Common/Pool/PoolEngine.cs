@@ -123,6 +123,19 @@ public sealed partial class PoolEngine
             return;
         }
 
+        if (TickAtRest())
+        {
+            // Nothing moves, nothing is waiting for the rail, and MovingExist would be false.
+            if (_railTick++ == _railInterval)
+            {
+                _railTick = 0;
+            }
+
+            Moving = false;
+
+            return;
+        }
+
         if (IteratePlayArea())
         {
             Handler?.HandleIterate();
@@ -240,6 +253,54 @@ public sealed partial class PoolEngine
         return true;
     }
 
+    /// <summary>
+    /// A tick of a table at rest (most ticks: the server ticks a table while its players aim), which only counts: true
+    /// if the table is at rest and the tick has been counted, false if the tick must run.
+    /// <para>At rest, a tick changes nothing but <see cref="IterateAreaCounter"/> and the rail's counter: no ball moves,
+    /// rolls, spins or carries an aimer's hint, so no pocket, cushion or ball is near enough to reach, and every length
+    /// the tick would read is already cached (so reading it changes nothing either), and the last tick reported the
+    /// stop. Until then (the tick after a shot, a ball just placed), the tick runs in full.</para>
+    /// </summary>
+    private bool TickAtRest()
+    {
+        // Moving: not at rest (read without the lock; at rest is decided under it).
+        if (Moving || _currentlyMoving)
+        {
+            return false;
+        }
+
+        lock (_sync)
+        {
+            if (Obstacles is null || Moving || _currentlyMoving || PendingRailBalls.Count != 0 || RollingRailBalls.Count != 0)
+            {
+                return false;
+            }
+
+            foreach (var ball in Balls)
+            {
+                if (ball.Velocity.X != Fixed.Zero || ball.Velocity.Y != Fixed.Zero || ball.SpinState.Spin != Fixed.Zero
+                    || !ball.Roll.HasCachedZeroLength)
+                {
+                    return false;
+                }
+            }
+
+            for (var i = 0; i < BallsInPlayArea.Count; i++)
+            {
+                var ball = BallsInPlayArea[i];
+
+                if (ball.BallCollided || !ball.Velocity.HasCachedZeroLength)
+                {
+                    return false;
+                }
+            }
+
+            IterateAreaCounter++;
+
+            return true;
+        }
+    }
+
     /// <summary>One tick of table physics. Returns whether anything is still moving.</summary>
     public bool IteratePlayArea()
     {
@@ -280,6 +341,7 @@ public sealed partial class PoolEngine
                 PoolBall? cushionBall = null;
                 PoolBall? collidedB = null;
                 PoolBall? collidedA = null;
+                var activeCount = FindActiveBalls();
 
                 for (var outerIndex = 0; outerIndex < BallsInPlayArea.Count; outerIndex++)
                 {
@@ -293,8 +355,20 @@ public sealed partial class PoolEngine
                         Handler?.HandleSideCollision(ballJ);
                     }
 
-                    for (var innerIndex = 0; innerIndex < outerIndex; innerIndex++)
+                    // Two quiet balls can't meet this tick (their time is 2), so only pairs with an active ball are
+                    // timed: for a quiet ball, the active ones before it; for an active one, all of them. In order.
+                    var quiet = !IsActive(ballJ);
+                    var pairs = quiet ? ActiveBefore(outerIndex, activeCount) : outerIndex;
+
+                    for (var pair = 0; pair < pairs; pair++)
                     {
+                        var innerIndex = quiet ? _active[pair] : pair;
+
+                        if (CannotMeet(outerIndex, innerIndex))
+                        {
+                            continue;
+                        }
+
                         var ballI = BallsInPlayArea[innerIndex];
                         var timeToBall = ballJ.TimeToBall(ballI);
 
@@ -385,6 +459,93 @@ public sealed partial class PoolEngine
 
             return _currentlyMoving;
         }
+    }
+
+    /// <summary>
+    /// Whether a ball can meet another this tick. A quiet ball (still, and with no aimer's hint) meets another quiet one
+    /// at time 2 (<see cref="PoolBall.TimeToBall"/>: no relative motion, no guided time), which is never within the
+    /// tick, and timing such a pair changes nothing (not even a vector's cache).
+    /// </summary>
+    private static bool IsActive(PoolBall ball) => ball.Velocity.X != Fixed.Zero || ball.Velocity.Y != Fixed.Zero || ball.BallCollided;
+
+    /// <summary>Indices (in <see cref="BallsInPlayArea"/>, ascending) of the active balls, into <see cref="_active"/>.</summary>
+    [SnapshotIgnore]
+    private int[] _active = [];
+
+    /// <summary>The sub-step's balls (by their index in <see cref="BallsInPlayArea"/>), side by side for the pair test.</summary>
+    [SnapshotIgnore]
+    private PairState[] _pairState = [];
+
+    /// <summary>
+    /// Finds the active balls of this sub-step and takes the balls' positions and velocities for
+    /// <see cref="CannotMeet"/> (they don't change until the balls are advanced).
+    /// </summary>
+    private int FindActiveBalls()
+    {
+        var balls = BallsInPlayArea.Count;
+
+        if (_active.Length < balls)
+        {
+            _active = new int[balls];
+            _pairState = new PairState[balls];
+        }
+
+        var count = 0;
+
+        for (var i = 0; i < balls; i++)
+        {
+            var ball = BallsInPlayArea[i];
+
+            if (IsActive(ball))
+            {
+                _active[count++] = i;
+            }
+
+            _pairState[i] = new PairState(ball.X.Raw, ball.Y.Raw, ball.Velocity.X.Raw, ball.Velocity.Y.Raw, ball.Radius.Raw, ball.BallCollided);
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// <see cref="PoolBall.TimeToBall"/> of the balls at <paramref name="outer"/> and <paramref name="inner"/> would be
+    /// 2 (never within the tick) from its first tests, which are repeated here on the copied values: no aimer's hint,
+    /// and no relative motion or too far apart to close in a tick. Timing such a pair changes nothing.
+    /// </summary>
+    private bool CannotMeet(int outer, int inner)
+    {
+        ref readonly var first = ref _pairState[outer];
+        ref readonly var second = ref _pairState[inner];
+
+        if (first.Hinted || second.Hinted)
+        {
+            return false;
+        }
+
+        var dvx = first.VelocityX - second.VelocityX;
+        var dvy = first.VelocityY - second.VelocityY;
+
+        if (dvx == 0 && dvy == 0)
+        {
+            return true;
+        }
+
+        var reach = first.Radius + second.Radius + Fixed.Five.Raw;
+
+        return WrappingMath.Abs(first.X - second.X) - WrappingMath.Abs(dvx) > reach && WrappingMath.Abs(first.Y - second.Y) - WrappingMath.Abs(dvy) > reach;
+    }
+
+    /// <summary>How many of the active balls come before <paramref name="index"/>.</summary>
+    private int ActiveBefore(int index, int activeCount)
+    {
+        var before = 0;
+
+        while (before < activeCount && _active[before] < index)
+        {
+            before++;
+        }
+
+        return before;
     }
 
     /// <summary>No other ball overlaps a ball of this index placed at (x, y).</summary>

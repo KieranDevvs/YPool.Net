@@ -43,6 +43,13 @@ public sealed partial class LineSegment
     /// </remarks>
     public bool Intersect(LineSegment other, YIPoint hit)
     {
+        // Every case below needs the crossing's x within both segments' x ranges: segments side by side never cross
+        // (said first, for speed).
+        if (other.X2 < X1 || other.X1 > X2)
+        {
+            return false;
+        }
+
         var deltaX = X2 - X1;
         var otherDeltaX = other.X2 - other.X1;
 

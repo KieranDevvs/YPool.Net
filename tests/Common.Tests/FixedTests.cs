@@ -260,8 +260,8 @@ public sealed class FixedTests
     [Fact]
     public void TheSquareRootOfEveryPerfectSquareAndItsNeighbours()
     {
-        // The bit-by-bit root saturates at 0x1FFFFF; check around every square below that, sparsely.
-        for (long root = 0; root < 0x200000; root += root < 4096 ? 1 : 97)
+        // The bit-by-bit root saturates at 0x1FFFFF; check around every square up to past that.
+        for (long root = 0; root <= 0x200001; root++)
         {
             foreach (var value in new[] { root * root - 1, root * root, root * root + 1 })
             {
@@ -270,6 +270,32 @@ public sealed class FixedTests
                     Assert.Equal(ReferenceSqrt64(value), new Fixed64(value).Sqrt().Raw);
                 }
             }
+        }
+    }
+
+    [Fact]
+    public void TheSquareRootMatchesTheBitByBitOneEverywhere()
+    {
+        var random = new Random(0x5A1);
+        var values = new List<long> { long.MinValue, long.MinValue + 1, -1, 0, 1, 2, 3, long.MaxValue, long.MaxValue - 1 };
+        const long cap = 0x1FFFFFL * 0x1FFFFFL;
+
+        for (var offset = -5000L; offset <= 5000; offset++)
+        {
+            values.Add(cap + offset);
+        }
+
+        for (var i = 0; i < 1_000_000; i++)
+        {
+            // Every magnitude: a random 64-bit value shifted down by a random amount, either sign.
+            var value = random.NextInt64(long.MinValue, long.MaxValue) >> random.Next(64);
+            values.Add(value);
+        }
+
+        foreach (var value in values)
+        {
+            var expected = value < 0 ? 0L : ReferenceSqrt64(value);
+            Assert.Equal(expected, new Fixed64(value).Sqrt().Raw);
         }
     }
 }

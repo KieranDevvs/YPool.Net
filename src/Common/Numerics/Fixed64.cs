@@ -30,34 +30,43 @@ public readonly struct Fixed64 : IEquatable<Fixed64>, IComparable<Fixed64>, IFor
 
     public static Fixed64 MaxValue => new(long.MaxValue);
 
+    /// <summary>The largest root <see cref="Sqrt"/> gives before shifting: 21 bits, all set.</summary>
+    private const long MaxRoot = (1L << 21) - 1;
+
     /// <summary>
-    /// The square root, bit by bit: the largest r below 2^21 with r·r ≤ <see cref="Raw"/>, shifted left by 8 (so the
-    /// result is in 16.16 again). 0 for zero or less.
+    /// The square root as the original computed it, bit by bit: the largest r below 2^21 with r·r ≤ <see cref="Raw"/>,
+    /// shifted left by 8 (so the result is in 16.16 again). 0 for zero or less.
+    /// <para>Computed as the integer square root, capped at 2^21 - 1, which is the same number: setting bits from the
+    /// top while the square stays within the value finds the floor of the square root when it is below 2^21, and
+    /// all 21 bits otherwise. The double's root is within one of it (the value is below 2^53 there, so exact), and
+    /// is corrected.</para>
     /// </summary>
     public Fixed64 Sqrt()
     {
         var value = Raw;
 
-        if (value == 0L)
+        if (value <= 0L)
         {
             return Zero;
         }
 
-        var result = 0L;
-        var bit = 0x100000L;
-
-        do
+        if (value >= MaxRoot * MaxRoot)
         {
-            result ^= bit;
-
-            if (result * result > value)
-            {
-                result ^= bit;
-            }
+            return new Fixed64(MaxRoot << 8);
         }
-        while ((bit >>= 1) != 0L);
 
-        return new Fixed64(result << 8);
+        var root = (long)Math.Sqrt(value);
+
+        if (root * root > value)
+        {
+            root--;
+        }
+        else if ((root + 1) * (root + 1) <= value)
+        {
+            root++;
+        }
+
+        return new Fixed64(root << 8);
     }
 
     public static Fixed64 operator +(Fixed64 left, Fixed64 right) => new(left.Raw + right.Raw);

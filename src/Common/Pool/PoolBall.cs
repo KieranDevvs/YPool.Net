@@ -192,9 +192,10 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             return;
         }
 
-        if ((GameContext.PocketArea is not null
-                && GameContext.PocketArea.ContainsPoint((int)X.ToFloat(), (int)Y.ToFloat()))
-            || !IsMoving)
+        // (The area test is pure, so the cheaper test goes first.)
+        if (!IsMoving
+            || (GameContext.PocketArea is not null
+                && GameContext.PocketArea.ContainsPoint((int)X.ToFloat(), (int)Y.ToFloat())))
         {
             return;
         }
@@ -682,6 +683,12 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
     private Fixed NearFirstCollisionWithinTick(PoolBall other, Fixed defaultTime)
     {
+        // Without an aimer's hint on either ball there's no guided time (the usual case: said first, for speed).
+        if (!BallCollided && !other.BallCollided)
+        {
+            return defaultTime;
+        }
+
         var guided = NearFirstCollisionWithinTick(this, other);
 
         if (guided > Fixed.Zero)

@@ -12,6 +12,7 @@ The scripts that regenerate them need the legacy Java repo (`ygames`, with
 |---|---|
 | `java-harness/` | Java tool that drives the legacy physics and writes the traces |
 | `physics/po/` | Golden traces for Pool (`common.po`, 16.16 fixed point): 24 scenarios, 303 shots, 54,901 ticks |
+| `physics/server-physics.txt` | Not from the Java code: digests of the C# physics in the server's own configuration (`ServerPhysicsTests`), 2,800 made-up shots and the ticks between them, every tick's state and caches included. Pins the physics while it is optimised; `tools/YPool.PhysicsBench` times the same shots. |
 | `capture/` | Recording TCP proxy and applet pages for capturing real client/server sessions |
 | `protocol/` | Captured sessions (`.ycap`). `pool_session_20261025_001243.ycap` is the reference session; `*.frames.txt` is its decode by the Python decoder. |
 | `java-compat/golden.txt` | Values from the Java runtime for the compatibility primitives and serialised game state (`harness.CompatGolden`) |

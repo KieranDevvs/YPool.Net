@@ -95,7 +95,12 @@ public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>, IFormattab
     public static Fixed operator *(int factor, Fixed value) => new(value.Raw * factor);
 
     /// <summary>Divides in 64 bits, saturated to the 32-bit range (dividing by zero gives <see cref="MaxValue"/>).</summary>
-    public static Fixed operator /(Fixed dividend, Fixed divisor) => Saturate(new Fixed64(dividend.Raw) / new Fixed64(divisor.Raw));
+    /// <remarks>
+    /// The same as <see cref="Fixed64"/>'s division, more directly: the dividend shifted is within 48 bits, so the
+    /// 64-bit division can't overflow (not even by -1), and its quotient already has the sign that division applies.
+    /// </remarks>
+    public static Fixed operator /(Fixed dividend, Fixed divisor) =>
+        divisor.Raw == 0 ? MaxValue : Saturate(new Fixed64(((long)dividend.Raw << FractionBits) / divisor.Raw));
 
     /// <summary>Divides the raw value by a whole number, truncating (and wrapping on <c>MinValue / -1</c>).</summary>
     public static Fixed operator /(Fixed dividend, int divisor) => new(WrappingMath.Divide(dividend.Raw, divisor));

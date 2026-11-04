@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Common\YPool.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The workload the server physics tests pin by digest, so what is timed is what is checked. -->
+    <Compile Include="..\..\tests\Common.Tests\ServerShotWorkload.cs" Link="ServerShotWorkload.cs" />
+  </ItemGroup>
+
+</Project>

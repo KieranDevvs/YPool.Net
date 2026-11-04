@@ -170,6 +170,12 @@ public partial class YIVector
 
     public bool IsNonZero => X != Fixed.Zero || Y != Fixed.Zero;
 
+    /// <summary>
+    /// <see cref="Abs"/> would return zero without computing anything: the length is cached, and it is zero. (The
+    /// cached length is what counts: a stale one can be non-zero for a zero vector.)
+    /// </summary>
+    internal bool HasCachedZeroLength => !_absChanged && CachedAbs == Fixed.Zero;
+
     /// <summary>The squared length, in 64 bits.</summary>
     public Fixed64 Norm() => (Fixed64)X * X + (Fixed64)Y * Y;
 
