@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using YPool.Common.Java;
@@ -27,6 +26,7 @@ public sealed class Lobby
     private readonly List<Room> _roomList = [];
     private readonly Dictionary<string, PlayerProfile> _profiles = new(StringComparer.Ordinal);
     private readonly HashSet<PoolTable> _ticking = [];
+    private readonly List<PoolTable> _tickScratch = [];
 
     public Lobby(IGameScheduler loop, IPoolPersistence database, TimeProvider clock, ServerOptions options, ILogger<Lobby> log)
     {
@@ -95,17 +95,27 @@ public sealed class Lobby
             return;
         }
 
-        foreach (var table in _ticking.ToArray())
+        // A copy, because a tick can start or stop tables ticking; reused rather than allocated every 15 ms.
+        _tickScratch.AddRange(_ticking);
+
+        try
         {
-            try
+            foreach (var table in _tickScratch)
             {
-                table.Tick();
+                try
+                {
+                    table.Tick();
+                }
+                catch (Exception exception)
+                {
+                    _log.LogError(exception, "Physics error on table {Table}", table);
+                    StopTicking(table);
+                }
             }
-            catch (Exception exception)
-            {
-                _log.LogError(exception, "Physics error on table {Table}", table);
-                StopTicking(table);
-            }
+        }
+        finally
+        {
+            _tickScratch.Clear();
         }
     }
 

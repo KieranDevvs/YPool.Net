@@ -20,6 +20,9 @@ namespace YPool.Server.Net;
 /// One connection (TCP, or the browser client's WebSocket) speaking the legacy Yahoo games protocol (Java <c>server.net.YahooSocket</c> +
 /// <c>YahooServerConnection</c>): the handshake, the XOR keystreams, and multiplexed room channels ("ports").
 /// Reading and writing run on their own tasks; every frame is handed to the game loop in arrival order.
+/// <para>Outgoing frames are encoded straight into a buffer (so a broadcast costs no allocation per recipient)
+/// that the write loop swaps out, encrypts and writes in one go. The byte stream is the same as writing each frame
+/// on its own: the keystream runs over the stream in order, and clients read a stream.</para>
 /// </summary>
 public sealed class LegacyConnection
 {
@@ -27,8 +30,17 @@ public sealed class LegacyConnection
     private readonly Lobby _lobby;
     private readonly IGameScheduler _loop;
     private readonly ILogger _log;
-    private readonly Channel<byte[]> _outgoing = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
     private readonly Dictionary<int, ClientSession> _ports = []; // game loop only
+
+    // Outgoing frames: written under the lock into _outgoing; the write loop swaps it with _sending.
+    private readonly Lock _outgoingLock = new();
+
+    private readonly Channel<bool> _outgoingSignal = Channel.CreateBounded<bool>(
+        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+
+    private JavaDataWriter _outgoing = new(1024);
+    private JavaDataWriter _sending = new(1024);
+    private bool _portsClosed; // game loop only
     private readonly CancellationTokenSource _cancellation = new();
     private int _closed;
 
@@ -158,22 +170,37 @@ public sealed class LegacyConnection
 
     private async Task WriteLoopAsync(Keystream encoder, CancellationToken cancellationToken)
     {
-        var reader = _outgoing.Reader;
+        var signal = _outgoingSignal.Reader;
+        // One stall timer for the connection, armed only while a write is in progress.
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         try
         {
-            while (await reader.WaitToReadAsync(cancellationToken))
+            while (await signal.WaitToReadAsync(cancellationToken))
             {
-                using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                stall.CancelAfter(WriteTimeout);
+                signal.TryRead(out _);
+                JavaDataWriter batch;
 
-                while (reader.TryRead(out var frame))
+                lock (_outgoingLock)
                 {
-                    encoder.Apply(frame);
-                    await _stream.WriteAsync(frame, stall.Token);
+                    if (_outgoing.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    // _sending is always empty here (cleared after the previous write).
+                    batch = _outgoing;
+                    _outgoing = _sending;
+                    _sending = batch;
                 }
 
+                var bytes = batch.WrittenMemory;
+                encoder.Apply(bytes.Span);
+                stall.CancelAfter(WriteTimeout);
+                await _stream.WriteAsync(bytes, stall.Token);
                 await _stream.FlushAsync(stall.Token);
+                stall.CancelAfter(Timeout.InfiniteTimeSpan);
+                batch.Clear();
             }
         }
         finally
@@ -200,7 +227,8 @@ public sealed class LegacyConnection
             case FrameKind.LargeData:
                 if (_ports.TryGetValue(frame.Port, out var session))
                 {
-                    session.Receive(frame.Payload.ToArray());
+                    // The codec gives each frame its own copy of the payload.
+                    session.Receive(frame.Payload);
                 }
                 else
                 {
@@ -222,6 +250,13 @@ public sealed class LegacyConnection
 
     private void Open(string yport)
     {
+        // The connection is already closing (a failed write shuts it down while the read loop may still be
+        // posting frames): a session opened now could never be sent anything and would never be closed.
+        if (_portsClosed)
+        {
+            return;
+        }
+
         var room = _lobby.FindRoom(yport);
 
         if (room is null || _ports.ContainsKey(room.Index))
@@ -239,21 +274,77 @@ public sealed class LegacyConnection
         }
     }
 
-    private void Enqueue(byte[] frame)
+    /// <summary>Queues a <c>'d'</c>/<c>'e'</c> frame with a room message.</summary>
+    private void EnqueueData(int port, ReadOnlySpan<byte> payload)
     {
-        if (Volatile.Read(ref _closed) == 0)
+        lock (_outgoingLock)
         {
-            _outgoing.Writer.TryWrite(frame);
+            if (IsClosed)
+            {
+                return;
+            }
+
+            YahooFrameCodec.WriteData(_outgoing, port, payload);
         }
+
+        SignalOutgoing();
     }
 
+    /// <summary>Queues the open reply: <c>'o'</c> UTF(yport) int32 port.</summary>
+    private void EnqueueOpened(string yport, int port)
+    {
+        lock (_outgoingLock)
+        {
+            if (IsClosed)
+            {
+                return;
+            }
+
+            _outgoing.WriteByte((byte)FrameKind.Open);
+            _outgoing.WriteUtf(yport);
+            _outgoing.WriteInt(port);
+        }
+
+        SignalOutgoing();
+    }
+
+    /// <summary>Queues <c>'c'</c> int32 port. (Java wrote a stray short 4 before the port, which the Java client misread.)</summary>
+    private void EnqueueClosed(int port)
+    {
+        lock (_outgoingLock)
+        {
+            if (IsClosed)
+            {
+                return;
+            }
+
+            _outgoing.WriteByte((byte)FrameKind.Close);
+            _outgoing.WriteInt(port);
+        }
+
+        SignalOutgoing();
+    }
+
+    /// <summary>Queues <c>'f'</c> UTF(reason).</summary>
     private void EnqueueFail(string reason)
     {
-        var writer = new JavaDataWriter();
-        writer.WriteByte((byte)FrameKind.Fail);
-        writer.WriteUtf(reason);
-        Enqueue(writer.ToArray());
+        lock (_outgoingLock)
+        {
+            if (IsClosed)
+            {
+                return;
+            }
+
+            _outgoing.WriteByte((byte)FrameKind.Fail);
+            _outgoing.WriteUtf(reason);
+        }
+
+        SignalOutgoing();
     }
+
+    private bool IsClosed => Volatile.Read(ref _closed) != 0;
+
+    private void SignalOutgoing() => _outgoingSignal.Writer.TryWrite(true);
 
     /// <summary>Closes the socket (from any thread); open room channels are closed on the game loop.</summary>
     public void Shutdown()
@@ -263,10 +354,12 @@ public sealed class LegacyConnection
             return;
         }
 
-        _outgoing.Writer.TryComplete();
+        _outgoingSignal.Writer.TryComplete();
         _cancellation.Cancel();
         _loop.Post(() =>
         {
+            _portsClosed = true;
+
             foreach (var session in _ports.Values.ToArray())
             {
                 session.Close();
@@ -287,12 +380,7 @@ public sealed class LegacyConnection
         {
             _connection = connection;
             _port = port;
-            // Open reply: 'o' UTF(yport) int32 port.
-            var writer = new JavaDataWriter();
-            writer.WriteByte((byte)FrameKind.Open);
-            writer.WriteUtf(yport);
-            writer.WriteInt(port);
-            connection.Enqueue(writer.ToArray());
+            connection.EnqueueOpened(yport, port);
         }
 
         public string RemoteAddress => _connection.RemoteAddress;
@@ -304,9 +392,7 @@ public sealed class LegacyConnection
                 return;
             }
 
-            var writer = new JavaDataWriter(message.Length + 9);
-            YahooFrameCodec.WriteData(writer, _port, message.Span);
-            _connection.Enqueue(writer.ToArray());
+            _connection.EnqueueData(_port, message.Span);
         }
 
         public void Close()
@@ -317,16 +403,8 @@ public sealed class LegacyConnection
             }
 
             _closed = true;
-            // 'c' int32 port. (Java wrote a stray short 4 before the port, which the Java client misread.)
-            var writer = new JavaDataWriter();
-            writer.WriteByte((byte)FrameKind.Close);
-            writer.WriteInt(_port);
-            _connection.Enqueue(writer.ToArray());
-
-            if (_connection._ports.TryGetValue(_port, out _))
-            {
-                _connection._ports.Remove(_port);
-            }
+            _connection.EnqueueClosed(_port);
+            _connection._ports.Remove(_port);
         }
     }
 }

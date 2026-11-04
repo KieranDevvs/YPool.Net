@@ -10,6 +10,9 @@ namespace YPool.Server.Rooms;
 /// </summary>
 public sealed class PoolTable : Table, IPoolHandler
 {
+    // The shooter's reported shot result is read and ignored (one reused instance, not one per shot).
+    private readonly ShotResult _ignoredShotResult = new();
+
     // Command bytes (low byte of the Java '\uFFxx' chars, as the signed bytes clients send).
     private const int ChangeCue = unchecked((sbyte)0x80);
     private const int ChangeEnglish = unchecked((sbyte)0x81);
@@ -164,7 +167,8 @@ public sealed class PoolTable : Table, IPoolHandler
             case UpdateGame:
                 // The shooter's own shot result. The server trusts its own simulation instead, as Java did.
                 TurnNumber = input.ReadInt();
-                new ShotResult().Read(input);
+                _ignoredShotResult.Reset(); // Read appends to its lists
+                _ignoredShotResult.Read(input);
                 break;
             case ChangeSlot:
                 var slot = input.ReadInt();

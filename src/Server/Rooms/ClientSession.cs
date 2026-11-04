@@ -11,7 +11,7 @@ namespace YPool.Server.Rooms;
 public sealed class ClientSession
 {
     private readonly Lobby _lobby;
-    private readonly Queue<byte[]> _pendingInput = new();
+    private readonly Queue<ReadOnlyMemory<byte>> _pendingInput = new();
     private bool _closed;
 
     internal ClientSession(Lobby lobby, Room room, IClientLink link)
@@ -118,7 +118,7 @@ public sealed class ClientSession
     }
 
     /// <summary>Input from the client: the login message first, then room commands.</summary>
-    internal void Receive(byte[] payload)
+    internal void Receive(ReadOnlyMemory<byte> payload)
     {
         if (_closed)
         {

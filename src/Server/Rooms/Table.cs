@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using YPool.Common.Games;
 using YPool.Common.Java;
 using YPool.Data;
@@ -20,6 +19,7 @@ public abstract class Table : IGameHandler
     private readonly List<GameHistory> _gameLog = [];
     private bool[] _sitState = [];
     private string? _host;
+    private readonly Predicate<ClientSession> _isStale; // cached: RemoveAll(IsStale) allocated a delegate per call
     private int _privacy;
     private int _finishedGameCount = 1;
 
@@ -27,6 +27,7 @@ public abstract class Table : IGameHandler
     {
         Room = room;
         Number = number;
+        _isStale = IsStale;
         // Java sized this in the constructor, before any properties existed, so it is always 2.
         StartedPlayers = new ClientSession?[GetSitCount()];
     }
@@ -68,9 +69,10 @@ public abstract class Table : IGameHandler
 
     public bool IsHost(ClientSession id) => id.Name == _host;
 
-    protected void BroadcastTable(byte[] message)
+    /// <summary>Sends <paramref name="message"/> to everyone at the table (sending never changes who is at it).</summary>
+    protected void BroadcastTable(ReadOnlyMemory<byte> message)
     {
-        foreach (var id in _ids.ToArray())
+        foreach (var id in _ids)
         {
             id.Send(message);
         }
@@ -105,10 +107,7 @@ public abstract class Table : IGameHandler
                 return true;
             }
 
-            foreach (var id in Room.Ids.ToArray())
-            {
-                Room.MakeTable(id, Number, properties, false);
-            }
+            Room.Broadcast(Room.MakeTableMessage(Number, properties, false));
 
             JoinId(host);
 
@@ -139,10 +138,7 @@ public abstract class Table : IGameHandler
         IsFree = true;
         _privacy = 0;
 
-        foreach (var id in Room.Ids.ToArray())
-        {
-            Room.DoneTable(id, Number);
-        }
+        Room.Broadcast(Room.DoneTableMessage(Number));
 
         _host = null;
         _bootedNames.Clear();
@@ -168,6 +164,19 @@ public abstract class Table : IGameHandler
         CurrentGameLogEntry = null;
     }
 
+    private bool IsAtTable(string? name)
+    {
+        foreach (var session in _ids)
+        {
+            if (session.Name == name)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private bool IsStale(ClientSession id) => id.IsClosed || id.Room != Room || !id.Tables.Contains(this);
 
     /// <summary>Legacy <c>pruneStaleState</c>: drop watchers and seats whose session left the room.</summary>
@@ -178,15 +187,16 @@ public abstract class Table : IGameHandler
             return;
         }
 
-        var cleared = new List<int>();
-        _ids.RemoveAll(IsStale);
+        _ids.RemoveAll(_isStale);
+        // Seats cleared, as bits (there are only a few seats).
+        var cleared = 0;
 
         for (var i = 0; i < Sits.Length; i++)
         {
             if (Sits[i] is { } sit && IsStale(sit))
             {
                 Sits[i] = null;
-                cleared.Add(i);
+                cleared |= 1 << i;
             }
         }
 
@@ -196,16 +206,17 @@ public abstract class Table : IGameHandler
             return;
         }
 
-        var nextHost = _ids.Any(session => session.Name == _host) ? null : _ids[0].Name;
+        var nextHost = IsAtTable(_host) ? null : _ids[0].Name;
 
-        foreach (var seat in cleared)
+        for (var seat = 0; seat < Sits.Length; seat++)
         {
-            BroadcastTable(StandMessage(seat));
-
-            foreach (var id in Room.Ids.ToArray())
+            if ((cleared & (1 << seat)) == 0)
             {
-                Room.Sit(id, Number, seat, "");
+                continue;
             }
+
+            BroadcastTable(StandMessage(seat));
+            Room.Broadcast(Room.SeatMessage(Number, seat, ""));
         }
 
         if (nextHost is not null)
@@ -256,10 +267,7 @@ public abstract class Table : IGameHandler
         _ids.Add(id);
         id.Tables.Add(this);
 
-        foreach (var other in Room.Ids.ToArray())
-        {
-            Room.JoinTable(other, name, Number);
-        }
+        Room.Broadcast(Room.JoinTableMessage(name, Number));
 
         _invitedNames.Remove(name);
         _host ??= name;
@@ -297,10 +305,7 @@ public abstract class Table : IGameHandler
         _ids.Remove(id);
         id.Tables.Remove(this);
 
-        foreach (var other in Room.Ids.ToArray())
-        {
-            other.Send(Message.Room('l').Utf(id.Name!).Byte(Number).ToArray());
-        }
+        Room.Broadcast(Room.LeaveTableMessage(id.Name!, Number));
 
         if (_ids.Count == 0)
         {
@@ -453,7 +458,7 @@ public abstract class Table : IGameHandler
         var name = id.Name!;
         var packet = Header('c').Utf(name).Utf(message).ToArray();
 
-        foreach (var other in _ids.ToArray())
+        foreach (var other in _ids)
         {
             if (!other.IsIgnored(name))
             {
@@ -518,10 +523,7 @@ public abstract class Table : IGameHandler
         Sits[seat] = id;
         RefreshStartedPlayerReference(id);
 
-        foreach (var other in Room.Ids.ToArray())
-        {
-            Room.Sit(other, Number, seat, name);
-        }
+        Room.Broadcast(Room.SeatMessage(Number, seat, name));
 
         BroadcastTable(SitMessage(seat, id.Avatar, name));
 
@@ -540,10 +542,7 @@ public abstract class Table : IGameHandler
         Sits[seat] = null;
         BroadcastTable(StandMessage(seat));
 
-        foreach (var other in Room.Ids.ToArray())
-        {
-            Room.Sit(other, Number, seat, "");
-        }
+        Room.Broadcast(Room.SeatMessage(Number, seat, ""));
 
         return true;
     }
@@ -591,7 +590,7 @@ public abstract class Table : IGameHandler
                 var begin = Header('b').ToArray();
                 var noneReady = SitBeginMessage(-1);
 
-                foreach (var other in _ids.ToArray())
+                foreach (var other in _ids)
                 {
                     other.Send(begin);
                     other.Send(noneReady);

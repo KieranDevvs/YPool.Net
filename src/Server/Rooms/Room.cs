@@ -53,9 +53,13 @@ public sealed class Room
 
     public ClientSession? GetId(string? name) => name is not null && _idTable.TryGetValue(name, out var id) ? id : null;
 
-    public void Broadcast(byte[] message)
+    /// <summary>Sends <paramref name="message"/> to everyone in the room.</summary>
+    /// <remarks>
+    /// Iterates the live list: sending only queues bytes and never changes who is in the room.
+    /// </remarks>
+    public void Broadcast(ReadOnlyMemory<byte> message)
     {
-        foreach (var id in _ids.ToArray())
+        foreach (var id in _ids)
         {
             id.Send(message);
         }
@@ -110,16 +114,20 @@ public sealed class Room
 
         var avatar = id.Avatar;
 
-        foreach (var other in _ids.ToArray())
-        {
-            EnterId(other, name, name);
+        var enter = EnterMessage(name, name);
+        var publicFlags = id.IsAllStarMember ? PublicFlagsMessage(name, id.MoreFlags) : null;
+        var avatarChange = AvatarMessage(avatar, name);
 
-            if (id.IsAllStarMember)
+        foreach (var other in _ids)
+        {
+            other.Send(enter);
+
+            if (publicFlags is not null)
             {
-                other.Send(PublicFlagsMessage(name, id.MoreFlags));
+                other.Send(publicFlags);
             }
 
-            other.Send(AvatarMessage(avatar, name));
+            other.Send(avatarChange);
         }
 
         for (var i = 1; i < Tables.Length; i++)
@@ -155,12 +163,12 @@ public sealed class Room
 
         var myRating = RatingMessage(name, id.Rating);
 
-        foreach (var other in _ids.ToArray())
+        foreach (var other in _ids)
         {
             other.Send(myRating);
         }
 
-        foreach (var other in _ids.ToArray())
+        foreach (var other in _ids)
         {
             id.Send(RatingMessage(other.Name!, other.Rating));
         }
@@ -198,10 +206,25 @@ public sealed class Room
     public void DeclineInvite(ClientSession id, string name, string reason) =>
         id.Send(Message.Room('v').Utf(name).Utf(reason).ToArray());
 
-    public void DoneTable(ClientSession id, int table) => id.Send(Message.Room('d').Byte(table).ToArray());
+    // Room-wide notices are built once and sent to everyone (the same bytes for each player).
 
-    public void EnterId(ClientSession id, string name, string caption) =>
-        id.Send(Message.Room('e').Utf(name).Utf(caption).ToArray());
+    public static byte[] DoneTableMessage(int table) => Message.Room('d').Byte(table).ToArray();
+
+    public static byte[] EnterMessage(string name, string caption) => Message.Room('e').Utf(name).Utf(caption).ToArray();
+
+    public static byte[] JoinTableMessage(string name, int table) => Message.Room('j').Utf(name).Byte(table).ToArray();
+
+    public static byte[] LeaveTableMessage(string name, int table) => Message.Room('l').Utf(name).Byte(table).ToArray();
+
+    public static byte[] MakeTableMessage(int number, IReadOnlyDictionary<string, string> properties, bool flag) =>
+        Message.Room('n').Byte(number).Hashtable(properties).Bool(flag).ToArray();
+
+    public static byte[] SeatMessage(int number, int sitIndex, string name) =>
+        Message.Room('s').Byte(number).Byte(sitIndex).Utf(name).ToArray();
+
+    public void DoneTable(ClientSession id, int table) => id.Send(DoneTableMessage(table));
+
+    public void EnterId(ClientSession id, string name, string caption) => id.Send(EnterMessage(name, caption));
 
     public void SendInstantMessagesFromFriendsOnly(ClientSession id, bool flag) => id.Send(Message.Room('6').Bool(flag).ToArray());
 
@@ -210,13 +233,12 @@ public sealed class Room
 
     public void Invite(ClientSession id, string name, int table) => id.Send(Message.Room('i').Byte(table).Utf(name).ToArray());
 
-    public void JoinTable(ClientSession id, string name, int table) => id.Send(Message.Room('j').Utf(name).Byte(table).ToArray());
+    public void JoinTable(ClientSession id, string name, int table) => id.Send(JoinTableMessage(name, table));
 
     public void MakeTable(ClientSession id, int number, IReadOnlyDictionary<string, string> properties, bool flag) =>
-        id.Send(Message.Room('n').Byte(number).Hashtable(properties).Bool(flag).ToArray());
+        id.Send(MakeTableMessage(number, properties, flag));
 
-    public void Sit(ClientSession id, int number, int sitIndex, string name) =>
-        id.Send(Message.Room('s').Byte(number).Byte(sitIndex).Utf(name).ToArray());
+    public void Sit(ClientSession id, int number, int sitIndex, string name) => id.Send(SeatMessage(number, sitIndex, name));
 
     // ---- commands ----
 
@@ -406,7 +428,7 @@ public sealed class Room
         var idName = id.Name!;
         var packet = Message.Room('c').Utf(idName).Utf(message).ToArray();
 
-        foreach (var other in _ids.ToArray())
+        foreach (var other in _ids)
         {
             if (!other.IsIgnored(idName))
             {
@@ -723,7 +745,7 @@ public sealed class Room
 
         var exit = Message.Room('x').Utf(name).ToArray();
 
-        foreach (var other in _ids.ToArray())
+        foreach (var other in _ids)
         {
             other.Send(exit);
         }
