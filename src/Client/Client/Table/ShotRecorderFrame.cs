@@ -18,8 +18,8 @@ namespace YPool.Client.Table;
 /// <summary>
 /// The table window's Options: the shot recorder. Shows a recorded shot on a table of its own (the live game is never
 /// touched): the balls before the shot with the cue as it was aimed, the balls after, and the shot replayed exactly
-/// from its saved state (also slowly, or one engine step at a time). Steps back and forth through the recorded shots,
-/// and exports them to a file (or opens one).
+/// from its saved state (also slowly, or one engine step at a time, either way, or at any step with the scrubber).
+/// Steps back and forth through the recorded shots, and exports them to a file (or opens one).
 /// </summary>
 public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 {
@@ -37,7 +37,9 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     private readonly YahooButton _after;
     private readonly YahooButton _server;
     private readonly YahooButton _play;
+    private readonly YahooButton _back;
     private readonly YahooButton _step;
+    private readonly ShotScrubber _scrubber = new(560);
     private readonly YahooCheckBox _slow;
     private readonly YahooLabel _tick = new("", TextAlignment.Left, 160);
     private readonly YahooListBox _details;
@@ -55,6 +57,9 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     private bool _playing;
     private int _slowCount;
     private int _playTick;
+
+    /// <summary>The step the table shows, for the scrubber: 0 before the strike, the last after it.</summary>
+    private int _scrubTick;
     private ShotReplay? _replay;
     private YesNoDialog? _confirmOpen;
 
@@ -81,15 +86,18 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         view.Add(_after = new YahooButton(Text("shot_after", "After")), 1, 0, 4);
         view.Add(_server = new YahooButton(Text("shot_server", "Server")), 2, 0, 4);
         view.Add(_play = new YahooButton(Text("shot_replay", "Replay")), 3, 0, 4);
-        view.Add(_step = new YahooButton(Text("shot_step", "Step")), 4, 0, 4);
-        view.Add(_slow = new YahooCheckBox(Text("shot_slow", "Slow")), 5, 0, 8);
-        view.Add(_tick, 6, 0, 8);
+        view.Add(_back = new YahooButton(Text("shot_step_back", "Back")), 4, 0, 4);
+        view.Add(_step = new YahooButton(Text("shot_step", "Step")), 5, 0, 4);
+        view.Add(_slow = new YahooCheckBox(Text("shot_slow", "Slow")), 6, 0, 8);
+        view.Add(_tick, 7, 0, 8);
         container.Add(view, 1, 1, 0, 2, false, 2, 4, 2, 4);
+
+        container.Add(_scrubber, 1, 1, 0, 3, true, 2, 4, 2, 4);
 
         _details = new YahooListBox(8, 560, 1, -1, null, false, false, true, null);
         _details.SetWrapLines(true);
         _details.SetBackColor(RgbColor.White);
-        container.Add(_details, 1, 1, 0, 3, true, 2, 4, 2, 4);
+        container.Add(_details, 1, 1, 0, 4, true, 2, 4, 2, 4);
 
         var bottom = new YahooControl();
         bottom.Add(_record = new YahooCheckBox(Text("shot_record", "Record shots"), null, recorder.Enabled), 0, 0, 4);
@@ -98,7 +106,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         bottom.Add(_exportAll = new YahooButton(Text("shot_export_all", "Export all...")), 3, 0, 4);
         bottom.Add(_open = new YahooButton(Text("shot_open", "Open...")), 4, 0, 4);
         bottom.Add(_clear = new YahooButton(Text("shot_clear", "Clear")), 5, 0, 4);
-        container.Add(bottom, 1, 1, 0, 4, false, 2, 4, 4, 4);
+        container.Add(bottom, 1, 1, 0, 5, false, 2, 4, 4, 4);
 
         _timer = applet.TimerHandler.Add(this, PoolTableClient.EngineStepMilliseconds);
         recorder.Changed += OnRecorderChanged;
@@ -125,6 +133,12 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         return frame;
     }
+
+    /// <summary>The scrubber over the replay's steps.</summary>
+    public ShotScrubber Scrubber => _scrubber;
+
+    /// <summary>The step the table shows (0 before the strike, the last after it).</summary>
+    public int ShownStep => _scrubTick;
 
     /// <summary>The shot shown (null when none is recorded).</summary>
     public ShotCapture? Current => _index >= 0 && _index < _recorder.Captures.Count ? _recorder.Captures[_index] : null;
@@ -198,10 +212,12 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         {
             ShowState(capture, capture.Before, showCue: true);
             _replay = capture.Replay(recordFrames: false);
+            _scrubber.SetRange(_replay.Ticks, _replay.Events.Select(replayEvent => replayEvent.Tick));
             FillDetails(capture, _replay);
         }
         else
         {
+            _scrubber.SetRange(0, []);
             _details.Clear();
             _details.Add(Text("shot_none", "No shots recorded yet. Every shot at your tables is recorded while \"Record shots\" is ticked."));
         }
@@ -266,7 +282,10 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         _after.SetEnabled(any);
         _server.SetEnabled(Current?.Server is not null);
         _play.SetEnabled(any);
+        _back.SetEnabled(any && _scrubTick > 0);
         _step.SetEnabled(any);
+        _scrubber.SetEnabled(any && _scrubber.Maximum > 0);
+        _scrubber.SetValue(_scrubTick);
         _exportShot.SetEnabled(any && !_exporting);
         _exportAll.SetEnabled(count > 0 && !_exporting);
         _clear.SetEnabled(count > 0);
@@ -274,7 +293,8 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         _play.SetCaption(_playing ? Text("shot_pause", "Pause") : Text("shot_replay", "Replay"));
         _memory.SetCaption(string.Create(CultureInfo.InvariantCulture,
             $"{count} {Text("shot_shots", "shots")}, {_recorder.SizeBytes / 1024.0:0} KB ({Text("shot_keeps", "keeps the last")} {_recorder.Capacity})"));
-        _tick.SetCaption(_playTick > 0 ? string.Create(CultureInfo.InvariantCulture, $"{Text("shot_tick", "step")} {_playTick}") : "");
+        _tick.SetCaption(any && _scrubber.Maximum > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{Text("shot_tick", "step")} {_scrubTick} / {_scrubber.Maximum}") : "");
     }
 
     /// <summary>The viewer for this capture's game type (a new one when the type changes).</summary>
@@ -306,6 +326,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         viewer.Overlay.Show(showCue ? capture : null, viewer.Game, viewer.Area);
         viewer.ShowStrike(showCue ? capture : null);
         _playTick = 0;
+        _scrubTick = 0;
         Container!.Invalidate();
     }
 
@@ -350,6 +371,14 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         else if (e.Target == _step)
         {
             StepOnce();
+        }
+        else if (e.Target == _back)
+        {
+            StepBack();
+        }
+        else if (e.Target == _scrubber)
+        {
+            SeekTo(e.Amount);
         }
         else if (e.Target == _record)
         {
@@ -396,6 +425,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         if (after is not null)
         {
             ShowState(capture, after, showCue: false);
+            _scrubTick = _scrubber.Maximum;
         }
     }
 
@@ -423,6 +453,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         viewer.Overlay.Show(null, viewer.Game, viewer.Area);
         viewer.ShowStrike(null);
         _playTick = 0;
+        _scrubTick = _scrubber.Maximum;
         Container!.Invalidate();
     }
 
@@ -467,11 +498,52 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         Advance();
     }
 
+    /// <summary>Goes back one engine step (replaying the shot up to the step before).</summary>
+    public void StepBack()
+    {
+        if (_scrubTick > 0)
+        {
+            SeekTo(_scrubTick - 1);
+        }
+    }
+
+    /// <summary>
+    /// Shows the replay at engine step <paramref name="step"/> (0: just struck), paused. Forwards it carries on from
+    /// the step shown; backwards it plays the shot again from its saved state up to that step (the replay is exact,
+    /// so it is the same step).
+    /// </summary>
+    public void SeekTo(int step)
+    {
+        if (Current is not { } capture)
+        {
+            return;
+        }
+
+        _playing = false;
+        step = Math.Clamp(step, 0, _scrubber.Maximum);
+
+        if (_viewer is null || !_viewer.Struck || step < _playTick || (_viewer.Stopped && step < _scrubber.Maximum))
+        {
+            StartReplay(capture);
+        }
+
+        while (_playTick < step && !_viewer!.Stopped)
+        {
+            _viewer.Tick();
+            _playTick++;
+        }
+
+        _scrubTick = _playTick;
+        UpdateControls();
+        Container!.Invalidate();
+    }
+
     private void StartReplay(ShotCapture capture)
     {
         ShowState(capture, capture.Before, showCue: false);
         _viewer!.Strike(capture.Strike);
         _playTick = 0;
+        _scrubTick = 0;
     }
 
     private void Advance()
@@ -484,6 +556,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         _viewer.Tick();
         _playTick++;
+        _scrubTick = _playTick;
 
         if (_viewer.Stopped)
         {
