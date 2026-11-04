@@ -51,6 +51,18 @@ public sealed partial class PoolContext
     /// </summary>
     public bool LegacySettleTiming { get; set; }
 
+    /// <summary>
+    /// Let two balls that are already touching or overlapping as a tick starts, and still closing, pass through each
+    /// other, as the original did. Off (the default), they collide at once.
+    /// <para>
+    /// A collision is found by solving for when the gap closes; the original took only a time inside the tick
+    /// (above zero). Rounding can leave a ball a hair inside another at the end of the tick before they would have
+    /// met, and from then on the time is below zero, every tick: the ball slid through the other as if it weren't
+    /// there (docs/divergences.md). Only the comparisons with the original (the golden traces) turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacyOverlapPassThrough { get; set; }
+
     [SnapshotIgnore]
     public TableGeometry Geometry { get; }
 

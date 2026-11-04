@@ -37,6 +37,9 @@ public sealed class ServerShotWorkload
         NewGame();
     }
 
+    /// <summary>Called after every tick of a shot (to watch the balls).</summary>
+    public Action<PoolGame>? AfterShotTick { get; set; }
+
     /// <summary>The game being played.</summary>
     public PoolGame Pool => _pool;
 
@@ -133,6 +136,7 @@ public sealed class ServerShotWorkload
             Ticks++;
             ticks++;
             AddState(pool);
+            AfterShotTick?.Invoke(pool);
         }
         while (pool.Engine.MovingExist() && ticks < MaxTicks);
 

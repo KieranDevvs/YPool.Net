@@ -370,7 +370,7 @@ public sealed partial class PoolEngine
                         }
 
                         var ballI = BallsInPlayArea[innerIndex];
-                        var timeToBall = ballJ.TimeToBall(ballI);
+                        var timeToBall = ballJ.TimeToBall(ballI, catchOverlap: !_context.LegacyOverlapPassThrough);
 
                         if (LogMessages && timeToBall < Fixed.One && timeToBall > Fixed.Zero)
                         {
@@ -463,7 +463,7 @@ public sealed partial class PoolEngine
 
     /// <summary>
     /// Whether a ball can meet another this tick. A quiet ball (still, and with no aimer's hint) meets another quiet one
-    /// at time 2 (<see cref="PoolBall.TimeToBall"/>: no relative motion, no guided time), which is never within the
+    /// at time 2 (<see cref="PoolBall.TimeToBall(PoolBall, bool)"/>: no relative motion, no guided time), which is never within the
     /// tick, and timing such a pair changes nothing (not even a vector's cache).
     /// </summary>
     private static bool IsActive(PoolBall ball) => ball.Velocity.X != Fixed.Zero || ball.Velocity.Y != Fixed.Zero || ball.BallCollided;
@@ -508,7 +508,7 @@ public sealed partial class PoolEngine
     }
 
     /// <summary>
-    /// <see cref="PoolBall.TimeToBall"/> of the balls at <paramref name="outer"/> and <paramref name="inner"/> would be
+    /// <see cref="PoolBall.TimeToBall(PoolBall, bool)"/> of the balls at <paramref name="outer"/> and <paramref name="inner"/> would be
     /// 2 (never within the tick) from its first tests, which are repeated here on the copied values: no aimer's hint,
     /// and no relative motion or too far apart to close in a tick. Timing such a pair changes nothing.
     /// </summary>

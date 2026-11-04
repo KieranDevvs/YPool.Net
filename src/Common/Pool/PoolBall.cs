@@ -635,7 +635,14 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     }
 
     /// <summary>Time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>.</summary>
-    public Fixed TimeToBall(PoolBall other)
+    public Fixed TimeToBall(PoolBall other) => TimeToBall(other, catchOverlap: false);
+
+    /// <summary>
+    /// Time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>. With
+    /// <paramref name="catchOverlap"/>, balls already touching or overlapping and still closing meet now (the smallest
+    /// time, as the engine takes only times above zero) instead of at the time the gap closed, which has passed.
+    /// </summary>
+    public Fixed TimeToBall(PoolBall other, bool catchOverlap)
     {
         var contactDistance = Radius + other.Radius;
         var dvx = Velocity.X - other.Velocity.X;
@@ -677,6 +684,11 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
         var sqrtDelta = delta.Sqrt();
         var x2 = (-linear - sqrtDelta) / (Fixed64.Two * quadratic);
+
+        if (catchOverlap && constant <= Fixed64.Zero && linear < Fixed64.Zero && x2 <= Fixed64.Zero)
+        {
+            return NearFirstCollisionWithinTick(other, Fixed.Epsilon);
+        }
 
         return NearFirstCollisionWithinTick(other, (Fixed)x2);
     }
