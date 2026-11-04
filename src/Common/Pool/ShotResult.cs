@@ -1,5 +1,6 @@
 using System;
 using YPool.Common.Games;
+using YPool.Common.Numerics;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
@@ -34,7 +35,7 @@ public sealed class ShotResult : IWireSerializable
             var x = TurnInArea[i++];
             var y = TurnInArea[i++];
             var slot = TurnInArea[i++];
-            builder.Append(FormattableString.Invariant($"[{index} {PoolMath.FixedToFloat(x)} {PoolMath.FixedToFloat(y)} {slot}], "));
+            builder.Append(FormattableString.Invariant($"[{index} {Fixed.FromRaw(x).ToFloat()} {Fixed.FromRaw(y).ToFloat()} {slot}], "));
         }
 
         return builder.ToString();
@@ -95,8 +96,8 @@ public sealed class ShotResult : IWireSerializable
 
         foreach (var point in points)
         {
-            TurnInArea.Add(point.X);
-            TurnInArea.Add(point.Y);
+            TurnInArea.Add(point.X.Raw);
+            TurnInArea.Add(point.Y.Raw);
         }
 
         Cleared = false;

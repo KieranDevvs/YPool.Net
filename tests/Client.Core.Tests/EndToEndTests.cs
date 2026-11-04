@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Xunit;
 using YPool.Client.Core.Room;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
@@ -55,12 +56,12 @@ public class EndToEndTests
     {
         var cue = table.Pool.GetBall(0);
         var target = table.Pool.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X - (long)cue.X, deltaY = target.Y - (long)cue.Y;
+        long deltaX = target.X.Raw - (long)cue.X.Raw, deltaY = target.Y.Raw - (long)cue.Y.Raw;
         var length = Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
-        var pull = PoolMath.IntToFixed(power) / length;
-        var cueTip = new YIPoint((int)(cue.X - deltaX * pull), (int)(cue.Y - deltaY * pull));
+        var pull = Fixed.FromInt(power).Raw / length;
+        var cueTip = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
 
-        return new ShotRequest(0, cueTip, new YIPoint(0, 0), new YIPoint(0, 0), -1, power);
+        return new ShotRequest(0, cueTip, new YIPoint(), new YIPoint(), -1, power);
     }
 
     private static string Hex(ShotResult result)

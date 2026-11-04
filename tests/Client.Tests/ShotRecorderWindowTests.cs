@@ -14,6 +14,7 @@ using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Server;
 using YPool.Server.Rooms;
@@ -151,7 +152,7 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
     private static YahooButton Button(YahooComponent root, string caption) =>
         Descendants(root).OfType<YahooButton>().First(button => Descendants(button).OfType<YahooLabel>().Any(label => label.Caption == caption));
 
-    private static List<(int, int, int)> Balls(PoolGame game) =>
+    private static List<(Fixed, Fixed, int)> Balls(PoolGame game) =>
         game.Balls.Select(ball => (ball.X, ball.Y, (int)ball.PocketIndex)).ToList();
 
     [Fact]
@@ -313,11 +314,11 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
         var game = window.Client.Pool;
         var cue = game.GetBall(0);
         var target = game.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X - (long)cue.X, deltaY = target.Y - (long)cue.Y;
-        var pull = PoolMath.IntToFixed(90) / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
-        var cuePoint = new YIPoint((int)(cue.X - deltaX * pull), (int)(cue.Y - deltaY * pull));
+        long deltaX = target.X.Raw - (long)cue.X.Raw, deltaY = target.Y.Raw - (long)cue.Y.Raw;
+        var pull = Fixed.FromInt(90).Raw / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
+        var cuePoint = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
 
-        Assert.True(window.Client.Strike(new ShotRequest(0, cuePoint, new YIPoint(0, 0), new YIPoint(0, 0), -1, 90)));
+        Assert.True(window.Client.Strike(new ShotRequest(0, cuePoint, new YIPoint(), new YIPoint(), -1, 90)));
         TickUntil(context, () => shots.Captures.Count == before + 1 && shots.Captures[^1].Server is not null
             && window.Client.Pool.CurrentState == 0, "shot settled", 30_000);
 

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using YPool.Common.Games;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
@@ -172,13 +173,13 @@ public sealed class PoolTableClient : IPoolHandler
     public event Action<int>? ShotStarted;
 
     /// <summary>A ball moved: index, kind (0 reset, 1 moved, 2 pocketed, 3 stopped), x, y (16.16).</summary>
-    public event Action<int, int, int, int>? BallMoved;
+    public event Action<int, int, Fixed, Fixed>? BallMoved;
 
     // Fine-grained events for the table window, one per Java YahooTable / YahooGamesTable handler (raised after
     // the state here is updated).
 
     /// <summary>Java <c>handleSetPos</c> with everything: index, kind, x, y, roll and spin (the sprites draw the rotation).</summary>
-    public event Action<int, int, int, int, YIVector?, Vel?>? BallSetPosition;
+    public event Action<int, int, Fixed, Fixed, YIVector?, Vel?>? BallSetPosition;
 
     /// <summary>Java <c>handleStart</c>: the game began running.</summary>
     public event Action? Started;
@@ -325,8 +326,8 @@ public sealed class PoolTableClient : IPoolHandler
                 break;
             case PlaceBallCommand:
                 var ball = input.ReadInt();
-                var x = input.ReadInt();
-                var y = input.ReadInt();
+                var x = Fixed.FromRaw(input.ReadInt());
+                var y = Fixed.FromRaw(input.ReadInt());
                 Pool.DoUpdatePlacedBall(Pool.Turn, ball, x, y);
                 _room.Options.ShotRecorder?.OnBallPlaced(this, ball);
                 break;
@@ -877,13 +878,13 @@ public sealed class PoolTableClient : IPoolHandler
 
     private int ResolveCollisionHint(int cueBallIndex, YIPoint? firstContact, int hintBall)
     {
-        if (hintBall == -1 || firstContact is null || firstContact.X == 0)
+        if (hintBall == -1 || firstContact is null || firstContact.X == Fixed.Zero)
         {
             return hintBall;
         }
 
         var nearestBall = hintBall;
-        var nearestDistance = int.MaxValue;
+        var nearestDistance = Fixed.MaxValue;
 
         foreach (var ball in Pool.Balls)
         {
@@ -894,7 +895,7 @@ public sealed class PoolTableClient : IPoolHandler
 
             var distance = ball.Distance(firstContact);
 
-            if (distance >= PoolMath.IntToFixed(21) || distance >= nearestDistance)
+            if (distance >= Fixed.FromInt(21) || distance >= nearestDistance)
             {
                 continue;
             }
@@ -909,7 +910,7 @@ public sealed class PoolTableClient : IPoolHandler
     private static YIPoint BuildOpeningBreakCueTip(PoolBall selected, YIPoint cueTip)
     {
         var pullback = new YIVector(selected, cueTip);
-        pullback.Multiply(PoolMath.FloatToFixed(1.4f));
+        pullback.Multiply(Fixed.FromFloat(1.4f));
         var boosted = selected.NewCopy();
         boosted.Add(pullback);
 
@@ -934,7 +935,7 @@ public sealed class PoolTableClient : IPoolHandler
         }
 
         var pullback = new YIVector(selected, cueTip);
-        pullback.Multiply(PoolMath.FloatToFixed(adjusted / (float)power));
+        pullback.Multiply(Fixed.FromFloat(adjusted / (float)power));
         var result = selected.NewCopy();
         result.Add(pullback);
 
@@ -977,7 +978,7 @@ public sealed class PoolTableClient : IPoolHandler
 
     public void HandleIterate() => Iterated?.Invoke();
 
-    public void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin)
+    public void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
     {
         BallMoved?.Invoke(index, kind, x, y);
         BallSetPosition?.Invoke(index, kind, x, y, roll, spin);

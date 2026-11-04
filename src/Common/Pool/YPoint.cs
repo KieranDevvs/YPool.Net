@@ -36,7 +36,7 @@ public sealed class YPoint
         return (float)(product * Math.Cos(angle));
     }
 
-    public YIPoint Copy() => new(X, Y);
+    public YIPoint Copy() => YIPoint.FromFloats(X, Y);
 
     public float Distance(float x, float y)
     {

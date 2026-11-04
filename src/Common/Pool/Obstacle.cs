@@ -1,4 +1,5 @@
 using System;
+using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
@@ -8,7 +9,7 @@ namespace YPool.Common.Pool;
 /// </summary>
 public sealed class Obstacle
 {
-    private readonly int _far = PoolMath.IntToFixed(1000);
+    private readonly Fixed _far = Fixed.FromInt(1000);
     private readonly LineSegment _path = new();
     private readonly YIPoint _hit = new();
 
@@ -23,12 +24,12 @@ public sealed class Obstacle
         }
         else
         {
-            Segment = new LineSegment(PoolMath.IntToFixed(row[1]), PoolMath.IntToFixed(row[2]), PoolMath.IntToFixed(row[3]), PoolMath.IntToFixed(row[4]));
+            Segment = new LineSegment(Fixed.FromInt(row[1]), Fixed.FromInt(row[2]), Fixed.FromInt(row[3]), Fixed.FromInt(row[4]));
             var normal = new YIVector(Segment.X2 - Segment.X1, Segment.Y2 - Segment.Y1);
-            normal.Rotate(PoolMath.HalfPi);
-            var facing = new YIVector(PoolMath.IntToFixed(row[5]), PoolMath.IntToFixed(row[6]));
+            normal.Rotate(Fixed.HalfPi);
+            var facing = new YIVector(Fixed.FromInt(row[5]), Fixed.FromInt(row[6]));
 
-            if (normal.AngleTo(facing) > PoolMath.HalfPi)
+            if (normal.AngleTo(facing) > Fixed.HalfPi)
             {
                 normal.Negate2();
             }
@@ -58,10 +59,10 @@ public sealed class Obstacle
     public YIVector NormalFor(PoolBall ball) => IsBall ? new YIVector(Ball!, ball) : Normal!;
 
     /// <summary>Java <c>Ul</c>: time (fraction of a tick, 16.16) until <paramref name="ball"/> hits this obstacle.</summary>
-    public int TimeToHit(PoolBall ball) => IsBall ? ball.TimeToBall(Ball!) : TimeToSegment(ball);
+    public Fixed TimeToHit(PoolBall ball) => IsBall ? ball.TimeToBall(Ball!) : TimeToSegment(ball);
 
     /// <summary>Java <c>Wl</c>.</summary>
-    private int TimeToSegment(PoolBall ball)
+    private Fixed TimeToSegment(PoolBall ball)
     {
         var time = _far;
         var x = ball.X;
@@ -69,7 +70,7 @@ public sealed class Obstacle
         var velocity = ball.Velocity;
         _path.Set(x, y, x + velocity.X, y + velocity.Y);
 
-        if (velocity.Dot(Normal!) > 0L)
+        if (velocity.Dot(Normal!) > Fixed64.Zero)
         {
             return time;
         }
@@ -79,13 +80,13 @@ public sealed class Obstacle
         if (Segment!.Intersect(_path, _hit))
         {
             var distance = ball.Distance(_hit);
-            time = PoolMath.Divide(distance, velocity.Abs());
+            time = distance / velocity.Abs();
         }
 
         return time;
     }
 
     public override string ToString() => IsBall
-        ? FormattableString.Invariant($"num {Number} (({PoolMath.FixedToFloat(Ball!.X)},{PoolMath.FixedToFloat(Ball.Y)}) {PoolMath.FixedToFloat(Ball.Radius)})")
+        ? FormattableString.Invariant($"num {Number} (({(Ball!.X).ToFloat()},{Ball.Y.ToFloat()}) {Ball.Radius.ToFloat()})")
         : $"num {Number} ({Segment})";
 }

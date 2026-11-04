@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
@@ -78,7 +79,7 @@ public sealed class ShotReplay
         var tick = 0;
         game.Context.Diagnostic = (ball, what, x, y) =>
         {
-            var moved = ReplayEvent.IsFixUp(what) ? Pixels(ball.X - (long)x, ball.Y - (long)y) : 0;
+            var moved = ReplayEvent.IsFixUp(what) ? Pixels(ball.X.Raw - (long)x.Raw, ball.Y.Raw - (long)y.Raw) : 0;
             _events.Add(new ReplayEvent(tick, ball.Index, what, x, y, moved));
         };
         var previous = Frame(game);
@@ -149,11 +150,11 @@ public sealed class ShotReplay
             }
 
             var moved = Pixels(after[3 * i] - (long)before[3 * i], after[3 * i + 1] - (long)before[3 * i + 1]);
-            var allowed = 1.5 * Math.Max(fastest, speedAfter[i]) / PoolMath.One + 2.0;
+            var allowed = 1.5 * Math.Max(fastest, speedAfter[i]) / Fixed.One.Raw + 2.0;
 
             if (moved > allowed && moved > 2.0 && !HasSuspiciousEvent(tick, i))
             {
-                _events.Add(new ReplayEvent(tick, i, "jump", before[3 * i], before[3 * i + 1], moved));
+                _events.Add(new ReplayEvent(tick, i, "jump", Fixed.FromRaw(before[3 * i]), Fixed.FromRaw(before[3 * i + 1]), moved));
             }
         }
     }
@@ -178,8 +179,8 @@ public sealed class ShotReplay
 
         foreach (var ball in game.Balls)
         {
-            frame[3 * ball.Index] = ball.X;
-            frame[3 * ball.Index + 1] = ball.Y;
+            frame[3 * ball.Index] = ball.X.Raw;
+            frame[3 * ball.Index + 1] = ball.Y.Raw;
             frame[3 * ball.Index + 2] = ball.PocketIndex;
         }
 
@@ -193,14 +194,15 @@ public sealed class ShotReplay
 
         foreach (var ball in game.Balls)
         {
-            speeds[ball.Index] = (long)Math.Sqrt((double)ball.Velocity.X * ball.Velocity.X + (double)ball.Velocity.Y * ball.Velocity.Y);
+            var velocity = ball.Velocity;
+            speeds[ball.Index] = (long)Math.Sqrt((double)velocity.X.Raw * velocity.X.Raw + (double)velocity.Y.Raw * velocity.Y.Raw);
         }
 
         return speeds;
     }
 
     private static double Pixels(long deltaX, long deltaY) =>
-        Math.Sqrt((double)deltaX * deltaX + (double)deltaY * deltaY) / PoolMath.One;
+        Math.Sqrt((double)deltaX * deltaX + (double)deltaY * deltaY) / Fixed.One.Raw;
 
     /// <summary>The rules' state, one line.</summary>
     public static string RulesSummary(PoolGame game)

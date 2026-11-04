@@ -1,3 +1,4 @@
+using YPool.Common.Numerics;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
@@ -25,7 +26,7 @@ public class NullPoolHandler : IPoolHandler
 
     public virtual void HandleIterate() { }
 
-    public virtual void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin) { }
+    public virtual void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) { }
 
     public virtual void HandleShiftFromIntersect() { }
 

@@ -10,7 +10,7 @@ public interface ISetup : IWireSerializable
 
     object? Get(string name);
 
-    YRectangle GetAimBallInitialArea();
+    FixedRectangle GetAimBallInitialArea();
 
     int GetBallCount();
 

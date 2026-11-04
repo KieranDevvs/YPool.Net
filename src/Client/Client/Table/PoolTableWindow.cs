@@ -7,6 +7,7 @@ using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Common.Games;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
@@ -355,7 +356,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _unsubscribe.Add(() => client.StateUpdated -= updated);
 
         // PoolHandler (YahooPoolTable)
-        Action<int, int, int, int, YIVector?, Vel?> setPosition = HandleSetPosition;
+        Action<int, int, Fixed, Fixed, YIVector?, Vel?> setPosition = HandleSetPosition;
         client.BallSetPosition += setPosition;
         _unsubscribe.Add(() => client.BallSetPosition -= setPosition);
         On<int>(HandleCollision, handler => client.Collision += handler, handler => client.Collision -= handler);
@@ -1570,13 +1571,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public YIPoint? GetCenterPoint() => Pool.GetProperty("CENTER_POINT") as YIPoint;
 
-    public YRectangle? GetInArea() => Pool.GetProperty("IN_AREA") as YRectangle;
+    public FixedRectangle? GetInArea() => Pool.Context.Geometry.InArea;
 
-    public int GetLinearFriction() => Pool.GetIntProperty("linearFriction");
+    public Fixed GetLinearFriction() => Pool.Context.Geometry.LinearFriction;
 
     public Obstacle[]? GetObstacles() => Pool.GetProperty("OBSTACLES") as Obstacle[];
 
-    public YRectangle? GetPlayArea() => Pool.GetProperty("PLAY_AREA_BALLS") as YRectangle;
+    public FixedRectangle? GetPlayArea() => Pool.Context.Geometry.PlayAreaBalls;
 
     public YRectangle? GetPocketArea() => Pool.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
 
@@ -1584,9 +1585,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public object? GetProperty(string name) => Pool.GetProperty(name);
 
-    public int GetRotationFriction() => Pool.GetIntProperty("rotationFriction");
+    public Fixed GetRotationFriction() => Pool.Context.Geometry.RotationFriction;
 
-    public int GetSideRotationFriction() => Pool.GetIntProperty("sideRotationFriction");
+    public Fixed GetSideRotationFriction() => Pool.Context.Geometry.SideRotationFriction;
 
     public int GetSitCount() => !Pool.Training ? 2 : 1;
 
@@ -1599,14 +1600,14 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     private void HandleIterate() => _poolAimer?.RequestUpdate();
 
-    private void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin)
+    private void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
     {
         // Reused (this runs for every moving ball on every engine step): the sprite copies what it needs.
         var rollVector = _rollVector;
 
         if (roll is not null)
         {
-            rollVector.SetCoordinates(PoolMath.FixedToFloat(roll.X), PoolMath.FixedToFloat(roll.Y));
+            rollVector.SetCoordinates(roll.X.ToFloat(), roll.Y.ToFloat());
         }
         else
         {
@@ -1771,8 +1772,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     {
         var sprite = _poolArea.CueSprite;
         var remote = _client.RemoteCue;
-        sprite.RemoteTip.SetCoordinates(PoolMath.FixedToFloat(remote.TipX), PoolMath.FixedToFloat(remote.TipY));
-        sprite.RemoteCue.SetCoordinates(PoolMath.FixedToFloat(remote.OffsetX), PoolMath.FixedToFloat(remote.OffsetY));
+        sprite.RemoteTip.SetCoordinates(Fixed.FromRaw(remote.TipX).ToFloat(), Fixed.FromRaw(remote.TipY).ToFloat());
+        sprite.RemoteCue.SetCoordinates(Fixed.FromRaw(remote.OffsetX).ToFloat(), Fixed.FromRaw(remote.OffsetY).ToFloat());
         sprite.RemotePower = remote.Power;
 
         if (!Pool.Running || Pool.CurrentState != 0 || Pool.Turn != turn)
@@ -1811,8 +1812,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     private void HandleUpdateEnglish(int turn)
     {
         var english = _poolArea.English;
-        english.Remote.X = PoolMath.FixedToFloat(_client.RemoteEnglish.X);
-        english.Remote.Y = PoolMath.FixedToFloat(_client.RemoteEnglish.Y);
+        english.Remote.X = Fixed.FromRaw(_client.RemoteEnglish.X).ToFloat();
+        english.Remote.Y = Fixed.FromRaw(_client.RemoteEnglish.Y).ToFloat();
 
         if (!Pool.Running || Pool.CurrentState != 0 || Pool.Turn != turn)
         {
@@ -2073,7 +2074,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     }
 
     /// <summary>Java <c>updatePB</c>: ball in hand moved.</summary>
-    public void UpdatePlacedBall(int index, int x, int y) => _client.PlaceBall(index, x, y);
+    public void UpdatePlacedBall(int index, Fixed x, Fixed y) => _client.PlaceBall(index, x.Raw, y.Raw);
 
     /// <summary>Java <c>xd</c>: a strike started.</summary>
     private void OnStrike(int turn)

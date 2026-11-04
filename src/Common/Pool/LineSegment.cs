@@ -1,24 +1,24 @@
 using System;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.PoolPocket</c>, which is not a pocket but a fixed-point line segment
-/// (Java fields a,b,c,d), normalised so that X1 &lt;= X2.
+/// A fixed-point line segment, normalised so that X1 &lt;= X2. (The original called it a pocket, which it is not:
+/// the cushions are made of these.)
 /// </summary>
 public sealed class LineSegment
 {
-    public int X1;
-    public int Y1;
-    public int X2;
-    public int Y2;
+    public Fixed X1;
+    public Fixed Y1;
+    public Fixed X2;
+    public Fixed Y2;
 
-    public LineSegment() => Set(0, 0, 0, 0);
+    public LineSegment() => Set(Fixed.Zero, Fixed.Zero, Fixed.Zero, Fixed.Zero);
 
-    public LineSegment(int x1, int y1, int x2, int y2) => Set(x1, y1, x2, y2);
+    public LineSegment(Fixed x1, Fixed y1, Fixed x2, Fixed y2) => Set(x1, y1, x2, y2);
 
-    /// <summary>Java <c>Iw</c>.</summary>
-    public void Set(int x1, int y1, int x2, int y2)
+    public void Set(Fixed x1, Fixed y1, Fixed x2, Fixed y2)
     {
         if (x1 <= x2)
         {
@@ -36,26 +36,29 @@ public sealed class LineSegment
         }
     }
 
-    /// <summary>Java <c>sw</c>: intersect with <paramref name="other"/>; writes the hit point and returns true on success.</summary>
+    /// <summary>Intersects with <paramref name="other"/>: writes the hit point and returns true if they cross.</summary>
+    /// <remarks>
+    /// The slopes are 32-bit and the intercepts 64-bit; where each value is widened decides the exact result.
+    /// </remarks>
     public bool Intersect(LineSegment other, YIPoint hit)
     {
         var deltaX = X2 - X1;
-        var odx = other.X2 - other.X1;
+        var otherDeltaX = other.X2 - other.X1;
 
-        if (odx != 0 && deltaX != 0)
+        if (otherDeltaX != Fixed.Zero && deltaX != Fixed.Zero)
         {
-            var slope = PoolMath.Divide(Y2 - Y1, deltaX);
-            var otherSlope = PoolMath.Divide(other.Y2 - other.Y1, odx);
-            var intercept = Y1 - PoolMath64.Multiply(slope, X1);
-            var otherIntercept = other.Y2 - PoolMath64.Multiply(otherSlope, other.X2);
+            var slope = (Y2 - Y1) / deltaX;
+            var otherSlope = (other.Y2 - other.Y1) / otherDeltaX;
+            var intercept = (Fixed64)Y1 - (Fixed64)slope * X1;
+            var otherIntercept = (Fixed64)other.Y2 - (Fixed64)otherSlope * other.X2;
             var slopeDelta = slope - otherSlope;
 
-            if (slopeDelta == 0)
+            if (slopeDelta == Fixed.Zero)
             {
                 return false;
             }
 
-            var x = (int)PoolMath64.Divide(otherIntercept - intercept, slopeDelta);
+            var x = (Fixed)((otherIntercept - intercept) / slopeDelta);
 
             if (x < X1 || x > X2 || x < other.X1 || x > other.X2)
             {
@@ -63,22 +66,22 @@ public sealed class LineSegment
             }
 
             hit.X = x;
-            hit.Y = (int)(PoolMath64.Multiply(slope, x) + intercept);
+            hit.Y = (Fixed)((Fixed64)slope * x + intercept);
 
             return true;
         }
 
-        if (odx == 0)
+        if (otherDeltaX == Fixed.Zero)
         {
-            if (deltaX == 0)
+            if (deltaX == Fixed.Zero)
             {
                 return false;
             }
 
             var x = other.X1;
-            var slope = PoolMath.Divide(Y2 - Y1, deltaX);
-            var intercept = Y1 - PoolMath64.Multiply(slope, X1);
-            var y = PoolMath64.Multiply(slope, x) + intercept;
+            var slope = (Y2 - Y1) / deltaX;
+            var intercept = (Fixed64)Y1 - (Fixed64)slope * X1;
+            var y = (Fixed64)slope * x + intercept;
             var minY = other.Y2 < other.Y1 ? other.Y2 : other.Y1;
             var maxY = other.Y2 < other.Y1 ? other.Y1 : other.Y2;
 
@@ -88,16 +91,16 @@ public sealed class LineSegment
             }
 
             hit.X = x;
-            hit.Y = (int)y;
+            hit.Y = (Fixed)y;
 
             return true;
         }
 
         {
             var x = X1;
-            long slope = PoolMath.Divide(other.Y2 - other.Y1, odx);
-            var intercept = other.Y1 - PoolMath64.Multiply(slope, other.X1);
-            var y = PoolMath64.Multiply(slope, x) + intercept;
+            Fixed64 slope = (other.Y2 - other.Y1) / otherDeltaX;
+            var intercept = (Fixed64)other.Y1 - slope * other.X1;
+            var y = slope * x + intercept;
             var minY = Y2 < Y1 ? Y2 : Y1;
             var maxY = Y2 < Y1 ? Y1 : Y2;
 
@@ -107,12 +110,11 @@ public sealed class LineSegment
             }
 
             hit.X = x;
-            hit.Y = (int)y;
+            hit.Y = (Fixed)y;
 
             return true;
         }
     }
 
-    public override string ToString() => FormattableString.Invariant(
-        $"({PoolMath.FixedToFloat(X1)},{PoolMath.FixedToFloat(Y1)}  {PoolMath.FixedToFloat(X2)},{PoolMath.FixedToFloat(Y2)})");
+    public override string ToString() => FormattableString.Invariant($"({X1.ToFloat()},{Y1.ToFloat()}  {X2.ToFloat()},{Y2.ToFloat()})");
 }

@@ -3,6 +3,7 @@ using System.Linq;
 using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Pool;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
@@ -96,7 +97,7 @@ public class PoolAreaBehaviourTests
             Assert.True(Math.Abs(cue.Cue.X) < 1F && cue.Cue.Y > 149F, $"cue {cue.Cue}");
             // straight up from the kitchen there's no ball: the guide runs to the rail
             Assert.Equal(-1, table.Area.PoolAimer.GetIndex());
-            Assert.Equal(new YIPoint(0, 0).X, table.Area.PoolAimer.GetFirstContact().X);
+            Assert.Equal(Fixed.Zero, table.Area.PoolAimer.GetFirstContact().X);
             var marker = table.Area.PoolAimer.Aim.Path[0];
             Assert.True(marker.Y < white.FloatY - 50, $"marker {marker}");
             Assert.DoesNotContain("strike", table.Log);
@@ -265,8 +266,8 @@ public class PoolAreaBehaviourTests
             english.Write(writer);
             var reader = new WireReader(writer.ToArray());
             Assert.Equal(8, reader.ReadInt());
-            Assert.Equal(PoolMath.FloatToFixed(33F), reader.ReadInt());
-            Assert.Equal(PoolMath.FloatToFixed(18F), reader.ReadInt());
+            Assert.Equal(Fixed.FromFloat(33F).Raw, reader.ReadInt());
+            Assert.Equal(Fixed.FromFloat(18F).Raw, reader.ReadInt());
             // a new turn resets it
             table.Area.SwapArrow(1);
             Assert.Equal((0F, 0F), (english.GetPosition().X, english.GetPosition().Y));
@@ -300,7 +301,7 @@ public class PoolAreaBehaviourTests
             Assert.Equal(154F, white.FloatX); // the ball itself doesn't move until the table says so
 
             headless.Send(JEvent.MouseUp, ballX - 40, by - 50);
-            int x = PoolMath.IntToFixed(ballX - 40 - aimerX), y = PoolMath.IntToFixed(by - 50 - aimerY);
+            Fixed x = Fixed.FromInt(ballX - 40 - aimerX), y = Fixed.FromInt(by - 50 - aimerY);
             Assert.Contains($"updatePB:0,{x},{y}", table.Log);
             Assert.False(table.Area.PlacingBall);
             Assert.Equal(20, sprite.RowSpan);
@@ -341,26 +342,26 @@ public class PoolAreaBehaviourTests
         {
             var pockets = table.GetSlots()!;
             var pocket = pockets[3];
-            headless.Send(JEvent.MouseDown, aimerX + PoolMath.FixedToInt(pocket.X), aimerY + PoolMath.FixedToInt(pocket.Y));
+            headless.Send(JEvent.MouseDown, aimerX + pocket.X.ToInt(), aimerY + pocket.Y.ToInt());
             Assert.Contains("setSlot:3", table.Log);
             // just inside the radius counts, the rim doesn't
             table.Log.Clear();
-            headless.Send(JEvent.MouseDown, aimerX + PoolMath.FixedToInt(pocket.X) + 12, aimerY + PoolMath.FixedToInt(pocket.Y));
+            headless.Send(JEvent.MouseDown, aimerX + pocket.X.ToInt() + 12, aimerY + pocket.Y.ToInt());
             Assert.Contains("setSlot:3", table.Log);
             table.Log.Clear();
-            headless.Send(JEvent.MouseDown, aimerX + PoolMath.FixedToInt(pocket.X) + 14, aimerY + PoolMath.FixedToInt(pocket.Y));
+            headless.Send(JEvent.MouseDown, aimerX + pocket.X.ToInt() + 14, aimerY + pocket.Y.ToInt());
             Assert.DoesNotContain("setSlot:3", table.Log);
             // when the table confirms the call, the arrow points at the pocket
             table.Pool.SelectedSlotIndex = 3;
             table.OnPocketSelected(3);
             Assert.Equal(3, table.Area.SelectedSlot);
             Assert.True(table.Area.PoolAimer.Arrow.ArrowVisible);
-            Assert.Equal((PoolMath.FixedToInt(pocket.X) - 5, PoolMath.FixedToInt(pocket.Y) - 20), (table.Area.PoolAimer.Arrow.Left, table.Area.PoolAimer.Arrow.Top));
+            Assert.Equal((pocket.X.ToInt() - 5, pocket.Y.ToInt() - 20), (table.Area.PoolAimer.Arrow.Left, table.Area.PoolAimer.Arrow.Top));
             // it bobs on the aimer's 200 ms timer, and hides at the end of the turn
             table.Area.PoolAimer.HandleTimer(0);
-            Assert.Equal(PoolMath.FixedToInt(pocket.Y) - 30, table.Area.PoolAimer.Arrow.Top);
+            Assert.Equal(pocket.Y.ToInt() - 30, table.Area.PoolAimer.Arrow.Top);
             table.Area.PoolAimer.HandleTimer(0);
-            Assert.Equal(PoolMath.FixedToInt(pocket.Y) - 20, table.Area.PoolAimer.Arrow.Top);
+            Assert.Equal(pocket.Y.ToInt() - 20, table.Area.PoolAimer.Arrow.Top);
             table.Area.PoolAimer.HideArrow();
             Assert.False(table.Area.PoolAimer.Arrow.ArrowVisible);
         }
@@ -449,10 +450,10 @@ public class PoolAreaBehaviourTests
             cue.Write(writer);
             var reader = new WireReader(writer.ToArray());
             Assert.Equal(20, reader.ReadInt());
-            Assert.Equal(PoolMath.FloatToFixed(cue.Tip.X), reader.ReadInt());
-            Assert.Equal(PoolMath.FloatToFixed(cue.Tip.Y), reader.ReadInt());
-            Assert.Equal(PoolMath.FloatToFixed(cue.Cue.X), reader.ReadInt());
-            Assert.Equal(PoolMath.FloatToFixed(cue.Cue.Y), reader.ReadInt());
+            Assert.Equal(Fixed.FromFloat(cue.Tip.X).Raw, reader.ReadInt());
+            Assert.Equal(Fixed.FromFloat(cue.Tip.Y).Raw, reader.ReadInt());
+            Assert.Equal(Fixed.FromFloat(cue.Cue.X).Raw, reader.ReadInt());
+            Assert.Equal(Fixed.FromFloat(cue.Cue.Y).Raw, reader.ReadInt());
             Assert.Equal(0, reader.ReadInt());
             // a watcher receives a cue pointing down, pulled 30 px, and animates to it in 10 steps
             cue.Read(new YPoint(0, 0), new YVector(0, 150), 30);

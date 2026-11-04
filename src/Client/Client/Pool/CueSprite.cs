@@ -1,6 +1,7 @@
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
@@ -792,10 +793,10 @@ public class CueSprite : YahooComponent, IWireSerializable
     public void Read(WireReader input)
     {
         input.ReadInt();
-        var f1 = PoolMath.FixedToFloat(input.ReadInt());
-        var f2 = PoolMath.FixedToFloat(input.ReadInt());
-        var f3 = PoolMath.FixedToFloat(input.ReadInt());
-        var f4 = PoolMath.FixedToFloat(input.ReadInt());
+        var f1 = Fixed.FromRaw(input.ReadInt()).ToFloat();
+        var f2 = Fixed.FromRaw(input.ReadInt()).ToFloat();
+        var f3 = Fixed.FromRaw(input.ReadInt()).ToFloat();
+        var f4 = Fixed.FromRaw(input.ReadInt()).ToFloat();
         RemoteTip.SetCoordinates(f1, f2);
         RemoteCue.SetCoordinates(f3, f4);
         RemotePower = input.ReadInt();
@@ -1126,10 +1127,10 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         byte byte0 = 20;
         output.WriteInt(byte0);
-        output.WriteInt(PoolMath.FloatToFixed(Tip.X));
-        output.WriteInt(PoolMath.FloatToFixed(Tip.Y));
-        output.WriteInt(PoolMath.FloatToFixed(Cue.X));
-        output.WriteInt(PoolMath.FloatToFixed(Cue.Y));
+        output.WriteInt(Fixed.FromFloat(Tip.X).Raw);
+        output.WriteInt(Fixed.FromFloat(Tip.Y).Raw);
+        output.WriteInt(Fixed.FromFloat(Cue.X).Raw);
+        output.WriteInt(Fixed.FromFloat(Cue.Y).Raw);
         output.WriteInt(PullPower > 120 ? 120 : PullPower);
     }
 

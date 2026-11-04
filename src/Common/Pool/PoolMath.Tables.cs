@@ -2,6 +2,8 @@
 // Lookup tables copied verbatim from common.po.PoolMath (decompiled Java) by a script.
 // Java hex literals above 0x7fffffff are int (negative); they are written here as signed decimals.
 // </auto-generated>
+using YPool.Common.Numerics;
+
 namespace YPool.Common.Pool;
 
 public static partial class PoolMath
@@ -54,7 +56,7 @@ public static partial class PoolMath
         65220, 65294, 65358, 65413, 65457, 65492, 65516, 65531,
     ];
 
-    /// <summary>Java <c>j[]</c>: tangent table, 256 entries, searched by <see cref="Arctan(int)"/>.</summary>
+    /// <summary>Java <c>j[]</c>: tangent table, 256 entries, searched by <see cref="Arctan(Fixed)"/>.</summary>
     private static readonly int[] TanTable =
     [
         0, 804, 1609, 2414, 3220, 4026, 4834, 5644, 6455, 7268, 8083, 8901,

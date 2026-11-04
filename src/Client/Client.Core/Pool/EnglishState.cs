@@ -1,4 +1,4 @@
-using YPool.Common.Pool;
+using YPool.Common.Numerics;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
@@ -9,7 +9,7 @@ public sealed class EnglishState : IWireSerializable
     public int X { get; set; }
     public int Y { get; set; }
 
-    public static EnglishState FromFloats(float x, float y) => new() { X = PoolMath.FloatToFixed(x), Y = PoolMath.FloatToFixed(y) };
+    public static EnglishState FromFloats(float x, float y) => new() { X = Fixed.FromFloat(x).Raw, Y = Fixed.FromFloat(y).Raw };
 
     public void Read(WireReader input)
     {

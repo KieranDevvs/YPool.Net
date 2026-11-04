@@ -4,6 +4,7 @@ using YPool.Client.Awt;
 using YPool.Client.Core.Text;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Tests;
@@ -60,15 +61,15 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public YIPoint? GetCenterPoint() => Pool.GetProperty("CENTER_POINT") as YIPoint;
 
-    public YRectangle? GetInArea() => Pool.GetProperty("IN_AREA") as YRectangle;
+    public FixedRectangle? GetInArea() => Pool.Context.Geometry.InArea;
 
-    public int GetLinearFriction() => Pool.GetIntProperty("linearFriction");
+    public Fixed GetLinearFriction() => Pool.Context.Geometry.LinearFriction;
 
     public int GetMySitIndex() => Pool.Turn;
 
     public Obstacle[]? GetObstacles() => Pool.GetProperty("OBSTACLES") as Obstacle[];
 
-    public YRectangle? GetPlayArea() => Pool.GetProperty("PLAY_AREA_BALLS") as YRectangle;
+    public FixedRectangle? GetPlayArea() => Pool.Context.Geometry.PlayAreaBalls;
 
     public YRectangle? GetPocketArea() => Pool.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
 
@@ -76,9 +77,9 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public object? GetProperty(string name) => Pool.GetProperty(name);
 
-    public int GetRotationFriction() => Pool.GetIntProperty("rotationFriction");
+    public Fixed GetRotationFriction() => Pool.Context.Geometry.RotationFriction;
 
-    public int GetSideRotationFriction() => Pool.GetIntProperty("sideRotationFriction");
+    public Fixed GetSideRotationFriction() => Pool.Context.Geometry.SideRotationFriction;
 
     public int GetSitCount() => !Pool.Training ? 2 : 1;
 
@@ -108,7 +109,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         return new YahooControl(SitWidth, SitHeight);
     }
 
-    public void UpdatePlacedBall(int index, int x, int y)
+    public void UpdatePlacedBall(int index, Fixed x, Fixed y)
     {
         Log.Add($"updatePB:{index},{x},{y}");
 
@@ -146,13 +147,13 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public override void OnGroupsAssigned(int type0) => Area.ShowGroups(type0);
 
-    public override void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin)
+    public override void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
     {
         var rollVector = new YVector();
 
         if (roll is not null)
         {
-            rollVector.SetCoordinates(PoolMath.FixedToFloat(roll.X), PoolMath.FixedToFloat(roll.Y));
+            rollVector.SetCoordinates(roll.X.ToFloat(), roll.Y.ToFloat());
         }
         else
         {

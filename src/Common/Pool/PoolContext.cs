@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
@@ -15,9 +16,7 @@ public sealed class PoolContext
     public PoolContext(Func<double>? mathRandom = null)
     {
         MathRandom = mathRandom ?? Random.Shared.NextDouble;
-        PocketBoxes = PoolLayout.PocketBoxes
-            .Select(box => new YRectangle(PoolMath.IntToFixed(box[0]), PoolMath.IntToFixed(box[1]), PoolMath.IntToFixed(box[2]), PoolMath.IntToFixed(box[3])))
-            .ToArray();
+        PocketBoxes = PoolLayout.PocketBoxes.Select(box => FixedRectangle.FromPixels(box[0], box[1], box[2], box[3])).ToArray();
         Geometry = new TableGeometry(this);
     }
 
@@ -31,7 +30,7 @@ public sealed class PoolContext
     /// and placement clear of other balls (<c>"placed clear of overlap"</c>); also collisions, cushions and pockets.
     /// Arguments: the ball, what happened, and where the ball was before (16.16).
     /// </summary>
-    public Action<PoolBall, string, int, int>? Diagnostic { get; set; }
+    public Action<PoolBall, string, Fixed, Fixed>? Diagnostic { get; set; }
 
     /// <summary>
     /// When the table stops, separate balls left overlapping (closer than 20 px) at the original moment: one engine
@@ -58,34 +57,34 @@ public sealed class PoolContext
     // ---- Java PoolBall statics ----
 
     /// <summary>Java <c>PoolBall.e1</c>: last opening-break direction (written, never read for physics).</summary>
-    internal YIVector BreakDirection = new(PoolMath.One, 0);
+    internal YIVector BreakDirection = new(Fixed.One, Fixed.Zero);
 
     /// <summary>Java <c>PoolBall.N</c>: point near the rack's back corner used by the break boost.</summary>
-    internal static readonly YIPoint BreakBoostCenter = new(PoolMath.IntToFixed(431), PoolMath.IntToFixed(172));
+    internal static readonly YIPoint BreakBoostCenter = new(Fixed.FromInt(431), Fixed.FromInt(172));
 
     /// <summary>Java <c>PoolBall.O</c>: opening-break speed multiplier set by <see cref="PoolBall.SetBreakBoost"/>.</summary>
-    internal int BreakBoost = 0x13880;
+    internal Fixed BreakBoost = Fixed.FromRaw(0x13880);
 
     /// <summary>Java <c>PoolBall.P</c>: an opening break is in progress and its boost is not computed yet.</summary>
     internal bool BreakBoostPending;
 
     /// <summary>Java <c>PoolBall.slot[]</c>: pocket bounding boxes (16.16).</summary>
-    internal YRectangle[] PocketBoxes;
+    internal FixedRectangle[] PocketBoxes;
 
     /// <summary>Java <c>PoolBall.aa</c>: the parameters below have been loaded from the first pool.</summary>
     internal bool BallParametersLoaded;
 
-    internal YRectangle InArea = null!;
-    internal int LinearFriction;
-    internal int SlideFrictionFactor;
-    internal int SpinTransferFactor;
-    internal int RotationFriction;
-    internal int SideRotationFriction;
-    internal int CushionRollLossFactor;
-    internal int CushionSpinFactor;
-    internal int Half;
-    internal int Tenth;
-    internal int Quarter;
+    internal FixedRectangle InArea = null!;
+    internal Fixed LinearFriction;
+    internal Fixed SlideFrictionFactor;
+    internal Fixed SpinTransferFactor;
+    internal Fixed RotationFriction;
+    internal Fixed SideRotationFriction;
+    internal Fixed CushionRollLossFactor;
+    internal Fixed CushionSpinFactor;
+    internal Fixed Half;
+    internal Fixed Tenth;
+    internal Fixed Quarter;
     internal YRectangle BounceArea = null!;
     internal YRectangle PocketArea = null!;
 }

@@ -1,5 +1,6 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
@@ -176,8 +177,8 @@ public class English : YahooControl, IWireSerializable
     public void Read(WireReader input)
     {
         input.ReadInt();
-        Remote.X = PoolMath.FixedToFloat(input.ReadInt());
-        Remote.Y = PoolMath.FixedToFloat(input.ReadInt());
+        Remote.X = Fixed.FromRaw(input.ReadInt()).ToFloat();
+        Remote.Y = Fixed.FromRaw(input.ReadInt()).ToFloat();
     }
 
     public void Reset()
@@ -219,7 +220,7 @@ public class English : YahooControl, IWireSerializable
     {
         byte byte0 = 8;
         output.WriteInt(byte0);
-        output.WriteInt(PoolMath.FloatToFixed(_tipPosition.X));
-        output.WriteInt(PoolMath.FloatToFixed(_tipPosition.Y));
+        output.WriteInt(Fixed.FromFloat(_tipPosition.X).Raw);
+        output.WriteInt(Fixed.FromFloat(_tipPosition.Y).Raw);
     }
 }

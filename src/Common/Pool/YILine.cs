@@ -1,70 +1,71 @@
+using YPool.Common.Numerics;
+
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.YILine</c>: fixed-point line between two points.</summary>
+/// <summary>A fixed-point line between two points.</summary>
 public sealed class YILine
 {
     public YIPoint From = new();
     public YIPoint To = new();
-    private int _lineLength;
-    private int _distanceToEnd;
-    private int _distanceToStart;
+    private Fixed _lineLength;
+    private Fixed _distanceToEnd;
+    private Fixed _distanceToStart;
 
-    public YILine() => SetCoordinates(0, 0, 0, 0);
+    public YILine() => SetCoordinates(Fixed.Zero, Fixed.Zero, Fixed.Zero, Fixed.Zero);
 
     public YILine(YIPoint from, YIPoint to) => SetCoordinates(from, to);
 
-    /// <summary>Distance from <paramref name="z"/> to the line (Heron's formula, as in Java).</summary>
-    public int Distance(YIPoint z)
+    /// <summary>The distance from <paramref name="point"/> to the line (by Heron's formula).</summary>
+    public Fixed Distance(YIPoint point)
     {
         _lineLength = From.Distance(To);
-        _distanceToEnd = z.Distance(To);
-        _distanceToStart = z.Distance(From);
+        _distanceToEnd = point.Distance(To);
+        _distanceToStart = point.Distance(From);
 
-        if (_lineLength > 0)
+        if (_lineLength > Fixed.Zero)
         {
-            var semiPerimeter = PoolMath.Divide(_lineLength + _distanceToEnd + _distanceToStart, PoolMath.Two);
-            var area = (int)PoolMath64.Sqrt(PoolMath.Multiply(semiPerimeter, PoolMath.Multiply(semiPerimeter - _lineLength, PoolMath.Multiply(semiPerimeter - _distanceToEnd, semiPerimeter - _distanceToStart))));
+            var semiPerimeter = (_lineLength + _distanceToEnd + _distanceToStart) / Fixed.Two;
+            var area = (semiPerimeter * ((semiPerimeter - _lineLength) * ((semiPerimeter - _distanceToEnd) * (semiPerimeter - _distanceToStart)))).Sqrt();
 
-            return PoolMath.Divide(PoolMath.Multiply(PoolMath.Two, area), _lineLength);
+            return Fixed.Two * area / _lineLength;
         }
 
         return _distanceToEnd;
     }
 
-    /// <summary>Java <c>extendX</c> (ignores its argument, as in Java).</summary>
-    public void ExtendFrom(int _)
+    /// <summary>Moves <see cref="From"/> back by the line's length (the argument is ignored, as it always was).</summary>
+    public void ExtendFrom(Fixed _)
     {
         var length = Length();
 
-        if (length > 0)
+        if (length > Fixed.Zero)
         {
-            var cosine = PoolMath.Divide(To.X - From.X, length);
-            var sine = PoolMath.Divide(To.Y - From.Y, length);
-            From.SetCoordinates(From.X - PoolMath.Multiply(length, cosine), From.Y - PoolMath.Multiply(length, sine));
+            var cosine = (To.X - From.X) / length;
+            var sine = (To.Y - From.Y) / length;
+            From.SetCoordinates(From.X - length * cosine, From.Y - length * sine);
         }
     }
 
-    /// <summary>Java <c>extendY</c> (ignores its argument and moves <see cref="From"/>, as in Java).</summary>
-    public void ExtendTo(int _)
+    /// <summary>Moves <see cref="From"/> forward by the line's length (the argument is ignored, and it moves the start, as it always did).</summary>
+    public void ExtendTo(Fixed _)
     {
         var length = Length();
 
-        if (length > 0)
+        if (length > Fixed.Zero)
         {
-            var cosine = PoolMath.Divide(To.X - From.X, length);
-            var sine = PoolMath.Divide(To.Y - From.Y, length);
-            From.SetCoordinates(From.X + PoolMath.Multiply(length, cosine), From.Y + PoolMath.Multiply(length, sine));
+            var cosine = (To.X - From.X) / length;
+            var sine = (To.Y - From.Y) / length;
+            From.SetCoordinates(From.X + length * cosine, From.Y + length * sine);
         }
     }
 
     public bool IsNear() =>
-        PoolMath.Multiply(_distanceToEnd, _distanceToEnd) <= PoolMath.Multiply(_lineLength, _lineLength) + PoolMath.Multiply(_distanceToStart, _distanceToStart)
-        && PoolMath.Multiply(_distanceToStart, _distanceToStart) <= PoolMath.Multiply(_lineLength, _lineLength) + PoolMath.Multiply(_distanceToEnd, _distanceToEnd);
+        _distanceToEnd * _distanceToEnd <= _lineLength * _lineLength + _distanceToStart * _distanceToStart
+        && _distanceToStart * _distanceToStart <= _lineLength * _lineLength + _distanceToEnd * _distanceToEnd;
 
-    /// <summary>Java <c>lenght</c>.</summary>
-    public int Length() => From.Distance(To);
+    public Fixed Length() => From.Distance(To);
 
-    public void SetCoordinates(int x1, int y1, int x2, int y2)
+    public void SetCoordinates(Fixed x1, Fixed y1, Fixed x2, Fixed y2)
     {
         From.SetCoordinates(x1, y1);
         To.SetCoordinates(x2, y2);

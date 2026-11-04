@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using YPool.Common.Games;
+using YPool.Common.Numerics;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
@@ -219,7 +220,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
         }
 
         var neighbours = 0;
-        var range = PoolMath.IntToFixed(26);
+        var range = Fixed.FromInt(26);
 
         foreach (var other in Balls)
         {
@@ -329,8 +330,8 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
             for (var i = 0; i < result.TurnInArea.Count;)
             {
                 var index = result.TurnInArea[i++];
-                var x = result.TurnInArea[i++];
-                var y = result.TurnInArea[i++];
+                var x = Fixed.FromRaw(result.TurnInArea[i++]);
+                var y = Fixed.FromRaw(result.TurnInArea[i++]);
                 var slot = result.TurnInArea[i++];
                 SetPosition(index, x, y, slot);
             }
@@ -380,8 +381,8 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
         for (var j = 0; j < result.TurnInArea.Count;)
         {
             var index = result.TurnInArea[j++];
-            var x = result.TurnInArea[j++];
-            var y = result.TurnInArea[j++];
+            var x = Fixed.FromRaw(result.TurnInArea[j++]);
+            var y = Fixed.FromRaw(result.TurnInArea[j++]);
             var slot = result.TurnInArea[j++];
             SetPosition(index, x, y, slot);
         }
@@ -515,7 +516,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     }
 
     /// <summary>Java <c>doUpdatePB</c>: move a ball (ball in hand) if the move is legal.</summary>
-    public bool DoUpdatePlacedBall(int turn, int index, int x, int y)
+    public bool DoUpdatePlacedBall(int turn, int index, Fixed x, Fixed y)
     {
         if (CanUpdatePlacedBall(turn, index, x, y))
         {
@@ -529,7 +530,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     }
 
     /// <summary>Java <c>Fj</c>.</summary>
-    public bool CanUpdatePlacedBall(int turn, int index, int x, int y)
+    public bool CanUpdatePlacedBall(int turn, int index, Fixed x, Fixed y)
     {
         var ball = GetBall(index);
 
@@ -583,7 +584,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
         if (_handler is not null)
         {
-            if (a.Velocity.Abs() > PoolMath.Five || b.Velocity.Abs() > PoolMath.Five)
+            if (a.Velocity.Abs() > Fixed.Five || b.Velocity.Abs() > Fixed.Five)
             {
                 _handler.HandleCollision(0);
             }
@@ -746,7 +747,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return false;
     }
 
-    public bool SetPosition(int index, int x, int y, int slot) => Engine.SetPosition(index, x, y, slot);
+    public bool SetPosition(int index, Fixed x, Fixed y, int slot) => Engine.SetPosition(index, x, y, slot);
 
     public override void Setup()
     {
@@ -772,7 +773,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
                 Index = j,
                 X0 = initialPosition.X,
                 Y0 = initialPosition.Y,
-                Radius = 0x000A0000,
+                Radius = Fixed.FromInt(10),
                 PocketIndex = -1,
                 BitMask = nineBall ? NineBallBits[j] : EightBallBits[j],
                 Type = nineBall ? NineBallTypes[j] : EightBallTypes[j],
@@ -789,7 +790,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     }
 
     /// <summary>Java <c>Sj</c>.</summary>
-    public void PlaceBallAvoidingOverlap(PoolBall ball, int x, int y) => Engine.PlaceAvoidingOverlap(ball, x, y);
+    public void PlaceBallAvoidingOverlap(PoolBall ball, Fixed x, Fixed y) => Engine.PlaceAvoidingOverlap(ball, x, y);
 
     /// <summary>Java <c>tj</c>: snapshot the shot's outcome (reuses one instance, as in Java).</summary>
     public ShotResult BuildShotResult()
@@ -814,8 +815,8 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
         foreach (var ball in Balls)
         {
             _result.TurnInArea.Add(ball.Index);
-            _result.TurnInArea.Add(ball.X);
-            _result.TurnInArea.Add(ball.Y);
+            _result.TurnInArea.Add(ball.X.Raw);
+            _result.TurnInArea.Add(ball.Y.Raw);
             _result.TurnInArea.Add(ball.GetSlot());
         }
 

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Xunit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using static YPool.Common.Tests.TestData;
 
@@ -81,8 +82,8 @@ public class TraceReplayTests
                 {
                     var fields = Fields(rest);
                     sim.Pool.DoUpdatePlacedBall(sim.Pool.Turn, int.Parse(fields["index"], CultureInfo.InvariantCulture),
-                        PoolMath.FloatToFixed((float)double.Parse(fields["x"], CultureInfo.InvariantCulture)),
-                        PoolMath.FloatToFixed((float)double.Parse(fields["y"], CultureInfo.InvariantCulture)));
+                        Fixed.FromFloat((float)double.Parse(fields["x"], CultureInfo.InvariantCulture)),
+                        Fixed.FromFloat((float)double.Parse(fields["y"], CultureInfo.InvariantCulture)));
 
                     break;
                 }
@@ -93,7 +94,7 @@ public class TraceReplayTests
                     YIPoint ReadPoint(string key)
                     {
                         var xy = fields[key].Split(',');
-                        return new YIPoint(Hex32(xy[0]), Hex32(xy[1]));
+                        return new YIPoint(Fixed.FromRaw(Hex32(xy[0])), Fixed.FromRaw(Hex32(xy[1])));
                     }
 
                     var strike = new StrikeInfo(int.Parse(fields["turn"], CultureInfo.InvariantCulture), int.Parse(fields["index"], CultureInfo.InvariantCulture),
@@ -205,8 +206,8 @@ public class TraceReplayTests
                 {
                     var fields = Fields(rest);
                     var index = int.Parse(fields["index"], CultureInfo.InvariantCulture);
-                    var x = PoolMath.FloatToFixed((float)double.Parse(fields["x"], CultureInfo.InvariantCulture));
-                    var y = PoolMath.FloatToFixed((float)double.Parse(fields["y"], CultureInfo.InvariantCulture));
+                    var x = Fixed.FromFloat((float)double.Parse(fields["x"], CultureInfo.InvariantCulture));
+                    var y = Fixed.FromFloat((float)double.Parse(fields["y"], CultureInfo.InvariantCulture));
                     Assert.True(sim.Pool.DoUpdatePlacedBall(sim.Pool.Turn, index, x, y), $"{file}:{lineNo} placement rejected");
 
                     break;
@@ -220,7 +221,7 @@ public class TraceReplayTests
                     YIPoint ReadPoint(string key)
                     {
                         var xy = fields[key].Split(',');
-                        return new YIPoint(Hex32(xy[0]), Hex32(xy[1]));
+                        return new YIPoint(Fixed.FromRaw(Hex32(xy[0])), Fixed.FromRaw(Hex32(xy[1])));
                     }
 
                     if (restore)

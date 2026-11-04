@@ -103,16 +103,16 @@ internal sealed class PoolSim
 
         foreach (var ball in Pool.Balls)
         {
-            writer.WriteInt(ball.X);
-            writer.WriteInt(ball.Y);
+            writer.WriteInt(ball.X.Raw);
+            writer.WriteInt(ball.Y.Raw);
             writer.WriteByte(ball.PocketIndex);
-            writer.WriteInt(ball.Velocity.X);
-            writer.WriteInt(ball.Velocity.Y);
-            writer.WriteInt(ball.Roll.X);
-            writer.WriteInt(ball.Roll.Y);
-            writer.WriteInt(ball.SpinState.X);
-            writer.WriteInt(ball.SpinState.Y);
-            writer.WriteInt(ball.SpinState.Spin);
+            writer.WriteInt(ball.Velocity.X.Raw);
+            writer.WriteInt(ball.Velocity.Y.Raw);
+            writer.WriteInt(ball.Roll.X.Raw);
+            writer.WriteInt(ball.Roll.Y.Raw);
+            writer.WriteInt(ball.SpinState.X.Raw);
+            writer.WriteInt(ball.SpinState.Y.Raw);
+            writer.WriteInt(ball.SpinState.Spin.Raw);
             WriteCache(writer, ball.Velocity);
             WriteCache(writer, ball.Roll);
             WriteCache(writer, ball.SpinState);

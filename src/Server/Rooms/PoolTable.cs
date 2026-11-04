@@ -1,3 +1,4 @@
+using YPool.Common.Numerics;
 using YPool.Common.Games;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
@@ -209,7 +210,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
                 if (pool is not null && IsShooter(id, pool))
                 {
-                    pool.DoUpdatePlacedBall(pool.Turn, ball, x, y);
+                    pool.DoUpdatePlacedBall(pool.Turn, ball, Fixed.FromRaw(x), Fixed.FromRaw(y));
                     BroadcastTable(Header(ChangeBall).Int(ball).Int(x).Int(y).ToArray());
                 }
 
@@ -273,7 +274,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
     public void HandleIterate() { }
 
-    public void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin) { }
+    public void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) { }
 
     public void HandleShiftFromIntersect() { }
 

@@ -56,7 +56,7 @@ public class PoolAimer : YahooControl, ITimerHandler
     public object? AimBallInitialPoint;
 
     /// <summary>Java <c>playAreaBalls</c>: where ball centres can be (16.16).</summary>
-    private readonly YRectangle _playAreaBalls;
+    private readonly FixedRectangle _playAreaBalls;
 
     /// <summary>Java <c>playAreaAim</c> / <c>playArea</c> (unused).</summary>
     public YRectangle? PlayAreaAim;
@@ -68,7 +68,7 @@ public class PoolAimer : YahooControl, ITimerHandler
     private readonly int _barY;
 
     /// <summary>Java <c>pa_r</c>: the longest deflection line (16.16).</summary>
-    private readonly int _previewLength;
+    private readonly Fixed _previewLength;
 
     /// <summary>Java <c>arrow</c>: the called-pocket arrow.</summary>
     public readonly ArrowControl Arrow;
@@ -155,7 +155,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         _arrowY = 0;
         _arrowX = 0;
         _ballCollided = false;
-        _firstContact = new YIPoint(0, 0);
+        _firstContact = new YIPoint();
         _index = 0;
 
         _clothColor = DefaultTableColor;
@@ -196,13 +196,13 @@ public class PoolAimer : YahooControl, ITimerHandler
 
         _smallWindows = smallWindows;
         AimBallInitialPoint = _table.GetProperty("AIM_BALL_INIT_POINT");
-        _playAreaBalls = (YRectangle)_table.GetProperty("PLAY_AREA_BALLS")!;
+        _playAreaBalls = (FixedRectangle)_table.GetProperty("PLAY_AREA_BALLS")!;
         PlayAreaAim = _table.GetProperty("PLAY_AREA_AIM") as YRectangle;
         PlayArea = _table.GetProperty("PLAY_AREA") as YRectangle;
 
         if (PlayAreaAim is null)
         {
-            PlayAreaAim = _playAreaBalls;
+            PlayAreaAim = new YRectangle(_playAreaBalls.Left.Raw, _playAreaBalls.Top.Raw, _playAreaBalls.Width.Raw, _playAreaBalls.Height.Raw);
         }
 
         if (PlayArea is null)
@@ -213,8 +213,8 @@ public class PoolAimer : YahooControl, ITimerHandler
         _barLeft = 50;
         _barRight = 470;
         _barY = 317;
-        _previewLength = PoolMath.IntToFixed(50);
-        Aim = new Aim(550, 300, _previewLength, table);
+        _previewLength = Fixed.FromInt(50);
+        Aim = new Aim(550, 300, table);
 
         Add(Aim, 0, 0, true);
         RefreshTableArt(_clothColor);
@@ -266,10 +266,10 @@ public class PoolAimer : YahooControl, ITimerHandler
         var directionY = direction.Y;
         var minT = float.MaxValue;
         var end = new YPoint(start.X, start.Y);
-        var left = PoolMath.FixedToFloat(_playAreaBalls.Left);
-        var top = PoolMath.FixedToFloat(_playAreaBalls.Top);
-        var right = left + PoolMath.FixedToFloat(_playAreaBalls.Width);
-        var bottom = top + PoolMath.FixedToFloat(_playAreaBalls.Height);
+        var left = _playAreaBalls.Left.ToFloat();
+        var top = _playAreaBalls.Top.ToFloat();
+        var right = left + _playAreaBalls.Width.ToFloat();
+        var bottom = top + _playAreaBalls.Height.ToFloat();
 
         if (directionX > 0.0001F)
         {
@@ -322,7 +322,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         _collidedBalls.Clear();
         _ballCollided = false;
         _index = -1;
-        _firstContact.SetCoordinates(0, 0);
+        _firstContact.SetCoordinates(Fixed.Zero, Fixed.Zero);
 
         if (selectedBall is null || selectedBall.InSlot || cueVector is null)
         {
@@ -342,18 +342,18 @@ public class PoolAimer : YahooControl, ITimerHandler
 
         var railFallback = ExtendToBounds(startFloatPoint, forwardVector);
         var cueBall = CloneBall(selectedBall);
-        cueBall.Velocity.Set(PoolMath.FloatToFixed(cueVector.X), PoolMath.FloatToFixed(cueVector.Y));
+        cueBall.Velocity.Set(Fixed.FromFloat(cueVector.X), Fixed.FromFloat(cueVector.Y));
         cueBall.Velocity.Negate();
         cueBall.Velocity.Normalize();
-        cueBall.Velocity.Multiply(PoolMath.IntToFixed(20));
+        cueBall.Velocity.Multiply(Fixed.FromInt(20));
 
-        if (cueBall.Velocity.Abs() == 0)
+        if (cueBall.Velocity.Abs() == Fixed.Zero)
         {
             Aim.Invalidate();
             return;
         }
 
-        var guideTimeToRail = PoolMath.One;
+        var guideTimeToRail = Fixed.One;
         var boundaryStep = cueBall.Velocity.Copy();
         var probe = new YIVector();
         boundaryStep.Normalize();
@@ -361,25 +361,25 @@ public class PoolAimer : YahooControl, ITimerHandler
         for (var distance = 2; distance < 600; distance++)
         {
             probe.SetFrom(boundaryStep);
-            probe.Multiply(PoolMath.IntToFixed(distance));
+            probe.Multiply(Fixed.FromInt(distance));
 
             if (_playAreaBalls.ContainsPoint(cueBall.X + probe.X, cueBall.Y + probe.Y))
             {
                 continue;
             }
 
-            guideTimeToRail = PoolMath.Divide(probe.Abs(), cueBall.Velocity.Abs());
+            guideTimeToRail = Fixed.Divide(probe.Abs(), cueBall.Velocity.Abs());
 
             break;
         }
 
-        var bestCollisionTime = PoolMath.One;
+        var bestCollisionTime = Fixed.One;
         var savedPosition = new YIPoint(cueBall.X, cueBall.Y);
         var savedVelocity = cueBall.Velocity.Copy();
         PoolBall? collisionBall = null;
         var balls = _table.GetBallInPlayArea();
         cueBall.Sliding = true;
-        cueBall.Roll.Set(0, 0);
+        cueBall.Roll.Set(Fixed.Zero, Fixed.Zero);
         cueBall.Uncollide();
 
         for (var tick = 0; tick < 600 && _playAreaBalls.ContainsPoint(cueBall.X, cueBall.Y); cueBall.NextPosition(), tick++)
@@ -396,14 +396,14 @@ public class PoolAimer : YahooControl, ITimerHandler
                 var currentBall = current;
                 var timeToBall = cueBall.TimeToBall(currentBall);
 
-                if (timeToBall < bestCollisionTime && timeToBall > 0)
+                if (timeToBall < bestCollisionTime && timeToBall > Fixed.Zero)
                 {
                     bestCollisionTime = timeToBall;
                     collisionBall = currentBall;
                 }
             }
 
-            if (bestCollisionTime < PoolMath.One)
+            if (bestCollisionTime < Fixed.One)
             {
                 _firstContact.SetCoordinates(cueBall.X, cueBall.Y);
                 cueBall.Velocity.Multiply(bestCollisionTime);
@@ -450,7 +450,7 @@ public class PoolAimer : YahooControl, ITimerHandler
             var collisionPoint = cueBall.ToFloatPoint();
             cueLine.SetCoordinates(startFloatPoint, collisionPoint);
             cueBall.Velocity.Normalize();
-            cueBall.Velocity.Multiply(0xa0000);
+            cueBall.Velocity.Multiply(Fixed.FromInt(10));
             var incomingVelocity = cueBall.Velocity.Copy();
             cueBall.ResolveBallCollision(previewCollisionBall, previewCollisionBall.Velocity);
             previewCollisionBall.ResolveBallCollision(cueBall, incomingVelocity.Copy());
@@ -458,10 +458,10 @@ public class PoolAimer : YahooControl, ITimerHandler
             var shotDistance = savedPosition.Distance(previewCollisionBall.X, previewCollisionBall.Y);
             var previewLength = _previewLength;
 
-            if (shotDistance > PoolMath.IntToFixed(40))
+            if (shotDistance > Fixed.FromInt(40))
             {
-                previewLength -= PoolMath.Divide(shotDistance - PoolMath.IntToFixed(40), PoolMath.IntToFixed(4));
-                var minPreviewLength = PoolMath.IntToFixed(12);
+                previewLength -= Fixed.Divide(shotDistance - Fixed.FromInt(40), Fixed.FromInt(4));
+                var minPreviewLength = Fixed.FromInt(12);
 
                 if (previewLength < minPreviewLength)
                 {
@@ -472,7 +472,7 @@ public class PoolAimer : YahooControl, ITimerHandler
             var cuePreview = cueBall.Velocity.Copy();
             var cuePreviewEnd = new YIPoint(cueBall.X, cueBall.Y);
 
-            if (cuePreview.Abs() != 0)
+            if (cuePreview.Abs() != Fixed.Zero)
             {
                 cuePreview.Normalize();
                 cuePreview.Multiply(previewLength);
@@ -484,7 +484,7 @@ public class PoolAimer : YahooControl, ITimerHandler
             var objectPreview = previewCollisionBall.Velocity.Copy();
             var objectPreviewEnd = new YIPoint(previewCollisionBall.X, previewCollisionBall.Y);
 
-            if (objectPreview.Abs() != 0)
+            if (objectPreview.Abs() != Fixed.Zero)
             {
                 objectPreview.Normalize();
                 objectPreview.Multiply(previewLength);
@@ -526,7 +526,7 @@ public class PoolAimer : YahooControl, ITimerHandler
             return _firstContactResult;
         }
 
-        _firstContactResult.SetCoordinates(0, 0);
+        _firstContactResult.SetCoordinates(Fixed.Zero, Fixed.Zero);
 
         return _firstContactResult;
     }

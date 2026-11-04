@@ -1,5 +1,6 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Pool;
@@ -204,7 +205,7 @@ public class PoolArea : YahooControl
 
         for (var slotIndex = 0; slotIndex < _slots.Length; slotIndex++)
         {
-            if (_slots[slotIndex].Captures(PoolMath.IntToFixed(x), PoolMath.IntToFixed(y)))
+            if (_slots[slotIndex].Captures(Fixed.FromInt(x), Fixed.FromInt(y)))
             {
                 _handler.SetSlot(slotIndex);
                 return true;
@@ -222,9 +223,9 @@ public class PoolArea : YahooControl
         if (PlacingBall)
         {
             if (_handler.GetPool().CanUpdatePlacedBall(_handler.GetMySitIndex(), PlacedBall!.GetIndex(),
-                    PoolMath.IntToFixed(x), PoolMath.IntToFixed(y)))
+                    Fixed.FromInt(x), Fixed.FromInt(y)))
             {
-                _handler.UpdatePlacedBall(PlacedBall.GetIndex(), PoolMath.IntToFixed(x), PoolMath.IntToFixed(y));
+                _handler.UpdatePlacedBall(PlacedBall.GetIndex(), Fixed.FromInt(x), Fixed.FromInt(y));
             }
             else
             {
@@ -334,7 +335,7 @@ public class PoolArea : YahooControl
     /// Java <c>fc</c>: the game moved ball <paramref name="index"/>: <paramref name="command"/> 1 moved, 0 back on the
     /// table, 2 pocketed (16.16 coordinates).
     /// </summary>
-    public void SetBallPosition(int index, int command, int x, int y, YVector? roll, Vel? spin)
+    public void SetBallPosition(int index, int command, Fixed x, Fixed y, YVector? roll, Vel? spin)
     {
         var sprite = BallSprites[index];
 
@@ -388,7 +389,7 @@ public class PoolArea : YahooControl
 
         if (slot is not null && PoolAimer is not null)
         {
-            PoolAimer.ShowArrow((int)PoolMath.FixedToFloat(slot.X), (int)PoolMath.FixedToFloat(slot.Y));
+            PoolAimer.ShowArrow((int)slot.X.ToFloat(), (int)slot.Y.ToFloat());
         }
 
         BallSprite.HideInSlot = _handler.IsSmallWindows();
@@ -555,7 +556,7 @@ public class PoolArea : YahooControl
 
         if (selected is not null && PoolAimer is not null)
         {
-            PoolAimer.ShowArrow((int)PoolMath.FixedToFloat(selected.X), (int)PoolMath.FixedToFloat(selected.Y));
+            PoolAimer.ShowArrow((int)selected.X.ToFloat(), (int)selected.Y.ToFloat());
         }
     }
 

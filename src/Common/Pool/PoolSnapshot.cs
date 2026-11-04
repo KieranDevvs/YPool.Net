@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using YPool.Common.Games;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
@@ -342,6 +343,8 @@ public sealed class PoolSnapshot
         [
             typeof(YIVector), typeof(Vel), typeof(YIPoint), typeof(YRectangle), typeof(LineSegment), typeof(YILine),
             typeof(YLine), typeof(YPoint), typeof(IntBuffer), typeof(ByteArrayData), typeof(TurnRandom),
+            // New types go at the end: a snapshot stores the index.
+            typeof(FixedRectangle),
         ];
 
         private static readonly HashSet<Type> ValueObjects = [.. ValueObjectList];
@@ -384,6 +387,7 @@ public sealed class PoolSnapshot
         [DynamicDependency(AllFields, typeof(IntBuffer))]
         [DynamicDependency(AllFields, typeof(ByteArrayData))]
         [DynamicDependency(AllFields, typeof(TurnRandom))]
+        [DynamicDependency(AllFields, typeof(FixedRectangle))]
         public void Run()
         {
             Fields(game, "game");
@@ -719,11 +723,14 @@ public sealed class PoolSnapshot
 
         private Pocket? PocketAt(long index) => index < 0 ? null : game.Context.Geometry.Pockets[index];
 
-        private static bool IsScalar(Type type) => type.IsPrimitive || type.IsEnum;
+        // Fixed-point numbers are stored as their raw value, as when they were plain ints (old exports still load).
+        private static bool IsScalar(Type type) => type.IsPrimitive || type.IsEnum || type == typeof(Fixed) || type == typeof(Fixed64);
 
         private static long ToLong(object value) => value switch
         {
             bool flag => flag ? 1 : 0,
+            Fixed fixedValue => fixedValue.Raw,
+            Fixed64 wideFixedValue => wideFixedValue.Raw,
             int integer => integer,
             long longValue => longValue,
             short shortValue => shortValue,
@@ -743,6 +750,16 @@ public sealed class PoolSnapshot
             if (type.IsEnum)
             {
                 return Enum.ToObject(type, value);
+            }
+
+            if (type == typeof(Fixed))
+            {
+                return Fixed.FromRaw((int)value);
+            }
+
+            if (type == typeof(Fixed64))
+            {
+                return new Fixed64(value);
             }
 
             return Type.GetTypeCode(type) switch

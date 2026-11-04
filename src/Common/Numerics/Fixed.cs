@@ -15,7 +15,7 @@ namespace YPool.Common.Numerics;
 /// </list>
 /// <see cref="ToString()"/> is the raw value, so diagnostics read as they did when these were plain ints.
 /// </summary>
-public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
+public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>, IFormattable
 {
     public const int FractionBits = 16;
 
@@ -62,6 +62,9 @@ public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
 
     /// <summary>The value in single precision (converted through double, so it is exact before rounding to float).</summary>
     public float ToFloat() => (float)(Raw / DoubleScale);
+
+    /// <summary>The value in double precision (exact: every raw value divided by 2^16 is representable).</summary>
+    public double ToDouble() => Raw / DoubleScale;
 
     /// <summary>The whole part, rounded down (towards negative infinity).</summary>
     public int ToInt() => Raw >> FractionBits;
@@ -112,6 +115,12 @@ public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
     /// <summary>Truncates a 64-bit value to 32 bits (keeps the low 32 bits of the raw value).</summary>
     public static explicit operator Fixed(Fixed64 value) => new((int)value.Raw);
 
+    // Temporary, while the physics moves onto Fixed: only Fixed arguments are accepted, so every call site is
+    // checked by the compiler before it becomes an operator.
+    public static Fixed Multiply(Fixed left, Fixed right) => left * right;
+
+    public static Fixed Divide(Fixed dividend, Fixed divisor) => dividend / divisor;
+
     public static Fixed Min(Fixed left, Fixed right) => left.Raw <= right.Raw ? left : right;
 
     public static Fixed Max(Fixed left, Fixed right) => left.Raw >= right.Raw ? left : right;
@@ -129,4 +138,7 @@ public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>
 
     /// <summary>The raw value, as when these were plain ints (the diagnostics print them so).</summary>
     public override string ToString() => Raw.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The raw value in <paramref name="format"/> (so <c>{value:x8}</c> prints the raw hex, as it did).</summary>
+    public string ToString(string? format, IFormatProvider? formatProvider) => Raw.ToString(format, formatProvider);
 }

@@ -1,3 +1,4 @@
+using YPool.Common.Numerics;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
@@ -18,11 +19,11 @@ public abstract class PoolSetup : ISetup
 
     public object? Get(string name) => Pool.Context.Geometry.Get(name);
 
-    public virtual YRectangle GetAimBallInitialArea() => new(0, 0, 0, 0);
+    public virtual FixedRectangle GetAimBallInitialArea() => new(Fixed.Zero, Fixed.Zero, Fixed.Zero, Fixed.Zero);
 
     public virtual int GetBallCount() => 8;
 
-    public virtual YIPoint GetInitialPosition(int index) => new(0, 0);
+    public virtual YIPoint GetInitialPosition(int index) => new();
 
     public virtual int GetSlotIndex() => -1;
 
@@ -62,7 +63,7 @@ public abstract class PoolSetup : ISetup
 
     public bool GetWinFlag() => WinFlag;
 
-    protected static YIPoint PixelPoint(int x, int y) => new(PoolMath.IntToFixed(x), PoolMath.IntToFixed(y));
+    protected static YIPoint PixelPoint(int x, int y) => new(Fixed.FromInt(x), Fixed.FromInt(y));
 
     /// <summary>The common 16-ball rack used by 8-ball and training.</summary>
     protected static YIPoint[] SixteenBallRack() =>

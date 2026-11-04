@@ -44,7 +44,7 @@ public class GameStateTests
         YIPoint ReadPoint(string key)
         {
             var xy = fields[key].Split(',');
-            return new YIPoint(Hex32(xy[0]), Hex32(xy[1]));
+            return new YIPoint(Fixed.FromRaw(Hex32(xy[0])), Fixed.FromRaw(Hex32(xy[1])));
         }
 
         Assert.True(sim.Strike(int.Parse(fields["turn"], CultureInfo.InvariantCulture), int.Parse(fields["index"], CultureInfo.InvariantCulture),

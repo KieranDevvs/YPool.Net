@@ -132,7 +132,7 @@ public class JavaCompatTests
         {
             var parts = line.Split(' ');
             var floatValue = BitConverter.Int32BitsToSingle(Hex32(parts[1]));
-            Assert.Equal(Hex32(parts[3]), PoolMath.FloatToFixed(floatValue));
+            Assert.Equal(Hex32(parts[3]), Fixed.FromFloat(floatValue).Raw);
             Assert.Equal(Hex32(parts[4]), (int)floatValue);
             Assert.Equal(Hex64(parts[5]), (long)(double)floatValue);
         }
@@ -152,9 +152,9 @@ public class JavaCompatTests
     {
         var consts = Records("pm").First(entry => entry.StartsWith("pm consts", StringComparison.Ordinal));
         var constants = consts.Split(' ');
-        Assert.True(Hex32(constants[3]) == PoolMath.Pi);
-        Assert.Equal(Hex32(constants[4]), PoolMath.PiOver180);
-        Assert.True(Hex32(constants[5]) == PoolMath.HalfPi);
+        Assert.Equal(Hex32(constants[3]), Fixed.Pi.Raw);
+        Assert.Equal(Hex32(constants[4]), PoolMath.PiOver180.Raw);
+        Assert.Equal(Hex32(constants[5]), Fixed.HalfPi.Raw);
 
         var rows = 0;
 
@@ -162,6 +162,7 @@ public class JavaCompatTests
         {
             var parts = line.Split(' ');
             int x = Hex32(parts[1]), y = Hex32(parts[2]);
+            Fixed first = Fixed.FromRaw(x), second = Fixed.FromRaw(y);
             var expectedValues = parts[4..];
 
             void Check(int column, string name, Func<long> actual, bool isLong = false)
@@ -176,21 +177,22 @@ public class JavaCompatTests
                 Assert.True(expected == got, $"{name}(x={x:x8}, y={y:x8}): expected {expected:x}, got {got:x}");
             }
 
-            Check(0, "mul", () => PoolMath.Multiply(x, y));
-            Check(1, "div", () => PoolMath.Divide(x, y));
-            Check(2, "sqrt", () => PoolMath.Sqrt(x));
-            Check(3, "sin", () => PoolMath.Sin(x));
-            Check(4, "cos", () => PoolMath.Cos(x));
-            Check(5, "Ga", () => PoolMath.AngleToTableUnits(x));
-            Check(6, "ua", () => PoolMath.TableUnitsToAngle(x));
-            Check(7, "Aa", () => PoolMath.TanToAngle(x));
-            Check(8, "arctan2", () => PoolMath.Arctan(x, y));
-            Check(9, "arctan", () => PoolMath.Arctan(x % 0x10001));
+            Check(0, "mul", () => (first * second).Raw);
+            Check(1, "div", () => (first / second).Raw);
+            Check(2, "sqrt", () => first.Sqrt().Raw);
+            Check(3, "sin", () => PoolMath.Sin(first).Raw);
+            Check(4, "cos", () => PoolMath.Cos(first).Raw);
+            Check(5, "Ga", () => PoolMath.AngleToTableUnits(first).Raw);
+            Check(6, "ua", () => PoolMath.TableUnitsToAngle(first).Raw);
+            Check(7, "Aa", () => PoolMath.TanToAngle(first).Raw);
+            Check(8, "arctan2", () => PoolMath.Arctan(first, second).Raw);
+            Check(9, "arctan", () => PoolMath.Arctan(Fixed.FromRaw(x % 0x10001)).Raw);
 
             long longX = ((long)x << 7) ^ y, longY = y;
-            Check(10, "m2mul", () => PoolMath64.Multiply(longX, longY), isLong: true);
-            Check(11, "m2div", () => PoolMath64.Divide(longX, longY), isLong: true);
-            Check(12, "m2sqrt", () => PoolMath64.Sqrt(longX), isLong: true);
+            Fixed64 wideFirst = new(longX), wideSecond = new(longY);
+            Check(10, "m2mul", () => (wideFirst * wideSecond).Raw, isLong: true);
+            Check(11, "m2div", () => (wideFirst / wideSecond).Raw, isLong: true);
+            Check(12, "m2sqrt", () => wideFirst.Sqrt().Raw, isLong: true);
 
             rows++;
         }

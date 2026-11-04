@@ -12,11 +12,11 @@ public sealed class TrainingSetup : PoolSetup
     {
     }
 
-    public override YRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
+    public override FixedRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
 
     public override int GetBallCount() => 16;
 
-    public override YIPoint GetInitialPosition(int index) => index >= InitialPositions.Length ? new YIPoint(0, 0) : InitialPositions[index];
+    public override YIPoint GetInitialPosition(int index) => index >= InitialPositions.Length ? new YIPoint() : InitialPositions[index];
 
     public override int GetSlotIndex() => TrainingSlotIndex(Pool);
 

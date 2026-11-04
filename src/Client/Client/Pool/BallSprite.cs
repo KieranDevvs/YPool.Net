@@ -1,3 +1,4 @@
+using YPool.Common.Numerics;
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
@@ -104,7 +105,7 @@ public class BallSprite : YahooImage
 
         Ball = ball;
         _shadow = new YahooBallImage(this);
-        Radius = (int)PoolMath.FixedToFloat(ball.Radius);
+        Radius = (int)ball.Radius.ToFloat();
 
         SyncPosition();
         SetOverlay(true);
@@ -185,7 +186,7 @@ public class BallSprite : YahooImage
     public void ApplySpin(Vel spin)
     {
         _spinOffset.SetCoordinates(RollOffset.X, RollOffset.Y);
-        _spinOffset.Rotate(-1F * PoolMath.FixedToFloat(spin.Spin));
+        _spinOffset.Rotate(-1F * spin.Spin.ToFloat());
         RollOffset.SetCoordinates(_spinOffset.X, _spinOffset.Y);
     }
 
@@ -198,13 +199,11 @@ public class BallSprite : YahooImage
     public override bool OnMouseUp(JEvent e, int x, int y) => false;
 
     /// <summary>Java <c>fe</c>: the ball moved to (x, y) (16.16), rolling by <paramref name="roll"/> with <paramref name="spin"/>.</summary>
-    public void MoveTo(int x, int y, YVector? roll, Vel? spin)
+    public void MoveTo(Fixed x, Fixed y, YVector? roll, Vel? spin)
     {
-        ExactX = PoolMath.FixedToFloat(x);
-        ExactY = PoolMath.FixedToFloat(y);
-        x = (int)ExactX;
-        y = (int)ExactY;
-        SetCenter(x, y);
+        ExactX = x.ToFloat();
+        ExactY = y.ToFloat();
+        SetCenter((int)ExactX, (int)ExactY);
 
         if (roll is not null && roll.Abs() != 0.0F)
         {
@@ -212,7 +211,7 @@ public class BallSprite : YahooImage
             Rolled = true;
         }
 
-        if (spin is not null && spin.AbsSpin > 0)
+        if (spin is not null && spin.AbsSpin > Fixed.Zero)
         {
             ApplySpin(spin);
             Rolled = true;
@@ -230,7 +229,7 @@ public class BallSprite : YahooImage
     public bool IsMoving() => Ball.IsMoving();
 
     /// <summary>Java <c>Ld</c>: the ball was put back on the table at (x, y) (16.16).</summary>
-    public void PlaceAt(int x, int y, YVector? roll, Vel? spin)
+    public void PlaceAt(Fixed x, Fixed y, YVector? roll, Vel? spin)
     {
         MoveTo(x, y, roll, spin);
         SetInSlot(false);
@@ -336,13 +335,11 @@ public class BallSprite : YahooImage
     public void SetInSlot(bool inSlot) => InSlot = inSlot;
 
     /// <summary>Java <c>Td</c>: the ball fell into a pocket at (x, y) (16.16).</summary>
-    public void DropInto(int x, int y)
+    public void DropInto(Fixed x, Fixed y)
     {
-        ExactX = PoolMath.FixedToFloat(x);
-        ExactY = PoolMath.FixedToFloat(y);
-        x = (int)ExactX;
-        y = (int)ExactY;
-        SetCenter(x, y);
+        ExactX = x.ToFloat();
+        ExactY = y.ToFloat();
+        SetCenter((int)ExactX, (int)ExactY);
         SetActive(false);
         SetInSlot(true);
     }
@@ -418,7 +415,7 @@ public class BallSprite : YahooImage
     }
 
     /// <summary>Java <c>Wd</c>: back to the ball's position.</summary>
-    public void SyncPosition() => SetCenter((int)PoolMath.FixedToFloat(Ball.X), (int)PoolMath.FixedToFloat(Ball.Y));
+    public void SyncPosition() => SetCenter((int)Ball.X.ToFloat(), (int)Ball.Y.ToFloat());
 
     /// <summary>Java <c>Xd</c>: the highlight rolls with the ball; past the edge it comes back on the other side.</summary>
     public void Roll(YVector roll)

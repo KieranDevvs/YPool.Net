@@ -46,11 +46,11 @@ public sealed class NineBallSetup : PoolSetup
 
     public override bool IsNineBall => true;
 
-    public override YRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
+    public override FixedRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
 
     public override int GetBallCount() => 10;
 
-    public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint(0, 0) : _rackPositions[index];
+    public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint() : _rackPositions[index];
 
     public override int GetSlotIndex() => -1;
 

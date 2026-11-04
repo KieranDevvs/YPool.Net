@@ -1,4 +1,5 @@
 using YPool.Common.Games;
+using YPool.Common.Numerics;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
@@ -25,7 +26,7 @@ public interface IPoolHandler : IGameHandler
     void HandleIterate();
 
     /// <summary>Java <c>handleSetPos</c>: ball moved; <paramref name="kind"/> 0 reset, 1 moved, 2 pocketed, 3 stopped.</summary>
-    void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin);
+    void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin);
 
     void HandleShiftFromIntersect();
 

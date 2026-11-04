@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Xunit;
 using YPool.Client.Core.Room;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Core.Tests;
@@ -52,12 +53,12 @@ public class ShotRecorderTests
         var table = players.Shooter;
         var cue = table.Pool.GetBall(0);
         var target = table.Pool.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X - (long)cue.X, deltaY = target.Y - (long)cue.Y;
-        var pull = PoolMath.IntToFixed(power) / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
-        var cueTip = new YIPoint((int)(cue.X - deltaX * pull), (int)(cue.Y - deltaY * pull));
+        long deltaX = target.X.Raw - (long)cue.X.Raw, deltaY = target.Y.Raw - (long)cue.Y.Raw;
+        var pull = Fixed.FromInt(power).Raw / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
+        var cueTip = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
 
         var turnNumber = table.Pool.TurnNumber;
-        Assert.True(table.Strike(new ShotRequest(0, cueTip, new YIPoint(0, 0), new YIPoint(0, 0), -1, power)));
+        Assert.True(table.Strike(new ShotRequest(0, cueTip, new YIPoint(), new YIPoint(), -1, power)));
         _server.RunUntil(() => players.AliceTable.Pool.TurnNumber > turnNumber && players.BobTable.Pool.TurnNumber > turnNumber
             && players.AliceTable.Pool.CurrentState == 0 && players.BobTable.Pool.CurrentState == 0
             && (players.AliceShots.Captures.Count == 0 || players.AliceShots.Captures[^1].Server is not null)

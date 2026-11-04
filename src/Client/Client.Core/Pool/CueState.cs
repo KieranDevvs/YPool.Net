@@ -1,4 +1,4 @@
-using YPool.Common.Pool;
+using YPool.Common.Numerics;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
@@ -17,10 +17,10 @@ public sealed class CueState : IWireSerializable
 
     public static CueState FromFloats(float tipX, float tipY, float offsetX, float offsetY, int power) => new()
     {
-        TipX = PoolMath.FloatToFixed(tipX),
-        TipY = PoolMath.FloatToFixed(tipY),
-        OffsetX = PoolMath.FloatToFixed(offsetX),
-        OffsetY = PoolMath.FloatToFixed(offsetY),
+        TipX = Fixed.FromFloat(tipX).Raw,
+        TipY = Fixed.FromFloat(tipY).Raw,
+        OffsetX = Fixed.FromFloat(offsetX).Raw,
+        OffsetY = Fixed.FromFloat(offsetY).Raw,
         Power = power,
     };
 

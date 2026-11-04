@@ -1,3 +1,4 @@
+using YPool.Common.Numerics;
 using System.Collections.Generic;
 using YPool.Client.Toolkit;
 using YPool.Common.Pool;
@@ -30,9 +31,9 @@ public interface IPoolAreaHandler
     YIPoint? GetCenterPoint();
 
     /// <summary>Java <c>getInArea</c>: property <c>IN_AREA</c>.</summary>
-    YRectangle? GetInArea();
+    FixedRectangle? GetInArea();
 
-    int GetLinearFriction();
+    Fixed GetLinearFriction();
 
     int GetMySitIndex();
 
@@ -40,7 +41,7 @@ public interface IPoolAreaHandler
     Obstacle[]? GetObstacles();
 
     /// <summary>Java <c>getPlayArea</c>: property <c>PLAY_AREA_BALLS</c>.</summary>
-    YRectangle? GetPlayArea();
+    FixedRectangle? GetPlayArea();
 
     /// <summary>Java <c>getPocketArea</c>: property <c>OUT_OF_POCKET_AREA</c>.</summary>
     YRectangle? GetPocketArea();
@@ -51,9 +52,9 @@ public interface IPoolAreaHandler
     /// <summary>Java <c>getProperty</c>: the game's property (Java <c>pool.getProperty</c>).</summary>
     object? GetProperty(string name);
 
-    int GetRotationFriction();
+    Fixed GetRotationFriction();
 
-    int GetSideRotationFriction();
+    Fixed GetSideRotationFriction();
 
     /// <summary>Java <c>getSitCount</c>: 1 at a training table, else 2.</summary>
     int GetSitCount();
@@ -96,5 +97,5 @@ public interface IPoolAreaHandler
     YahooComponent GetSitContainer(int seat);
 
     /// <summary>Java <c>updatePB</c>: I placed ball <paramref name="index"/> at (x, y) (16.16), ball in hand.</summary>
-    void UpdatePlacedBall(int index, int x, int y);
+    void UpdatePlacedBall(int index, Fixed x, Fixed y);
 }

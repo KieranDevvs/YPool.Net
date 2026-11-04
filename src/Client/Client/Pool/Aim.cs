@@ -44,8 +44,7 @@ public class Aim : YahooComponent
     /// <summary>Java <c>path</c>: the ghost ball positions.</summary>
     private readonly List<YPoint> _path;
 
-    /// <summary>Java <c>Aim(int, int, int, PoolAreaHandler)</c> (the third argument is ignored).</summary>
-    public Aim(int width, int height, int unused, IPoolAreaHandler table)
+    public Aim(int width, int height, IPoolAreaHandler table)
         : base(width, height)
     {
         _lines = [];

@@ -33,8 +33,8 @@ public sealed class ShotOverlay : YahooComponent
         if (capture is not null)
         {
             var ball = game.GetBall(capture.Strike.Index);
-            _tipX = PoolMath.FixedToFloat(capture.Strike.CueTip.X);
-            _tipY = PoolMath.FixedToFloat(capture.Strike.CueTip.Y);
+            _tipX = capture.Strike.CueTip.X.ToFloat();
+            _tipY = capture.Strike.CueTip.Y.ToFloat();
             _ballX = ball.FloatX;
             _ballY = ball.FloatY;
         }

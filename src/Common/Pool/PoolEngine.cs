@@ -1,6 +1,6 @@
-using System;
 using System.Buffers;
 using System.Collections.Generic;
+using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
@@ -12,21 +12,20 @@ namespace YPool.Common.Pool;
 /// </summary>
 public sealed class PoolEngine
 {
-    private static readonly int RailY = PoolMath.IntToFixed(317);
-    private static readonly int RailStartX = PoolMath.IntToFixed(60);
-    private static readonly int RailEndX = PoolMath.IntToFixed(470);
-    private static readonly int RailRollSpeed = PoolMath.IntToFixed(5);
-    private static readonly int Zero = PoolMath.IntToFixed(0);
+    private static readonly Fixed RailY = Fixed.FromInt(317);
+    private static readonly Fixed RailStartX = Fixed.FromInt(60);
+    private static readonly Fixed RailEndX = Fixed.FromInt(470);
+    private static readonly Fixed RailRollSpeed = Fixed.FromInt(5);
 
     private readonly PoolContext _context;
     private readonly object _sync = new();
     private bool _currentlyMoving;
     private int _railTick;
     private readonly int _railInterval = 40;
-    private YRectangle? _playArea;
+    private FixedRectangle? _playArea;
     private YIVector _collidedBVelocity = new();
     private YIVector _collidedAVelocity = new();
-    private readonly YIVector _down = new(0, PoolMath.Five);
+    private readonly YIVector _down = new(Fixed.Zero, Fixed.Five);
 
     public PoolEngine(PoolContext context, IPoolEngineHandler handler)
     {
@@ -144,7 +143,7 @@ public sealed class PoolEngine
         Moving = movingNow;
     }
 
-    public void Initialize(YRectangle playArea, Obstacle[] obstacles, Pocket[] slots, PoolBall[] balls)
+    public void Initialize(FixedRectangle playArea, Obstacle[] obstacles, Pocket[] slots, PoolBall[] balls)
     {
         _playArea = playArea;
         _context.EngineObstacles = obstacles;
@@ -201,7 +200,7 @@ public sealed class PoolEngine
                         var resting = RailBalls[k];
                         var time = ball.TimeToBall(resting);
 
-                        if (time >= PoolMath.One)
+                        if (time >= Fixed.One)
                         {
                             continue;
                         }
@@ -218,7 +217,7 @@ public sealed class PoolEngine
 
                 if (RollingRailBalls.Contains(ball))
                 {
-                    ball.Advance(PoolMath.One);
+                    ball.Advance(Fixed.One);
                 }
             }
         }
@@ -241,14 +240,14 @@ public sealed class PoolEngine
             }
 
             var obstacles = Obstacles;
-            var minTimeToBall = PoolMath.One;
-            var minTimeToObstacle = PoolMath.One;
-            var remaining = PoolMath.One;
+            var minTimeToBall = Fixed.One;
+            var minTimeToObstacle = Fixed.One;
+            var remaining = Fixed.One;
             IterateAreaCounter++;
 
-            while (remaining > 0)
+            while (remaining > Fixed.Zero)
             {
-                if (LogMessages && remaining < PoolMath.One)
+                if (LogMessages && remaining < Fixed.One)
                 {
                     AddPhysicsLog($"{IterateAreaCounter} tnTick={remaining}");
                 }
@@ -276,7 +275,7 @@ public sealed class PoolEngine
                     var ballJ = BallsInPlayArea[outerIndex];
                     var timeToObstacle = ballJ.TimeToObstacle(obstacles);
 
-                    if (timeToObstacle < minTimeToObstacle && timeToObstacle < remaining && timeToObstacle >= 0)
+                    if (timeToObstacle < minTimeToObstacle && timeToObstacle < remaining && timeToObstacle >= Fixed.Zero)
                     {
                         minTimeToObstacle = timeToObstacle;
                         cushionBall = ballJ;
@@ -288,12 +287,12 @@ public sealed class PoolEngine
                         var ballI = BallsInPlayArea[innerIndex];
                         var timeToBall = ballJ.TimeToBall(ballI);
 
-                        if (LogMessages && timeToBall < PoolMath.One && timeToBall > 0)
+                        if (LogMessages && timeToBall < Fixed.One && timeToBall > Fixed.Zero)
                         {
                             AddPhysicsLog($"ttc {ballJ.Index} {ballI.Index} {timeToBall}");
                         }
 
-                        if (timeToBall <= minTimeToBall && timeToBall > 0 && timeToBall <= remaining)
+                        if (timeToBall <= minTimeToBall && timeToBall > Fixed.Zero && timeToBall <= remaining)
                         {
                             if (LogMessages)
                             {
@@ -308,10 +307,10 @@ public sealed class PoolEngine
                     }
                 }
 
-                var step = Math.Min(Math.Min(minTimeToBall, remaining), minTimeToObstacle);
+                var step = Fixed.Min(Fixed.Min(minTimeToBall, remaining), minTimeToObstacle);
                 var anyMotion = false;
 
-                if (LogMessages && step < PoolMath.One)
+                if (LogMessages && step < Fixed.One)
                 {
                     AddPhysicsLog($"{IterateAreaCounter} cE={step}");
                 }
@@ -378,11 +377,11 @@ public sealed class PoolEngine
     }
 
     /// <summary>Java <c>J</c>: no other ball overlaps a ball of this index placed at (x, y).</summary>
-    public bool IsFreeSpot(int index, int x, int y)
+    public bool IsFreeSpot(int index, Fixed x, Fixed y)
     {
         foreach (var ball in Balls)
         {
-            if (index != ball.Index && ball.Distance(x, y) < PoolMath.Multiply(ball.Radius, PoolMath.Two))
+            if (index != ball.Index && ball.Distance(x, y) < Fixed.Multiply(ball.Radius, Fixed.Two))
             {
                 return false;
             }
@@ -395,13 +394,13 @@ public sealed class PoolEngine
     public void QueueForRail(PoolBall ball) => PendingRailBalls.Add(ball);
 
     /// <summary>Java <c>M</c>: place <paramref name="ball"/> at (x, y), sliding it down/left until it overlaps nothing.</summary>
-    public void PlaceAvoidingOverlap(PoolBall ball, int x, int y)
+    public void PlaceAvoidingOverlap(PoolBall ball, Fixed x, Fixed y)
     {
         var searching = true;
         var start = new YIPoint(x, y);
-        var top = new YIPoint(x, PoolMath.IntToFixed(11));
-        var bottom = new YIPoint(x, PoolMath.IntToFixed(217));
-        int fromX = ball.X, fromY = ball.Y;
+        var top = new YIPoint(x, Fixed.FromInt(11));
+        var bottom = new YIPoint(x, Fixed.FromInt(217));
+        Fixed fromX = ball.X, fromY = ball.Y;
         ball.SetCoordinates(start.X, start.Y);
 
         while (searching)
@@ -426,7 +425,7 @@ public sealed class PoolEngine
 
                 if (ball.Y >= bottom.Y)
                 {
-                    ball.SetCoordinates(ball.X - PoolMath.Five, top.Y);
+                    ball.SetCoordinates(ball.X - Fixed.Five, top.Y);
                 }
             }
             else
@@ -450,7 +449,7 @@ public sealed class PoolEngine
 
         for (var i = 0; i < Balls.Length; i++)
         {
-            if (!Balls[i].IsMoving() && Balls[i].Roll.Abs() == 0 && Balls[i].SideSpin.AbsSpin == 0)
+            if (!Balls[i].IsMoving() && Balls[i].Roll.Abs() == Fixed.Zero && Balls[i].SideSpin.AbsSpin == Fixed.Zero)
             {
                 continue;
             }
@@ -477,12 +476,12 @@ public sealed class PoolEngine
             PendingRailBalls.Remove(ball);
             ball.SetCoordinates(RailStartX, RailY);
             RollingRailBalls.Add(ball);
-            ball.Velocity.Set(RailRollSpeed, Zero);
-            ball.SideSpin.SetSpin(PoolMath.FloatToFixed(-0.5F));
+            ball.Velocity.Set(RailRollSpeed, Fixed.Zero);
+            ball.SideSpin.SetSpin(Fixed.FromFloat(-0.5F));
         }
     }
 
-    public bool PointInPlayArea(int x, int y) => _playArea!.ContainsPoint(x, y);
+    public bool PointInPlayArea(Fixed x, Fixed y) => _playArea!.ContainsPoint(x, y);
 
     public void Reset()
     {
@@ -533,7 +532,7 @@ public sealed class PoolEngine
     }
 
     /// <summary>Move a ball to (x, y); <paramref name="slot"/> &gt;= 0 puts it in that pocket, -1 back on the table.</summary>
-    public bool SetPosition(int index, int x, int y, int slot)
+    public bool SetPosition(int index, Fixed x, Fixed y, int slot)
     {
         var ball = Balls[index];
 
@@ -576,14 +575,14 @@ public sealed class PoolEngine
             {
                 var other = BallsInPlayArea[secondIndex];
 
-                if (ball.Distance(other) < PoolMath.IntToFixed(20))
+                if (ball.Distance(other) < Fixed.FromInt(20))
                 {
                     if (LogMessages)
                     {
                         AddPhysicsLog($"shiftFromIntersect {ball}");
                     }
 
-                    int fromX = ball.X, fromY = ball.Y;
+                    Fixed fromX = ball.X, fromY = ball.Y;
                     ShiftFromIntersect(ball);
                     _context.Diagnostic?.Invoke(ball, "shift from intersect (was overlapping ball "
                         + $"{other.Index.ToString(System.Globalization.CultureInfo.InvariantCulture)})", fromX, fromY);
@@ -607,7 +606,7 @@ public sealed class PoolEngine
             {
                 var other = BallsInPlayArea[i];
 
-                if (!ReferenceEquals(ball, other) && ball.Distance(other) < PoolMath.IntToFixed(20))
+                if (!ReferenceEquals(ball, other) && ball.Distance(other) < Fixed.FromInt(20))
                 {
                     overlapping = true;
                 }

@@ -1,10 +1,11 @@
 using System.Globalization;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
 /// <summary>Where one ball ended a shot.</summary>
-public readonly record struct BallPosition(int Index, int X, int Y, int Slot)
+public readonly record struct BallPosition(int Index, Fixed X, Fixed Y, int Slot)
 {
     public override string ToString() => string.Create(CultureInfo.InvariantCulture,
-        $"{Index}:({PoolMath.FixedToFloat(X):0.###},{PoolMath.FixedToFloat(Y):0.###}){(Slot >= 0 ? $" pocket {Slot}" : "")}");
+        $"{Index}:({X.ToFloat():0.###},{Y.ToFloat():0.###}){(Slot >= 0 ? $" pocket {Slot}" : "")}");
 }

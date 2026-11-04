@@ -9,6 +9,7 @@ using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Table;
@@ -716,7 +717,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
             foreach (var ball in Game.Balls)
             {
                 var roll = new YVector();
-                roll.SetCoordinates(PoolMath.FixedToFloat(ball.Roll.X), PoolMath.FixedToFloat(ball.Roll.Y));
+                roll.SetCoordinates(ball.Roll.X.ToFloat(), ball.Roll.Y.ToFloat());
                 Area.SetBallPosition(ball.Index, ball.InSlot ? 2 : 0, ball.X, ball.Y, roll, ball.SpinState);
             }
         }
@@ -734,7 +735,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
             var ball = Game.GetBall(capture.Strike.Index);
             Area.PullCue((int)Math.Clamp(Math.Round(capture.Strike.Power(ball)), 0, 120));
-            Area.English.ShowOffset(PoolMath.FixedToFloat(capture.Strike.EnglishOffset.X), PoolMath.FixedToFloat(capture.Strike.EnglishOffset.Y));
+            Area.English.ShowOffset(capture.Strike.EnglishOffset.X.ToFloat(), capture.Strike.EnglishOffset.Y.ToFloat());
         }
 
         public void Strike(StrikeInfo strike)
@@ -756,7 +757,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         }
 
         // ---- IPoolHandler: the game drives the drawing, as in the table window ----
-        public override void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin)
+        public override void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
         {
             if (!_ready)
             {
@@ -767,7 +768,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
             if (roll is not null)
             {
-                rollVector.SetCoordinates(PoolMath.FixedToFloat(roll.X), PoolMath.FixedToFloat(roll.Y));
+                rollVector.SetCoordinates(roll.X.ToFloat(), roll.Y.ToFloat());
             }
 
             Area.SetBallPosition(index, kind, x, y, rollVector, spin);
@@ -797,15 +798,15 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public YIPoint? GetCenterPoint() => Game.GetProperty("CENTER_POINT") as YIPoint;
 
-        public YRectangle? GetInArea() => Game.GetProperty("IN_AREA") as YRectangle;
+        public FixedRectangle? GetInArea() => Game.Context.Geometry.InArea;
 
-        public int GetLinearFriction() => Game.GetIntProperty("linearFriction");
+        public Fixed GetLinearFriction() => Game.Context.Geometry.LinearFriction;
 
         public int GetMySitIndex() => -1;
 
         public Obstacle[]? GetObstacles() => Game.GetProperty("OBSTACLES") as Obstacle[];
 
-        public YRectangle? GetPlayArea() => Game.GetProperty("PLAY_AREA_BALLS") as YRectangle;
+        public FixedRectangle? GetPlayArea() => Game.Context.Geometry.PlayAreaBalls;
 
         public YRectangle? GetPocketArea() => Game.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
 
@@ -813,9 +814,9 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public object? GetProperty(string name) => Game.GetProperty(name);
 
-        public int GetRotationFriction() => Game.GetIntProperty("rotationFriction");
+        public Fixed GetRotationFriction() => Game.Context.Geometry.RotationFriction;
 
-        public int GetSideRotationFriction() => Game.GetIntProperty("sideRotationFriction");
+        public Fixed GetSideRotationFriction() => Game.Context.Geometry.SideRotationFriction;
 
         public int GetSitCount() => _training ? 1 : 2;
 
@@ -851,7 +852,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public YahooComponent GetSitContainer(int seat) => new YahooControl(120, 24);
 
-        public void UpdatePlacedBall(int index, int x, int y)
+        public void UpdatePlacedBall(int index, Fixed x, Fixed y)
         {
         }
     }

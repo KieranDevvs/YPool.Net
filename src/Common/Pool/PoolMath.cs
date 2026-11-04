@@ -4,42 +4,25 @@ using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.PoolMath</c>: 16.16 fixed-point arithmetic and table trigonometry.
-/// Every operation must match the Java bit-for-bit, because clients and server simulate shots
-/// independently and must agree. All arithmetic wraps like Java <c>int</c>.
+/// The physics' table trigonometry, on <see cref="Fixed"/> angles in radians. Angles are converted to table
+/// units (128 per π) to index the cosine, tangent and arc-cosine tables. Clients and server simulate shots
+/// independently and must agree, so every step is exact integer arithmetic.
 /// </summary>
 public static partial class PoolMath
 {
-    /// <summary>π in 16.16 (Java <c>pi</c>).</summary>
-    public const int Pi = 0x3243f;
+    /// <summary>π/180, for degrees.</summary>
+    public static readonly Fixed PiOver180 = Fixed.Pi / Fixed.FromInt(180);
 
-    /// <summary>π/2 in 16.16 (Java <c>c</c>).</summary>
-    public const int HalfPi = 0x19220;
+    // A quarter turn and a half turn, in table units.
+    private const int QuarterTurnUnits = 0x400000;
+    private const long HalfTurnUnits = 0x800000L;
 
-    /// <summary>1.0 (Java <c>n_1</c>).</summary>
-    public const int One = 0x10000;
-
-    /// <summary>2.0 (Java <c>n_2</c>).</summary>
-    public const int Two = 0x20000;
-
-    /// <summary>4.0 (Java <c>four</c>).</summary>
-    public const int Four = 0x40000;
-
-    /// <summary>5.0 (Java <c>n_5</c>).</summary>
-    public const int Five = 0x50000;
-
-    /// <summary>100.0 (Java <c>n_100</c>).</summary>
-    public const int Hundred = 0x640000;
-
-    /// <summary>π/180 (Java <c>pi_180</c>).</summary>
-    public static readonly int PiOver180 = Divide(Pi, IntToFixed(180));
-
-    /// <summary>Java <c>Aa</c>: binary-search the tangent table and return the angle (in table units → radians).</summary>
-    public static int TanToAngle(int tan)
+    /// <summary>The angle whose tangent is <paramref name="tan"/>: a binary search of the tangent table.</summary>
+    public static Fixed TanToAngle(Fixed tan)
     {
         int low, high;
 
-        if (tan >= 0)
+        if (tan >= Fixed.Zero)
         {
             low = 0;
             high = 127;
@@ -55,7 +38,7 @@ public static partial class PoolMath
         do
         {
             middle = (int)((uint)(low + high) >> 1);
-            delta = tan - TanTable[middle];
+            delta = tan.Raw - TanTable[middle];
 
             if (delta > 0)
             {
@@ -68,124 +51,74 @@ public static partial class PoolMath
         }
         while (low <= high && delta != 0);
 
-        if (tan >= 0)
+        if (tan >= Fixed.Zero)
         {
-            return TableUnitsToAngle(middle << 15);
+            return TableUnitsToAngle(Fixed.FromRaw(middle << 15));
         }
 
-        return TableUnitsToAngle((int)(-8388608L + ((long)middle << 15)));
+        return TableUnitsToAngle(Fixed.FromRaw((int)(-8388608L + ((long)middle << 15))));
     }
 
-    public static int Add(int left, int right) => left + right;
-
-    /// <summary>Java <c>arctan(int)</c>: arc-cosine of a value in [-1, 1] via the table (name kept from Java).</summary>
-    public static int Arctan(int value)
+    /// <summary>
+    /// The arc-cosine of <paramref name="value"/> (in [-1, 1]), from the table. (It was called arctan in the
+    /// original; the name is kept for the callers.)
+    /// </summary>
+    public static Fixed Arctan(Fixed value)
     {
-        if (value - int.MinValue + 0x10000 > unchecked((int)0x80020000))
+        if (value.Raw - int.MinValue + 0x10000 > unchecked((int)0x80020000))
         {
             throw new ArgumentOutOfRangeException(nameof(value), $"fixed variable {value} out of bounds.");
         }
 
-        return TableUnitsToAngle(AcosTable[(value + 0x10000 + 127) >> 8]);
+        return TableUnitsToAngle(Fixed.FromRaw(AcosTable[(value.Raw + 0x10000 + 127) >> 8]));
     }
 
-    /// <summary>Java <c>arctan(int, int)</c>: two-argument arctangent (y, x) in 16.16 radians.</summary>
-    public static int Arctan(int y, int x)
+    /// <summary>The two-argument arctangent of (<paramref name="y"/>, <paramref name="x"/>), in radians.</summary>
+    public static Fixed Arctan(Fixed y, Fixed x)
     {
-        if (x == 0)
+        if (x == Fixed.Zero)
         {
-            if (y == 0)
+            if (y == Fixed.Zero)
             {
-                return 0;
+                return Fixed.Zero;
             }
 
-            return TableUnitsToAngle(y >= 0 ? 0x400000 : -0x400000);
+            return TableUnitsToAngle(Fixed.FromRaw(y >= Fixed.Zero ? QuarterTurnUnits : -QuarterTurnUnits));
         }
 
-        var angle = Divide(y, x);
+        var angle = y / x;
 
-        if (angle == 0 && WrappingMath.Abs(y) > WrappingMath.Abs(x))
+        if (angle == Fixed.Zero && y.Abs() > x.Abs())
         {
-            return TableUnitsToAngle(y >= 0 ? 0x400000 : -0x400000);
+            return TableUnitsToAngle(Fixed.FromRaw(y >= Fixed.Zero ? QuarterTurnUnits : -QuarterTurnUnits));
         }
 
         angle = AngleToTableUnits(TanToAngle(angle));
 
-        if ((angle > 0 && y < 0) || (angle < 0 && y > 0))
+        if ((angle > Fixed.Zero && y < Fixed.Zero) || (angle < Fixed.Zero && y > Fixed.Zero))
         {
             angle = -angle;
         }
 
-        if (x >= 0)
+        if (x >= Fixed.Zero)
         {
             return TableUnitsToAngle(angle);
         }
 
-        if (y >= 0)
-        {
-            angle = (int)(angle + 0x800000L);
-        }
-        else
-        {
-            angle = (int)(angle - 0x800000L);
-        }
-
+        angle = Fixed.FromRaw((int)(y >= Fixed.Zero ? angle.Raw + HalfTurnUnits : angle.Raw - HalfTurnUnits));
         angle = TableUnitsToAngle(angle);
 
-        if (angle >= 0)
-        {
-            angle = 2 * Pi - angle;
-        }
-        else
-        {
-            angle = -2 * Pi - angle;
-        }
-
-        return angle;
+        return angle >= Fixed.Zero ? Fixed.Pi * 2 - angle : Fixed.Pi * -2 - angle;
     }
 
-    public static int Cos(int angle) => CosTable[(int)(((AngleToTableUnits(angle) + 16384L) >> 15) & 511L)];
+    public static Fixed Cos(Fixed angle) => Fixed.FromRaw(CosTable[(int)(((AngleToTableUnits(angle).Raw + 16384L) >> 15) & 511L)]);
 
-    public static int Sin(int angle) => CosTable[(int)((uint)(AngleToTableUnits(angle) - 0x400000 + 16384) >> 15) & 0x1ff];
+    public static Fixed Sin(Fixed angle) =>
+        Fixed.FromRaw(CosTable[(int)((uint)(AngleToTableUnits(angle).Raw - QuarterTurnUnits + 16384) >> 15) & 0x1ff]);
 
-    /// <summary>Fixed-point division, saturated to the int range.</summary>
-    public static int Divide(int dividend, int divisor)
-    {
-        var result = PoolMath64.Divide(dividend, divisor);
+    /// <summary>Radians to table units (128 per π).</summary>
+    public static Fixed AngleToTableUnits(Fixed angle) => angle * Fixed.FromInt(128) / Fixed.Pi;
 
-        if (result > int.MaxValue)
-        {
-            result = int.MaxValue;
-        }
-        else if (result < int.MinValue)
-        {
-            result = int.MinValue;
-        }
-
-        return (int)result;
-    }
-
-    /// <summary>Java <c>floatToYInt</c>: <c>(int)(f * 65536F)</c>, computed in single precision and saturated.</summary>
-    public static int FloatToFixed(float value) => (int)(value * 65536F);
-
-    /// <summary>Java <c>Ga</c>: radians to table units (128 per π).</summary>
-    public static int AngleToTableUnits(int angle) => Divide(Multiply(angle, IntToFixed(128)), Pi);
-
-    /// <summary>Java <c>Ha</c>: clear the low 8 bits.</summary>
-    public static int Truncate8(int value) => value & unchecked((int)0xffffff00);
-
-    public static int IntToFixed(int value) => value << 16;
-
-    public static int Multiply(int left, int right) => (int)(((long)left * right) >> 16);
-
-    public static int Sqrt(int value) => (int)PoolMath64.Sqrt(value);
-
-    /// <summary>Java <c>ua</c>: table units to radians.</summary>
-    public static int TableUnitsToAngle(int units) => Multiply(Divide(units, IntToFixed(128)), Pi);
-
-    /// <summary>Java <c>yintToFloat</c>.</summary>
-    public static float FixedToFloat(int value) => (float)(value / 65536D);
-
-    /// <summary>Java <c>yintToInt</c>.</summary>
-    public static int FixedToInt(int value) => value >> 16;
+    /// <summary>Table units to radians.</summary>
+    public static Fixed TableUnitsToAngle(Fixed units) => units / Fixed.FromInt(128) * Fixed.Pi;
 }

@@ -1,4 +1,5 @@
 using System;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
@@ -170,9 +171,9 @@ public sealed class YVector
         _angleChanged = true;
     }
 
-    public YIPoint ToFixedPoint() => new(PoolMath.FloatToFixed(X), PoolMath.FloatToFixed(Y));
+    public YIPoint ToFixedPoint() => new(Fixed.FromFloat(X), Fixed.FromFloat(Y));
 
-    public YIVector ToFixedVector() => new(PoolMath.FloatToFixed(X), PoolMath.FloatToFixed(Y));
+    public YIVector ToFixedVector() => new(Fixed.FromFloat(X), Fixed.FromFloat(Y));
 
     /// <summary>Java <c>tt</c>: signed angle from this vector to <paramref name="other"/> in (-π, π].</summary>
     public double AngleFrom(YVector other)
