@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Collections.Generic;
+using System.Linq;
 using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
@@ -703,10 +704,47 @@ public sealed partial class PoolEngine
         }
     }
 
+    /// <summary>A strike: the rail's count starts again (<see cref="PoolContext.LegacyRailTiming"/>).</summary>
+    internal void OnStrike()
+    {
+        if (!_context.LegacyRailTiming)
+        {
+            _railTick = 0;
+        }
+    }
+
+    /// <summary>A ball was put on the rail while on its way there, so the rail may be out of order (<see cref="SettleRail"/>).</summary>
+    [SnapshotIgnore]
+    private bool _railUnsettled;
+
+    /// <summary>
+    /// After a shot result is applied: the rail in order, from its end, by where the result put the balls (it is
+    /// already, unless a ball was put on the rail while on its way there).
+    /// </summary>
+    internal void SettleRail()
+    {
+        if (!_railUnsettled)
+        {
+            return;
+        }
+
+        _railUnsettled = false;
+        var settled = RailBalls.OrderByDescending(ball => ball.X.Raw).ToList();
+        RailBalls.Clear();
+        RailBalls.AddRange(settled);
+    }
+
     /// <summary>Move a ball to (x, y); <paramref name="slot"/> &gt;= 0 puts it in that pocket, -1 back on the table.</summary>
     public bool SetPosition(int index, Fixed x, Fixed y, int slot)
     {
         var ball = Balls[index];
+
+        // Still waiting for the rail or rolling along it: it is put where it ends up (see PoolContext.LegacyRailTiming).
+        if (slot >= 0 && ball.InSlot && !_context.LegacyRailTiming && (PendingRailBalls.Remove(ball) | RollingRailBalls.Remove(ball)))
+        {
+            RailBalls.Add(ball);
+            _railUnsettled = true;
+        }
 
         if (slot >= 0 && !ball.InSlot)
         {

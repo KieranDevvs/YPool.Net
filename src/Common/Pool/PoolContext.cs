@@ -63,6 +63,23 @@ public sealed partial class PoolContext
     /// </summary>
     public bool LegacyOverlapPassThrough { get; set; }
 
+    /// <summary>
+    /// Run the rail (pocketed balls rolling onto it, one every 41 ticks) as the original did. Off (the default), two
+    /// things differ, so every table agrees on it (docs/divergences.md):
+    /// <list type="bullet">
+    /// <item>The rail's 41-tick count starts again at every strike. The original counted every tick since the table
+    /// was made, and the server ticks a table while its players aim but a client counts from when it opened the
+    /// table, so each released pocketed balls at different moments: shots ended up to 40 ticks apart, and the
+    /// server's result could arrive while a client's balls were still on their way to the rail.</item>
+    /// <item>A shot result that puts a ball on the rail while it is still waiting for the rail or rolling along it
+    /// puts it there for good, and the rail is put back in order. The original left it waiting (it later rolled in
+    /// again, behind the balls pocketed after it) or rolling (it never arrived, so the next ball stopped on top of
+    /// it).</item>
+    /// </list>
+    /// Only the comparisons with the original (the golden traces) turn this on.
+    /// </summary>
+    public bool LegacyRailTiming { get; set; }
+
     [SnapshotIgnore]
     public TableGeometry Geometry { get; }
 

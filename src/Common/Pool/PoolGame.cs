@@ -358,6 +358,8 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
                 var slot = result.TurnInArea[i++];
                 SetPosition(index, x, y, slot);
             }
+
+            Engine.SettleRail();
         }
 
         _handler.OnTurnTimeElapsed();
@@ -409,6 +411,8 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
             var slot = result.TurnInArea[j++];
             SetPosition(index, x, y, slot);
         }
+
+        Engine.SettleRail();
 
         switch (Rules.JudgeShot())
         {
@@ -510,6 +514,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
             }
 
             _handler.OnStrike(turn);
+            Engine.OnStrike();
             Balls[index].Start(cueTip, englishOffset, firstContact, hintBall);
         }
 
