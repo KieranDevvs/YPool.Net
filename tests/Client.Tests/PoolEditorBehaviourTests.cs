@@ -90,26 +90,26 @@ public class PoolEditorBehaviourTests
             // the delay row: x 70 + 54 is half of 0..3000
             headless.Send(MouseEventKind.Down, 6 + 70 + 54, 6 + 86);
             headless.Send(MouseEventKind.Up, 6 + 70 + 54, 6 + 86);
-            Assert.Equal(1500, editor.GetAccelerationDelayMilliseconds());
+            Assert.Equal(1500, editor.AccelerationDelayMilliseconds);
             Assert.Equal(["cue:8,8,1500,900"], owner.Log);
             Assert.Equal("1.50s", editor.FormatValue(2));
             // max: clamped to 1..140
             headless.Send(MouseEventKind.Down, 6 + 70 + 108, 6 + 60);
-            Assert.Equal(140, editor.GetMaxUnits());
+            Assert.Equal(140, editor.MaxUnits);
             Assert.Equal("2.005d", editor.FormatValue(1));
             headless.Send(MouseEventKind.Up, 0, 0);
 
             owner.Log.Clear();
             headless.Send(MouseEventKind.Down, 6 + 176 + 5, 6 + 130 + 5);
             Assert.Equal(["cue:8,8,500,900"], owner.Log);
-            Assert.Equal((8, 8, 500, 900), (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
+            Assert.Equal((8, 8, 500, 900), (editor.TapUnits, editor.MaxUnits, editor.AccelerationDelayMilliseconds, editor.AccelerationRampMilliseconds));
 
             owner.Log.Clear();
             headless.Send(MouseEventKind.Down, 6 + 252 - 13, 6 + 10);
             Assert.Equal(["cuePanel:False"], owner.Log);
 
             editor.SetValues(0, 999, -5, 99999);
-            Assert.Equal((1, 140, 0, 5000), (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
+            Assert.Equal((1, 140, 0, 5000), (editor.TapUnits, editor.MaxUnits, editor.AccelerationDelayMilliseconds, editor.AccelerationRampMilliseconds));
         }
     }
 
@@ -132,11 +132,11 @@ public class PoolEditorBehaviourTests
         using (headless)
         {
             headless.Send(MouseEventKind.Down, 6 + 8 + 65, 6 + 10);
-            Assert.Equal(128, slider.GetValue());
+            Assert.Equal(128, slider.Value);
             headless.Send(MouseEventKind.Drag, 6 + 8 + 65, 6 + 10);
             Assert.Equal(["slider:g=128"], owner.Log);
-            slider.SetValue(300);
-            Assert.Equal(255, slider.GetValue());
+            slider.Value = 300;
+            Assert.Equal(255, slider.Value);
         }
     }
 

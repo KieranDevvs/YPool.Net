@@ -14,7 +14,7 @@ public class InformationFrame : YahooFrame
     public InformationFrame(RoomApplet applet, Id id, bool ignored, string profile)
         : base($"{applet.LookupString(0x665000ca)}{id.Caption}", true, applet.Processor)
     {
-        MessageTextBox = new YahooTextBox(applet.GetTimerHandler(), 240);
+        MessageTextBox = new YahooTextBox(applet.TimerHandler, 240);
         IdleLabel = new YahooLabel();
         PingButton = new YahooButton(applet.LookupString(0x665000c9));
         PingLabel = new YahooLabel("\n");
@@ -155,7 +155,7 @@ public class InformationFrame : YahooFrame
         }
         else if (e.Target == IgnoreCheckBox)
         {
-            if (IgnoreCheckBox.IsChecked())
+            if (IgnoreCheckBox.IsChecked)
             {
                 Applet.IgnoreName(IdName);
             }

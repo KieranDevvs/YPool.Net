@@ -111,7 +111,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
             if (scene == "dialogs_options")
             {
                 applet.NotifyFlagsAvatar();
-                applet.AvatarList.SetCurrentAvatar(2);
+                applet.AvatarList.CurrentAvatar = 2;
                 new OptionsDialog(headless.Container, applet).Show();
             }
             else
@@ -281,24 +281,24 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         var applet = Recorder(host);
         applet.DoInformation(Player(Other, ""), Profile, Idle);
         var frame = applet.InformationTable[Other];
-        Assert.False(frame.IgnoreCheckBox.IsChecked());
+        Assert.False(frame.IgnoreCheckBox.IsChecked);
 
         using (host.Paint(frame))
         {
         }
 
         Click(frame, frame.IgnoreCheckBox);
-        Assert.True(frame.IgnoreCheckBox.IsChecked());
+        Assert.True(frame.IgnoreCheckBox.IsChecked);
         Assert.True(applet.IsIgnored(Other));
         Click(frame, frame.IgnoreCheckBox);
-        Assert.False(frame.IgnoreCheckBox.IsChecked());
+        Assert.False(frame.IgnoreCheckBox.IsChecked);
         Assert.False(applet.IsIgnored(Other));
         Assert.Equal(["Ignore minnesota_fats", "NoIgnore minnesota_fats"], applet.Calls);
         // An ignored player's frame opens with the box checked.
         applet.CloseInformationFrame(Other);
         applet.IgnoreName(Other);
         applet.DoInformation(Player(Other, ""), Profile, Idle);
-        Assert.True(applet.InformationTable[Other].IgnoreCheckBox.IsChecked());
+        Assert.True(applet.InformationTable[Other].IgnoreCheckBox.IsChecked);
     }
 
     [Fact]
@@ -386,7 +386,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         {
         }
 
-        Assert.Equal(8, adminPanel.TimeComboBox.GetItemCount());
+        Assert.Equal(8, adminPanel.TimeComboBox.ItemCount);
         Click(frame, adminPanel.BanButton);
         adminPanel.TimeComboBox.Select(5);
         adminPanel.ReasonTextBox.SetText("  spamming ");
@@ -451,7 +451,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         }
 
         Click(chatFrame, chatFrame.InstantMessagesFromFriendsOnlyCheckBox);
-        Assert.True(applet.InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+        Assert.True(applet.InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
         Assert.Equal("ImFromFriendsOnly True", applet.Calls[^1]);
         Click(chatFrame, chatFrame.IgnoreButton);
         Assert.Equal("Ignore cue_ball_kate", applet.Calls[^1]);
@@ -518,7 +518,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
         Click(frame, frame.DeclineAllCheckBox);
         Assert.Equal(["DeclineAllInvites True"], applet.Calls);
-        Assert.True(applet.DeclineAllInvitesCheckBox.IsChecked());
+        Assert.True(applet.DeclineAllInvitesCheckBox.IsChecked);
         frame.ReasonTextBox.SetText(" busy ");
         frame.OnCloseRequested();
         Assert.Equal("DeclineInvite minnesota_fats busy", applet.Calls[^1]);
@@ -546,7 +546,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         headless.Container.Add(new YahooComponent(560, 400), 1, 1, 0, 0);
         headless.Show();
         applet.NotifyFlagsAvatar();
-        applet.AvatarList.SetCurrentAvatar(4);
+        applet.AvatarList.CurrentAvatar = 4;
         var dialog = new OptionsDialog(headless.Container, applet);
         dialog.Show();
 

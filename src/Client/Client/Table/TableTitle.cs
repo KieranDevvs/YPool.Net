@@ -28,7 +28,7 @@ public class TableTitle : IYahooGamesTableListener
 
     public void HandleAddId(Id id)
     {
-        if (_table is not null && id.Name == _table.GetMyId())
+        if (_table is not null && id.Name == _table.MyId)
         {
             SetTitle(null);
         }
@@ -53,7 +53,7 @@ public class TableTitle : IYahooGamesTableListener
         _frame = new YahooTableFrame(_table!);
         _frame.Container!.Add(_table!.GetTableControlContainer(), 1, 1, 0, 0, true);
         _frame.Container.Add(new PoolTopMessageOverlay(_table.GetTableControlContainer(), 64), 0, 0, true);
-        _frame.SetDefaultAction(_table.GetDefaultButton());
+        _frame.SetDefaultAction(_table.DefaultButton);
         _frame.Pack();
         _frame.SetVisible(true);
     }
@@ -121,7 +121,7 @@ public class TableTitle : IYahooGamesTableListener
                 title.Append(" - Room: ").Append(roomLabel);
             }
 
-            title.Append(" - Table: ").Append(_table.GetNumber());
+            title.Append(" - Table: ").Append(_table.Number);
 
             if (hostName is not null && hostName.Length > 0)
             {

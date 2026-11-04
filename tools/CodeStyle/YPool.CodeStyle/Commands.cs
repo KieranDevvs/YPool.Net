@@ -28,6 +28,9 @@ public static class Commands
             case "rename":
                 return await Renames.RunAsync(await OpenAsync(solutionPath),
                     args.Length > 0 ? args[0] : Path.Combine(root, "tools", "CodeStyle", "renames.tsv"));
+            case "properties":
+                return await PropertyConversion.RunAsync(await OpenAsync(solutionPath),
+                    args.Length > 0 ? args[0] : Path.Combine(root, "tools", "CodeStyle", "properties-report.tsv"));
             case "usings":
                 return await UsingsFixer.RunAsync(await OpenAsync(solutionPath), fromImplicit: args.Contains("--from-implicit"));
             default:

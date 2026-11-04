@@ -12,7 +12,7 @@ public interface ISetup : IWireSerializable
 
     FixedRectangle GetAimBallInitialArea();
 
-    int GetBallCount();
+    int BallCount { get; }
 
     YIPoint GetInitialPosition(int index);
 
@@ -25,14 +25,14 @@ public interface ISetup : IWireSerializable
     /// </summary>
     int GetState();
 
-    PoolBall? GetWhiteBall();
+    PoolBall? WhiteBall { get; }
 
     void InitializeWB();
 
     /// <summary>Java <c>isFaul</c>.</summary>
     bool IsFoul();
 
-    bool IsTurnChanged();
+    bool IsTurnChanged { get; }
 
     bool IsWhiteBall(PoolBall ball);
 

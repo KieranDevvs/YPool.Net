@@ -187,15 +187,9 @@ public class YahooComponent
 
     public virtual RgbColor? GetForeColor() => ForeColor ?? Parent?.GetForeColor();
 
-    public int GetHeight() => Height;
-
-    public int GetWidth() => Width;
-
     public virtual int GetPreferredHeight() => PreferredHeight;
 
     public virtual int GetPreferredWidth() => PreferredWidth;
-
-    public YahooControl? GetParent() => Parent;
 
     /// <summary>
     /// Java <c>getParentBackColor</c>: the component that paints the background behind this one: null if this one
@@ -289,8 +283,8 @@ public class YahooComponent
             return;
         }
 
-        var x = GetWorldLeft(provider.GetParent());
-        var y = GetWorldTop(provider.GetParent());
+        var x = GetWorldLeft(provider.Parent);
+        var y = GetWorldTop(provider.Parent);
 
         if (provider.Clipped && !Clipped)
         {

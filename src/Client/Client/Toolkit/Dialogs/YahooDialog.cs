@@ -41,7 +41,7 @@ public class YahooDialog : YahooCustomDialog
     {
         int x = e.X, y = e.Y;
 
-        if (y >= GetHeight() - 4 || y < 4 || x < 4 || x >= GetWidth() - 4 || e.Target == TitleLabel)
+        if (y >= Height - 4 || y < 4 || x < 4 || x >= Width - 4 || e.Target == TitleLabel)
         {
             Dragging = true;
             DragStartX = x;
@@ -60,24 +60,24 @@ public class YahooDialog : YahooCustomDialog
             var newX = GetWorldLeft(Owner) + x - DragStartX;
             var newY = GetWorldTop(Owner) + y - DragStartY;
 
-            if (newX + GetWidth() < 4)
+            if (newX + Width < 4)
             {
-                newX = -GetWidth() + 4;
+                newX = -Width + 4;
             }
 
-            if (newY + GetHeight() < 4)
+            if (newY + Height < 4)
             {
-                newY = -GetHeight() + 4;
+                newY = -Height + 4;
             }
 
-            if (newX + 4 >= Owner.GetWidth())
+            if (newX + 4 >= Owner.Width)
             {
-                newX = Owner.GetWidth() - 4;
+                newX = Owner.Width - 4;
             }
 
-            if (newY + 4 >= Owner.GetHeight())
+            if (newY + 4 >= Owner.Height)
             {
-                newY = Owner.GetHeight() - 4;
+                newY = Owner.Height - 4;
             }
 
             SetLocation(newX, newY);

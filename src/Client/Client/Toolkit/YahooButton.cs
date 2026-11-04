@@ -96,7 +96,7 @@ public class YahooButton : YahooControl
 
     /// <summary>Java <c>Je</c>: hatches the face, <paramref name="inset"/> pixels in.</summary>
     protected void HatchFace(YahooGraphics graphics, int inset) =>
-        DrawHatch(graphics, inset, inset, GetWidth() - 2 * inset, GetHeight() - 2 * inset);
+        DrawHatch(graphics, inset, inset, Width - 2 * inset, Height - 2 * inset);
 
     /// <summary>Java <c>Oe</c>: the pressed state changed: nudge the caption.</summary>
     protected virtual void OnPressedChanged()
@@ -119,16 +119,16 @@ public class YahooButton : YahooControl
     {
         _inner.BackColor = GetFaceColor();
         base.Paint(g);
-        g.DrawRoundedFrame(0, 0, GetWidth(), GetHeight(), GetLightColor(), GetDarkColor());
+        g.DrawRoundedFrame(0, 0, Width, Height, GetLightColor(), GetDarkColor());
 
         for (var j = 0; j < 2; j++)
         {
             g.SetColor(GetDarkColor());
-            g.MirrorLine(0, 0, 3, 1, GetWidth() - 4, 1, GetWidth(), GetHeight(), j * 2);
-            g.MirrorLine(0, 0, 1, 3, 1, GetHeight() - 4, GetWidth(), GetHeight(), j * 2);
+            g.MirrorLine(0, 0, 3, 1, Width - 4, 1, Width, Height, j * 2);
+            g.MirrorLine(0, 0, 1, 3, 1, Height - 4, Width, Height, j * 2);
             g.SetColor(PressedLook ^ (j % 2 == 0) ? RgbColor.White : GetShadowColor());
-            g.MirrorLine(0, 0, 3, 2, GetWidth() - 4, 2, GetWidth(), GetHeight(), j * 2);
-            g.MirrorLine(0, 0, 2, 3, 2, GetHeight() - 4, GetWidth(), GetHeight(), j * 2);
+            g.MirrorLine(0, 0, 3, 2, Width - 4, 2, Width, Height, j * 2);
+            g.MirrorLine(0, 0, 2, 3, 2, Height - 4, Width, Height, j * 2);
         }
 
         if (!Enabled)
@@ -142,7 +142,7 @@ public class YahooButton : YahooControl
     protected void UpdatePressed()
     {
         var was = PressedLook;
-        PressedLook = MouseIsDown && _mouseX >= 0 && _mouseX < GetWidth() && _mouseY >= 0 && _mouseY < GetHeight();
+        PressedLook = MouseIsDown && _mouseX >= 0 && _mouseX < Width && _mouseY >= 0 && _mouseY < Height;
 
         if (was != PressedLook)
         {

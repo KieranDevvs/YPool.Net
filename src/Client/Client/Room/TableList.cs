@@ -81,7 +81,7 @@ public class TableList : YahooList
         var watchLabel = new YahooLabel("", YahooLabel.AlignLeft, 40);
         header.Add(watchLabel, 1, 1, 1, 0);
 
-        var seatCount = _tableSettings.GetSitCount();
+        var seatCount = _tableSettings.SitCount;
         var seatColumnCount = Math.Min(5, seatCount <= 5 ? seatCount : seatCount / 2);
 
         for (var k = 0; k < seatColumnCount; k++)
@@ -153,9 +153,9 @@ public class TableList : YahooList
         }
     }
 
-    public override int GetCanvasHeight() => 10;
+    public override int CanvasHeight => 10;
 
-    public override int GetCanvasWidth() => 10;
+    public override int CanvasWidth => 10;
 
     /// <summary>Java <c>ex</c>: clear everything (disconnected).</summary>
     public virtual void ClearAll()

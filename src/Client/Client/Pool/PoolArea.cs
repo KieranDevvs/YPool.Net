@@ -180,9 +180,9 @@ public class PoolArea : YahooControl
 
         for (var ballIndex = 0; ballIndex < BallSprites.Length; ballIndex++)
         {
-            if (!BallSprites[ballIndex].IsMoving() && BallSprites[ballIndex].ContainsPoint(x, y))
+            if (!BallSprites[ballIndex].IsMoving && BallSprites[ballIndex].ContainsPoint(x, y))
             {
-                if (CueSprite.IsActive() && !CueSprite.IsGrabbed() && !BallSprites[ballIndex].GetInSlot()
+                if (CueSprite.IsActive && !CueSprite.IsGrabbed && !BallSprites[ballIndex].GetInSlot()
                     && _handler.GetPool().IsWhiteBall(BallSprites[ballIndex].Ball))
                 {
                     ClickedBall = BallSprites[ballIndex];
@@ -191,7 +191,7 @@ public class PoolArea : YahooControl
                     _handler.ShowTurnHint();
                 }
 
-                if (CueSprite.IsActive() && !CueSprite.IsPulled() && !PlacingBall
+                if (CueSprite.IsActive && !CueSprite.IsPulled && !PlacingBall
                     && _handler.GetPool().CanPlaceBall(BallSprites[ballIndex].Ball))
                 {
                     HideCue();
@@ -223,10 +223,10 @@ public class PoolArea : YahooControl
     {
         if (PlacingBall)
         {
-            if (_handler.GetPool().CanUpdatePlacedBall(_handler.GetMySitIndex(), PlacedBall!.GetIndex(),
+            if (_handler.GetPool().CanUpdatePlacedBall(_handler.MySitIndex, PlacedBall!.Index,
                     Fixed.FromInt(x), Fixed.FromInt(y)))
             {
-                _handler.UpdatePlacedBall(PlacedBall.GetIndex(), Fixed.FromInt(x), Fixed.FromInt(y));
+                _handler.UpdatePlacedBall(PlacedBall.Index, Fixed.FromInt(x), Fixed.FromInt(y));
             }
             else
             {
@@ -274,10 +274,10 @@ public class PoolArea : YahooControl
             {
                 PullCue(e.Amount);
 
-                if (_handler.GetPullHintPending())
+                if (_handler.PullHintPending)
                 {
                     _handler.ShowMessage(_handler.LookupString(0x66501243));
-                    _handler.SetPullHintPending(false);
+                    _handler.PullHintPending = false;
                 }
             }
             else if (Equals(e.Argument, "strike"))
@@ -392,7 +392,7 @@ public class PoolArea : YahooControl
             ShowGroups(_handler.GetPool().Type0);
         }
 
-        var slot = _handler.GetPool().GetSelectedSlot();
+        var slot = _handler.GetPool().SelectedSlot;
 
         if (slot is not null && PoolAimer is not null)
         {
@@ -402,8 +402,6 @@ public class PoolArea : YahooControl
         BallSprite.HideInSlot = _handler.IsSmallWindows();
         Ready = true;
     }
-
-    public PoolAimer GetPoolAimer() => PoolAimer;
 
     /// <summary>Java <c>hc</c>: a ball was placed (ball in hand); if it's my shot, the cue comes back.</summary>
     public void BallPlaced(PoolBall ball)
@@ -441,7 +439,7 @@ public class PoolArea : YahooControl
         Seat1Bar = new YahooControl(0);
         Seat1Bar.SetBackColor(_barColor);
 
-        if (_handler.GetSitCount() == 2)
+        if (_handler.SitCount == 2)
         {
             Seat1Bar.Add(Arrow2, 13, 0, 0, 1, 1, 0, 0);
             var sit1 = _handler.GetSitContainer(1);
@@ -476,8 +474,8 @@ public class PoolArea : YahooControl
     {
         for (var ballIndex = 0; ballIndex < BallSprites.Length; ballIndex++)
         {
-            if (BallSprites[ballIndex].IsMoving() || !BallSprites[ballIndex].ContainsPoint(x, y) || !CueSprite.IsActive()
-                || CueSprite.IsGrabbed() || BallSprites[ballIndex].GetInSlot())
+            if (BallSprites[ballIndex].IsMoving || !BallSprites[ballIndex].ContainsPoint(x, y) || !CueSprite.IsActive
+                || CueSprite.IsGrabbed || BallSprites[ballIndex].GetInSlot())
             {
                 continue;
             }
@@ -519,7 +517,7 @@ public class PoolArea : YahooControl
 
         if (setup.RestrictsBreakPlacement())
         {
-            var white = setup.GetWhiteBall()!;
+            var white = setup.WhiteBall!;
             target = BallSprites[white.Index];
         }
 
@@ -559,7 +557,7 @@ public class PoolArea : YahooControl
     {
         SelectedSlot = slot;
         SlotSelected = true;
-        var selected = _handler.GetPool().GetSelectedSlot();
+        var selected = _handler.GetPool().SelectedSlot;
 
         if (selected is not null && PoolAimer is not null)
         {

@@ -9,7 +9,7 @@ public sealed class RatingSort(bool reverse, bool useProvisionalColor, RoomApple
     {
         var id = (Id)item.Data!;
         var otherId = (Id)item1.Data!;
-        var column = item.GetSortColumn();
+        var column = item.SortColumn;
         int result;
 
         if (column == 0)

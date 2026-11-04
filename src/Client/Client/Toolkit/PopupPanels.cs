@@ -15,12 +15,12 @@ internal static class PopupPanels
 
         if (host is null)
         {
-            return panel.GetParent();
+            return panel.Parent;
         }
 
-        if (panel.GetParent() != host)
+        if (panel.Parent != host)
         {
-            var oldParent = panel.GetParent();
+            var oldParent = panel.Parent;
             var left = panel.Left;
             var top = panel.Top;
             oldParent?.Remove(panel);

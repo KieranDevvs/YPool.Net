@@ -462,7 +462,7 @@ public sealed partial class PoolEngine
 
         for (var i = 0; i < Balls.Length; i++)
         {
-            if (!Balls[i].IsMoving() && Balls[i].Roll.Abs() == Fixed.Zero && Balls[i].SideSpin.AbsSpin == Fixed.Zero)
+            if (!Balls[i].IsMoving && Balls[i].Roll.Abs() == Fixed.Zero && Balls[i].SideSpin.AbsSpin == Fixed.Zero)
             {
                 continue;
             }
@@ -568,7 +568,7 @@ public sealed partial class PoolEngine
             PackRail();
         }
 
-        ball.SetSlot((sbyte)slot);
+        ball.Slot = (sbyte)slot;
         ball.SetPosition(x, y);
 
         return true;

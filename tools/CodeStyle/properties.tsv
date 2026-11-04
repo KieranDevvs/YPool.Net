@@ -1,0 +1,83 @@
+# Accessor methods turned into properties by 'properties' (type, old method(s), property).
+YPool.Client.Pool.Aim	GetMarkerStyle / SetMarkerStyle	MarkerStyle
+YPool.Client.Pool.BallSprite	GetIndex	Index
+YPool.Client.Pool.BallSprite	GetLeft1	Left1
+YPool.Client.Pool.BallSprite	GetTop1	Top1
+YPool.Client.Pool.BallSprite	GetShadow	Shadow
+YPool.Client.Pool.ColorChannelSlider	GetValue / SetValue	Value
+YPool.Client.Pool.CueControlEditor	GetAccelerationDelayMilliseconds	AccelerationDelayMilliseconds
+YPool.Client.Pool.CueControlEditor	GetAccelerationRampMilliseconds	AccelerationRampMilliseconds
+YPool.Client.Pool.CueControlEditor	GetMaxUnits	MaxUnits
+YPool.Client.Pool.CueControlEditor	GetTapUnits	TapUnits
+YPool.Client.Pool.CueSprite	IsActive	IsActive
+YPool.Client.Pool.CueSprite	IsChanged	IsChanged
+YPool.Client.Pool.CueSprite	IsGrabbed	IsGrabbed
+YPool.Client.Pool.CueSprite	IsPulled	IsPulled
+YPool.Client.Pool.CueSprite	IsVisible	IsVisible
+YPool.Client.Pool.English	IsChanged	IsChanged
+YPool.Client.Pool.IPoolAreaHandler	GetPullHintPending / SetPullHintPending	PullHintPending
+YPool.Client.Pool.IPoolAreaHandler	GetInArea	InArea
+YPool.Client.Pool.IPoolAreaHandler	GetLinearFriction	LinearFriction
+YPool.Client.Pool.IPoolAreaHandler	GetMySitIndex	MySitIndex	(uses the existing member)
+YPool.Client.Pool.IPoolAreaHandler	GetPlayArea	PlayArea
+YPool.Client.Pool.IPoolAreaHandler	GetRotationFriction	RotationFriction
+YPool.Client.Pool.IPoolAreaHandler	GetSideRotationFriction	SideRotationFriction
+YPool.Client.Pool.IPoolAreaHandler	GetSitCount	SitCount
+YPool.Client.Pool.PoolArea	GetPoolAimer	PoolAimer	(uses the existing member)
+YPool.Client.Room.PoolTableOptions	GetSitCount	SitCount
+YPool.Client.Room.PoolTableOptions	GetVersion	Version
+YPool.Client.Room.RoomApplet	GetTimerHandler	TimerHandler
+YPool.Client.Room.RoomApplet	IsConnected	IsConnected
+YPool.Client.Room.RoomApplet	HasAppletCredentials	HasAppletCredentials
+YPool.Client.Table.IGamesTable	GetSeatCount	SeatCount	(uses the existing member)
+YPool.Client.Table.IGamesTable	GetBackColor	BackColor
+YPool.Client.Table.IGamesTable	GetNumber	Number	(uses the existing member)
+YPool.Client.Table.IGamesTable	GetMyId	MyId
+YPool.Client.Table.IGamesTable	GetProperties	Properties	(uses the existing member)
+YPool.Client.Table.IGamesTable	IsTicking	IsTicking
+YPool.Client.Table.IGamesTable	GetFinishedGameCount	FinishedGameCount	(uses the existing member)
+YPool.Client.Table.IGamesTable	GetWhiteColor	WhiteColor
+YPool.Client.Table.IGamesTable	GetBlackColor	BlackColor
+YPool.Client.Table.IGamesTable	IsRobot	IsRobot
+YPool.Client.Table.IGamesTable	GetDefaultButton	DefaultButton
+YPool.Client.Table.PoolTableWindow	GetTime	Time
+YPool.Client.Table.TablePreferences	IsCueControlPanelVisible	IsCueControlPanelVisible
+YPool.Client.Table.TablePreferences	IsCustomTableColorPanelVisible	IsCustomTableColorPanelVisible
+YPool.Client.Toolkit.AvatarList	GetCurrentAvatar / SetCurrentAvatar	CurrentAvatar
+YPool.Client.Toolkit.ListItem	GetSortColumn	SortColumn
+YPool.Client.Toolkit.YahooCheckBox	IsChecked	IsChecked
+YPool.Client.Toolkit.YahooCheckBox	IsEnabled	IsEnabled
+YPool.Client.Toolkit.YahooComboBox	GetPopupItemHeight	PopupItemHeight
+YPool.Client.Toolkit.YahooComboBox	GetItemCount	ItemCount
+YPool.Client.Toolkit.YahooComboBox	GetItemIndex	ItemIndex	(uses the existing member)
+YPool.Client.Toolkit.YahooComponent	GetHeight	Height	(uses the existing member)
+YPool.Client.Toolkit.YahooComponent	GetWidth	Width	(uses the existing member)
+YPool.Client.Toolkit.YahooComponent	GetParent	Parent	(uses the existing member)
+YPool.Client.Toolkit.YahooLabel	GetFirstLine	FirstLine
+YPool.Client.Toolkit.YahooList	GetContentHeight	ContentHeight	(uses the existing member)
+YPool.Client.Toolkit.YahooList	GetViewHeight	ViewHeight	(uses the existing member)
+YPool.Client.Toolkit.YahooListBox	GetCanvasHeight	CanvasHeight
+YPool.Client.Toolkit.YahooListBox	GetCanvasWidth	CanvasWidth
+YPool.Client.Toolkit.YahooListBox	GetSelected	Selected	(uses the existing member)
+YPool.Client.Toolkit.YahooListBox	GetClickedColumn	ClickedColumn	(uses the existing member)
+YPool.Client.Toolkit.YahooScrollBar	GetValue	Value
+YPool.Common.Games.Game	HasPartner	HasPartner
+YPool.Common.Pool.EightBallSetup	GetBallCount	BallCount
+YPool.Common.Pool.EightBallSetup	GetWhiteBall	WhiteBall
+YPool.Common.Pool.ISetup	IsTurnChanged	IsTurnChanged
+YPool.Common.Pool.PoolBall	GetSlot / SetSlot	Slot
+YPool.Common.Pool.PoolBall	IsAtInitialPosition	IsAtInitialPosition
+YPool.Common.Pool.PoolBall	IsMoving	IsMoving
+YPool.Common.Pool.PoolBall	GetBitMask	BitMask	(uses the existing member)
+YPool.Common.Pool.PoolGame	GetSelectedSlot	SelectedSlot
+YPool.Common.Pool.PoolGame	GetType0	Type0	(uses the existing member)
+YPool.Common.Pool.YILine	IsNear	IsNear
+YPool.Common.Pool.YIVector	IsNonZero	IsNonZero
+YPool.Client.Pool.BallSprite	IsMoving	IsMoving
+YPool.Client.Pool.CueSprite	IsAiming	IsAiming
+YPool.Client.Pool.PoolAimer	GetGhostStyle / SetGhostStyle	GhostStyle
+YPool.Client.Room.TableList	GetCanvasHeight	CanvasHeight
+YPool.Client.Room.TableList	GetCanvasWidth	CanvasWidth
+YPool.Client.Table.IGamesTable	IsCueControlPanelVisible	IsCueControlPanelVisible
+YPool.Client.Table.IGamesTable	IsCustomTableColorPanelVisible	IsCustomTableColorPanelVisible
+YPool.Client.Table.TablePreferences	IsCustomTableColorSelected	IsCustomTableColorSelected

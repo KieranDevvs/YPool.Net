@@ -117,7 +117,7 @@ public class BallSprite : YahooImage
 
         var colorIndex = 0;
 
-        for (var bitMask = ball.GetBitMask(); bitMask != 1;)
+        for (var bitMask = ball.BitMask; bitMask != 1;)
         {
             bitMask >>= 1;
             colorIndex++;
@@ -176,8 +176,8 @@ public class BallSprite : YahooImage
 
     public bool ContainsPoint(int x, int y)
     {
-        var deltaX = GetLeft1() + Radius - x;
-        var deltaY = GetTop1() + Radius - y;
+        var deltaX = Left1 + Radius - x;
+        var deltaY = Top1 + Radius - y;
         var distanceSquared = deltaX * deltaX + deltaY * deltaY;
 
         return distanceSquared < Radius * Radius;
@@ -219,15 +219,15 @@ public class BallSprite : YahooImage
         }
     }
 
-    public int GetIndex() => Ball.Index;
+    public int Index => Ball.Index;
 
     public bool GetInSlot() => Ball.InSlot;
 
-    public int GetLeft1() => Left;
+    public int Left1 => Left;
 
-    public int GetTop1() => Top;
+    public int Top1 => Top;
 
-    public bool IsMoving() => Ball.IsMoving();
+    public bool IsMoving => Ball.IsMoving;
 
     /// <summary>Java <c>Ld</c>: the ball was put back on the table at (x, y) (16.16).</summary>
     public void PlaceAt(Fixed x, Fixed y, YVector? roll, Vel? spin)
@@ -310,7 +310,7 @@ public class BallSprite : YahooImage
     }
 
     /// <summary>Java <c>Pd</c>: the shadow.</summary>
-    public YahooComponent GetShadow() => _shadow;
+    public YahooComponent Shadow => _shadow;
 
     /// <summary>Java <c>Sd</c>.</summary>
     public void HideNumber() => NumberVisible = false;

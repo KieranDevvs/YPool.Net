@@ -13,7 +13,7 @@ public sealed partial class NineBallTrainingSetup : PoolSetup
 
     public override FixedRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
 
-    public override int GetBallCount() => 10;
+    public override int BallCount => 10;
 
     public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint() : _rackPositions[index];
 
@@ -25,7 +25,7 @@ public sealed partial class NineBallTrainingSetup : PoolSetup
         return 0;
     }
 
-    public override PoolBall? GetWhiteBall() => null;
+    public override PoolBall? WhiteBall => null;
 
     public override bool IsFoul() => TrainingSetup.TrainingIsFoul(Pool);
 

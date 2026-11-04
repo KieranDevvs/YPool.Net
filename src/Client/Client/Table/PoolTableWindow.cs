@@ -95,7 +95,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         SaveCancel = new SaveCancel(this);
         AddSitParser(SaveCancel);
         // YahooTable.setup
-        var seats = GetSeatCount();
+        var seats = SeatCount;
         Sits = new SitContainer?[seats];
         _sitId = new Id?[seats];
         _avatars = new int[seats];
@@ -143,14 +143,14 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     private void CreateControls()
     {
         // YahooPoolTable.rq
-        GhostStyleComboBox = new YahooComboBox(Applet.GetTimerHandler());
+        GhostStyleComboBox = new YahooComboBox(Applet.TimerHandler);
 
         foreach (var style in new[] { "White", "Green", "Red", "Ghost" })
         {
             GhostStyleComboBox.AddItem(style);
         }
 
-        TableColorComboBox = new YahooComboBox(Applet.GetTimerHandler());
+        TableColorComboBox = new YahooComboBox(Applet.TimerHandler);
 
         foreach (var colorName in TableColorNames)
         {
@@ -177,7 +177,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         _tableControlContainer = new PoolControlContainer(this);
-        var seatCount = GetSeatCount();
+        var seatCount = SeatCount;
         _freeSeats = seatCount;
         _secondLines = new string?[seatCount];
         _statusText = new string[seatCount + 1];
@@ -192,7 +192,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         // adv_interval (E / F): only feeds the ad fetch, which is not ported.
         ResignButton = new YahooButton("Resign");
-        ChangePrivacyComboBox = new YahooComboBox(Applet.GetTimerHandler());
+        ChangePrivacyComboBox = new YahooComboBox(Applet.TimerHandler);
         ChangePrivacyComboBox.AddItem(Applet.LookupString(0x665000a7));
         ChangePrivacyComboBox.AddItem(Applet.LookupString(0x66500090));
 
@@ -234,7 +234,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     private void CreateArea()
     {
         _poolArea = new PoolArea(this);
-        _poolAimer = _poolArea.GetPoolAimer();
+        _poolAimer = _poolArea.PoolAimer;
 
         if (IsSmallWindows())
         {
@@ -282,8 +282,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             }
         }
 
-        _waitingText = $"{Applet.LookupString(0x6650009d)}{(GetSeatCount() <= 2 ? "." : Applet.LookupString(0x6650009c))}"
-            + $"{(IsRobot() ? Applet.LookupString(0x6650008b) : "")}";
+        _waitingText = $"{Applet.LookupString(0x6650009d)}{(SeatCount <= 2 ? "." : Applet.LookupString(0x6650009c))}"
+            + $"{(IsRobot ? Applet.LookupString(0x6650008b) : "")}";
         UpdateTableStatus();
         UpdateWaitingStatus();
         // q = Mp() = the game area: the status bubble lives in it while no game runs.
@@ -296,8 +296,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _poolArea.SetBackColor();
         _preferences.ApplyCurrentTableColor();
         // The engine's 15 ms timer is the client's (it runs the game); the aimer's and this window's are here.
-        _poolAimerTimer = Applet.GetTimerHandler().Add(_poolAimer!, 200);
-        _thisTimer = Applet.GetTimerHandler().Add(this, 15);
+        _poolAimerTimer = Applet.TimerHandler.Add(_poolAimer!, 200);
+        _thisTimer = Applet.TimerHandler.Add(this, 15);
         // The numeric self-test ('ﾟ') is sent by the client when it is created.
     }
 
@@ -459,7 +459,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         DoChangeAvatar(seat, avatar);
 
         // game.setSitState: the client already did.
-        if (id.Name == GetMyId())
+        if (id.Name == MyId)
         {
             _mySitIndex = seat;
             DeactivateControls(seat);
@@ -504,9 +504,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _preserveCueSnapshotOnRestore = false;
     }
 
-    public int GetSeatCount() => Table.SeatCount;
+    public int SeatCount => Table.SeatCount;
 
-    public RgbColor GetBackColor() => RgbColor.White;
+    public RgbColor BackColor => RgbColor.White;
 
     public int GetAvatarWidth(int seat) => 34;
 
@@ -524,21 +524,21 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void Information(string name) => Applet.Information(name);
 
-    public int GetNumber() => Table.Number;
+    public int Number => Table.Number;
 
-    public string? GetMyId() => Applet.MyId;
+    public string? MyId => Applet.MyId;
 
     public Id? GetId(string name) => Applet.GetId(name);
 
-    public int GetMySitIndex() => _mySitIndex;
+    public int MySitIndex => _mySitIndex;
 
     public Game GetGame() => Pool;
 
-    public IReadOnlyDictionary<string, string> GetProperties() => Table.Properties;
+    public IReadOnlyDictionary<string, string> Properties => Table.Properties;
 
-    public bool IsTicking() => _client.ClockRunning;
+    public bool IsTicking => _client.ClockRunning;
 
-    public int GetFinishedGameCount() => _client.FinishedGameCount;
+    public int FinishedGameCount => _client.FinishedGameCount;
 
     public bool IsSmallWindows() => Applet.IsSmallWindows();
 
@@ -559,7 +559,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         GameArea.Remove(_statusBubble!);
         UpdateTableStatus();
 
-        if (GetMySitIndex() != -1)
+        if (MySitIndex != -1)
         {
             ResignButton.SetEnabled(true);
         }
@@ -574,7 +574,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
             if (_firstTurnHint)
             {
-                ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x66501217));
+                ShowSeatHint(MySitIndex, Applet.LookupString(0x66501217));
                 _firstTurnHint = false;
             }
         }
@@ -584,7 +584,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         _poolArea.SwapArrow(Pool.Turn);
-        _poolArea.ShowGroups(Pool.GetType0());
+        _poolArea.ShowGroups(Pool.Type0);
         int target;
 
         if ((target = Pool.Rules.GetTargetBall()) != -1)
@@ -665,7 +665,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_sitId[seatIndex] is not { } id)
         {
-            seat.NameLabel.SetBackColor(GetBackColor());
+            seat.NameLabel.SetBackColor(BackColor);
             seat.SetText("");
             seat.Image.SetImage(null);
         }
@@ -677,7 +677,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         var free = _sitId[seatIndex] is null;
-        seat.SitCard.ShowCard(!free && (!IsRobotName(_sitId[seatIndex]!.Name) || GetMySitIndex() != -1) ? 1 : 0);
+        seat.SitCard.ShowCard(!free && (!IsRobotName(_sitId[seatIndex]!.Name) || MySitIndex != -1) ? 1 : 0);
 
         if (!free && IsRobotName(_sitId[seatIndex]!.Name))
         {
@@ -699,7 +699,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     }
 
     /// <summary>Java <c>Wp</c> (YahooGamesTable).</summary>
-    private RgbColor GetSeatColor(int seat) => Pool.HasPartner() ? seat % 2 != 0 ? RgbColor.Blue.Darker() : RgbColor.Red.Darker() : RgbColor.Black;
+    private RgbColor GetSeatColor(int seat) => Pool.HasPartner ? seat % 2 != 0 ? RgbColor.Blue.Darker() : RgbColor.Red.Darker() : RgbColor.Black;
 
     // ======================= YahooGamesTable =======================
 
@@ -866,7 +866,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>beep</c>.</summary>
     public void Beep()
     {
-        if (SoundCheckBox.IsChecked())
+        if (SoundCheckBox.IsChecked)
         {
             Applet.Beep();
         }
@@ -902,12 +902,12 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_poolAimerTimer is not null)
         {
-            Applet.GetTimerHandler().Remove(_poolAimerTimer);
+            Applet.TimerHandler.Remove(_poolAimerTimer);
         }
 
         if (_thisTimer is not null)
         {
-            Applet.GetTimerHandler().Remove(_thisTimer);
+            Applet.TimerHandler.Remove(_thisTimer);
         }
 
         _poolAimerTimer = _thisTimer = null;
@@ -953,7 +953,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             (listener as IYahooGamesTableListener)?.HandleUpdateTitle(name);
         }
 
-        _isHost = name == GetMyId();
+        _isHost = name == MyId;
 
         if (_isHost)
         {
@@ -988,11 +988,11 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>Eq</c>: refreshes every seat.</summary>
     private void RefreshSeats()
     {
-        for (var i = 0; i < GetSeatCount(); i++)
+        for (var i = 0; i < SeatCount; i++)
         {
             SetSit(i);
 
-            if (Sits[i] is { } seat && Pool.HasPartner())
+            if (Sits[i] is { } seat && Pool.HasPartner)
             {
                 seat.NameLabel.SetForeColor(GetSeatColor(i));
             }
@@ -1036,13 +1036,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>hq</c>: Start Game is enabled once everyone may start.</summary>
     private void UpdateStartButton()
     {
-        StartGameButton.SetEnabled(_client.Room.NowMilliseconds >= GetTime() && Pool.AllSeatsStarted() && GetMySitIndex() >= 0
+        StartGameButton.SetEnabled(_client.Room.NowMilliseconds >= Time && Pool.AllSeatsStarted() && MySitIndex >= 0
             && Advertisement.Countdown <= 0);
     }
 
-    private void UpdateBootButton() => BootButton.SetEnabled(_isHost && !(Pool.Running && Game.IsRated(GetProperties())));
+    private void UpdateBootButton() => BootButton.SetEnabled(_isHost && !(Pool.Running && Game.IsRated(Properties)));
 
-    private long GetTime() => _client.Info.StartTimeMilliseconds;
+    private long Time => _client.Info.StartTimeMilliseconds;
 
     /// <summary>Java <c>jq</c>: a player left the table.</summary>
     public void RemoveId(Id id)
@@ -1068,7 +1068,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>Jq</c>: "waiting for players" while seats are free and we may sit.</summary>
     private void UpdateWaitingStatus()
     {
-        var flag = _freeSeats > 0 && (ChangePrivacyComboBox.GetItemIndex() == 0 || Table.Invited || _isHost);
+        var flag = _freeSeats > 0 && (ChangePrivacyComboBox.ItemIndex == 0 || Table.Invited || _isHost);
         SetSeatStatus(-1, flag ? Applet.LookupString(0x66500094) : "", false, false);
     }
 
@@ -1079,9 +1079,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             SetSeatStatus(-2, "", false, false);
         }
-        else if (GetTime() >= 0 && GetFinishedGameCount() == 0)
+        else if (Time >= 0 && FinishedGameCount == 0)
         {
-            var left = GetTime() - _client.Room.NowMilliseconds;
+            var left = Time - _client.Room.NowMilliseconds;
 
             if (left < 0)
             {
@@ -1096,7 +1096,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
         else
         {
-            for (var i = 0; i < GetSeatCount(); i++)
+            for (var i = 0; i < SeatCount; i++)
             {
                 SetSeatStatus(i, _sitBegin[i] ? Applet.LookupString(0x665000b2) : Applet.LookupString(0x665000a0), false, false);
             }
@@ -1156,7 +1156,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        if (privacy < ChangePrivacyComboBox.GetItemCount())
+        if (privacy < ChangePrivacyComboBox.ItemCount)
         {
             ChangePrivacyComboBox.Select(privacy);
         }
@@ -1237,7 +1237,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             LogMessage($"{Applet.LookupString(0x665000b5)}{(saved ? Applet.LookupString(0x665000b6) : Applet.LookupString(0x66500096))}", RgbColor.Blue);
         }
 
-        if (name == GetMyId())
+        if (name == MyId)
         {
             Exit();
         }
@@ -1249,17 +1249,17 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public bool AllowsKidsChat() => false;
 
-    public RgbColor GetWhiteColor() => RgbColor.White;
+    public RgbColor WhiteColor => RgbColor.White;
 
-    public RgbColor GetBlackColor() => RgbColor.Black;
+    public RgbColor BlackColor => RgbColor.Black;
 
-    public bool IsRobot() => false;
+    public bool IsRobot => false;
 
     public bool ShowsStartButton() => true;
 
     public bool ShowsStandButton() => true;
 
-    public YahooComponent? GetDefaultButton() => QuitButton;
+    public YahooComponent? DefaultButton => QuitButton;
 
     /// <summary>Java <c>Pq</c>: the game-over message, shown once the END ad is resolved.</summary>
     public void ShowQuickMessage(string message)
@@ -1294,7 +1294,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             if (e.Target == ChangePrivacyComboBox)
             {
-                Send('%', (byte)ChangePrivacyComboBox.GetItemIndex());
+                Send('%', (byte)ChangePrivacyComboBox.ItemIndex);
                 return;
             }
 
@@ -1380,7 +1380,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        if (GetTime() > 0 && !Pool.Running)
+        if (Time > 0 && !Pool.Running)
         {
             UpdateTableStatus();
         }
@@ -1391,7 +1391,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
     }
 
-    public void Resign() => Send('{', (byte)GetMySitIndex());
+    public void Resign() => Send('{', (byte)MySitIndex);
 
     public void Resign(int seat) => Send('{', (byte)seat);
 
@@ -1444,7 +1444,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void Sit(int seat) => Send('T', (byte)seat);
 
-    public bool SoundEnabled() => SoundCheckBox is not null && SoundCheckBox.IsChecked();
+    public bool SoundEnabled() => SoundCheckBox is not null && SoundCheckBox.IsChecked;
 
     /// <summary>Java <c>stand</c>.</summary>
     public void Stand()
@@ -1484,13 +1484,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        sit.SitButton.SetEnabled((ChangePrivacyComboBox.GetItemIndex() == 0 || Table.Invited || _isHost) && _mySitIndex == -1
+        sit.SitButton.SetEnabled((ChangePrivacyComboBox.ItemIndex == 0 || Table.Invited || _isHost) && _mySitIndex == -1
             && (_sitId![seat] is null || IsRobotName(_sitId[seat]!.Name)));
     }
 
     private void UpdateSitButtons()
     {
-        for (var i = 0; i < GetSeatCount(); i++)
+        for (var i = 0; i < SeatCount; i++)
         {
             UpdateSitButton(i);
         }
@@ -1557,14 +1557,16 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _poolAimer?.RequestUpdate();
     }
 
-    public bool CueActive() => _poolArea?.CueSprite is { } cue && cue.IsAiming();
+    public bool CueActive() => _poolArea?.CueSprite is { } cue && cue.IsAiming;
 
     /// <summary>Java <c>Fd</c>.</summary>
-    public void ShowMessage(string s) => ShowSeatHint(GetMySitIndex(), s);
+    public void ShowMessage(string s) => ShowSeatHint(MySitIndex, s);
 
-    public bool GetPullHintPending() => _pullHintPending;
-
-    public void SetPullHintPending(bool value) => _pullHintPending = value;
+    public bool PullHintPending
+    {
+        get => _pullHintPending;
+        set => _pullHintPending = value;
+    }
 
     public List<PoolBall> GetBallInPlayArea() => Pool.GetBallsInPlayArea();
 
@@ -1572,13 +1574,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public YIPoint? GetCenterPoint() => Pool.GetProperty("CENTER_POINT") as YIPoint;
 
-    public FixedRectangle? GetInArea() => Pool.Context.Geometry.InArea;
+    public FixedRectangle? InArea => Pool.Context.Geometry.InArea;
 
-    public Fixed GetLinearFriction() => Pool.Context.Geometry.LinearFriction;
+    public Fixed LinearFriction => Pool.Context.Geometry.LinearFriction;
 
     public Obstacle[]? GetObstacles() => Pool.GetProperty("OBSTACLES") as Obstacle[];
 
-    public FixedRectangle? GetPlayArea() => Pool.Context.Geometry.PlayAreaBalls;
+    public FixedRectangle? PlayArea => Pool.Context.Geometry.PlayAreaBalls;
 
     public YRectangle? GetPocketArea() => Pool.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
 
@@ -1586,11 +1588,11 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public object? GetProperty(string name) => Pool.GetProperty(name);
 
-    public Fixed GetRotationFriction() => Pool.Context.Geometry.RotationFriction;
+    public Fixed RotationFriction => Pool.Context.Geometry.RotationFriction;
 
-    public Fixed GetSideRotationFriction() => Pool.Context.Geometry.SideRotationFriction;
+    public Fixed SideRotationFriction => Pool.Context.Geometry.SideRotationFriction;
 
-    public int GetSitCount() => !Pool.Training ? 2 : 1;
+    public int SitCount => !Pool.Training ? 2 : 1;
 
     public Pocket[]? GetSlots() => Pool.GetProperty("SLOTS") as Pocket[];
 
@@ -1714,7 +1716,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             _probeLastMove = step;
         }
 
-        MotionProbe.BallId = _probeBall?.GetIndex() ?? -1;
+        MotionProbe.BallId = _probeBall?.Index ?? -1;
         MotionProbe.Ball = _probeBall is null ? null : (_probeBall.Left + _probeBall.Radius, _probeBall.Top + _probeBall.Radius);
         MotionProbe.Idle(nowMilliseconds);
     }
@@ -1744,7 +1746,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             var cue = _poolArea.CueSprite;
 
-            if (cue.IsChanged())
+            if (cue.IsChanged)
             {
                 _client.SetCue(CueState.FromFloats(cue.Tip.X, cue.Tip.Y, cue.Cue.X, cue.Cue.Y, Math.Min(cue.PullPower, 120)));
                 cue.SetChanged(false);
@@ -1752,7 +1754,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
             var english = _poolArea.English;
 
-            if (english.IsChanged())
+            if (english.IsChanged)
             {
                 _client.SetEnglish(EnglishState.FromFloats(english.Tip.X, english.Tip.Y));
                 english.SetChanged(false);
@@ -1797,7 +1799,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        if (GetMySitIndex() == turn)
+        if (MySitIndex == turn)
         {
             _preserveCueSnapshotOnRestore = false;
             return;
@@ -1831,7 +1833,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        if (GetMySitIndex() != turn)
+        if (MySitIndex != turn)
         {
             english.Update();
             english.SetChanged(false);
@@ -1845,7 +1847,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     {
         if (_placeHintPending)
         {
-            ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x66501214));
+            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501214));
             _placeHintPending = false;
 
             return;
@@ -1853,7 +1855,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_firstTurnHint)
         {
-            ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x66501217));
+            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501217));
             _firstTurnHint = false;
 
             return;
@@ -1861,7 +1863,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_chooseHintPending)
         {
-            ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x66501259));
+            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501259));
             _chooseHintPending = false;
 
             return;
@@ -1869,17 +1871,17 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (Pool.GetInitialAimState())
         {
-            ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x6650125d));
+            ShowSeatHint(MySitIndex, Applet.LookupString(0x6650125d));
             return;
         }
 
         if (_aimHintShown)
         {
-            ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x66501253));
+            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501253));
             return;
         }
 
-        ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x66501254));
+        ShowSeatHint(MySitIndex, Applet.LookupString(0x66501254));
         _aimHintShown = true;
     }
 
@@ -1898,7 +1900,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public bool IsMyTurn()
     {
-        var seat = GetMySitIndex();
+        var seat = MySitIndex;
         return seat >= 0 && Pool.IsSameTurn(seat);
     }
 
@@ -1946,14 +1948,14 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>kd</c>: a seat must choose solids or stripes.</summary>
     private void OnChooseGroup(int seat)
     {
-        if (GetMySitIndex() == seat)
+        if (MySitIndex == seat)
         {
             _poolArea.HideCue();
             _ = new SelectTypeDialog(this, _poolArea.GetContainer()!);
         }
         else
         {
-            ShowSeatHint(GetMySitIndex(), $"{GetSitIdCaption(seat)}{Applet.LookupString(0x665011c5)}");
+            ShowSeatHint(MySitIndex, $"{GetSitIdCaption(seat)}{Applet.LookupString(0x665011c5)}");
         }
     }
 
@@ -1995,11 +1997,11 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     public void HandleCueControlChange(int tapUnits, int maxUnits, int accelerationDelayMilliseconds, int accelerationRampMilliseconds) =>
         _preferences.HandleCueControlChange(tapUnits, maxUnits, accelerationDelayMilliseconds, accelerationRampMilliseconds);
 
-    public bool IsCueControlPanelVisible() => _preferences.IsCueControlPanelVisible();
+    public bool IsCueControlPanelVisible => _preferences.IsCueControlPanelVisible;
 
     public void SetCueControlPanelVisible(bool visible) => _preferences.SetCueControlPanelVisible(visible);
 
-    public bool IsCustomTableColorPanelVisible() => _preferences.IsCustomTableColorPanelVisible();
+    public bool IsCustomTableColorPanelVisible => _preferences.IsCustomTableColorPanelVisible;
 
     public void SetCustomTableColorPanelVisible(bool visible) => _preferences.SetCustomTableColorPanelVisible(visible);
 
@@ -2010,7 +2012,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _poolArea.ShowCue();
         _poolArea.Activate();
         _poolArea.SwapArrow(Pool.Turn);
-        _poolArea.ShowGroups(Pool.GetType0());
+        _poolArea.ShowGroups(Pool.Type0);
 
         if (Pool.Rules.IsNineBall)
         {
@@ -2033,7 +2035,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
                 if (_firstTurnHint)
                 {
-                    ShowSeatHint(GetMySitIndex(), Applet.LookupString(0x66501217));
+                    ShowSeatHint(MySitIndex, Applet.LookupString(0x66501217));
                     _firstTurnHint = false;
                 }
             }

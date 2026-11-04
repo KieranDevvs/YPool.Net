@@ -2,7 +2,7 @@ namespace YPool.Common.Pool;
 
 /// <summary>
 /// Port of <c>common.po.TrainingSetup</c> (8-ball practice). Its white ball is never assigned in Java,
-/// so <see cref="GetWhiteBall"/> is always null and any ball may be struck or placed.
+/// so <see cref="WhiteBall"/> is always null and any ball may be struck or placed.
 /// </summary>
 [SnapshotState]
 public sealed partial class TrainingSetup : PoolSetup
@@ -15,7 +15,7 @@ public sealed partial class TrainingSetup : PoolSetup
 
     public override FixedRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
 
-    public override int GetBallCount() => 16;
+    public override int BallCount => 16;
 
     public override YIPoint GetInitialPosition(int index) => index >= InitialPositions.Length ? new YIPoint() : InitialPositions[index];
 
@@ -53,7 +53,7 @@ public sealed partial class TrainingSetup : PoolSetup
         return 0;
     }
 
-    public override PoolBall? GetWhiteBall() => null;
+    public override PoolBall? WhiteBall => null;
 
     public override bool IsFoul() => TrainingIsFoul(Pool);
 

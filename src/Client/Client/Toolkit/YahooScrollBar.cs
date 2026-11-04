@@ -227,7 +227,7 @@ public class YahooScrollBar : YahooComponent
     }
 
     /// <summary>Java <c>g</c>: the value (minimum-based).</summary>
-    public int GetValue() => _value + _minimum;
+    public int Value => _value + _minimum;
 
     public override int GetPreferredHeight() => _orientation != 0 ? 38 : 15;
 

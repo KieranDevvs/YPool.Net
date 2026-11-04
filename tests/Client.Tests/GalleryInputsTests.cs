@@ -330,7 +330,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 var combo = (YahooComboBox)_widgets[0];
                 Click(headless, combo.ArrowButton, 7, 7);
                 YahooComponent list = combo.DropDown!;
-                var bar = WorldLeft(headless, list) + list.GetWidth() - 6;
+                var bar = WorldLeft(headless, list) + list.Width - 6;
                 var top = WorldTop(headless, list);
                 headless.Send(MouseEventKind.Down, bar, top + 100);
                 headless.Send(MouseEventKind.Drag, bar, top + 130);

@@ -8,7 +8,7 @@ public class NameSort : ListItemSort
 {
     public override int Compare(ListItem a, ListItem b)
     {
-        var column = a.GetSortColumn();
+        var column = a.SortColumn;
         var result = string.CompareOrdinal(a.Cells[column], b.Cells[column]);
 
         if (result == 0)

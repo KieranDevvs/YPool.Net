@@ -102,9 +102,6 @@ public abstract class YahooList : YahooControl
         return false;
     }
 
-    /// <summary>Java <c>av</c>.</summary>
-    public int GetContentHeight() => ContentHeight;
-
     /// <summary>Java <c>canvasMouseDown</c>: a press on the canvas, in content coordinates.</summary>
     public abstract void CanvasMouseDown(MouseEvent uiEvent, int x, int y);
 
@@ -125,10 +122,10 @@ public abstract class YahooList : YahooControl
     }
 
     /// <summary>Java <c>Ds</c>: the canvas's preferred height.</summary>
-    public abstract int GetCanvasHeight();
+    public abstract int CanvasHeight { get; }
 
     /// <summary>Java <c>Es</c>: the canvas's preferred width.</summary>
-    public abstract int GetCanvasWidth();
+    public abstract int CanvasWidth { get; }
 
     /// <summary>Java <c>fv</c>: content rows <paramref name="y"/> … y + height changed: repaint if visible.</summary>
     public void InvalidateRange(int y, int height)
@@ -138,9 +135,6 @@ public abstract class YahooList : YahooControl
             Invalidate();
         }
     }
-
-    /// <summary>Java <c>getHeight</c> (an override in Java): the canvas height, not the list's.</summary>
-    public int GetViewHeight() => ViewHeight;
 
     /// <summary>Java <c>gv</c>.</summary>
     public void SetLineIncrement(int increment) => VScrollBar.SetLineIncrement(increment);

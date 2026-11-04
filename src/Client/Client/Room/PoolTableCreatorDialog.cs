@@ -32,7 +32,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
     public PoolTableCreatorDialog(TableCreator creator, YahooControl owner)
         : base(owner, creator.GetApplet().LookupString(0x66501402))
     {
-        TimerTextBox = new YahooNumericTextBox(creator.Applet!.GetTimerHandler(), "30", 20);
+        TimerTextBox = new YahooNumericTextBox(creator.Applet!.TimerHandler, "30", 20);
         _owner = owner;
         StartButton = new YahooButton(creator.GetApplet().LookupString(0x66501404));
         CancelButton = new YahooButton(creator.GetApplet().LookupString(0x66501400));
@@ -94,7 +94,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         Add(_gameOptionsCards, 17, 0, 0, 2, 1, 0, 4);
         _gameOptionsCards.ShowCard(1);
 
-        _description = new TableDescription(creator.GetApplet().GetTimerHandler(), creator.GetApplet());
+        _description = new TableDescription(creator.GetApplet().TimerHandler, creator.GetApplet());
         Add(_description, 2, 1, 0, 7);
 
         var buttons = new YahooControl(1);
@@ -145,41 +145,41 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
     {
         if (e.Target == StartButton)
         {
-            if (RatedCheckBox.IsChecked())
+            if (RatedCheckBox.IsChecked)
             {
                 _creator.AddProperty("rd", "");
             }
 
-            if (!ForceForfeitCheckBox.IsChecked())
+            if (!ForceForfeitCheckBox.IsChecked)
             {
                 _creator.AddProperty("ff", "");
             }
 
-            if (TrainingCheckBox.IsChecked() || NineBallTrainingCheckBox.IsChecked())
+            if (TrainingCheckBox.IsChecked || NineBallTrainingCheckBox.IsChecked)
             {
                 _creator.AddProperty("training", "");
             }
 
-            if (AutomaticCheckBox.IsChecked())
+            if (AutomaticCheckBox.IsChecked)
             {
                 _creator.AddProperty("automat", "");
             }
 
-            if (EightBallGameCheckBox.IsChecked())
+            if (EightBallGameCheckBox.IsChecked)
             {
                 _creator.AddProperty("eightBallGame", "");
 
-                if (TimerCheckBox.IsChecked())
+                if (TimerCheckBox.IsChecked)
                 {
                     _creator.AddProperty("timer", TimerTextBox.GetText());
                 }
             }
 
-            if (NineBallGameCheckBox.IsChecked() || NineBallTrainingCheckBox.IsChecked())
+            if (NineBallGameCheckBox.IsChecked || NineBallTrainingCheckBox.IsChecked)
             {
                 _creator.AddProperty("nineBallGame", "");
 
-                if (NineBallGameCheckBox.IsChecked() && TimerCheckBox.IsChecked())
+                if (NineBallGameCheckBox.IsChecked && TimerCheckBox.IsChecked)
                 {
                     _creator.AddProperty("timer", TimerTextBox.GetText());
                 }
@@ -196,7 +196,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         {
             if (e.Target == TimerCheckBox)
             {
-                if (TimerCheckBox.IsChecked())
+                if (TimerCheckBox.IsChecked)
                 {
                     _timerCards.ShowCard(1);
                 }
@@ -207,7 +207,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
             }
             else if (e.Target is YahooCheckBox)
             {
-                if (EightBallGameCheckBox.IsChecked() || NineBallGameCheckBox.IsChecked())
+                if (EightBallGameCheckBox.IsChecked || NineBallGameCheckBox.IsChecked)
                 {
                     _gameOptionsCards.ShowCard(1);
                 }

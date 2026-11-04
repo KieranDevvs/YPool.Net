@@ -79,7 +79,7 @@ public class SeatNameLabel : YahooComponent
     public override int GetPreferredWidth() => _width;
 
     /// <summary>Java <c>Go</c>: (x, y) is on the label (and it is realised).</summary>
-    private bool IsInside(int x, int y) => _fontMetrics is not null && x >= 0 && y >= 0 && x < GetWidth() && y < GetHeight();
+    private bool IsInside(int x, int y) => _fontMetrics is not null && x >= 0 && y >= 0 && x < Width && y < Height;
 
     /// <summary>Java <c>Io</c>: sets line <paramref name="line"/>.</summary>
     public void SetLine(int line, string text)

@@ -37,5 +37,5 @@ public class RaisedFrame : YahooComponent
         graphics.DrawLine(x + width - 1, y + 2, x + width - 1, y + height - 1);
     }
 
-    public override void Paint(YahooGraphics g) => DrawRaisedFrame(g, FillColor, 0, 0, GetWidth(), GetHeight());
+    public override void Paint(YahooGraphics g) => DrawRaisedFrame(g, FillColor, 0, 0, Width, Height);
 }

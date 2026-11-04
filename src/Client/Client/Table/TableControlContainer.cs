@@ -94,9 +94,9 @@ public class TableControlContainer : YahooControl
         else
         {
             var inputRow = new YahooControl();
-            ChatTextBox = new YahooTextBox(applet.GetTimerHandler());
-            ChatTextBox.SetBackColor(table.GetWhiteColor());
-            ChatTextBox.SetForeColor(table.GetBlackColor());
+            ChatTextBox = new YahooTextBox(applet.TimerHandler);
+            ChatTextBox.SetBackColor(table.WhiteColor);
+            ChatTextBox.SetForeColor(table.BlackColor);
             inputRow.Add(ChatTextBox, 10, 2, 2, 1, 1, 0, 0);
 
             if (applet.IdPropertyContains(2L))
@@ -141,7 +141,7 @@ public class TableControlContainer : YahooControl
 
         var flag1 = applet.NoPopupTables ^ true;
 
-        if (table.IsRobot())
+        if (table.IsRobot)
         {
             if (flag1)
             {
@@ -181,7 +181,7 @@ public class TableControlContainer : YahooControl
         component = flag ? table.ChangePrivacyComboBox
             : new YahooPannel(applet.LookupString(0x66500035), table.ChangePrivacyComboBox, table.TableSideTabColorBackground, table.TableSideTabColorForeground);
 
-        if (table.GetSeatCount() > 0)
+        if (table.SeatCount > 0)
         {
             if (table.ShowsStartButton())
             {
@@ -262,7 +262,7 @@ public class TableControlContainer : YahooControl
 
         var table = Table!;
 
-        for (var seat = 0; seat < table.GetSeatCount(); seat++)
+        for (var seat = 0; seat < table.SeatCount; seat++)
         {
             if (e.Target == table.Sits[seat]?.SitButton)
             {
@@ -296,15 +296,15 @@ public class TableControlContainer : YahooControl
         }
         else if (e.Target == table.SoundCheckBox)
         {
-            table.Applet.SetSoundPreference(table.SoundCheckBox.IsChecked());
+            table.Applet.SetSoundPreference(table.SoundCheckBox.IsChecked);
         }
         else if (e.Target == VoiceButton && VoiceButton is not null)
         {
-            EvaluateJavaScript?.Invoke($"startVoice(\"{table.GetNumber().ToString(System.Globalization.CultureInfo.InvariantCulture)}\")");
+            EvaluateJavaScript?.Invoke($"startVoice(\"{table.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)}\")");
         }
         else if (e.Target == IdList)
         {
-            var id = IdList.GetSelected();
+            var id = IdList.Selected;
 
             if (id is not null)
             {
@@ -441,7 +441,7 @@ public class TableControlContainer : YahooControl
         }
         else if (command.StartsWith("/force forfeit", StringComparison.Ordinal))
         {
-            table.Resign(1 - table.GetMySitIndex());
+            table.Resign(1 - table.MySitIndex);
         }
         else
         {

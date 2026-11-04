@@ -181,15 +181,15 @@ public class TableBehaviourTests
         // Adjust toggles the cue popup; a click elsewhere in the content hides it.
         Assert.Same(table.CueControlEditor, table.CueControlPanel);
         Action(table.CueControlsButton);
-        Assert.True(table.IsCueControlPanelVisible());
+        Assert.True(table.IsCueControlPanelVisible);
         table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
-        Assert.False(table.IsCueControlPanelVisible());
+        Assert.False(table.IsCueControlPanelVisible);
         // "Custom" shows the colour popup, which a click elsewhere hides.
         table.TableColorComboBox.Select(FakeGamesTable.TableColorNames.Length - 1);
         Action(table.TableColorComboBox);
-        Assert.True(table.IsCustomTableColorPanelVisible());
+        Assert.True(table.IsCustomTableColorPanelVisible);
         table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
-        Assert.False(table.IsCustomTableColorPanelVisible());
+        Assert.False(table.IsCustomTableColorPanelVisible);
     }
 
     [Fact]

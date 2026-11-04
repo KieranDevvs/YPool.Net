@@ -85,9 +85,9 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         var (applet, window) = Open(context, new() { [TableColorKey] = saved });
         var index = IndexOf(expected);
 
-        Assert.Equal(index, window.TableColorComboBox.GetItemIndex());
-        AssertColor(ClothFor(PoolTableWindow.TableColorValues[index]!), window.PoolArea.GetPoolAimer().ClothColor);
-        Assert.False(window.IsCustomTableColorPanelVisible());
+        Assert.Equal(index, window.TableColorComboBox.ItemIndex);
+        AssertColor(ClothFor(PoolTableWindow.TableColorValues[index]!), window.PoolArea.PoolAimer.ClothColor);
+        Assert.False(window.IsCustomTableColorPanelVisible);
         // Loading doesn't write anything back.
         Assert.Equal(saved, applet.IdProperties.GetValueOrDefault(TableColorKey));
     });
@@ -100,10 +100,10 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         var (applet, window) = Open(context, new() { [TableColorKey] = saved });
         var color = new RgbColor(red, green, blue);
 
-        Assert.Equal(Custom, window.TableColorComboBox.GetItemIndex());
+        Assert.Equal(Custom, window.TableColorComboBox.ItemIndex);
         AssertColor(color, ColorEditor(window).GetColor());
-        AssertColor(ClothFor(color), window.PoolArea.GetPoolAimer().ClothColor);
-        Assert.True(window.IsCustomTableColorPanelVisible());
+        AssertColor(ClothFor(color), window.PoolArea.PoolAimer.ClothColor);
+        Assert.True(window.IsCustomTableColorPanelVisible);
         Assert.Equal(saved, applet.IdProperties[TableColorKey]);
     });
 
@@ -118,8 +118,8 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         window.ApplyTableColorSelection();
 
         Assert.Equal("Ruby", applet.IdProperties[TableColorKey]);
-        AssertColor(ClothFor(PoolTableWindow.TableColorValues[IndexOf("Ruby")]!), window.PoolArea.GetPoolAimer().ClothColor);
-        Assert.False(window.IsCustomTableColorPanelVisible());
+        AssertColor(ClothFor(PoolTableWindow.TableColorValues[IndexOf("Ruby")]!), window.PoolArea.PoolAimer.ClothColor);
+        Assert.False(window.IsCustomTableColorPanelVisible);
     });
 
     [Fact]
@@ -134,12 +134,12 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         window.ApplyTableColorSelection();
 
         Assert.Equal($"#{navy.RedChannel:X2}{navy.GreenChannel:X2}{navy.BlueChannel:X2}", applet.IdProperties[TableColorKey]);
-        Assert.True(window.IsCustomTableColorPanelVisible());
+        Assert.True(window.IsCustomTableColorPanelVisible);
 
         // Back to a named colour hides the panel.
         window.TableColorComboBox.Select(IndexOf("Lime"));
         window.ApplyTableColorSelection();
-        Assert.False(window.IsCustomTableColorPanelVisible());
+        Assert.False(window.IsCustomTableColorPanelVisible);
         Assert.Equal("Lime", applet.IdProperties[TableColorKey]);
     });
 
@@ -152,9 +152,9 @@ public sealed class TablePreferencesTests : IAsyncLifetime
 
         window.HandleTableColorSliderChange('R', 200);
 
-        Assert.Equal(Custom, window.TableColorComboBox.GetItemIndex());
+        Assert.Equal(Custom, window.TableColorComboBox.ItemIndex);
         AssertColor(new RgbColor(200, classic.GreenChannel, classic.BlueChannel), ColorEditor(window).GetColor());
-        Assert.True(window.IsCustomTableColorPanelVisible());
+        Assert.True(window.IsCustomTableColorPanelVisible);
         Assert.Equal(before, applet.IdProperties.GetValueOrDefault(TableColorKey));
 
         window.HandleTableColorSliderChange('g', 10);
@@ -162,12 +162,12 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         window.HandleTableColorSliderChange('x', 99);
         var color = new RgbColor(200, 10, 20);
         AssertColor(color, ColorEditor(window).GetColor());
-        AssertColor(ClothFor(color), window.PoolArea.GetPoolAimer().ClothColor);
+        AssertColor(ClothFor(color), window.PoolArea.PoolAimer.ClothColor);
         Assert.Equal(before, applet.IdProperties.GetValueOrDefault(TableColorKey));
 
         window.SetCustomTableColorPanelVisible(false);
         Assert.Equal("#C80A14", applet.IdProperties[TableColorKey]);
-        Assert.False(window.IsCustomTableColorPanelVisible());
+        Assert.False(window.IsCustomTableColorPanelVisible);
 
         // Closing it again with nothing changed saves nothing.
         applet.IdProperties[TableColorKey] = "sentinel";
@@ -184,9 +184,9 @@ public sealed class TablePreferencesTests : IAsyncLifetime
 
         window.HandleCustomTableColorChange(color);
 
-        Assert.Equal(Custom, window.TableColorComboBox.GetItemIndex());
+        Assert.Equal(Custom, window.TableColorComboBox.ItemIndex);
         AssertColor(color, ColorEditor(window).GetColor());
-        AssertColor(ClothFor(color), window.PoolArea.GetPoolAimer().ClothColor);
+        AssertColor(ClothFor(color), window.PoolArea.PoolAimer.ClothColor);
         Assert.Equal("Gold", applet.IdProperties[TableColorKey]);
         window.SetCustomTableColorPanelVisible(false);
         Assert.Equal("#010203", applet.IdProperties[TableColorKey]);
@@ -228,8 +228,8 @@ public sealed class TablePreferencesTests : IAsyncLifetime
     public void TheMarkerStyleStartsAsTheGhostImageAndFollowsTheList() => PumpedContext.Run(context =>
     {
         var (_, window) = Open(context);
-        var aimer = window.PoolArea.GetPoolAimer();
-        Assert.Equal(3, window.GhostStyleComboBox.GetItemIndex());
+        var aimer = window.PoolArea.PoolAimer;
+        Assert.Equal(3, window.GhostStyleComboBox.ItemIndex);
 
         int[] styles = [Aim.StyleOutline, Aim.StyleGreenOutline, Aim.StyleRedOutline, Aim.StyleGhostImage];
 
@@ -237,7 +237,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         {
             window.GhostStyleComboBox.Select(i);
             window.ApplyGhostStyleSelection();
-            Assert.Equal(styles[i], aimer.GetGhostStyle());
+            Assert.Equal(styles[i], aimer.GhostStyle);
         }
     });
 
@@ -248,7 +248,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         Assert.Equal((tap, max, (long)delay, (long)ramp), window.PoolArea.CueSprite.DirectionControl);
         var editor = CueEditor(window);
         Assert.Equal((tap, max, delay, ramp),
-            (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
+            (editor.TapUnits, editor.MaxUnits, editor.AccelerationDelayMilliseconds, editor.AccelerationRampMilliseconds));
     }
 
     public static TheoryData<string?, string?, string?, string?, int, int, int, int> SavedCueControls => new()
@@ -285,10 +285,10 @@ public sealed class TablePreferencesTests : IAsyncLifetime
     {
         var (applet, window) = Open(context);
         var before = Saved(applet);
-        Assert.False(window.IsCueControlPanelVisible());
+        Assert.False(window.IsCueControlPanelVisible);
 
         window.SetCueControlPanelVisible(true);
-        Assert.True(window.IsCueControlPanelVisible());
+        Assert.True(window.IsCueControlPanelVisible);
         window.HandleCueControlChange(0, 500, 9999, 1);
         AssertCueControls(window, 1, 140, 3000, 100);
         window.HandleCueControlChange(41, 99, 3000, 5000);
@@ -305,7 +305,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         Assert.Equal(before, Saved(applet));
 
         window.SetCueControlPanelVisible(false);
-        Assert.False(window.IsCueControlPanelVisible());
+        Assert.False(window.IsCueControlPanelVisible);
         Assert.Equal(["30", "30", "0", "5000"], CueKeys.Select(key => applet.IdProperties[key]));
 
         // Closing it again with nothing changed saves nothing.

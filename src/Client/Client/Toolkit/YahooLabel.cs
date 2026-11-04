@@ -73,7 +73,7 @@ public class YahooLabel : YahooComponent
 
     protected virtual void DrawString(YahooGraphics graphics, string text, int x, int y) => graphics.DrawString(text, x, y);
 
-    public string GetFirstLine() => Lines[0];
+    public string FirstLine => Lines[0];
 
     public override int GetPreferredHeight() => FontMetrics.Height * Lines.Length + 2 * Padding;
 
@@ -108,13 +108,13 @@ public class YahooLabel : YahooComponent
         g.SetColor(GetForeColor());
         _fontMetrics = GetFontMetrics(LabelFont);
         var metrics = _fontMetrics;
-        var y = (GetHeight() - GetPreferredHeight()) / 2 + metrics.Ascent + Padding;
+        var y = (Height - GetPreferredHeight()) / 2 + metrics.Ascent + Padding;
 
         foreach (var line in Lines)
         {
-            var x = _textAlign == AlignCenter ? (GetWidth() - metrics.StringWidth(line)) / 2
+            var x = _textAlign == AlignCenter ? (Width - metrics.StringWidth(line)) / 2
                 : _textAlign == AlignLeft ? Padding
-                : GetWidth() - Padding - metrics.StringWidth(line);
+                : Width - Padding - metrics.StringWidth(line);
             DrawString(g, line, x, y);
             y += metrics.Height;
         }
@@ -122,7 +122,7 @@ public class YahooLabel : YahooComponent
         if (!LabelEnabled)
         {
             g.SetColor(GetBackColor());
-            YahooButton.DrawHatch(g, Padding, Padding, GetWidth() - 2 * Padding, GetHeight() - 2 * Padding);
+            YahooButton.DrawHatch(g, Padding, Padding, Width - 2 * Padding, Height - 2 * Padding);
         }
     }
 

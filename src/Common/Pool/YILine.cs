@@ -66,8 +66,7 @@ public sealed partial class YILine
         }
     }
 
-    public bool IsNear() =>
-        _distanceToEnd * _distanceToEnd <= _lineLength * _lineLength + _distanceToStart * _distanceToStart
+    public bool IsNear => _distanceToEnd * _distanceToEnd <= _lineLength * _lineLength + _distanceToStart * _distanceToStart
         && _distanceToStart * _distanceToStart <= _lineLength * _lineLength + _distanceToEnd * _distanceToEnd;
 
     public Fixed Length() => From.Distance(To);

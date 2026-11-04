@@ -195,7 +195,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
         if ((GameContext.PocketArea is not null
                 && GameContext.PocketArea.ContainsPoint((int)X.ToFloat(), (int)Y.ToFloat()))
-            || !IsMoving())
+            || !IsMoving)
         {
             return;
         }
@@ -239,7 +239,11 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         return result;
     }
 
-    public sbyte GetSlot() => PocketIndex;
+    public sbyte Slot
+    {
+        get => PocketIndex;
+        set => PocketIndex = value;
+    }
 
     public float FloatX => X.ToFloat();
 
@@ -247,9 +251,9 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
     public bool InSlot => PocketIndex >= 0;
 
-    public bool IsAtInitialPosition() => X == X0 && Y == Y0;
+    public bool IsAtInitialPosition => X == X0 && Y == Y0;
 
-    public bool IsMoving() => Velocity.X != Fixed.Zero || Velocity.Y != Fixed.Zero;
+    public bool IsMoving => Velocity.X != Fixed.Zero || Velocity.Y != Fixed.Zero;
 
     /// <summary>Java <c>Jv</c>.</summary>
     public bool IsStripe => Type == 2048;
@@ -261,7 +265,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     /// </summary>
     public bool Advance(Fixed ticks)
     {
-        if (IsMoving())
+        if (IsMoving)
         {
             Velocity.CopyTo(_workVector);
             _workVector.Multiply(ticks);
@@ -316,7 +320,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             }
         }
 
-        if (IsMoving() || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
+        if (IsMoving || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
         {
             Handler?.HandleSetPosition(Index, 1, X, Y, Roll, SpinState);
             return true;
@@ -340,7 +344,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     /// <summary>Apply friction for the rest of the tick (Java <c>nextPosition</c>).</summary>
     public void NextPosition()
     {
-        if (IsMoving() || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
+        if (IsMoving || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
         {
             if (Sliding)
             {
@@ -374,7 +378,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
             if (context.BreakBoostPending)
             {
-                if (IsMoving())
+                if (IsMoving)
                 {
                     SetBreakBoost(context, Velocity);
                 }
@@ -429,7 +433,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         var normalSpeed = Velocity.Projection(normal).Abs();
         var speedLoss = normalSpeed * context.Quarter;
 
-        if (Roll.IsNonZero())
+        if (Roll.IsNonZero)
         {
             var amount = normalSpeed * context.CushionRollLossFactor;
             normal.CopyTo(_direction);
@@ -534,8 +538,6 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
     /// <summary>Java <c>setRadius</c> (pixels).</summary>
     public void SetRadius(int radius) => Radius = Fixed.FromInt(radius);
-
-    public void SetSlot(sbyte slot) => PocketIndex = slot;
 
     /// <summary>
     /// Java <c>start</c>: strike this ball. <paramref name="cueTip"/> is the cue tip position (distance
@@ -898,7 +900,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
                     {
                         Velocity.Shorten(reducedFriction);
 
-                        if (!Roll.IsNonZero())
+                        if (!Roll.IsNonZero)
                         {
                             Velocity.CopyDirectionTo(Roll);
                         }
@@ -953,9 +955,6 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             }
         }
     }
-
-    /// <summary>Java <c>vv</c>.</summary>
-    public int GetBitMask() => BitMask;
 
     public override void Write(WireWriter output)
     {

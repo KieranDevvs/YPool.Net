@@ -61,7 +61,7 @@ public class OptionsDialog : YahooDialog
         {
             Recentre();
             Close();
-            _applet.ChangeAvatar(_applet.AvatarList.GetCurrentAvatar());
+            _applet.ChangeAvatar(_applet.AvatarList.CurrentAvatar);
 
             return true;
         }

@@ -35,9 +35,9 @@ public class ListCanvas : YahooComponent
         return true;
     }
 
-    public override int GetPreferredHeight() => List.GetCanvasHeight();
+    public override int GetPreferredHeight() => List.CanvasHeight;
 
-    public override int GetPreferredWidth() => List.GetCanvasWidth();
+    public override int GetPreferredWidth() => List.CanvasWidth;
 
     public override void Layout()
     {

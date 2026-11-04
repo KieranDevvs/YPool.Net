@@ -20,7 +20,7 @@ public class PrivateChatFrame : YahooFrame
     public PrivateChatFrame(RoomApplet applet, string fromIdName, bool instantMessagesFromFriendsOnly)
         : base($"{applet.LookupString(0x66500085)}{fromIdName}{applet.LookupString(0x66500086)}{FormatTimestamp(DateTimeOffset.Now)}", applet.Processor)
     {
-        MessageTextBox = new YahooTextBox(applet.GetTimerHandler(), 320);
+        MessageTextBox = new YahooTextBox(applet.TimerHandler, 320);
         IgnoreButton = new YahooButton(applet.LookupString(0x66500084));
         ProfileButton = new YahooButton(applet.LookupString(0x66500087));
         SendButton = new YahooButton(applet.LookupString(0x66500088));
@@ -95,7 +95,7 @@ public class PrivateChatFrame : YahooFrame
         }
         else if (e.Target == InstantMessagesFromFriendsOnlyCheckBox)
         {
-            _applet.SetInstantMessagesFromFriendsOnly(InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+            _applet.SetInstantMessagesFromFriendsOnly(InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
         }
         else if (e.Target == ProfileButton)
         {

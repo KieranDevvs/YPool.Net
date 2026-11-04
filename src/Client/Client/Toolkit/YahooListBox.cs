@@ -263,12 +263,10 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>Java <c>Ds</c>.</summary>
-    public int GetCanvasHeight() => VisibleRows * ItemHeight;
+    public int CanvasHeight => VisibleRows * ItemHeight;
 
     /// <summary>Java <c>Es</c>.</summary>
-    public int GetCanvasWidth() => ListWidth;
-
-    public ListItem? GetSelected() => Selected;
+    public int CanvasWidth => ListWidth;
 
     /// <summary>Java <c>Hs</c>: back to following new text, and scroll to the end.</summary>
     public void ResumeAutoScroll()
@@ -441,9 +439,6 @@ public class YahooListBox : YahooControl
         ColumnRightAligned[column] = rightAligned;
         Invalidate();
     }
-
-    /// <summary>Java <c>km</c>.</summary>
-    public int GetClickedColumn() => ClickedColumn;
 
     /// <summary>Java <c>Km</c>: repaints row <paramref name="row"/> if it is visible.</summary>
     public void InvalidateRow(int row)
@@ -815,7 +810,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>Java <c>Vs</c>: the user scrolled: stop following new text unless at the end.</summary>
-    public void OnScrolled(int top) => ScrollLocked = View.GetContentHeight() > top + View.GetViewHeight();
+    public void OnScrolled(int top) => ScrollLocked = View.ContentHeight > top + View.ViewHeight;
 
     /// <summary>Java <c>ys</c>: <see cref="Insert(string, int, RgbColor?)"/> in the foreground colour.</summary>
     public void InsertWrapped(string text, int index) => Insert(text, index, GetForeColor());

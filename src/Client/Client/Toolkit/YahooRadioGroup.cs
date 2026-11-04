@@ -23,7 +23,7 @@ public class YahooRadioGroup : YahooComponent
         {
             var color = RgbColor.White;
 
-            if (CheckBox.Pressed || !CheckBox.IsEnabled())
+            if (CheckBox.Pressed || !CheckBox.IsEnabled)
             {
                 color = RgbColor.LightGray;
             }
@@ -35,8 +35,8 @@ public class YahooRadioGroup : YahooComponent
         else
         {
             g.SetColor(CheckBox.Pressed ? GetBackColor() : GetLightColor());
-            g.FillRectangle(1, 1, GetWidth() - 2, GetHeight() - 2);
-            g.DrawRoundedFrame(0, 0, GetWidth(), GetHeight(), GetLightColor(), GetDarkColor());
+            g.FillRectangle(1, 1, Width - 2, Height - 2);
+            g.DrawRoundedFrame(0, 0, Width, Height, GetLightColor(), GetDarkColor());
         }
 
         if (CheckBox.Checked)

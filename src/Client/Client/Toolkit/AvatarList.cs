@@ -51,12 +51,24 @@ public class AvatarList : YahooControl
 
         if (_current == -1)
         {
-            SetCurrentAvatar(0);
+            CurrentAvatar = 0;
         }
     }
 
     /// <summary>Java <c>Ku</c>.</summary>
-    public int GetCurrentAvatar() => _current;
+    public int CurrentAvatar
+    {
+        get => _current;
+        set
+        {
+            for (var i = 0; i < _entries.Count; i++)
+            {
+                _entries[i].SetSelected(i == value);
+            }
+
+            _current = value;
+        }
+    }
 
     /// <summary>Java <c>Lu</c>: removes everything.</summary>
     public void Clear()
@@ -72,7 +84,7 @@ public class AvatarList : YahooControl
     {
         if (_current == index)
         {
-            SetCurrentAvatar(-1);
+            CurrentAvatar = -1;
         }
 
         if (index < _current)
@@ -86,17 +98,7 @@ public class AvatarList : YahooControl
     }
 
     /// <summary>Java <c>Pu</c>: an entry was clicked.</summary>
-    public void Select(AvatarListEntry entry) => SetCurrentAvatar(_entries.IndexOf(entry));
-
-    public void SetCurrentAvatar(int index)
-    {
-        for (var i = 0; i < _entries.Count; i++)
-        {
-            _entries[i].SetSelected(i == index);
-        }
-
-        _current = index;
-    }
+    public void Select(AvatarListEntry entry) => CurrentAvatar = _entries.IndexOf(entry);
 
     public int Size() => _entries.Count;
 

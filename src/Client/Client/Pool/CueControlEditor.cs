@@ -106,13 +106,13 @@ public class CueControlEditor : YahooComponent
         return true;
     }
 
-    public int GetAccelerationDelayMilliseconds() => _values[2];
+    public int AccelerationDelayMilliseconds => _values[2];
 
-    public int GetAccelerationRampMilliseconds() => _values[3];
+    public int AccelerationRampMilliseconds => _values[3];
 
-    public int GetMaxUnits() => _values[1];
+    public int MaxUnits => _values[1];
 
-    public int GetTapUnits() => _values[0];
+    public int TapUnits => _values[0];
 
     public override void Paint(YahooGraphics g)
     {
@@ -124,9 +124,9 @@ public class CueControlEditor : YahooComponent
         base.Paint(g);
 
         g.SetColor(new RgbColor(0x88aeb2));
-        g.FillRectangle(0, 0, GetWidth(), GetHeight());
+        g.FillRectangle(0, 0, Width, Height);
         g.SetColor(new RgbColor(0xbfd7d9));
-        g.DrawRectangle(0, 0, GetWidth() - 1, GetHeight() - 1);
+        g.DrawRectangle(0, 0, Width - 1, Height - 1);
 
         g.SetColor(RgbColor.Black);
         g.DrawString("Cue Control", 76, 18);

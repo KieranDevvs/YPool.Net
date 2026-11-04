@@ -90,7 +90,7 @@ public class IdFrame : YahooFrame
     {
         if (e.Target == List && e is ListSelectEvent)
         {
-            if (List.GetSelected() is { } item)
+            if (List.Selected is { } item)
             {
                 var id = (Id)item.Data!;
                 NameBox.SetText(id.Caption);

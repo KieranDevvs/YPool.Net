@@ -45,7 +45,7 @@ public class SitContainer : YahooControl
         SitButton = new YahooButton(table.Applet.LookupString(0x66500017));
         NameLabel = new SeatNameLabel(pressedColor, width, lineCount, table, index);
         NameLabel.SetForeColor(color);
-        NameLabel.SetBackColor(table.GetBackColor());
+        NameLabel.SetBackColor(table.BackColor);
         Image = new YahooImage(null, table.GetAvatarWidth(index), table.GetAvatarHeight(index));
 
         if (table.Applet.NoFaceIcons)

@@ -43,7 +43,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     /// <summary>Java <c>getCurrentTurn</c>: the seat whose turn it is, or -1.</summary>
     private int GetCurrentTurn()
     {
-        for (var i = 0; i < _table!.GetSeatCount(); i++)
+        for (var i = 0; i < _table!.SeatCount; i++)
         {
             if (_table.GetGame().IsCurrentTurn(i))
             {
@@ -112,7 +112,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     {
         _table!.LogMessage(save ? _table.Applet.LookupString(0x6650008f) : _table.Applet.LookupString(0x665000ab), RgbColor.Blue);
 
-        if (_table.GetMySitIndex() >= 0 && sitIndex != _table.GetMySitIndex())
+        if (_table.MySitIndex >= 0 && sitIndex != _table.MySitIndex)
         {
             ShowCancelRequestDialog(sitIndex, save);
         }
@@ -144,13 +144,13 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     {
         var table = _table!;
 
-        if (table.GetGame().Running && table.GetMySitIndex() >= 0 && index != table.GetMySitIndex()
-            && Game.IsRated(table.GetProperties()) && Game.HaveTimePerMove(table.GetProperties()))
+        if (table.GetGame().Running && table.MySitIndex >= 0 && index != table.MySitIndex
+            && Game.IsRated(table.Properties) && Game.HaveTimePerMove(table.Properties))
         {
             var applet = table.Applet;
             var text = SitTypeToString(index);
 
-            if (table.GetGame().IsCurrentTurn(index) && !table.IsTicking())
+            if (table.GetGame().IsCurrentTurn(index) && !table.IsTicking)
             {
                 ShowForceForfeitDialog(index);
             }
@@ -158,14 +158,14 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
             {
                 _ = new OkDialog(table.GetTableControlContainer(),
                     $"{applet.LookupString(0x665000b1)}{text}{applet.LookupString(0x665000b4)}"
-                    + $"{(table.GetGame().IsCurrentTurn(table.GetMySitIndex()) ? applet.LookupString(0x6650008a) : applet.LookupString(0x665000ba))}"
+                    + $"{(table.GetGame().IsCurrentTurn(table.MySitIndex) ? applet.LookupString(0x6650008a) : applet.LookupString(0x665000ba))}"
                     + $"{applet.LookupString(0x66500093)}{text}{applet.LookupString(0x6650008e)}",
                     applet);
             }
         }
     }
 
-    public void HandleStart() => _enabled = _table!.GetMySitIndex() < 0;
+    public void HandleStart() => _enabled = _table!.MySitIndex < 0;
 
     public void HandleStop(IWireSerializable? data) => _enabled = false;
 
@@ -199,10 +199,10 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     public bool IsEnabled()
     {
         var table = _table!;
-        var flag = table.GetNumber() > 0 && table.GetFinishedGameCount() == 0;
+        var flag = table.Number > 0 && table.FinishedGameCount == 0;
 
-        if ((table.GetMySitIndex() >= 0 && flag) || (table.GetGame().Running && Game.IsRated(table.GetProperties())
-            && table.GetMySitIndex() >= 0 && !_enabled))
+        if ((table.MySitIndex >= 0 && flag) || (table.GetGame().Running && Game.IsRated(table.Properties)
+            && table.MySitIndex >= 0 && !_enabled))
         {
             _ = new AbortGameDialog(table);
             return false;
@@ -217,8 +217,8 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
         var table = _table!;
         var currentTurn = GetCurrentTurn();
 
-        if (remainingMs == 0 && table.GetMySitIndex() >= 0 && !table.GetGame().IsCurrentTurn(table.GetMySitIndex())
-            && Game.IsRated(table.GetProperties()) && Game.HaveTimePerMove(table.GetProperties()) && currentTurn >= 0)
+        if (remainingMs == 0 && table.MySitIndex >= 0 && !table.GetGame().IsCurrentTurn(table.MySitIndex)
+            && Game.IsRated(table.Properties) && Game.HaveTimePerMove(table.Properties) && currentTurn >= 0)
         {
             ShowForceForfeitDialog(currentTurn);
         }
@@ -227,7 +227,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     /// <summary>Java <c>showForceForfeitDialog</c>.</summary>
     private void ShowForceForfeitDialog(int index)
     {
-        if (Game.CanForceForfeit(_table!.GetProperties()))
+        if (Game.CanForceForfeit(_table!.Properties))
         {
             _ = new ForceForfeitDialog(_table, SitTypeToString(index), index);
         }
@@ -237,7 +237,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     internal string SitTypeToString(int index)
     {
         var table = _table!;
-        return !table.GetGame().HasPartner() || table.GetMySitIndex() % 2 != index % 2
+        return !table.GetGame().HasPartner || table.MySitIndex % 2 != index % 2
             ? table.Applet.LookupString(0x66500098)
             : table.Applet.LookupString(0x665000b8);
     }

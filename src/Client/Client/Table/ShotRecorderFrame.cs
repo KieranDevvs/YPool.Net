@@ -90,7 +90,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         bottom.Add(_clear = new YahooButton(Text("shot_clear", "Clear")), 5, 0, 4);
         container.Add(bottom, 1, 1, 0, 4, false, 2, 4, 4, 4);
 
-        _timer = applet.GetTimerHandler().Add(this, PoolTableClient.EngineStepMilliseconds);
+        _timer = applet.TimerHandler.Add(this, PoolTableClient.EngineStepMilliseconds);
         recorder.Changed += OnRecorderChanged;
         Refresh();
         Pack();
@@ -343,7 +343,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         }
         else if (e.Target == _record)
         {
-            _recorder.Enabled = _record.IsChecked();
+            _recorder.Enabled = _record.IsChecked;
         }
         else if (e.Target == _exportShot && Current is { } one)
         {
@@ -502,7 +502,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
             return;
         }
 
-        if (_slow.IsChecked() && ++_slowCount % SlowFactor != 0)
+        if (_slow.IsChecked && ++_slowCount % SlowFactor != 0)
         {
             return;
         }
@@ -793,7 +793,13 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         {
         }
 
-        public bool GetPullHintPending() => false;
+        public bool PullHintPending
+        {
+            get => false;
+            set
+            {
+            }
+        }
 
         public List<PoolBall> GetBallInPlayArea() => Game.GetBallsInPlayArea();
 
@@ -801,15 +807,15 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public YIPoint? GetCenterPoint() => Game.GetProperty("CENTER_POINT") as YIPoint;
 
-        public FixedRectangle? GetInArea() => Game.Context.Geometry.InArea;
+        public FixedRectangle? InArea => Game.Context.Geometry.InArea;
 
-        public Fixed GetLinearFriction() => Game.Context.Geometry.LinearFriction;
+        public Fixed LinearFriction => Game.Context.Geometry.LinearFriction;
 
-        public int GetMySitIndex() => -1;
+        public int MySitIndex => -1;
 
         public Obstacle[]? GetObstacles() => Game.GetProperty("OBSTACLES") as Obstacle[];
 
-        public FixedRectangle? GetPlayArea() => Game.Context.Geometry.PlayAreaBalls;
+        public FixedRectangle? PlayArea => Game.Context.Geometry.PlayAreaBalls;
 
         public YRectangle? GetPocketArea() => Game.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
 
@@ -817,11 +823,11 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public object? GetProperty(string name) => Game.GetProperty(name);
 
-        public Fixed GetRotationFriction() => Game.Context.Geometry.RotationFriction;
+        public Fixed RotationFriction => Game.Context.Geometry.RotationFriction;
 
-        public Fixed GetSideRotationFriction() => Game.Context.Geometry.SideRotationFriction;
+        public Fixed SideRotationFriction => Game.Context.Geometry.SideRotationFriction;
 
-        public int GetSitCount() => _training ? 1 : 2;
+        public int SitCount => _training ? 1 : 2;
 
         public Pocket[]? GetSlots() => Game.GetProperty("SLOTS") as Pocket[];
 
@@ -838,10 +844,6 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         public string LookupString(int id) => _applet.LookupString(id);
 
         public void Reset()
-        {
-        }
-
-        public void SetPullHintPending(bool value)
         {
         }
 

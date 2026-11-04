@@ -193,7 +193,7 @@ public class InputWidgetTests
 
             headless.Send(MouseEventKind.Down, listX + 20, listY + 40);
             Assert.Null(combo.DropDown);
-            Assert.Equal(2, combo.GetItemIndex());
+            Assert.Equal(2, combo.ItemIndex);
             Assert.Equal("Private", combo.TextBox.GetText());
 
             var action = Assert.Single(Actions(headless));
@@ -239,13 +239,13 @@ public class InputWidgetTests
         using (headless)
         {
             GalleryInputsTests.Click(headless, box, 5, 5);
-            Assert.False(box.IsChecked());
+            Assert.False(box.IsChecked);
             GalleryInputsTests.Click(headless, box, 30, 5);
-            Assert.True(box.IsChecked());
+            Assert.True(box.IsChecked);
             Assert.Equal([false, true], Actions(headless).Select(uiEvent => (bool)uiEvent.Argument!));
             box.SetEnabled(false);
             GalleryInputsTests.Click(headless, box, 5, 5);
-            Assert.True(box.IsChecked());
+            Assert.True(box.IsChecked);
         }
     }
 
@@ -270,13 +270,13 @@ public class InputWidgetTests
             Assert.Same(first, third.NextInGroup);
 
             GalleryInputsTests.Click(headless, third, 5, 5);
-            Assert.Equal([false, false, true], new[] { first, second, third }.Select(x => x.IsChecked()));
+            Assert.Equal([false, false, true], new[] { first, second, third }.Select(x => x.IsChecked));
 
             GalleryInputsTests.Click(headless, third, 5, 5); // a checked radio can't be unchecked
-            Assert.True(third.IsChecked());
+            Assert.True(third.IsChecked);
 
             second.SetChecked(true);
-            Assert.Equal([false, true, false], new[] { first, second, third }.Select(x => x.IsChecked()));
+            Assert.Equal([false, true, false], new[] { first, second, third }.Select(x => x.IsChecked));
             Assert.Single(Actions(headless));
         }
     }

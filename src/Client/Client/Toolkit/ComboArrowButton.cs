@@ -25,8 +25,8 @@ public class ComboArrowButton : YahooComponent
         for (var i = 0; i < 2; i++)
         {
             g.SetColor(Combo.ArrowPressed ^ (i % 2 == 0) ? RgbColor.White : Combo.GetShadowColor());
-            g.MirrorLine(0, 0, 0, 0, GetWidth() - 1, 0, GetWidth(), GetHeight(), i * 2);
-            g.MirrorLine(0, 0, 0, 0, 0, GetHeight() - 1, GetWidth(), GetHeight(), i * 2);
+            g.MirrorLine(0, 0, 0, 0, Width - 1, 0, Width, Height, i * 2);
+            g.MirrorLine(0, 0, 0, 0, 0, Height - 1, Width, Height, i * 2);
         }
 
         g.SetColor(Combo.Disabled ? RgbColor.Gray : RgbColor.Black);

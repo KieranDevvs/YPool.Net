@@ -328,12 +328,12 @@ public class CueSprite : YahooComponent, IWireSerializable
     /// <summary>Java <c>doChangeDirection</c>: left/right arrow pressed (a pulled cue is reset instead).</summary>
     public void DoChangeDirection(KeyEvent? uiEvent, int key)
     {
-        if (!IsActive() || key != Keys.Left && key != Keys.Right)
+        if (!IsActive || key != Keys.Left && key != Keys.Right)
         {
             return;
         }
 
-        if (IsPulled())
+        if (IsPulled)
         {
             DoResetCue();
             ResetDirectionalHold();
@@ -347,7 +347,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     /// <summary>Java <c>doChangePower</c>: down arrow pulls the cue 2 pixels, up pushes it back.</summary>
     public void DoChangePower(KeyEvent? uiEvent, int key)
     {
-        if (!IsActive() || SelectedBall is null || !IsVisible())
+        if (!IsActive || SelectedBall is null || !IsVisible)
         {
             return;
         }
@@ -360,7 +360,7 @@ public class CueSprite : YahooComponent, IWireSerializable
             PullCue(f1 + 2.0F);
         }
 
-        if (key == Keys.Up && IsPulled())
+        if (key == Keys.Up && IsPulled)
         {
             if (f1 - 2.0F <= 0.0F)
             {
@@ -378,7 +378,7 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public void DoResetCue()
     {
-        if (!IsActive() || SelectedBall is null || !IsVisible())
+        if (!IsActive || SelectedBall is null || !IsVisible)
         {
             return;
         }
@@ -391,7 +391,7 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public void DoStrike(KeyEvent? uiEvent, int key)
     {
-        if (IsPulled() && RestTip.Distance(Tip) > 0.0F)
+        if (IsPulled && RestTip.Distance(Tip) > 0.0F)
         {
             SetStroke(true);
             SetPulled(false);
@@ -426,7 +426,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         var key = e.Key;
 
-        if (!IsActive())
+        if (!IsActive)
         {
             return false;
         }
@@ -472,7 +472,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         int x = e.X, y = e.Y;
 
-        if (!IsActive())
+        if (!IsActive)
         {
             ForwardToAimer(e);
             return true;
@@ -488,7 +488,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         int x = e.X, y = e.Y;
 
-        if (!IsActive())
+        if (!IsActive)
         {
             ForwardToAimer(e);
             return true;
@@ -515,7 +515,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         int x = e.X, y = e.Y;
 
-        if (!IsActive())
+        if (!IsActive)
         {
             ForwardToAimer(e);
             return true;
@@ -529,9 +529,9 @@ public class CueSprite : YahooComponent, IWireSerializable
     /// <summary>Java <c>Fk</c>: left press: grab the cue to aim (a pulled cue is reset first).</summary>
     public bool HandleGrab(MouseEvent uiEvent, int x, int y)
     {
-        if (!IsGrabbed())
+        if (!IsGrabbed)
         {
-            if (IsPulled())
+            if (IsPulled)
             {
                 DoResetCue();
             }
@@ -588,7 +588,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         var flag = false;
 
-        if (IsGrabbed())
+        if (IsGrabbed)
         {
             AimAt(x, y, true);
             ForwardToAimer(uiEvent);
@@ -658,16 +658,16 @@ public class CueSprite : YahooComponent, IWireSerializable
         return true;
     }
 
-    public bool IsActive() => _active;
+    public bool IsActive => _active;
 
-    public bool IsChanged() => _changed;
+    public bool IsChanged => _changed;
 
     /// <summary>Java <c>isGrabed</c>.</summary>
-    public bool IsGrabbed() => _grabbed;
+    public bool IsGrabbed => _grabbed;
 
-    public bool IsPulled() => _pulled;
+    public bool IsPulled => _pulled;
 
-    public bool IsVisible() => _visible;
+    public bool IsVisible => _visible;
 
     /// <summary>Java <c>Kk</c>: right release: strike if pulled past the ball's radius, else cancel.</summary>
     public bool HandleEndPull(MouseEvent uiEvent, int x, int y)
@@ -675,7 +675,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         _pullDrag = false;
         var flag = false;
 
-        if (IsActive() && IsPulled())
+        if (IsActive && IsPulled)
         {
             if (SelectedBall!.Distance(Tip.Copy()) > SelectedBall.Radius)
             {
@@ -871,7 +871,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         var flag = false;
 
-        if (IsPulled())
+        if (IsPulled)
         {
             _scratchPoint.SetCoordinates(x + _positionX, y + _positionY);
             _pull.SetCoordinates(_pullStart, _scratchPoint);
@@ -1025,7 +1025,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     /// <summary>Java <c>strike</c>: tells the pool area to strike (<c>"strike"</c>).</summary>
     public void Strike()
     {
-        if (IsPulled())
+        if (IsPulled)
         {
             SetStroke(true);
             SetPulled(false);
@@ -1041,7 +1041,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     /// <summary>Java <c>Tk</c>: aim so the shot goes towards <paramref name="target"/> (ignored within 11 pixels of the ball). Overwrites <paramref name="target"/>.</summary>
     public void AimTowards(YPoint target)
     {
-        if (!IsActive() || SelectedBall is null)
+        if (!IsActive || SelectedBall is null)
         {
             return;
         }
@@ -1110,7 +1110,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>wk</c>: visible, on a ball and active.</summary>
-    public bool IsAiming() => IsVisible() && SelectedBall is not null && IsActive();
+    public bool IsAiming => IsVisible && SelectedBall is not null && IsActive;
 
     /// <summary>Java <c>Wk</c>: a fresh cue: on the ball, pointing at it from (275, 148); or idle at the side with no ball.</summary>
     public void ResetPosition()
@@ -1168,7 +1168,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         _positionY = top;
         SetLocation(WorldLeft + _positionX, WorldTop + _positionY);
 
-        if (SelectedBall is not null && IsActive())
+        if (SelectedBall is not null && IsActive)
         {
             _aimer.ComputeAim(SelectedBall, Cue);
         }

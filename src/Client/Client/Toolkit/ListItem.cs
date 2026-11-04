@@ -55,5 +55,5 @@ public class ListItem
     }
 
     /// <summary>Java <c>ay</c>: the list box's sort column.</summary>
-    public int GetSortColumn() => List.SortColumn;
+    public int SortColumn => List.SortColumn;
 }

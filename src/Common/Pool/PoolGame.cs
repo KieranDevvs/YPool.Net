@@ -218,7 +218,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
         foreach (var ball in Balls)
         {
-            if (!ReferenceEquals(ball, cueBall) && ball.IsAtInitialPosition())
+            if (!ReferenceEquals(ball, cueBall) && ball.IsAtInitialPosition)
             {
                 count++;
             }
@@ -236,7 +236,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
         var ball = GetBall(index);
 
-        if (ball is null || ball.InSlot || !ball.IsAtInitialPosition())
+        if (ball is null || ball.InSlot || !ball.IsAtInitialPosition)
         {
             return false;
         }
@@ -246,7 +246,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
         foreach (var other in Balls)
         {
-            if (other is null || other.Index == 0 || other.Index == index || other.InSlot || !other.IsAtInitialPosition())
+            if (other is null || other.Index == 0 || other.Index == index || other.InSlot || !other.IsAtInitialPosition)
             {
                 continue;
             }
@@ -412,7 +412,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         switch (Rules.GetState())
         {
             case 0:
-                ChangeTurn(Rules.IsTurnChanged(), false);
+                ChangeTurn(Rules.IsTurnChanged, false);
                 break;
             case 1:
                 EndGame(Rules.GetWinFlag());
@@ -566,7 +566,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
             return false;
         }
 
-        return !Rules.RestrictsBreakPlacement() || !ReferenceEquals(ball, Rules.GetWhiteBall())
+        return !Rules.RestrictsBreakPlacement() || !ReferenceEquals(ball, Rules.WhiteBall)
             || !IsFirstStrike() || Rules.GetAimBallInitialArea().ContainsPoint(x, y);
     }
 
@@ -590,7 +590,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return value;
     }
 
-    public Pocket? GetSelectedSlot() => SelectedSlotIndex == -1 ? null : Context.Geometry.Pockets[SelectedSlotIndex];
+    public Pocket? SelectedSlot => SelectedSlotIndex == -1 ? null : Context.Geometry.Pockets[SelectedSlotIndex];
 
     public void HandleBallCollision(PoolBall a, PoolBall b)
     {
@@ -599,7 +599,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
         if (!TurnCollided)
         {
-            FirstCollidedBall = a.IsMoving() ? b : a;
+            FirstCollidedBall = a.IsMoving ? b : a;
             TurnCollided = true;
             _handler?.HandleFirstContact(FirstCollidedBall);
         }
@@ -676,7 +676,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         }
 
         Engine = new PoolEngine(Context, this);
-        Balls = new PoolBall[Rules.GetBallCount()];
+        Balls = new PoolBall[Rules.BallCount];
         TurnNumber = 0;
     }
 
@@ -687,7 +687,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     {
         foreach (var ball in Balls)
         {
-            if (ReferenceEquals(ball, Rules.GetWhiteBall()) || Rules.GetInitialPosition(ball.Index).Same(ball))
+            if (ReferenceEquals(ball, Rules.WhiteBall) || Rules.GetInitialPosition(ball.Index).Same(ball))
             {
                 continue;
             }
@@ -702,9 +702,6 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     public bool IsOnTable(PoolBall ball) => !Engine.BallsInSlot.Contains(ball);
 
     public bool IsSameTurn(int turn) => Turn == turn;
-
-    /// <summary>Java <c>nj</c>.</summary>
-    public int GetType0() => Type0;
 
     public override void Read(WireReader input)
     {
@@ -784,7 +781,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         InitialAimState = true;
         SelectedSlotIndex = -1;
 
-        var count = Rules.GetBallCount();
+        var count = Rules.BallCount;
         var nineBall = Rules is NineBallSetup or NineBallTrainingSetup;
 
         for (var j = 0; j < count; j++)
@@ -839,7 +836,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
             _result.TurnInArea.Add(ball.Index);
             _result.TurnInArea.Add(ball.X.Raw);
             _result.TurnInArea.Add(ball.Y.Raw);
-            _result.TurnInArea.Add(ball.GetSlot());
+            _result.TurnInArea.Add(ball.Slot);
         }
 
         return _result;
@@ -915,7 +912,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     /// <summary>Java <c>yj</c>: every object ball is still at its rack position.</summary>
     public bool IsRackUntouched()
     {
-        var white = Rules.GetWhiteBall();
+        var white = Rules.WhiteBall;
 
         foreach (var ball in Balls)
         {

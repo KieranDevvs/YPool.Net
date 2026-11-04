@@ -276,8 +276,8 @@ public class PoolTopMessageOverlay : YahooComponent
 
     public override void Paint(YahooGraphics g)
     {
-        var bannerWidth = Math.Max(120, Math.Min(GetWidth(), Math.Max(_content.GetWidth(), _content.GetPreferredWidth())));
-        var bannerHeight = GetHeight();
+        var bannerWidth = Math.Max(120, Math.Min(Width, Math.Max(_content.Width, _content.GetPreferredWidth())));
+        var bannerHeight = Height;
         YahooGraphics? overlay = null;
 
         try

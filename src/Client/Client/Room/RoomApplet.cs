@@ -203,7 +203,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
     public string UiText(string key, string fallback, string? argument) => Ui.Get(key, fallback, argument);
 
-    public TimerEngine GetTimerHandler() => Processor.Timers;
+    public TimerEngine TimerHandler => Processor.Timers;
 
     /// <summary>Records every shot at our tables (null: off for this client). Shown by the table window's Options.</summary>
     public ShotRecorder? ShotRecorder => _clientOptions.ShotRecorder;
@@ -288,7 +288,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         if (e.Target == SmallWindowsCheckBox)
         {
-            ChangeIdProperty("games_common_smallwindows", SmallWindowsCheckBox.IsChecked());
+            ChangeIdProperty("games_common_smallwindows", SmallWindowsCheckBox.IsChecked);
             return true;
         }
 
@@ -358,7 +358,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         if (e.Target == IdList)
         {
-            if (IdList.GetSelected() is { Data: Id id })
+            if (IdList.Selected is { Data: Id id })
             {
                 Information(id.Name);
             }
@@ -368,7 +368,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         if (e.Target == DeclineAllInvitesCheckBox)
         {
-            DeclineAllInvites(DeclineAllInvitesCheckBox.IsChecked());
+            DeclineAllInvites(DeclineAllInvitesCheckBox.IsChecked);
             return true;
         }
 
@@ -380,19 +380,19 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         {
             if (e.Target == InstantMessagesFromFriendsOnlyCheckBox)
             {
-                InstantMessagesFromFriendsOnly(argument is bool fromFriendsOnly ? fromFriendsOnly : InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+                InstantMessagesFromFriendsOnly(argument is bool fromFriendsOnly ? fromFriendsOnly : InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
                 return true;
             }
 
             if (e.Target == ShowLinkToYahooMessengerCheckBox)
             {
-                ChangeIdProperty("prowler_g", argument is bool showLink ? showLink : ShowLinkToYahooMessengerCheckBox.IsChecked());
+                ChangeIdProperty("prowler_g", argument is bool showLink ? showLink : ShowLinkToYahooMessengerCheckBox.IsChecked);
                 return true;
             }
 
             if (e.Target == ShowAllStarMemberShipCheckBox)
             {
-                ChangeIdProperty("games_common_hidestar", !(argument is bool showAllStar ? showAllStar : ShowAllStarMemberShipCheckBox.IsChecked()));
+                ChangeIdProperty("games_common_hidestar", !(argument is bool showAllStar ? showAllStar : ShowAllStarMemberShipCheckBox.IsChecked));
                 return true;
             }
 
@@ -469,7 +469,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
     {
         IdProperties[key] = value;
 
-        if (IsConnected())
+        if (IsConnected)
         {
             RoomClient!.SetPreference(key, value);
         }
@@ -915,14 +915,14 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
     internal void DoPrivateChat(string name, string message)
     {
-        if (Closed || IgnoredNames.ContainsKey(name) || (InstantMessagesFromFriendsOnlyCheckBox.IsChecked() && !Friends.Contains(name)))
+        if (Closed || IgnoredNames.ContainsKey(name) || (InstantMessagesFromFriendsOnlyCheckBox.IsChecked && !Friends.Contains(name)))
         {
             return;
         }
 
         if (!PrivateChatTable.TryGetValue(name, out var frame))
         {
-            frame = new PrivateChatFrame(this, name, InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+            frame = new PrivateChatFrame(this, name, InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
             PrivateChatTable[name] = frame;
         }
 
@@ -977,7 +977,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
     public void Exit()
     {
-        if (IsConnected())
+        if (IsConnected)
         {
             ConnectionState = 2;
             _ = Game!.ExitAsync();
@@ -1174,7 +1174,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         IdList = CreateIdList(true, 2);
         var sayLabel = new YahooLabel(LookupString(0x665000fd));
         sayLabel.SetBackColor(DefaultSayLabelColor);
-        ChatTextBox = new YahooTextBox(GetTimerHandler());
+        ChatTextBox = new YahooTextBox(TimerHandler);
 
         ChatPanel.Add(sayLabel, 1, 1, 0, 0);
         ChatPanel.Add(ChatTextBox, 1, 1, 1, 0, false);
@@ -1191,7 +1191,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         Provisional = LookupString(0x665000f4);
         SmallWindowsCheckBox = new YahooCheckBox(LookupString(0x66500108));
 
-        var twoSeats = TableSettings.GetSitCount() == 2;
+        var twoSeats = TableSettings.SitCount == 2;
         _tableColumnIndex = !RatingMilestones && !IsLadder ? 1 : 2;
 
         LeftColumn = new YahooControl();
@@ -1218,7 +1218,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         ConnectionStatusLabel.SetForeColor(GetYahooColor("yahoo.games.tablelist_fg", 255));
 
         TableList = CreateTableList();
-        _rightPanel.Add(TableList, 17, 1, 3, TableSettings.GetSitCount() != 2 ? 3 : 2, 1, 1, 1, 4, 4, 0, 4);
+        _rightPanel.Add(TableList, 17, 1, 3, TableSettings.SitCount != 2 ? 3 : 2, 1, 1, 1, 4, 4, 0, 4);
 
         if (RatingMilestones)
         {
@@ -1263,7 +1263,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         _rightPanel.Add(ChatPanel, 10, 1, 2, 2, 1, 1, 4, 4, 4, 4, 4);
 
         // ---- AbstractYahooGamesApplet (end of initProperties) ----
-        if (HasAppletCredentials())
+        if (HasAppletCredentials)
         {
             ConnectToServer();
         }
@@ -1307,7 +1307,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
     private void UpdateOuterWindowTitle() =>
         Frame.Title = $"{PageTitle}{(Label.Length > 0 ? $" - Room: {Label}" : "")}";
 
-    public bool IsConnected() => ConnectionState == 0;
+    public bool IsConnected => ConnectionState == 0;
 
     public bool IsIgnored(string name) => IgnoredNames.ContainsKey(name);
 
@@ -1369,7 +1369,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         if (MyAvatar < AvatarList.Size())
         {
-            AvatarList.SetCurrentAvatar(MyAvatar);
+            AvatarList.CurrentAvatar = MyAvatar;
         }
     }
 
@@ -1388,7 +1388,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
     /// <summary>Java <c>plawNow</c> (sic).</summary>
     public void PlawNow()
     {
-        if (IsConnected())
+        if (IsConnected)
         {
             RoomClient!.PlayNow();
         }
@@ -1480,7 +1480,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
     // ===================== login (AbstractYahooGamesApplet; AppletLogin) =====================
 
-    protected bool HasAppletCredentials() => _cookie.Length > 0 && _yahooCookie.Length > 0;
+    protected bool HasAppletCredentials => _cookie.Length > 0 && _yahooCookie.Length > 0;
 
     protected string ExtractIdFromCookie() => _cookie.StartsWith("id=", StringComparison.Ordinal) ? _cookie[3..] : _cookie;
 
@@ -1515,7 +1515,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
     string IAppletLoginHost.CookieName => ExtractIdFromCookie();
 
-    ILoginView IAppletLoginHost.CreateLoginDialog() => new LoginDialog(Container, GetTimerHandler(), InternationalCode, GetParameter("room"));
+    ILoginView IAppletLoginHost.CreateLoginDialog() => new LoginDialog(Container, TimerHandler, InternationalCode, GetParameter("room"));
 
     void IAppletLoginHost.UseCredentials(GameCredentials credentials)
     {

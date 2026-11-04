@@ -80,7 +80,7 @@ public sealed class ComponentList : YahooList
         base.MarkDirty();
     }
 
-    public override int GetCanvasHeight() => _canvasHeight;
+    public override int CanvasHeight => _canvasHeight;
 
     public override void Detach()
     {
@@ -93,7 +93,7 @@ public sealed class ComponentList : YahooList
         base.Detach();
     }
 
-    public override int GetCanvasWidth() => _contentWidth;
+    public override int CanvasWidth => _contentWidth;
 
     /// <summary>Java <c>ew</c>.</summary>
     public void Append(YahooComponent component) => Insert(component, Items.Count);

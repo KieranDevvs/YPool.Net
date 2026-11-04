@@ -44,7 +44,20 @@ public class ColorChannelSlider : YahooComponent
         return true;
     }
 
-    public int GetValue() => _value;
+    public int Value
+    {
+        get => _value;
+        set
+        {
+            var clamped = Clamp(value);
+
+            if (_value != clamped)
+            {
+                _value = clamped;
+                Invalidate();
+            }
+        }
+    }
 
     public override void Paint(YahooGraphics g)
     {
@@ -77,17 +90,6 @@ public class ColorChannelSlider : YahooComponent
         g.FillRectangle(knobLeft, TrackTop - 3, KnobWidth, TrackHeight + 6);
         g.SetColor(RgbColor.Black);
         g.DrawRectangle(knobLeft, TrackTop - 3, KnobWidth, TrackHeight + 6);
-    }
-
-    public void SetValue(int value)
-    {
-        var clamped = Clamp(value);
-
-        if (_value != clamped)
-        {
-            _value = clamped;
-            Invalidate();
-        }
     }
 
     private static int Clamp(int value)

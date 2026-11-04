@@ -158,7 +158,7 @@ public class English : YahooControl, IWireSerializable
 
     public bool IsActive => _active;
 
-    public bool IsChanged() => _changed;
+    public bool IsChanged => _changed;
 
     /// <summary>Java <c>Ob</c>.</summary>
     public void SetArea(YahooComponent area) => _area = area;

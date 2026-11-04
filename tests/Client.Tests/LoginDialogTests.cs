@@ -37,7 +37,7 @@ public sealed class LoginDialogTests : IDisposable
         Assert.True(_dialog.IsShowing);
         Assert.Equal("Login", _dialog.Title);
         Assert.Equal(LoginMode.SignIn, _dialog.CurrentMode);
-        Assert.True(_dialog.SignInChoice.IsChecked());
+        Assert.True(_dialog.SignInChoice.IsChecked);
         Assert.Equal([true, true, false, false], _dialog.FieldsShown);
         Assert.Equal(["User Name", "Password"], _dialog.FieldLabels.Take(2));
         Assert.Equal("Enter Room", _dialog.PrimaryCaption);
@@ -59,9 +59,9 @@ public sealed class LoginDialogTests : IDisposable
         Assert.Equal([true, true, true, true], _dialog.FieldsShown);
         Assert.Equal(["User Name", "Current Password", "New Password", "Confirm New Password"], _dialog.FieldLabels);
         Assert.Equal("Update Password", _dialog.PrimaryCaption);
-        Assert.False(_dialog.SignInChoice.IsChecked());
-        Assert.False(_dialog.RegisterChoice.IsChecked());
-        Assert.True(_dialog.ChangePasswordChoice.IsChecked());
+        Assert.False(_dialog.SignInChoice.IsChecked);
+        Assert.False(_dialog.RegisterChoice.IsChecked);
+        Assert.True(_dialog.ChangePasswordChoice.IsChecked);
     }
 
     [Fact]

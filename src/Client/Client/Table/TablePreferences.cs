@@ -96,13 +96,13 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
             return;
         }
 
-        _window.Aimer.SetGhostStyle(_window.GhostStyleComboBox.GetItemIndex() switch
+        _window.Aimer.GhostStyle = _window.GhostStyleComboBox.ItemIndex switch
         {
             0 => Aim.StyleOutline,
             1 => Aim.StyleGreenOutline,
             2 => Aim.StyleRedOutline,
             _ => Aim.StyleGhostImage,
-        });
+        };
     }
 
     public void ApplyTableColorSelection()
@@ -112,7 +112,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
             return;
         }
 
-        var index = _window.TableColorComboBox.GetItemIndex();
+        var index = _window.TableColorComboBox.ItemIndex;
 
         if (index < 0 || index >= ColorNames.Length)
         {
@@ -157,7 +157,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
             return;
         }
 
-        if (_window.TableColorComboBox.GetItemIndex() != ColorNames.Length - 1)
+        if (_window.TableColorComboBox.ItemIndex != ColorNames.Length - 1)
         {
             _window.TableColorComboBox.Select(ColorNames.Length - 1);
         }
@@ -207,7 +207,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
     /// <summary>Java <c>clamp</c> (min wins when min &gt; max, unlike Math.Clamp which throws).</summary>
     private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
 
-    public bool IsCueControlPanelVisible() => _window.CueControlPanel is { Clipped: true, HitTestDisabled: false };
+    public bool IsCueControlPanelVisible => _window.CueControlPanel is { Clipped: true, HitTestDisabled: false };
 
     public void SetCueControlPanelVisible(bool visible)
     {
@@ -232,13 +232,12 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
         }
 
         _window.CueControlPanel.Invalidate();
-        _window.CueControlPanel.GetParent()?.Invalidate();
+        _window.CueControlPanel.Parent?.Invalidate();
     }
 
-    public bool IsCustomTableColorPanelVisible() => _window.CustomTableColorPanel is { Clipped: true, HitTestDisabled: false };
+    public bool IsCustomTableColorPanelVisible => _window.CustomTableColorPanel is { Clipped: true, HitTestDisabled: false };
 
-    private bool IsCustomTableColorSelected() =>
-        _window.TableColorComboBox is not null && _window.TableColorComboBox.GetItemIndex() >= 0 && ColorValues[_window.TableColorComboBox.GetItemIndex()] is null;
+    private bool IsCustomTableColorSelected => _window.TableColorComboBox is not null && _window.TableColorComboBox.ItemIndex >= 0 && ColorValues[_window.TableColorComboBox.ItemIndex] is null;
 
     public void SetCustomTableColorPanelVisible(bool visible)
     {
@@ -268,7 +267,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
         }
 
         _window.CustomTableColorPanel.Invalidate();
-        _window.CustomTableColorPanel.GetParent()?.Invalidate();
+        _window.CustomTableColorPanel.Parent?.Invalidate();
     }
 
     private void RefreshTableColorUi()
@@ -280,7 +279,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
 
         if (_window.CustomTableColorPanel is not null)
         {
-            SetCustomTableColorPanelVisible(IsCustomTableColorSelected());
+            SetCustomTableColorPanelVisible(IsCustomTableColorSelected);
         }
     }
 
@@ -382,7 +381,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
             return;
         }
 
-        var index = _window.TableColorComboBox.GetItemIndex();
+        var index = _window.TableColorComboBox.ItemIndex;
 
         if (index >= 0 && index < ColorNames.Length - 1)
         {

@@ -21,7 +21,7 @@ public class InvitedFrame : YahooFrame
     public InvitedFrame(RoomTable table, Id id, RoomApplet applet)
         : base(applet.LookupString(0x6650007c), true, applet.Processor)
     {
-        ReasonTextBox = new YahooTextBox(applet.GetTimerHandler(), 240);
+        ReasonTextBox = new YahooTextBox(applet.TimerHandler, 240);
         AcceptButton = new YahooButton(applet.LookupString(0x66500079));
         DeclineAllCheckBox = new YahooCheckBox(applet.LookupString(0x6650007b));
 
@@ -74,8 +74,8 @@ public class InvitedFrame : YahooFrame
 
         if (e.Target == DeclineAllCheckBox)
         {
-            _applet.DeclineAllInvites(DeclineAllCheckBox.IsChecked());
-            _applet.DeclineAllInvitesCheckBox.SetChecked(DeclineAllCheckBox.IsChecked());
+            _applet.DeclineAllInvites(DeclineAllCheckBox.IsChecked);
+            _applet.DeclineAllInvitesCheckBox.SetChecked(DeclineAllCheckBox.IsChecked);
 
             return true;
         }

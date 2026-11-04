@@ -84,7 +84,15 @@ public class Aim : YahooComponent
     /// <summary>The ghost ball positions (for tests).</summary>
     public IReadOnlyList<YPoint> Path => _path;
 
-    public int GetMarkerStyle() => _markerStyle;
+    public int MarkerStyle
+    {
+        get => _markerStyle;
+        set
+        {
+            _markerStyle = value;
+            Invalidate();
+        }
+    }
 
     private int GetResolvedMarkerStyle()
     {
@@ -115,12 +123,6 @@ public class Aim : YahooComponent
         StyleGreenOutline => _green,
         _ => RgbColor.White,
     };
-
-    public void SetMarkerStyle(int style)
-    {
-        _markerStyle = style;
-        Invalidate();
-    }
 
     public override void Paint(YahooGraphics g)
     {

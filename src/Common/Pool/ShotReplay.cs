@@ -209,7 +209,7 @@ public sealed class ShotReplay
     {
         var builder = new StringBuilder();
         builder.Append(CultureInfo.InvariantCulture,
-            $"running={game.Running} turn={game.Turn} turnNum={game.TurnNumber} turnChanged={game.Rules.IsTurnChanged()} groups={game.Type0}/{game.Type1} ");
+            $"running={game.Running} turn={game.Turn} turnNum={game.TurnNumber} turnChanged={game.Rules.IsTurnChanged} groups={game.Type0}/{game.Type1} ");
         builder.Append(CultureInfo.InvariantCulture, $"targetBall={game.Rules.GetTargetBall()} calledPocket={game.SelectedSlotIndex}");
 
         if (game.Rules is NineBallSetup nine)

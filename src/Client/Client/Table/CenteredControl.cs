@@ -8,6 +8,6 @@ public class CenteredControl : YahooControl
     public override void Layout()
     {
         base.Layout();
-        SetLocation((GetParent()!.GetWidth() - GetPreferredWidth()) / 2, (GetParent()!.GetHeight() - GetPreferredHeight()) / 2);
+        SetLocation((Parent!.Width - GetPreferredWidth()) / 2, (Parent!.Height - GetPreferredHeight()) / 2);
     }
 }

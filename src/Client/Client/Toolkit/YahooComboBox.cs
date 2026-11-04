@@ -18,7 +18,7 @@ public class YahooComboBox : YahooControl
     /// <summary>Java <c>ycc_b</c>: the item last picked from the list (0 once the first item is added); <see cref="Select"/> doesn't update it.</summary>
     public int PickedIndex = -1;
 
-    /// <summary>Java <c>ycc_c</c>: the current item (<see cref="GetItemIndex"/>).</summary>
+    /// <summary>Java <c>ycc_c</c>: the current item (<see cref="ItemIndex"/>).</summary>
     public int ItemIndex;
 
     /// <summary>Java <c>ycc_d</c>: the highlighted item in the open list, or -1.</summary>
@@ -77,7 +77,7 @@ public class YahooComboBox : YahooControl
         DropDown = null;
     }
 
-    public int GetPopupItemHeight() => ItemMetrics.Height;
+    public int PopupItemHeight => ItemMetrics.Height;
 
     public int GetPopupVisibleCount()
     {
@@ -100,13 +100,13 @@ public class YahooComboBox : YahooControl
 
     public int GetPopupListWidth() => GetPreferredWidth() + (HasPopupScrollBar() ? 12 : 0);
 
-    public int GetPopupHeight() => GetPopupItemHeight() * GetPopupVisibleCount();
+    public int GetPopupHeight() => PopupItemHeight * GetPopupVisibleCount();
 
     /// <summary>Java <c>an</c>: creates the list (a subclass could supply another).</summary>
     protected virtual void CreateDropDown(int width, int height) => DropDown = new ComboDropDown(this, width, height);
 
     /// <summary>Java <c>cn</c>.</summary>
-    public int GetItemCount() => Items.Count;
+    public int ItemCount => Items.Count;
 
     public override bool OnMouseDown(MouseEvent e)
     {
@@ -125,9 +125,9 @@ public class YahooComboBox : YahooControl
                 var defaultTop = GetWorldTop(container) + GetPreferredHeight();
                 var top = defaultTop;
 
-                if (top + height > container.GetHeight())
+                if (top + height > container.Height)
                 {
-                    top = container.GetHeight() - height;
+                    top = container.Height - height;
                 }
 
                 if (top < 0)
@@ -223,8 +223,6 @@ public class YahooComboBox : YahooControl
         }
     }
 
-    public int GetItemIndex() => ItemIndex;
-
     public override int GetPreferredWidth()
     {
         var maxWidth = 0;
@@ -246,7 +244,7 @@ public class YahooComboBox : YahooControl
     {
         TextBox.BackColor = GetFaceColor();
         base.Paint(g);
-        g.DrawRoundedFrame(0, 0, GetWidth(), GetHeight(), GetLightColor(), GetDarkColor());
+        g.DrawRoundedFrame(0, 0, Width, Height, GetLightColor(), GetDarkColor());
     }
 
     public override void Attach()

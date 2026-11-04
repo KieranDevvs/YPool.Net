@@ -14,7 +14,7 @@ public sealed class RoomTable
         Number = number;
         Properties = properties;
         SeatCount = Training = applet.TableSettings.IsTraining(properties);
-        Sit = new Id?[applet.TableSettings.GetSitCount()];
+        Sit = new Id?[applet.TableSettings.SitCount];
         PropertiesText = applet.TableSettings.ToString(properties, applet);
         Time = time;
     }

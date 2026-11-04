@@ -56,18 +56,18 @@ public class StatusBubble : CenteredControl
 
     public override void Paint(YahooGraphics g)
     {
-        if (!_label.GetFirstLine().Equals("", StringComparison.Ordinal))
+        if (!_label.FirstLine.Equals("", StringComparison.Ordinal))
         {
             if (_framed)
             {
-                RaisedFrame.DrawRaisedFrame(g, FramedColor, 0, 0, GetWidth() - 1, GetHeight() - 1);
+                RaisedFrame.DrawRaisedFrame(g, FramedColor, 0, 0, Width - 1, Height - 1);
             }
             else
             {
                 g.SetColor(GetBackColor());
-                g.FillRectangle(1, 1, GetWidth() - 2, GetHeight() - 2);
+                g.FillRectangle(1, 1, Width - 2, Height - 2);
                 g.SetColor(GetForeColor());
-                g.DrawOctagon(0, 0, GetWidth(), GetHeight(), 2);
+                g.DrawOctagon(0, 0, Width, Height, 2);
             }
 
             base.Paint(g);

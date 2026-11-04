@@ -23,7 +23,7 @@ public abstract partial class PoolSetup : ISetup
 
     public virtual FixedRectangle GetAimBallInitialArea() => new(Fixed.Zero, Fixed.Zero, Fixed.Zero, Fixed.Zero);
 
-    public virtual int GetBallCount() => 8;
+    public virtual int BallCount => 8;
 
     public virtual YIPoint GetInitialPosition(int index) => new();
 
@@ -31,7 +31,7 @@ public abstract partial class PoolSetup : ISetup
 
     public virtual int GetState() => 0;
 
-    public virtual PoolBall? GetWhiteBall() => null;
+    public virtual PoolBall? WhiteBall => null;
 
     public virtual void InitializeWB()
     {
@@ -39,7 +39,7 @@ public abstract partial class PoolSetup : ISetup
 
     public virtual bool IsFoul() => false;
 
-    public bool IsTurnChanged() => TurnChanged;
+    public bool IsTurnChanged => TurnChanged;
 
     public abstract bool IsWhiteBall(PoolBall ball);
 

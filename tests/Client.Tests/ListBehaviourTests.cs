@@ -71,8 +71,8 @@ public class ListBehaviourTests
             var y = canvas.GetWorldTop(headless.Container) + list.ItemHeight + 2;
             var input = new GalleryListsTests.Input(headless);
             input.Click(x, y);
-            Assert.Same(list.Items[1], list.GetSelected());
-            Assert.Equal(1, list.GetClickedColumn());
+            Assert.Same(list.Items[1], list.Selected);
+            Assert.Equal(1, list.ClickedColumn);
             var select = Assert.Single(headless.Unhandled.OfType<ListSelectEvent>());
             Assert.Equal(1, select.Argument);
 
@@ -82,13 +82,13 @@ public class ListBehaviourTests
             var action = Assert.Single(headless.Unhandled.OfType<ActionEvent>());
             Assert.Same(list, action.Target);
             Assert.Equal(1, action.Argument);
-            Assert.Same(list.Items[1], list.GetSelected());
+            Assert.Same(list.Items[1], list.Selected);
 
             // Below the last row: deselects, no event.
             headless.Unhandled.Clear();
             list.Clear();
             input.Click(x, y);
-            Assert.Null(list.GetSelected());
+            Assert.Null(list.Selected);
             Assert.Empty(headless.Unhandled);
         }
     }
@@ -109,7 +109,7 @@ public class ListBehaviourTests
 
             input.Click(barX, by + bar.Height - 5);
             Assert.Equal(list.ItemHeight, view.ScrollTop);
-            Assert.Equal(list.ItemHeight, bar.GetValue());
+            Assert.Equal(list.ItemHeight, bar.Value);
             input.Click(barX, by + 5);
             Assert.Equal(0, view.ScrollTop);
             input.Click(barX, by + 5);
@@ -209,21 +209,21 @@ public class ListBehaviourTests
         }
 
         headless.Show();
-        Assert.Equal(0, list.GetCurrentAvatar());
+        Assert.Equal(0, list.CurrentAvatar);
         Assert.True(list.GetEntry(0).IsSelected);
 
         YahooComponent canvas = list.List.Canvas;
         new GalleryListsTests.Input(headless).Click(canvas.GetWorldLeft(headless.Container) + 4, canvas.GetWorldTop(headless.Container) + 20);
-        Assert.Equal(1, list.GetCurrentAvatar());
+        Assert.Equal(1, list.CurrentAvatar);
         Assert.False(list.GetEntry(0).IsSelected);
         Assert.Equal(headless.Container.GetForeColor(), list.GetEntry(1).BackColor);
 
         list.RemoveAt(0);
-        Assert.Equal(0, list.GetCurrentAvatar());
+        Assert.Equal(0, list.CurrentAvatar);
         Assert.Equal(3 * 16, list.List.ContentHeight);
 
         list.Clear();
         Assert.Equal(0, list.Size());
-        Assert.Equal(-1, list.GetCurrentAvatar());
+        Assert.Equal(-1, list.CurrentAvatar);
     }
 }

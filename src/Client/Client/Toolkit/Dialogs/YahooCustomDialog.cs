@@ -31,12 +31,12 @@ public class YahooCustomDialog : YahooControl
 
         if (!Moved)
         {
-            var x = (Owner.GetWidth() - GetWidth()) / 2;
-            var y = (Owner.GetHeight() - GetHeight()) / 2;
+            var x = (Owner.Width - Width) / 2;
+            var y = (Owner.Height - Height) / 2;
 
             if (x != Left || y != Top)
             {
-                SetBounds(x, y, GetWidth(), GetHeight());
+                SetBounds(x, y, Width, Height);
             }
         }
     }

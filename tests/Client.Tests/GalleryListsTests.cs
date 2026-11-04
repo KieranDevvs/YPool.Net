@@ -110,7 +110,7 @@ public class GalleryListsTests(ITestOutputHelper output)
         {
             var id = (Id)a.Data!;
             var otherId = (Id)b.Data!;
-            var column = a.GetSortColumn();
+            var column = a.SortColumn;
             int result;
 
             if (column == 0)

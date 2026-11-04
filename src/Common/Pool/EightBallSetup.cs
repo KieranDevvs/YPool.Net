@@ -17,7 +17,7 @@ public sealed partial class EightBallSetup : PoolSetup
 
     public override FixedRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
 
-    public override int GetBallCount() => 16;
+    public override int BallCount => 16;
 
     public override YIPoint GetInitialPosition(int index) => index >= InitialPositions.Length ? new YIPoint() : InitialPositions[index];
 
@@ -105,12 +105,12 @@ public sealed partial class EightBallSetup : PoolSetup
 
                         gameOver = true;
 
-                        if (Pool.SelectedSlotIndex != _blackBall.GetSlot())
+                        if (Pool.SelectedSlotIndex != _blackBall.Slot)
                         {
                             Pool.OnWrongPocket();
                         }
 
-                        winFlag = !ownBallPocketed && Pool.IsOnTable(_whiteBall) && Pool.SelectedSlotIndex == _blackBall.GetSlot();
+                        winFlag = !ownBallPocketed && Pool.IsOnTable(_whiteBall) && Pool.SelectedSlotIndex == _blackBall.Slot;
                     }
                     else
                     {
@@ -224,7 +224,7 @@ public sealed partial class EightBallSetup : PoolSetup
         return 0;
     }
 
-    public override PoolBall? GetWhiteBall() => _whiteBall;
+    public override PoolBall? WhiteBall => _whiteBall;
 
     public override void InitializeWB()
     {

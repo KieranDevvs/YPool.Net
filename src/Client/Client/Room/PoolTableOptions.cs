@@ -28,12 +28,12 @@ public sealed class PoolTableOptions
         return options.ToString();
     }
 
-    public int GetSitCount() => 2;
+    public int SitCount => 2;
 
     /// <summary>Java <c>sa</c>: the caption over seat <paramref name="seat"/> in the table list's header (none for pool).</summary>
     public string GetSeatCaption(IStringLookup strings, int seat) => "";
 
-    public string GetVersion() => "i";
+    public string Version => "i";
 
     /// <summary>1 for practice tables (training or automat), 2 otherwise.</summary>
     public int IsTraining(IReadOnlyDictionary<string, string> properties) =>

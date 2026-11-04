@@ -69,14 +69,14 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         Listeners.Add(new SaveCancel(this));
 
         // ---- YahooPoolTable.rq ----
-        GhostStyleComboBox = new YahooComboBox(applet.GetTimerHandler());
+        GhostStyleComboBox = new YahooComboBox(applet.TimerHandler);
 
         foreach (var ghostStyle in new[] { "White", "Green", "Red", "Ghost" })
         {
             GhostStyleComboBox.AddItem(ghostStyle);
         }
 
-        TableColorComboBox = new YahooComboBox(applet.GetTimerHandler());
+        TableColorComboBox = new YahooComboBox(applet.TimerHandler);
 
         foreach (var colorName in TableColorNames)
         {
@@ -115,7 +115,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         }
 
         ResignButton = new YahooButton("Resign");
-        ChangePrivacyComboBox = new YahooComboBox(applet.GetTimerHandler());
+        ChangePrivacyComboBox = new YahooComboBox(applet.TimerHandler);
         ChangePrivacyComboBox.AddItem(applet.LookupString(0x665000a7));
         ChangePrivacyComboBox.AddItem(applet.LookupString(0x66500090));
 
@@ -298,9 +298,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     public YahooComponent? CustomTableColorPanel { get; set; }
     public YahooComponent? CueControlPanel { get; set; }
 
-    public int GetSeatCount() => SeatCount;
-
-    public RgbColor GetBackColor() => RgbColor.White;
+    public RgbColor BackColor => RgbColor.White;
 
     public int GetAvatarWidth(int seat) => 34;
 
@@ -314,21 +312,13 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public void Information(string name) => Calls.Add($"Information {name}");
 
-    public int GetNumber() => Number;
-
-    public string? GetMyId() => Applet.MyId ?? "me";
+    public string? MyId => Applet.MyId ?? "me";
 
     public Id? GetId(string name) => Applet.GetId(name);
 
-    public int GetMySitIndex() => MySitIndex;
-
     public Game GetGame() => Game;
 
-    public IReadOnlyDictionary<string, string> GetProperties() => Properties;
-
-    public bool IsTicking() => Ticking;
-
-    public int GetFinishedGameCount() => FinishedGameCount;
+    public bool IsTicking => Ticking;
 
     public bool IsSmallWindows() => Applet.IsSmallWindows();
 
@@ -348,17 +338,17 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public bool AllowsKidsChat() => false;
 
-    public RgbColor GetWhiteColor() => RgbColor.White;
+    public RgbColor WhiteColor => RgbColor.White;
 
-    public RgbColor GetBlackColor() => RgbColor.Black;
+    public RgbColor BlackColor => RgbColor.Black;
 
-    public bool IsRobot() => false;
+    public bool IsRobot => false;
 
     public bool ShowsStartButton() => true;
 
     public bool ShowsStandButton() => true;
 
-    public YahooComponent? GetDefaultButton() => QuitButton;
+    public YahooComponent? DefaultButton => QuitButton;
 
     public void Sit(int seat) => Send('T', (byte)seat);
 
@@ -407,7 +397,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         {
             if (e.Target == ChangePrivacyComboBox)
             {
-                Send('%', (byte)ChangePrivacyComboBox.GetItemIndex());
+                Send('%', (byte)ChangePrivacyComboBox.ItemIndex);
                 return;
             }
 
@@ -459,20 +449,20 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         }
     }
 
-    public void ApplyGhostStyleSelection() => Calls.Add($"ApplyGhostStyleSelection {GhostStyleComboBox.GetItemIndex()}");
+    public void ApplyGhostStyleSelection() => Calls.Add($"ApplyGhostStyleSelection {GhostStyleComboBox.ItemIndex}");
 
     public void ApplyTableColorSelection()
     {
-        Calls.Add($"ApplyTableColorSelection {TableColorComboBox.GetItemIndex()}");
+        Calls.Add($"ApplyTableColorSelection {TableColorComboBox.ItemIndex}");
         // refreshTableColorUi: the custom colour popup is shown only for "Custom".
-        SetCustomTableColorPanelVisible(TableColorComboBox.GetItemIndex() == TableColorNames.Length - 1);
+        SetCustomTableColorPanelVisible(TableColorComboBox.ItemIndex == TableColorNames.Length - 1);
     }
 
-    public bool IsCueControlPanelVisible() => CueControlPanel is not null && CueControlPanel.Clipped && !CueControlPanel.HitTestDisabled;
+    public bool IsCueControlPanelVisible => CueControlPanel is not null && CueControlPanel.Clipped && !CueControlPanel.HitTestDisabled;
 
     public void SetCueControlPanelVisible(bool visible) => SetPanelVisible(CueControlPanel, visible);
 
-    public bool IsCustomTableColorPanelVisible() => CustomTableColorPanel is not null && CustomTableColorPanel.Clipped && !CustomTableColorPanel.HitTestDisabled;
+    public bool IsCustomTableColorPanelVisible => CustomTableColorPanel is not null && CustomTableColorPanel.Clipped && !CustomTableColorPanel.HitTestDisabled;
 
     public void SetCustomTableColorPanelVisible(bool visible) => SetPanelVisible(CustomTableColorPanel, visible);
 
@@ -492,7 +482,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         }
 
         panel.Invalidate();
-        panel.GetParent()?.Invalidate();
+        panel.Parent?.Invalidate();
     }
 
     // ---- IYesNoHandler (YahooGamesTable) ----
@@ -559,7 +549,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         DoChangeAvatar(seat, avatar);
         Game.SetSeatStarted(seat, true);
 
-        if (id.Name == GetMyId())
+        if (id.Name == MyId)
         {
             MySitIndex = seat;
             // deactivateControls
@@ -606,7 +596,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
         if (SitId[seatIndex] is null)
         {
-            seat.NameLabel.SetBackColor(GetBackColor());
+            seat.NameLabel.SetBackColor(BackColor);
             seat.SetText("");
             seat.Image.SetImage(null);
         }
@@ -631,7 +621,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
             (listener as IYahooGamesTableListener)?.HandleUpdateTitle(name);
         }
 
-        IsHost = name == GetMyId();
+        IsHost = name == MyId;
 
         if (IsHost)
         {
@@ -646,7 +636,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     }
 
     private void UpdateSitButton(int seat) =>
-        Sits[seat]!.SitButton.SetEnabled((ChangePrivacyComboBox.GetItemIndex() == 0 || IsHost) && MySitIndex == -1
+        Sits[seat]!.SitButton.SetEnabled((ChangePrivacyComboBox.ItemIndex == 0 || IsHost) && MySitIndex == -1
             && (SitId[seat] is null || IsRobotName(SitId[seat]!.Name)));
 
     private void UpdateSitButtons()
@@ -685,7 +675,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     /// <summary>Java <c>Jq</c>.</summary>
     private void UpdateWaitingStatus()
     {
-        var flag = _freeSeats > 0 && (ChangePrivacyComboBox.GetItemIndex() == 0 || IsHost);
+        var flag = _freeSeats > 0 && (ChangePrivacyComboBox.ItemIndex == 0 || IsHost);
         SetStatus(-1, flag ? Applet.LookupString(0x66500094) : "");
     }
 

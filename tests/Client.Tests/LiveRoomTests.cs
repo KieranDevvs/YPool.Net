@@ -161,7 +161,7 @@ public class LiveRoomTests(ITestOutputHelper output)
             Assert.Empty(differences);
         }
 
-        host.Applet.LeaveTable(window.GetNumber());
+        host.Applet.LeaveTable(window.Number);
         Wait(500);
     }
 }

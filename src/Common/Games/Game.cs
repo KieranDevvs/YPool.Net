@@ -65,7 +65,7 @@ public abstract partial class Game : IWireSerializable
 
     public void DoUpdateStatus() => GameHandler.HandleUpdateStatus(AllSeatsStarted());
 
-    public virtual bool HasPartner() => false;
+    public virtual bool HasPartner => false;
 
     public void Initialize(IReadOnlyDictionary<string, string> properties, IGameHandler handler, int seats)
     {

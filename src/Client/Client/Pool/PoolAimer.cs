@@ -228,20 +228,20 @@ public class PoolAimer : YahooControl, ITimerHandler
     public override bool OnMouseDown(MouseEvent e)
     {
         RequestFocus(true);
-        GetParent()!.DoEvent(e);
+        Parent!.DoEvent(e);
 
         return true;
     }
 
     public override bool OnMouseDrag(MouseEvent e)
     {
-        GetParent()!.DoEvent(e);
+        Parent!.DoEvent(e);
         return true;
     }
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        GetParent()!.DoEvent(e);
+        Parent!.DoEvent(e);
         return true;
     }
 
@@ -506,8 +506,8 @@ public class PoolAimer : YahooControl, ITimerHandler
     {
         foreach (var sprite in sprites)
         {
-            Add(sprite, sprite.GetLeft1(), sprite.GetTop1(), true);
-            Add(sprite.GetShadow(), sprite.GetLeft1(), sprite.GetTop1(), true);
+            Add(sprite, sprite.Left1, sprite.Top1, true);
+            Add(sprite.Shadow, sprite.Left1, sprite.Top1, true);
             sprite.SetLayer(20);
         }
 
@@ -543,7 +543,15 @@ public class PoolAimer : YahooControl, ITimerHandler
         return -1;
     }
 
-    public int GetGhostStyle() => Aim.GetMarkerStyle();
+    public int GhostStyle
+    {
+        get => Aim.MarkerStyle;
+        set
+        {
+            Aim.MarkerStyle = value;
+            Aim.Invalidate();
+        }
+    }
 
     /// <summary>Java <c>handleTimer</c> (every 200 ms): bobs the called-pocket arrow.</summary>
     public void HandleTimer(long elapsedMs)
@@ -585,12 +593,6 @@ public class PoolAimer : YahooControl, ITimerHandler
 
     /// <summary>Java <c>ms</c>.</summary>
     public void RepaintAim() => Aim.Invalidate();
-
-    public void SetGhostStyle(int style)
-    {
-        Aim.SetMarkerStyle(style);
-        Aim.Invalidate();
-    }
 
     /// <summary>Java <c>os</c>: shows the called-pocket arrow over the pocket at (x, y).</summary>
     public void ShowArrow(int x, int y)

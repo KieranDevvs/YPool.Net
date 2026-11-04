@@ -25,7 +25,7 @@ internal sealed class TestGame : Game
 
     public override bool IsCurrentTurn(int turn) => turn == CurrentTurn;
 
-    public override bool HasPartner() => Partner;
+    public override bool HasPartner => Partner;
 
     public override void Read(WireReader input)
     {

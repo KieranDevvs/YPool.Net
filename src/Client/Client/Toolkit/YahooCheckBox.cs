@@ -101,9 +101,9 @@ public class YahooCheckBox : YahooControl
         return true;
     }
 
-    public bool IsChecked() => Checked;
+    public bool IsChecked => Checked;
 
-    public bool IsEnabled() => Enabled;
+    public bool IsEnabled => Enabled;
 
     public override void Paint(YahooGraphics g)
     {
@@ -112,7 +112,7 @@ public class YahooCheckBox : YahooControl
         if (!Enabled)
         {
             g.SetColor(GetBackColor());
-            YahooButton.DrawHatch(g, Caption.GetWorldLeft(this), Caption.GetWorldTop(this), Caption.GetWidth(), Caption.GetHeight());
+            YahooButton.DrawHatch(g, Caption.GetWorldLeft(this), Caption.GetWorldTop(this), Caption.Width, Caption.Height);
         }
     }
 

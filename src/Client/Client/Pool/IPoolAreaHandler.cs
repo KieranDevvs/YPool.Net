@@ -19,7 +19,11 @@ public interface IPoolAreaHandler
     void ShowMessage(string message);
 
     /// <summary>Java <c>get_n</c>: the "how to pull the cue" hint hasn't been replaced yet.</summary>
-    bool GetPullHintPending();
+    bool PullHintPending
+    {
+        get;
+        set;
+    }
 
     /// <summary>Java <c>getBallInPlayArea</c> (a <c>Vector&lt;IBall&gt;</c>): the balls on the table.</summary>
     List<PoolBall> GetBallInPlayArea();
@@ -31,17 +35,17 @@ public interface IPoolAreaHandler
     YIPoint? GetCenterPoint();
 
     /// <summary>Java <c>getInArea</c>: property <c>IN_AREA</c>.</summary>
-    FixedRectangle? GetInArea();
+    FixedRectangle? InArea { get; }
 
-    Fixed GetLinearFriction();
+    Fixed LinearFriction { get; }
 
-    int GetMySitIndex();
+    int MySitIndex { get; }
 
     /// <summary>Java <c>getObstacles</c>: property <c>OBSTACLES</c>.</summary>
     Obstacle[]? GetObstacles();
 
     /// <summary>Java <c>getPlayArea</c>: property <c>PLAY_AREA_BALLS</c>.</summary>
-    FixedRectangle? GetPlayArea();
+    FixedRectangle? PlayArea { get; }
 
     /// <summary>Java <c>getPocketArea</c>: property <c>OUT_OF_POCKET_AREA</c>.</summary>
     YRectangle? GetPocketArea();
@@ -52,12 +56,12 @@ public interface IPoolAreaHandler
     /// <summary>Java <c>getProperty</c>: the game's property (Java <c>pool.getProperty</c>).</summary>
     object? GetProperty(string name);
 
-    Fixed GetRotationFriction();
+    Fixed RotationFriction { get; }
 
-    Fixed GetSideRotationFriction();
+    Fixed SideRotationFriction { get; }
 
     /// <summary>Java <c>getSitCount</c>: 1 at a training table, else 2.</summary>
-    int GetSitCount();
+    int SitCount { get; }
 
     /// <summary>Java <c>getSlots</c> (<c>Slot[]</c>): property <c>SLOTS</c>.</summary>
     Pocket[]? GetSlots();
@@ -80,9 +84,6 @@ public interface IPoolAreaHandler
 
     /// <summary>Java <c>reset</c>: the training table's Reset button (Java sends <c>'ﾃ'</c>).</summary>
     void Reset();
-
-    /// <summary>Java <c>set_n</c>.</summary>
-    void SetPullHintPending(bool value);
 
     /// <summary>Java <c>setSlot</c>: I clicked pocket <paramref name="slot"/> (calls it, if it's my shot and a call is due).</summary>
     void SetSlot(int slot);

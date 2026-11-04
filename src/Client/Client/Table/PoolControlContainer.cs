@@ -74,11 +74,11 @@ public class PoolControlContainer : TableControlContainer
         }
         else if (e.Target == poolTable.CueControlsButton)
         {
-            poolTable.SetCueControlPanelVisible(!poolTable.IsCueControlPanelVisible());
+            poolTable.SetCueControlPanelVisible(!poolTable.IsCueControlPanelVisible);
         }
         else if (e.Target == Table!.SoundCheckBox)
         {
-            Table.Applet.SetSoundPreference(Table.SoundCheckBox.IsChecked());
+            Table.Applet.SetSoundPreference(Table.SoundCheckBox.IsChecked);
         }
         else
         {
@@ -92,13 +92,13 @@ public class PoolControlContainer : TableControlContainer
     {
         int x = e.X, y = e.Y;
 
-        if (_poolTable is not null && _poolTable.IsCustomTableColorPanelVisible()
+        if (_poolTable is not null && _poolTable.IsCustomTableColorPanelVisible
             && e.Target != _poolTable.TableColorEditor && e.Target != _poolTable.TableColorComboBox)
         {
             _poolTable.SetCustomTableColorPanelVisible(false);
         }
 
-        if (_poolTable is not null && _poolTable.IsCueControlPanelVisible()
+        if (_poolTable is not null && _poolTable.IsCueControlPanelVisible
             && e.Target != _poolTable.CueControlEditor && e.Target != _poolTable.CueControlsButton)
         {
             _poolTable.SetCueControlPanelVisible(false);

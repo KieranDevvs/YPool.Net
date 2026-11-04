@@ -105,10 +105,10 @@ public class TableColorEditor : YahooComponent
         base.Paint(g);
 
         g.SetColor(new RgbColor(0x88aeb2));
-        g.FillRectangle(0, 0, GetWidth(), GetHeight());
+        g.FillRectangle(0, 0, Width, Height);
 
         g.SetColor(new RgbColor(0xbfd7d9));
-        g.DrawRectangle(0, 0, GetWidth() - 1, GetHeight() - 1);
+        g.DrawRectangle(0, 0, Width - 1, Height - 1);
 
         g.SetColor(RgbColor.Black);
         g.DrawString("Custom RGB", 76, 18);

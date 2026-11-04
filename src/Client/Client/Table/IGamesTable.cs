@@ -34,10 +34,10 @@ public interface IGamesTable : IYesNoHandler
     SitContainer?[] Sits { get; }
 
     /// <summary>Java <c>getAutomat()</c>: the number of seats (1 for a training table).</summary>
-    int GetSeatCount();
+    int SeatCount { get; }
 
     /// <summary>Java <c>getBackColor()</c>: the seat name's background when the seat is free (white).</summary>
-    RgbColor GetBackColor();
+    RgbColor BackColor { get; }
 
     /// <summary>Java <c>Kz(int)</c>: the width of seat <paramref name="seat"/>'s avatar picture (34).</summary>
     int GetAvatarWidth(int seat);
@@ -58,28 +58,28 @@ public interface IGamesTable : IYesNoHandler
     void Information(string name);
 
     /// <summary>Java <c>getNumber()</c>: the table number.</summary>
-    int GetNumber();
+    int Number { get; }
 
     /// <summary>Java <c>getMyId()</c>.</summary>
-    string? GetMyId();
+    string? MyId { get; }
 
     /// <summary>Java <c>getId(String)</c>: a player of the room by name.</summary>
     Id? GetId(string name);
 
     /// <summary>Java <c>getMySitIndex()</c> (and the field <c>mySitIndex</c>): our seat, or -1 when watching.</summary>
-    int GetMySitIndex();
+    int MySitIndex { get; }
 
     /// <summary>Java <c>getGame()</c>.</summary>
     Game GetGame();
 
     /// <summary>Java <c>getPropertyes()</c>: the table's properties.</summary>
-    IReadOnlyDictionary<string, string> GetProperties();
+    IReadOnlyDictionary<string, string> Properties { get; }
 
     /// <summary>Java <c>isTicking()</c>: the turn clock runs.</summary>
-    bool IsTicking();
+    bool IsTicking { get; }
 
     /// <summary>Java <c>getFinishedGameCount()</c>.</summary>
-    int GetFinishedGameCount();
+    int FinishedGameCount { get; }
 
     /// <summary>Java <c>isSmallWidows()</c> (sic).</summary>
     bool IsSmallWindows();
@@ -125,7 +125,7 @@ public interface IGamesTable : IYesNoHandler
     /// <summary>Java <c>btnInvite</c>.</summary>
     YahooButton InviteButton { get; }
 
-    /// <summary>Java <c>ygt_l</c>: the Quit button (the frame's default action, see <see cref="GetDefaultButton"/>).</summary>
+    /// <summary>Java <c>ygt_l</c>: the Quit button (the frame's default action, see <see cref="DefaultButton"/>).</summary>
     YahooButton QuitButton { get; }
 
     /// <summary>The Options button above Help and Quit (the shot recorder); null for none (not in Java).</summary>
@@ -170,13 +170,13 @@ public interface IGamesTable : IYesNoHandler
     bool AllowsKidsChat();
 
     /// <summary>Java <c>getWhiteColor()</c>: the chat box background.</summary>
-    RgbColor GetWhiteColor();
+    RgbColor WhiteColor { get; }
 
     /// <summary>Java <c>getBlackColor()</c>: the chat box text colour.</summary>
-    RgbColor GetBlackColor();
+    RgbColor BlackColor { get; }
 
     /// <summary>Java <c>isRobot()</c>: the table has an Auto button (false).</summary>
-    bool IsRobot();
+    bool IsRobot { get; }
 
     /// <summary>Java <c>Tp()</c>: the window has a Start Game button (true).</summary>
     bool ShowsStartButton();
@@ -185,7 +185,7 @@ public interface IGamesTable : IYesNoHandler
     bool ShowsStandButton();
 
     /// <summary>Java <c>Pp()</c>: the control that closes the window (the Quit button).</summary>
-    YahooComponent? GetDefaultButton();
+    YahooComponent? DefaultButton { get; }
 
     /// <summary>Java <c>sit(int)</c>: ask to sit in a seat.</summary>
     void Sit(int seat);
@@ -241,13 +241,13 @@ public interface IGamesTable : IYesNoHandler
     void ApplyTableColorSelection();
 
     /// <summary>Java <c>isCueControlPanelVisible()</c>.</summary>
-    bool IsCueControlPanelVisible();
+    bool IsCueControlPanelVisible { get; }
 
     /// <summary>Java <c>setCueControlPanelVisible(boolean)</c>.</summary>
     void SetCueControlPanelVisible(bool visible);
 
     /// <summary>Java <c>isCustomTableColorPanelVisible()</c>.</summary>
-    bool IsCustomTableColorPanelVisible();
+    bool IsCustomTableColorPanelVisible { get; }
 
     /// <summary>Java <c>setCustomTableColorPanelVisible(boolean)</c>.</summary>
     void SetCustomTableColorPanelVisible(bool visible);

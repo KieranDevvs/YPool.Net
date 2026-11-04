@@ -168,7 +168,7 @@ public partial class YIVector
         return WrappingMath.Abs((Fixed64.One + dot).Raw) < 1000L;
     }
 
-    public bool IsNonZero() => X != Fixed.Zero || Y != Fixed.Zero;
+    public bool IsNonZero => X != Fixed.Zero || Y != Fixed.Zero;
 
     /// <summary>The squared length, in 64 bits.</summary>
     public Fixed64 Norm() => (Fixed64)X * X + (Fixed64)Y * Y;

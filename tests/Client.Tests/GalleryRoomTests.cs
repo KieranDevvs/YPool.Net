@@ -541,13 +541,13 @@ public class GalleryRoomTests(ITestOutputHelper output)
         var input = new Input(headless.Container);
         var dialog = creator.Dialog!;
 
-        Assert.True(dialog.RatedCheckBox.IsChecked());
-        Assert.True(dialog.EightBallGameCheckBox.IsChecked());
+        Assert.True(dialog.RatedCheckBox.IsChecked);
+        Assert.True(dialog.EightBallGameCheckBox.IsChecked);
 
         input.Click(dialog.TrainingCheckBox);
-        Assert.False(dialog.RatedCheckBox.IsChecked());
-        Assert.False(dialog.EightBallGameCheckBox.IsChecked());
-        Assert.True(dialog.TrainingCheckBox.IsChecked());
+        Assert.False(dialog.RatedCheckBox.IsChecked);
+        Assert.False(dialog.EightBallGameCheckBox.IsChecked);
+        Assert.True(dialog.TrainingCheckBox.IsChecked);
     }
 
     [Fact]

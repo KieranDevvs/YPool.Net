@@ -87,7 +87,7 @@ public class YahooHeader : YahooComponent
             if (column > 0)
             {
                 g.SetColor(_list.GridColor);
-                g.DrawLine(left, 0, left, GetHeight() - 1);
+                g.DrawLine(left, 0, left, Height - 1);
             }
 
             var headerText = YahooList.FitText(_list.HeaderCells[column], _list.FontMetrics, _list.ColumnLeft[column + 1] - _list.ColumnLeft[column]);

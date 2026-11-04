@@ -168,7 +168,7 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
         TickUntil(context, () => WindowOf(alice) is not null, "alice's table window");
         var aliceWindow = WindowOf(alice)!;
 
-        bob.JoinTable(aliceWindow.GetNumber());
+        bob.JoinTable(aliceWindow.Number);
         TickUntil(context, () => WindowOf(bob) is not null, "bob's table window");
         var bobWindow = WindowOf(bob)!;
 
@@ -179,9 +179,9 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
         Assert.Equal(Top(aliceWindow.HelpButton), Top(aliceWindow.QuitButton));
 
         aliceWindow.Sit(0);
-        TickUntil(context, () => aliceWindow.GetMySitIndex() == 0, "alice seated");
+        TickUntil(context, () => aliceWindow.MySitIndex == 0, "alice seated");
         bobWindow.Sit(1);
-        TickUntil(context, () => bobWindow.GetMySitIndex() == 1 && aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
+        TickUntil(context, () => bobWindow.MySitIndex == 1 && aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
 
         aliceWindow.ProcessEvent(new ActionEvent(aliceWindow.StartGameButton));
         bobWindow.ProcessEvent(new ActionEvent(bobWindow.StartGameButton));
@@ -308,7 +308,7 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
         var window = WindowOf(applet)!;
 
         window.Sit(0);
-        TickUntil(context, () => window.GetMySitIndex() == 0 && window.StartGameButton.IsEnabled, "seated", 15_000);
+        TickUntil(context, () => window.MySitIndex == 0 && window.StartGameButton.IsEnabled, "seated", 15_000);
         window.ProcessEvent(new ActionEvent(window.StartGameButton));
         TickUntil(context, () => window.Client.IsRunning, "running");
 

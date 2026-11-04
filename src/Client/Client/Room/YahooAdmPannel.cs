@@ -24,13 +24,13 @@ public class YahooAdmPannel : YahooControl
 
     public YahooAdmPannel(RoomApplet applet, InformationFrame informationFrame)
     {
-        TimeComboBox = new YahooComboBox(applet.GetTimerHandler());
+        TimeComboBox = new YahooComboBox(applet.TimerHandler);
         _applet = applet;
         _informationFrame = informationFrame;
         KickButton = new YahooButton(applet.LookupString(0x66501632));
         MuteButton = new YahooButton(applet.LookupString(0x66501633));
         BanButton = new YahooButton(applet.LookupString(0x66501631));
-        ReasonTextBox = new YahooTextBox(applet.GetTimerHandler(), "", 100);
+        ReasonTextBox = new YahooTextBox(applet.TimerHandler, "", 100);
 
         foreach (var element in TimeCaptions)
         {
@@ -65,12 +65,12 @@ public class YahooAdmPannel : YahooControl
         if (e.Target == BanButton)
         {
             reason = TextTrimming.Trim(ReasonTextBox.GetText());
-            _applet.Ban(_informationFrame.IdName, Time[TimeComboBox.GetItemIndex()], reason != "" ? reason : "none");
+            _applet.Ban(_informationFrame.IdName, Time[TimeComboBox.ItemIndex], reason != "" ? reason : "none");
         }
         else if (e.Target == MuteButton)
         {
             reason = TextTrimming.Trim(ReasonTextBox.GetText());
-            _applet.Mute(_informationFrame.IdName, Time[TimeComboBox.GetItemIndex()], reason != "" ? reason : "none");
+            _applet.Mute(_informationFrame.IdName, Time[TimeComboBox.ItemIndex], reason != "" ? reason : "none");
         }
         else if (e.Target == KickButton)
         {

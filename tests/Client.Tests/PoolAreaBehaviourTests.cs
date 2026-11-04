@@ -62,7 +62,7 @@ public class PoolAreaBehaviourTests
         {
             var cue = table.Area.CueSprite;
             Assert.True(table.IsMyTurn());
-            Assert.True(cue.IsVisible() && cue.IsActive());
+            Assert.True(cue.IsVisible && cue.IsActive);
             Assert.Same(table.Pool.GetBall(0), cue.SelectedBall);
             Assert.True(table.CueActive());
             Assert.True(table.Area.English.IsActive);
@@ -89,12 +89,12 @@ public class PoolAreaBehaviourTests
             // drag the cue round to below the ball: the shot goes up
             int dragX = aimerX + (int)white.FloatX, dragY = aimerY + (int)white.FloatY + 70;
             headless.Send(MouseEventKind.Down, cueX, cueY);
-            Assert.True(table.Area.CueSprite.IsGrabbed());
+            Assert.True(table.Area.CueSprite.IsGrabbed);
             headless.Send(MouseEventKind.Drag, (cueX + dragX) / 2, (cueY + dragY) / 2);
             headless.Send(MouseEventKind.Drag, dragX, dragY);
             headless.Send(MouseEventKind.Up, dragX, dragY);
             var cue = table.Area.CueSprite;
-            Assert.False(cue.IsGrabbed());
+            Assert.False(cue.IsGrabbed);
             Assert.True(Math.Abs(cue.Cue.X) < 1F && cue.Cue.Y > 149F, $"cue {cue.Cue}");
             // straight up from the kitchen there's no ball: the guide runs to the rail
             Assert.Equal(-1, table.Area.PoolAimer.GetIndex());
@@ -136,7 +136,7 @@ public class PoolAreaBehaviourTests
             var (cueX, cueY) = OnCue(table, aimerX, aimerY, 50);
 
             headless.Send(MouseEventKind.Down, cueX, cueY, Right);
-            Assert.True(cue.IsPulled());
+            Assert.True(cue.IsPulled);
 
             headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 30), cueY + (int)(direction.Y * 30), Right);
             var first = cue.PullPower;
@@ -145,7 +145,7 @@ public class PoolAreaBehaviourTests
 
             // the "how to shoot" hint replaces the pull hint once
             Assert.Single(table.Log, entry => entry.StartsWith("Fd:", StringComparison.Ordinal));
-            Assert.False(table.GetPullHintPending());
+            Assert.False(table.PullHintPending);
 
             headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 300), cueY + (int)(direction.Y * 300), Right);
             Assert.Equal(120, cue.PullPower);
@@ -155,8 +155,8 @@ public class PoolAreaBehaviourTests
 
             headless.Send(MouseEventKind.Up, cueX + (int)(direction.X * 300), cueY + (int)(direction.Y * 300), Right);
             Assert.Contains("strike", table.Log);
-            Assert.False(cue.IsActive());
-            Assert.False(cue.IsPulled());
+            Assert.False(cue.IsActive);
+            Assert.False(cue.IsPulled);
 
             // the table takes the shot: the tip, clamped to 120 px of pull
             var tip = cue.GetPosition(true);
@@ -189,7 +189,7 @@ public class PoolAreaBehaviourTests
             // released near the ball: no strike
             headless.Send(MouseEventKind.Up, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
             Assert.DoesNotContain("strike", table.Log);
-            Assert.False(cue.IsPulled());
+            Assert.False(cue.IsPulled);
         }
     }
 
@@ -228,7 +228,7 @@ public class PoolAreaBehaviourTests
                 // down pulls by 2 px a press; space strikes
                 headless.Send(KeyEventKind.ActionPress, Keys.Down);
                 headless.Send(KeyEventKind.ActionPress, Keys.Down);
-                Assert.True(cue.IsPulled());
+                Assert.True(cue.IsPulled);
                 Assert.Equal(4, cue.PullPower);
                 Assert.Equal(4 * 160 / 120, table.Area.PowerBar.Level);
                 headless.Send(KeyEventKind.Press, ' ');
@@ -256,7 +256,7 @@ public class PoolAreaBehaviourTests
             headless.Send(MouseEventKind.Down, englishX + 25 + 9, englishY + 43 - 6);
             headless.Send(MouseEventKind.Drag, englishX + 25 + 10, englishY + 43 - 5);
             headless.Send(MouseEventKind.Up, englishX + 25 + 10, englishY + 43 - 5);
-            Assert.True(english.IsChanged());
+            Assert.True(english.IsChanged);
             Assert.Equal((33F, 18F), (english.Tip.X, english.Tip.Y));
             Assert.Equal((5F, -2F), (english.GetPosition().X, english.GetPosition().Y)); // half the offset, truncated
             // beyond the reach: ignored
@@ -293,8 +293,8 @@ public class PoolAreaBehaviourTests
             headless.Send(MouseEventKind.Down, ballX, by);
             Assert.True(table.Area.PlacingBall);
             Assert.Same(sprite, table.Area.PlacedBall);
-            Assert.False(table.Area.CueSprite.IsVisible());
-            Assert.False(table.Area.CueSprite.IsActive());
+            Assert.False(table.Area.CueSprite.IsVisible);
+            Assert.False(table.Area.CueSprite.IsActive);
             Assert.Equal(40, sprite.RowSpan);
 
             headless.Send(MouseEventKind.Drag, ballX - 40, by - 50);
@@ -309,7 +309,7 @@ public class PoolAreaBehaviourTests
 
             // the table accepted it: the ball is there and the cue is back on it
             Assert.Equal((x, y), (white.X, white.Y));
-            Assert.True(table.Area.CueSprite.IsVisible() && table.Area.CueSprite.IsActive());
+            Assert.True(table.Area.CueSprite.IsVisible && table.Area.CueSprite.IsActive);
         }
     }
 
@@ -330,7 +330,7 @@ public class PoolAreaBehaviourTests
             // the break must be taken from behind the head string: refused by the area itself
             Assert.DoesNotContain(table.Log, entry => entry.StartsWith("updatePB", StringComparison.Ordinal));
             Assert.Equal((left, top), (sprite.Left, sprite.Top));
-            Assert.True(table.Area.CueSprite.IsVisible() && table.Area.CueSprite.IsActive());
+            Assert.True(table.Area.CueSprite.IsVisible && table.Area.CueSprite.IsActive);
         }
     }
 
@@ -404,7 +404,7 @@ public class PoolAreaBehaviourTests
 
         using (trainingHeadless)
         {
-            Assert.Equal(1, trainingTable.GetSitCount());
+            Assert.Equal(1, trainingTable.SitCount);
             Assert.NotNull(trainingTable.Area.ResetButton);
             trainingTable.Area.ShowResetButton();
             var resetButton = trainingTable.Area.ResetButton!;

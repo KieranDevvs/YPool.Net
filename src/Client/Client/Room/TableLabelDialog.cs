@@ -26,7 +26,7 @@ public class TableLabelDialog : YahooDialog
         : base(owner, creator.GetApplet().LookupString(0x66501762))
     {
         _creator = creator;
-        _description = new TableDescription(creator.Applet!.GetTimerHandler(), creator.GetApplet());
+        _description = new TableDescription(creator.Applet!.TimerHandler, creator.GetApplet());
         Add(_description, 1, 1, 0, 0);
 
         var buttons = new YahooControl(1);

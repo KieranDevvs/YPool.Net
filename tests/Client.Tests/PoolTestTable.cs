@@ -49,11 +49,15 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
     public bool EchoPlacement { get; set; } = true;
 
     // ---- IPoolAreaHandler ----
-    public bool CueActive() => Area?.CueSprite is not null && Area.CueSprite.IsAiming();
+    public bool CueActive() => Area?.CueSprite is not null && Area.CueSprite.IsAiming;
 
     public void ShowMessage(string s) => Log.Add($"Fd:{s}");
 
-    public bool GetPullHintPending() => _pullHint;
+    public bool PullHintPending
+    {
+        get => _pullHint;
+        set => _pullHint = value;
+    }
 
     public List<PoolBall> GetBallInPlayArea() => Pool.GetBallsInPlayArea();
 
@@ -61,15 +65,15 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public YIPoint? GetCenterPoint() => Pool.GetProperty("CENTER_POINT") as YIPoint;
 
-    public FixedRectangle? GetInArea() => Pool.Context.Geometry.InArea;
+    public FixedRectangle? InArea => Pool.Context.Geometry.InArea;
 
-    public Fixed GetLinearFriction() => Pool.Context.Geometry.LinearFriction;
+    public Fixed LinearFriction => Pool.Context.Geometry.LinearFriction;
 
-    public int GetMySitIndex() => Pool.Turn;
+    public int MySitIndex => Pool.Turn;
 
     public Obstacle[]? GetObstacles() => Pool.GetProperty("OBSTACLES") as Obstacle[];
 
-    public FixedRectangle? GetPlayArea() => Pool.Context.Geometry.PlayAreaBalls;
+    public FixedRectangle? PlayArea => Pool.Context.Geometry.PlayAreaBalls;
 
     public YRectangle? GetPocketArea() => Pool.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
 
@@ -77,11 +81,11 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public object? GetProperty(string name) => Pool.GetProperty(name);
 
-    public Fixed GetRotationFriction() => Pool.Context.Geometry.RotationFriction;
+    public Fixed RotationFriction => Pool.Context.Geometry.RotationFriction;
 
-    public Fixed GetSideRotationFriction() => Pool.Context.Geometry.SideRotationFriction;
+    public Fixed SideRotationFriction => Pool.Context.Geometry.SideRotationFriction;
 
-    public int GetSitCount() => !Pool.Training ? 2 : 1;
+    public int SitCount => !Pool.Training ? 2 : 1;
 
     public Pocket[]? GetSlots() => Pool.GetProperty("SLOTS") as Pocket[];
 
@@ -89,15 +93,13 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public void ShowTurnHint() => Log.Add("Hd");
 
-    public bool IsMyTurn() => Pool.IsSameTurn(GetMySitIndex());
+    public bool IsMyTurn() => Pool.IsSameTurn(MySitIndex);
 
     public bool IsSmallWindows() => Small;
 
     public string LookupString(int id) => Strings.LookupString(id);
 
     public void Reset() => Log.Add("reset");
-
-    public void SetPullHintPending(bool value) => _pullHint = value;
 
     public void SetSlot(int slot) => Log.Add($"setSlot:{slot}");
 
@@ -135,7 +137,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
 
         Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.GetType0());
+        Area.ShowGroups(Pool.Type0);
         int targetBall;
 
         if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
@@ -173,7 +175,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         Area.ShowCue();
         Area.Activate();
         Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.GetType0());
+        Area.ShowGroups(Pool.Type0);
 
         if (Pool.Rules.IsNineBall)
         {
