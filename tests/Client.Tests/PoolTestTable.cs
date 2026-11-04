@@ -96,7 +96,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public bool IsSmallWindows() => Small;
 
-    public string LookupString(int id) => Strings.LookupString(id);
+    public string LookupString(TextId id) => Strings.LookupString(id);
 
     public void Reset() => Log.Add("reset");
 

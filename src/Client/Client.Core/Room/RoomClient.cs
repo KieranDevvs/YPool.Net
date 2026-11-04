@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using YPool.Client.Core.Text;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
@@ -612,7 +613,7 @@ public sealed class RoomClient
     public bool IsIgnored(string name) => _ignoredNames.Contains(name);
 
     /// <summary>A string from the legacy dictionary, or <paramref name="fallback"/> without one.</summary>
-    internal string Text(int id, string fallback) => _options.Strings?.TryGet(id) ?? fallback;
+    internal string Text(TextId id, string fallback) => _options.Strings?.TryGet(id) ?? fallback;
 
     // ---- time ----
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Table;
@@ -118,24 +119,24 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
         ResignButton = new YahooButton("Resign");
         ChangePrivacyComboBox = new YahooComboBox(applet.TimerHandler);
-        ChangePrivacyComboBox.AddItem(applet.LookupString(0x665000a7));
-        ChangePrivacyComboBox.AddItem(applet.LookupString(0x66500090));
+        ChangePrivacyComboBox.AddItem(applet.LookupString(TextId.Public));
+        ChangePrivacyComboBox.AddItem(applet.LookupString(TextId.Protected));
 
         if (applet.GetParameter("isladder") is null)
         {
-            ChangePrivacyComboBox.AddItem(applet.LookupString(0x66500092));
+            ChangePrivacyComboBox.AddItem(applet.LookupString(TextId.Private));
         }
 
         ChangePrivacyComboBox.SetEnabled(false);
 
-        SoundCheckBox = new YahooCheckBox(applet.LookupString(0x665000b9), null, applet.SoundEnabled());
-        HelpButton = new YahooButton(applet.LookupString(0x665000a1));
-        StartGameButton = new YahooButton(applet.LookupString(0x665000a4));
-        AutoButton = new YahooButton(applet.LookupString(0x665000a8));
-        StandButton = new YahooButton(applet.NoPopupTables ? applet.LookupString(0x66500097) : applet.LookupString(0x665018cd));
-        BootButton = new YahooButton(applet.LookupString(0x665000aa));
-        QuitButton = new YahooButton(applet.LookupString(0x6650009e));
-        InviteButton = new YahooButton(applet.LookupString(0x665000b7));
+        SoundCheckBox = new YahooCheckBox(applet.LookupString(TextId.Sound), null, applet.SoundEnabled());
+        HelpButton = new YahooButton(applet.LookupString(TextId.Help));
+        StartGameButton = new YahooButton(applet.LookupString(TextId.StartGame));
+        AutoButton = new YahooButton(applet.LookupString(TextId.PlayRobot));
+        StandButton = new YahooButton(applet.NoPopupTables ? applet.LookupString(TextId.StandUp) : applet.LookupString(TextId.Swap));
+        BootButton = new YahooButton(applet.LookupString(TextId.Boot));
+        QuitButton = new YahooButton(applet.LookupString(TextId.Quit));
+        InviteButton = new YahooButton(applet.LookupString(TextId.Invite));
 
         StandButton.SetEnabled(false);
         InviteButton.SetEnabled(false);
@@ -166,7 +167,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
             YahooObjects.Add(English);
         }
 
-        Objects.Add(new YahooLabel(applet.LookupString(SeatCount == 1 ? 0x665016b7 : 0x665016b5)));
+        Objects.Add(new YahooLabel(applet.LookupString(SeatCount == 1 ? TextId.TrainingTitle : TextId.EightBallTitle)));
         // ---- the game table's area ----
         var color = applet.GetYahooColor("yahoo.games.table_panel_bg", 0xcccc99);
         GameArea.SetColors(RgbColor.Black, color, new RgbColor(0xcccc99), new RgbColor(0x333300), new RgbColor(0xffffcc), new RgbColor(0x999966));
@@ -198,7 +199,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
             }
         }
 
-        _waitingText = $"{applet.LookupString(0x6650009d)}{(SeatCount <= 2 ? "." : applet.LookupString(0x6650009c))}";
+        _waitingText = $"{applet.LookupString(TextId.WaitingForOpponent)}{(SeatCount <= 2 ? "." : applet.LookupString(TextId.PluralEnding))}";
         UpdateStatus();
         UpdateWaitingStatus();
         Bubble = new StatusBubble(false);
@@ -622,7 +623,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
         if (IsHost)
         {
-            LogMessage(Applet.LookupString(0x665000af), RgbColor.Blue);
+            LogMessage(Applet.LookupString(TextId.YouAreHost), RgbColor.Blue);
         }
 
         ChangePrivacyComboBox.SetEnabled(IsHost);
@@ -667,7 +668,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         {
             for (var i = 0; i < SeatCount; i++)
             {
-                SetStatus(i, SitBegin[i] ? Applet.LookupString(0x665000b2) : Applet.LookupString(0x665000a0));
+                SetStatus(i, SitBegin[i] ? Applet.LookupString(TextId.WaitingForOpponentToStart) : Applet.LookupString(TextId.ClickStartGameToBegin));
             }
         }
     }
@@ -675,7 +676,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     private void UpdateWaitingStatus()
     {
         var flag = _freeSeats > 0 && (ChangePrivacyComboBox.ItemIndex == 0 || IsHost);
-        SetStatus(-1, flag ? Applet.LookupString(0x66500094) : "");
+        SetStatus(-1, flag ? Applet.LookupString(TextId.ClickSitToJoin) : "");
     }
 
     private void SetStatus(int seat, string status)

@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -22,24 +23,24 @@ public class AbortGameDialog : YahooDialog
     private IGamesTable? _table;
 
     public AbortGameDialog(IGamesTable table)
-        : base(table.GetTableControlContainer(), table.Applet.LookupString(0x6650004a))
+        : base(table.GetTableControlContainer(), table.Applet.LookupString(TextId.QuitConfirmationTitle))
     {
         var applet = table.Applet;
-        NeverMindButton = new YahooButton(applet.LookupString(0x66500049));
-        QuitAndForfeitButton = new YahooButton(applet.LookupString(0x6650004d));
-        QuitAndCancelButton = new YahooButton(applet.LookupString(0x6650004c));
+        NeverMindButton = new YahooButton(applet.LookupString(TextId.NeverMind));
+        QuitAndForfeitButton = new YahooButton(applet.LookupString(TextId.QuitAndForfeit));
+        QuitAndCancelButton = new YahooButton(applet.LookupString(TextId.QuitAndCancel));
         _table = table;
 
-        Add(new YahooLabel(applet.LookupString(0x66500052)), 2, 1, 0, 0);
-        Add(new YahooLabel(applet.LookupString(0x6650004b), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 1);
-        Add(new YahooLabel(applet.LookupString(0x6650004e)), 18, 2, 2, 1, 1, 1, 1);
-        Add(new YahooLabel(applet.LookupString(0x66500050), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 2);
-        Add(new YahooLabel(applet.LookupString(0x66500048)), 18, 1, 2, 1, 1, 1, 2);
+        Add(new YahooLabel(applet.LookupString(TextId.QuittingUnfinishedRatedGame)), 2, 1, 0, 0);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndForfeitLabel), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 1);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndForfeitDescription)), 18, 2, 2, 1, 1, 1, 1);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndCancelLabel), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 2);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndCancelDescription)), 18, 1, 2, 1, 1, 1, 2);
 
         if (table.CanSave())
         {
-            Add(new YahooLabel(applet.LookupString(0x6650004f), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 3);
-            Add(new YahooLabel(applet.LookupString(0x66500051)), 18, 1, 2, 1, 1, 1, 3);
+            Add(new YahooLabel(applet.LookupString(TextId.QuitAndSaveLabel), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 3);
+            Add(new YahooLabel(applet.LookupString(TextId.QuitAndSaveDescription)), 18, 1, 2, 1, 1, 1, 3);
         }
 
         var buttons = new YahooControl(1);
@@ -50,7 +51,7 @@ public class AbortGameDialog : YahooDialog
 
         if (table.CanSave())
         {
-            QuitAndSaveButton = new YahooButton(applet.LookupString(0x66500053));
+            QuitAndSaveButton = new YahooButton(applet.LookupString(TextId.QuitAndSave));
             buttons.Add(QuitAndSaveButton, ++column, 0, 2);
         }
 

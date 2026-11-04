@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
@@ -79,7 +80,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
         var box = new YahooControl(500, 280);
         container.Add(box, 0, 0, 4);
 
-        var list = new TableList(applet, applet.LookupString(0x66500b80), applet.LookupString(0x665000e2));
+        var list = new TableList(applet, applet.LookupString(TextId.Watch), applet.LookupString(TextId.WhoIsWatching));
         box.Add(list, 1, 1, 0, 0, true);
 
         var scene = new TableScene { List = list };
@@ -130,7 +131,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     private static IdFrame BuildIdFrame(RoomApplet applet)
     {
         var list = new YahooListBox();
-        var frame = new IdFrame(applet, applet.Processor, applet, list, applet.LookupString(0x66500179), false);
+        var frame = new IdFrame(applet, applet.Processor, applet, list, applet.LookupString(TextId.BootTitle), false);
 
         foreach (var name in IdFrameNames)
         {

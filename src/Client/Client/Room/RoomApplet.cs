@@ -196,7 +196,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
     public string? GetParameter(string name) => _parameters.TryGetValue(name, out var value) ? value : null;
 
-    public string LookupString(int id) => Strings[id];
+    public string LookupString(TextId id) => Strings[id];
 
     public string UiText(string key, string fallback) => Ui.Get(key, fallback);
 
@@ -533,7 +533,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
     {
         if (!Closed)
         {
-            _ = new OkFrame($"{LookupString(0x6650010b)}{table}{LookupString(0x665000e8)}{host}.", Processor, this);
+            _ = new OkFrame($"{LookupString(TextId.BootedFromTable)}{table}{LookupString(TextId.BootedBy)}{host}.", Processor, this);
         }
     }
 
@@ -544,7 +544,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
             return;
         }
 
-        ConnectionStatusLabel.SetCaption(LookupString(0x665000f6));
+        ConnectionStatusLabel.SetCaption(LookupString(TextId.AttemptingToConnect));
         ConnectionState = 1;
         _ = ConnectAsync();
     }
@@ -712,7 +712,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
     {
         // RoomClient has already checked and cleared the "we invited them" flag.
         id.HasSentInvitation = false;
-        _ = new OkFrame($"{id.Caption}{LookupString(0x665001f5)}{reason}", Processor, this);
+        _ = new OkFrame($"{id.Caption}{LookupString(TextId.HasDeclinedYourInvitation)}{reason}", Processor, this);
     }
 
     private void DoDoneTable(int number)
@@ -905,7 +905,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
     {
         if (InformationTable.TryGetValue(name, out var frame))
         {
-            frame.PingLabel.SetCaption(LookupString(0x665000f2));
+            frame.PingLabel.SetCaption(LookupString(TextId.PingDispatched));
             frame.PingDispatchTime = ClientTime.NowMilliseconds;
         }
     }
@@ -942,8 +942,8 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         var otherDelay = (int)(ClientTime.NowMilliseconds - frame.PingDispatchTime);
         frame.WaitingPingResponse = false;
         frame.PingButton.SetEnabled(true);
-        frame.PingLabel.SetCaption($"{id.Caption}{LookupString(0x665000fb)}{Formater.FormatFloat(otherDelay, 1000)}"
-            + $"{LookupString(0x665000ea)}{Formater.FormatFloat(myDelay, 1000)}{LookupString(0x6650017c)}");
+        frame.PingLabel.SetCaption($"{id.Caption}{LookupString(TextId.NetDelay)}{Formater.FormatFloat(otherDelay, 1000)}"
+            + $"{LookupString(TextId.NetDelaySecondsAndMyDelay)}{Formater.FormatFloat(myDelay, 1000)}{LookupString(TextId.NetDelaySeconds)}");
     }
 
     private void DoShowOptions() => OptionsDialogBox.Show();
@@ -961,7 +961,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         {
             SetListsPaintEnabled(true);
             _notSystemTested = false;
-            ConnectionStatusLabel.SetCaption($"{LookupString(0x66500125)}{Ids[MyId!].Caption}");
+            ConnectionStatusLabel.SetCaption($"{LookupString(TextId.ConnectedAs)}{Ids[MyId!].Caption}");
 
             if (GetParameter("follow") is { } follow)
             {
@@ -1022,12 +1022,12 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         if (ConnectionState == 1)
         {
-            ConnectionStatusLabel.SetCaption(LookupString(0x66500118));
+            ConnectionStatusLabel.SetCaption(LookupString(TextId.ErrorLoggingIn));
             ConnectionState = 3;
 
             if (!success)
             {
-                _ = new OkDialog(Container, LookupString(0x66500105), this);
+                _ = new OkDialog(Container, LookupString(TextId.UnableToConnect), this);
             }
         }
         else
@@ -1038,7 +1038,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
             }
 
             VisibleTables.Clear();
-            ConnectionStatusLabel.SetCaption(LookupString(0x66500123));
+            ConnectionStatusLabel.SetCaption(LookupString(TextId.Disconnected));
             ConnectionState = 3;
             IdList.Clear();
             IgnoredNames.Clear();
@@ -1082,7 +1082,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
     {
         if (name == MyId)
         {
-            _ = new OkFrame(LookupString(0x6650011d), Processor, this);
+            _ = new OkFrame(LookupString(TextId.CannotIgnoreYourself), Processor, this);
         }
         else
         {
@@ -1125,15 +1125,15 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
             IdStatusImages[status] = ImageAssets.Load($"Room/status-{status}");
         }
 
-        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(LookupString(0x66500111));
-        DeclineAllInvitesCheckBox = new YahooCheckBox(LookupString(0x66500119));
-        ShowLinkToYahooMessengerCheckBox = new YahooCheckBox(LookupString(0x66500b4c));
-        ShowAllStarMemberShipCheckBox = new YahooCheckBox(LookupString(0x665016b9), null, true);
-        HelpButton = new YahooButton(LookupString(0x66500b4d));
+        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(LookupString(TextId.InstantMessagesFromFriendsOnlyShort));
+        DeclineAllInvitesCheckBox = new YahooCheckBox(LookupString(TextId.DeclineAllInvitationsShort));
+        ShowLinkToYahooMessengerCheckBox = new YahooCheckBox(LookupString(TextId.ShowLinkInMessengerStatus));
+        ShowAllStarMemberShipCheckBox = new YahooCheckBox(LookupString(TextId.ShowAllStarMembership), null, true);
+        HelpButton = new YahooButton(LookupString(TextId.LearnMore));
         AvatarList = new AvatarList(Avatars.Image[0].Height * 4);
-        ProfanityNoneCheckBox = new YahooCheckBox(LookupString(0x66500e1b), null, true);
-        ProfanityWeakCheckBox = new YahooCheckBox(LookupString(0x66500e1d), ProfanityNoneCheckBox, false);
-        ProfanityStrongCheckBox = new YahooCheckBox(LookupString(0x66500e1c), ProfanityWeakCheckBox, false);
+        ProfanityNoneCheckBox = new YahooCheckBox(LookupString(TextId.ProfanityNone), null, true);
+        ProfanityWeakCheckBox = new YahooCheckBox(LookupString(TextId.ProfanityWeak), ProfanityNoneCheckBox, false);
+        ProfanityStrongCheckBox = new YahooCheckBox(LookupString(TextId.ProfanityStrong), ProfanityWeakCheckBox, false);
 
         _clientOptions.ReportedAgent = GetParameter("agent") ?? "undefined";
         PageTitle = GetParameter("page_title") is { } title && title != "undefined" ? title : "YPool.Net";
@@ -1165,11 +1165,11 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         _host = GetParameter("host") ?? "127.0.0.1";
         _login.AccountMode = GetParameter("account_mode");
 
-        ExitButton = new YahooButton(LookupString(0x665000f9));
+        ExitButton = new YahooButton(LookupString(TextId.ExitGames));
         ChatListBox = new YahooListBox(ChatRowCount(), 100, 1, -1, null, false, false, true, Avatars.Image);
         ChatListBox.SetWrapLines(true);
         IdList = CreateIdList(true, 2);
-        var sayLabel = new YahooLabel(LookupString(0x665000fd));
+        var sayLabel = new YahooLabel(LookupString(TextId.Say));
         sayLabel.SetBackColor(DefaultSayLabelColor);
         ChatTextBox = new YahooTextBox(TimerHandler);
 
@@ -1185,8 +1185,8 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         Processor.Timers.Add(this, 15);
 
         // ---- table room (rest) ----
-        Provisional = LookupString(0x665000f4);
-        SmallWindowsCheckBox = new YahooCheckBox(LookupString(0x66500108));
+        Provisional = LookupString(TextId.Provisional);
+        SmallWindowsCheckBox = new YahooCheckBox(LookupString(TextId.SmallWindows));
 
         var twoSeats = TableSettings.SitCount == 2;
         _tableColumnIndex = !RatingMilestones && !IsLadder ? 1 : 2;
@@ -1198,10 +1198,10 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         VoiceImage = ImageAssets.Load("Room/voice");
         VoiceButtonImage = ImageAssets.Load("Room/voice-button");
 
-        CreateTableButton = new YahooButton(LookupString(0x66500106));
-        PlayNowButton = new YahooButton(LookupString(0x665000f7));
+        CreateTableButton = new YahooButton(LookupString(TextId.CreateTable));
+        PlayNowButton = new YahooButton(LookupString(TextId.PlayNow));
         InviteList = CreateIdList(true, 10);
-        InviteFrame = new IdFrame(this, Processor, this, InviteList, LookupString(0x66500180), true);
+        InviteFrame = new IdFrame(this, Processor, this, InviteList, LookupString(TextId.InviteTitle), true);
 
         _rightPanel.Add(IdList, 10, 3, 0, 1, twoSeats ? 4 : 3, 3, twoSeats ? 1 : 2, 4, 0, 4, 4);
 
@@ -1220,7 +1220,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         if (RatingMilestones)
         {
             var legend = new YahooControl();
-            var panel = new YahooPannel(LookupString(0x66500128), legend, TableHeaderColor, RgbColor.White);
+            var panel = new YahooPannel(LookupString(TextId.Ratings), legend, TableHeaderColor, RgbColor.White);
             legend.SetBackColor(RgbColor.White);
             _milestones = [.. DefaultRatingMilestones];
 
@@ -1255,7 +1255,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         LeftColumn.Add(PlayNowButton, 11, 2, 0, 1, 1, 0, 0);
         LeftColumn.Add(CreateTableButton, 11, 2, 3, 1, 1, 0, 1, 4, 0, 0, 0);
         LeftColumn.Add(new YahooComponent(), 1, 1, 0, 2, true);
-        OptionsButton = new YahooButton(LookupString(0x66500d43));
+        OptionsButton = new YahooButton(LookupString(TextId.OptionsButton));
         LeftColumn.Add(OptionsButton, 15, 2, 0, 1, 1, 0, 9, 4, 0, 0, 0);
         _rightPanel.Add(ChatPanel, 10, 1, 2, 2, 1, 1, 4, 4, 4, 4, 4);
 
@@ -1401,7 +1401,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         frame.WaitingPingResponse = true;
         frame.PingButton.SetEnabled(false);
-        frame.PingLabel.SetCaption(LookupString(0x665000ff));
+        frame.PingLabel.SetCaption(LookupString(TextId.ContactingServer));
         frame.PingStartTime = ClientTime.NowMilliseconds;
         Ping(frame.IdName);
     }
@@ -1422,7 +1422,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         }
 
         MyId = name;
-        ConnectionStatusLabel.SetCaption($"{LookupString(0x66500125)}{name}{LookupString(0x66500115)}");
+        ConnectionStatusLabel.SetCaption($"{LookupString(TextId.ConnectedAs)}{name}{LookupString(TextId.DownloadingRoomState)}");
         ConnectionState = 0;
         SetListsPaintEnabled(false);
         _notSystemTested = true;
@@ -1566,7 +1566,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         if (table.YahooTable is IRoomTableWindow window)
         {
-            _ = new OkFrame($"{id.Caption}{LookupString(0x665000eb)}", Processor, this);
+            _ = new OkFrame($"{id.Caption}{LookupString(TextId.HasInvitedYouToSit)}", Processor, this);
             window.NotifyInvited();
         }
         else
@@ -1613,18 +1613,18 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
         var sort = new RatingSort(RatingMilestones, IsLadder, this);
         var result = new YahooListBox(rows, !RatingMilestones && !IsLadder ? 190 : 240, columnCount, 0, sort, hasTables, true, true, Avatars.Image);
-        result.SetCell(0, LookupString(0x665000f5));
+        result.SetCell(0, LookupString(TextId.NameColumn));
 
         if (RatingMilestones || IsLadder)
         {
             result.SetColumnProportion(1, 0.5);
-            result.SetCell(1, IsLadder ? LookupString(0x6650011c) : LookupString(0x665000e9));
+            result.SetCell(1, IsLadder ? LookupString(TextId.RungColumn) : LookupString(TextId.RatingColumn));
         }
 
         if (hasTables)
         {
             result.SetColumnProportion(columnCount - 1, 0.34999999999999998);
-            result.SetCell(columnCount - 1, LookupString(0x66500109));
+            result.SetCell(columnCount - 1, LookupString(TextId.TableNumberColumn));
         }
 
         result.SetBackColor(RgbColor.White);
@@ -1647,7 +1647,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         creator.CreateDialog();
     }
 
-    protected TableList CreateTableList() => new(this, LookupString(0x66500b80), LookupString(0x665000e2));
+    protected TableList CreateTableList() => new(this, LookupString(TextId.Watch), LookupString(TextId.WhoIsWatching));
 
     public virtual void DeclineInvite(string name, string reason) => RoomClient?.DeclineInvitation(name, reason);
 
@@ -1734,7 +1734,7 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
             _bootFrame.Dispose();
         }
 
-        _bootFrame = new IdFrame(this, Processor, this, list, LookupString(0x66500179), false);
+        _bootFrame = new IdFrame(this, Processor, this, list, LookupString(TextId.BootTitle), false);
 
         foreach (var id in table.Ids)
         {

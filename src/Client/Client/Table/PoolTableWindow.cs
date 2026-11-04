@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using YPool.Client.Core.Room;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Room;
@@ -190,29 +191,29 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         // adv_interval (E / F): only feeds the ad fetch, which is not ported.
         ResignButton = new YahooButton("Resign");
         ChangePrivacyComboBox = new YahooComboBox(Applet.TimerHandler);
-        ChangePrivacyComboBox.AddItem(Applet.LookupString(0x665000a7));
-        ChangePrivacyComboBox.AddItem(Applet.LookupString(0x66500090));
+        ChangePrivacyComboBox.AddItem(Applet.LookupString(TextId.Public));
+        ChangePrivacyComboBox.AddItem(Applet.LookupString(TextId.Protected));
 
         if (Applet.GetParameter("isladder") is null)
         {
-            ChangePrivacyComboBox.AddItem(Applet.LookupString(0x66500092));
+            ChangePrivacyComboBox.AddItem(Applet.LookupString(TextId.Private));
         }
 
         ChangePrivacyComboBox.SetEnabled(false);
-        SoundCheckBox = new YahooCheckBox(Applet.LookupString(0x665000b9), null, Applet.SoundEnabled());
-        HelpButton = new YahooButton(Applet.LookupString(0x665000a1));
-        StartGameButton = new YahooButton(Applet.LookupString(0x665000a4));
-        AutoButton = new YahooButton(Applet.LookupString(0x665000a8));
-        StandButton = new YahooButton(Applet.NoPopupTables ? Applet.LookupString(0x66500097) : Applet.LookupString(0x665018cd));
-        BootButton = new YahooButton(Applet.LookupString(0x665000aa));
-        QuitButton = new YahooButton(Applet.LookupString(0x6650009e));
+        SoundCheckBox = new YahooCheckBox(Applet.LookupString(TextId.Sound), null, Applet.SoundEnabled());
+        HelpButton = new YahooButton(Applet.LookupString(TextId.Help));
+        StartGameButton = new YahooButton(Applet.LookupString(TextId.StartGame));
+        AutoButton = new YahooButton(Applet.LookupString(TextId.PlayRobot));
+        StandButton = new YahooButton(Applet.NoPopupTables ? Applet.LookupString(TextId.StandUp) : Applet.LookupString(TextId.Swap));
+        BootButton = new YahooButton(Applet.LookupString(TextId.Boot));
+        QuitButton = new YahooButton(Applet.LookupString(TextId.Quit));
 
         if (Applet.ShotRecorder is not null)
         {
             OptionsButton = new YahooButton(Applet.UiText("table_options", "Options"));
         }
 
-        InviteButton = new YahooButton(Applet.LookupString(0x665000b7));
+        InviteButton = new YahooButton(Applet.LookupString(TextId.Invite));
         StandButton.SetEnabled(false);
         InviteButton.SetEnabled(false);
         StartGameButton.SetEnabled(false);
@@ -240,9 +241,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         var name = Pool.Rules switch
         {
-            EightBallSetup => 0x665016b5,
-            NineBallSetup => 0x665016b6,
-            _ => 0x665016b7,
+            EightBallSetup => TextId.EightBallTitle,
+            NineBallSetup => TextId.NineBallTitle,
+            _ => TextId.TrainingTitle,
         };
         Objects.Add(new YahooLabel(Applet.LookupString(name)));
 
@@ -278,8 +279,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             }
         }
 
-        _waitingText = $"{Applet.LookupString(0x6650009d)}{(SeatCount <= 2 ? "." : Applet.LookupString(0x6650009c))}"
-            + $"{(IsRobot ? Applet.LookupString(0x6650008b) : "")}";
+        _waitingText = $"{Applet.LookupString(TextId.WaitingForOpponent)}{(SeatCount <= 2 ? "." : Applet.LookupString(TextId.PluralEnding))}"
+            + $"{(IsRobot ? Applet.LookupString(TextId.PressPlayRobot) : "")}";
         UpdateTableStatus();
         UpdateWaitingStatus();
         // q = Mp() = the game area: the status bubble lives in it while no game runs.
@@ -563,7 +564,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
             if (_firstTurnHint)
             {
-                ShowSeatHint(MySitIndex, Applet.LookupString(0x66501217));
+                ShowSeatHint(MySitIndex, Applet.LookupString(TextId.DragCueWithLeftButton));
                 _firstTurnHint = false;
             }
         }
@@ -806,7 +807,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         container.IdList.Add(id.Caption, id);
-        LogMessage($"*** {id.Caption}{Applet.LookupString(0x6650009f)}", RgbColor.Blue);
+        LogMessage($"*** {id.Caption}{Applet.LookupString(TextId.HasJoinedTheTable)}", RgbColor.Blue);
 
         if (id.Name == Applet.MyId)
         {
@@ -942,7 +943,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_isHost)
         {
-            LogMessage(Applet.LookupString(0x665000af), RgbColor.Blue);
+            LogMessage(Applet.LookupString(TextId.YouAreHost), RgbColor.Blue);
         }
 
         ChangePrivacyComboBox.SetEnabled(_isHost);
@@ -1041,7 +1042,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             container.IdList.Remove(item);
         }
 
-        LogMessage($"*** {id.Caption}{Applet.LookupString(0x665000a2)}", RgbColor.Blue);
+        LogMessage($"*** {id.Caption}{Applet.LookupString(TextId.HasLeftTheTable)}", RgbColor.Blue);
 
         if (id.Name != Applet.MyId)
         {
@@ -1053,7 +1054,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     private void UpdateWaitingStatus()
     {
         var flag = _freeSeats > 0 && (ChangePrivacyComboBox.ItemIndex == 0 || Table.Invited || _isHost);
-        SetSeatStatus(-1, flag ? Applet.LookupString(0x66500094) : "", false, false);
+        SetSeatStatus(-1, flag ? Applet.LookupString(TextId.ClickSitToJoin) : "", false, false);
     }
 
     /// <summary>The status line for the table's state.</summary>
@@ -1072,7 +1073,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
                 left = 0;
             }
 
-            SetSeatStatus(-2, $"{Applet.LookupString(0x66501605)}{Formater.FormatTimer(left + 999)}", false, false);
+            SetSeatStatus(-2, $"{Applet.LookupString(TextId.TimeToGameStart)}{Formater.FormatTimer(left + 999)}", false, false);
         }
         else if (!Pool.AllSeatsStarted())
         {
@@ -1082,7 +1083,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             for (var i = 0; i < SeatCount; i++)
             {
-                SetSeatStatus(i, _sitBegin[i] ? Applet.LookupString(0x665000b2) : Applet.LookupString(0x665000a0), false, false);
+                SetSeatStatus(i, _sitBegin[i] ? Applet.LookupString(TextId.WaitingForOpponentToStart) : Applet.LookupString(TextId.ClickStartGameToBegin), false, false);
             }
         }
     }
@@ -1147,15 +1148,15 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             if (privacy == 0)
             {
-                LogMessage(Applet.LookupString(0x6650009b), RgbColor.Blue);
+                LogMessage(Applet.LookupString(TextId.AnyoneMayJoin), RgbColor.Blue);
             }
             else if (privacy == 1)
             {
-                LogMessage(Applet.LookupString(0x665000ac), RgbColor.Blue);
+                LogMessage(Applet.LookupString(TextId.OnlyInvitedMayPlay), RgbColor.Blue);
             }
             else if (privacy == 2)
             {
-                LogMessage(Applet.LookupString(0x665000a3), RgbColor.Blue);
+                LogMessage(Applet.LookupString(TextId.OnlyInvitedMayPlayOrWatch), RgbColor.Blue);
             }
         }
 
@@ -1215,7 +1216,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (name.Length > 0)
         {
-            LogMessage($"{Applet.LookupString(0x665000b5)}{(saved ? Applet.LookupString(0x665000b6) : Applet.LookupString(0x66500096))}", RgbColor.Blue);
+            LogMessage($"{Applet.LookupString(TextId.GameEndedPrefix)}{(saved ? Applet.LookupString(TextId.GameSaved) : Applet.LookupString(TextId.GameCanceled))}", RgbColor.Blue);
         }
 
         if (name == MyId)
@@ -1822,7 +1823,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     {
         if (_placeHintPending)
         {
-            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501214));
+            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.ClickBallToStrike));
             _placeHintPending = false;
 
             return;
@@ -1830,7 +1831,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_firstTurnHint)
         {
-            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501217));
+            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.DragCueWithLeftButton));
             _firstTurnHint = false;
 
             return;
@@ -1838,7 +1839,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_chooseHintPending)
         {
-            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501259));
+            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.ChooseBallType));
             _chooseHintPending = false;
 
             return;
@@ -1846,17 +1847,17 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (Pool.GetInitialAimState())
         {
-            ShowSeatHint(MySitIndex, Applet.LookupString(0x6650125d));
+            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.MayMoveCueBall));
             return;
         }
 
         if (_aimHintShown)
         {
-            ShowSeatHint(MySitIndex, Applet.LookupString(0x66501253));
+            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.ShootAgain));
             return;
         }
 
-        ShowSeatHint(MySitIndex, Applet.LookupString(0x66501254));
+        ShowSeatHint(MySitIndex, Applet.LookupString(TextId.Shoot));
         _aimHintShown = true;
     }
 
@@ -1929,13 +1930,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
         else
         {
-            ShowSeatHint(MySitIndex, $"{GetSitIdCaption(seat)}{Applet.LookupString(0x665011c5)}");
+            ShowSeatHint(MySitIndex, $"{GetSitIdCaption(seat)}{Applet.LookupString(TextId.IsChoosingBallType)}");
         }
     }
 
     public string GetSitIdCaption(int seat) => _sitId?[seat] is { } id ? id.Caption : "????";
 
-    public string LookupString(int id) => Applet.LookupString(id);
+    public string LookupString(TextId id) => Applet.LookupString(id);
 
     /// <summary>The game is over (an automatic table restarts in the client).</summary>
     private void OnGameOver(ByteArrayData result)
@@ -1950,7 +1951,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (!Pool.Automatic)
         {
-            ShowQuickMessage($"{winnerName}{Applet.LookupString(0x66501413)}");
+            ShowQuickMessage($"{winnerName}{Applet.LookupString(TextId.WinsTheGame)}");
         }
     }
 
@@ -2008,7 +2009,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
                 if (_firstTurnHint)
                 {
-                    ShowSeatHint(MySitIndex, Applet.LookupString(0x66501217));
+                    ShowSeatHint(MySitIndex, Applet.LookupString(TextId.DragCueWithLeftButton));
                     _firstTurnHint = false;
                 }
             }
@@ -2084,7 +2085,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (Pool.GetInitialAimState())
         {
-            ShowSeatHint(-3, $"{GetSitIdCaption(turn)}{Applet.LookupString(0x665011c6)}");
+            ShowSeatHint(-3, $"{GetSitIdCaption(turn)}{Applet.LookupString(TextId.HasBallInHand)}");
         }
 
         if (IsMyTurn())

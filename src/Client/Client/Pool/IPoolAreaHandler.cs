@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
@@ -78,7 +79,7 @@ public interface IPoolAreaHandler
     /// <summary>The small table layout (english outside the table area).</summary>
     bool IsSmallWindows();
 
-    string LookupString(int id);
+    string LookupString(TextId id);
 
     /// <summary>The training table's Reset button (sends <c>'ﾃ'</c>).</summary>
     void Reset();

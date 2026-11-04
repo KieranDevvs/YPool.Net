@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -15,8 +16,8 @@ public class AllStarDialog : YahooDialog
     public AllStarDialog(RoomApplet applet, YahooControl owner, string message)
         : base(owner, "")
     {
-        CancelButton = new YahooButton(applet.LookupString(0x66501676));
-        LearnMoreButton = new YahooButton(applet.LookupString(0x66501677));
+        CancelButton = new YahooButton(applet.LookupString(TextId.AllStarCancel));
+        LearnMoreButton = new YahooButton(applet.LookupString(TextId.AllStarLearnMore));
         MessageLabel = new YahooLabel(message);
         _allStarOrderUrl = applet.GetParameter("allstar_order_url");
 

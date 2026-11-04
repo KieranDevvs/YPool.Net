@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
@@ -47,7 +48,7 @@ public class Advertisement : YahooControl
         Add(gameArea, 0);
         Add(AdvertisementPanel, 1);
 
-        AdvertisementPanel.Add(new YahooLabel(applet.LookupString(0x66501131)), 15, 0, 3, 1, 1, 0, 0);
+        AdvertisementPanel.Add(new YahooLabel(applet.LookupString(TextId.Advertisement)), 15, 0, 3, 1, 1, 0, 0);
         AdvertisementPanel.Add(AdvertisementImage, 1, 1, 0, 1, 0, 4, 0, 4);
         AdvertisementPanel.SetBackColor(RgbColor.White);
         AdvertisementPanel.Add(CountdownLabel, 15, 2, 3, 2, 1, 0, 2);

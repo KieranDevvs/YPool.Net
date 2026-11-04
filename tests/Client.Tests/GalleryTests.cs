@@ -1,5 +1,6 @@
 using System;
 using Xunit;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -66,12 +67,12 @@ public class GalleryTests(ITestOutputHelper output)
 
     private sealed class Strings : IStringLookup
     {
-        public string LookupString(int id) => id switch
+        public string LookupString(TextId id) => id switch
         {
-            0x66500164 => "Message",
-            0x66500165 => "OK",
-            0x66500041 => "Yes",
-            0x66500042 => "No",
+            TextId.AlertDialogTitle => "Message",
+            TextId.AlertDialogOk => "OK",
+            TextId.Yes => "Yes",
+            TextId.No => "No",
             _ => "X",
         };
     }

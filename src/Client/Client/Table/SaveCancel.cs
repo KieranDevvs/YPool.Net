@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -109,7 +110,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     /// </summary>
     public void HandleCancelRequest(int sitIndex, bool save)
     {
-        _table!.LogMessage(save ? _table.Applet.LookupString(0x6650008f) : _table.Applet.LookupString(0x665000ab), RgbColor.Blue);
+        _table!.LogMessage(save ? _table.Applet.LookupString(TextId.SaveRequested) : _table.Applet.LookupString(TextId.CancelRequested), RgbColor.Blue);
 
         if (_table.MySitIndex >= 0 && sitIndex != _table.MySitIndex)
         {
@@ -126,12 +127,12 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
         if (save)
         {
             _acceptAndSaveDialog ??= new YesNoDialog(applet, _table.GetTableControlContainer(),
-                $"{applet.LookupString(0x665000b1)}{sitTypeText}{applet.LookupString(0x66500091)}", this);
+                $"{applet.LookupString(TextId.YourSpace)}{sitTypeText}{applet.LookupString(TextId.HasRequestedSave)}", this);
         }
         else
         {
             _acceptOnlyDialog ??= new YesNoDialog(applet, _table.GetTableControlContainer(),
-                $"{applet.LookupString(0x665000b1)}{sitTypeText}{applet.LookupString(0x66500095)}", this);
+                $"{applet.LookupString(TextId.YourSpace)}{sitTypeText}{applet.LookupString(TextId.HasRequestedCancel)}", this);
         }
     }
 
@@ -156,9 +157,9 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
             else
             {
                 _ = new OkDialog(table.GetTableControlContainer(),
-                    $"{applet.LookupString(0x665000b1)}{text}{applet.LookupString(0x665000b4)}"
-                    + $"{(table.GetGame().IsCurrentTurn(table.MySitIndex) ? applet.LookupString(0x6650008a) : applet.LookupString(0x665000ba))}"
-                    + $"{applet.LookupString(0x66500093)}{text}{applet.LookupString(0x6650008e)}",
+                    $"{applet.LookupString(TextId.YourSpace)}{text}{applet.LookupString(TextId.HasLeftUnfinishedRatedGame)}"
+                    + $"{(table.GetGame().IsCurrentTurn(table.MySitIndex) ? applet.LookupString(TextId.MakeYourMoveAndIf) : applet.LookupString(TextId.If))}"
+                    + $"{applet.LookupString(TextId.SpaceYourSpace)}{text}{applet.LookupString(TextId.DoesNotReturnForceResignation)}",
                     applet);
             }
         }
@@ -236,8 +237,8 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     {
         var table = _table!;
         return !table.GetGame().HasPartner || table.MySitIndex % 2 != index % 2
-            ? table.Applet.LookupString(0x66500098)
-            : table.Applet.LookupString(0x665000b8);
+            ? table.Applet.LookupString(TextId.Opponent)
+            : table.Applet.LookupString(TextId.Partner);
     }
 
     public bool CanExit() => IsEnabled();

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Common.Pool;
 
@@ -15,14 +16,14 @@ public sealed class PoolTableOptions
         }
 
         var options = new System.Text.StringBuilder();
-        options.Append(PoolGame.IsNineBallGame(properties) ? strings.LookupString(0x665016b3) : strings.LookupString(0x665016b2));
+        options.Append(PoolGame.IsNineBallGame(properties) ? strings.LookupString(TextId.NineBallOption) : strings.LookupString(TextId.EightBallOption));
         options.Append(' ');
         var timer = PoolGame.GetTimer(properties);
-        options.Append(timer != -1 ? $"{timer}{strings.LookupString(0x6650132f)}" : strings.LookupString(0x6650132d));
+        options.Append(timer != -1 ? $"{timer}{strings.LookupString(TextId.SecondsPerMove)}" : strings.LookupString(TextId.NoTimer));
 
         if (properties.ContainsKey("rd"))
         {
-            options.Append(strings.LookupString(0x6650132e));
+            options.Append(strings.LookupString(TextId.Rated));
         }
 
         return options.ToString();

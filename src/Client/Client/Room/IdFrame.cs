@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -34,16 +35,16 @@ public class IdFrame : YahooFrame
         List = list;
         _handler = handler;
 
-        Container!.Add(new YahooLabel(strings.LookupString(0x665000bf)), 1, 1, 0, 0); // Enter Name:
+        Container!.Add(new YahooLabel(strings.LookupString(TextId.EnterName)), 1, 1, 0, 0);
         Container.Add(NameBox, 1, 1, 1, 0);
-        Container.Add(new YahooLabel(strings.LookupString(0x665000c1)), 2, 1, 0, 1); // - or -
-        Container.Add(new YahooLabel(strings.LookupString(0x665000c0)), 2, 1, 0, 2); // Select From List
+        Container.Add(new YahooLabel(strings.LookupString(TextId.Or)), 2, 1, 0, 1);
+        Container.Add(new YahooLabel(strings.LookupString(TextId.SelectFromList)), 2, 1, 0, 2);
         Container.Add(list, 2, 1, 0, 3, true);
 
         var buttons = new YahooControl(1);
         Container.Add(buttons, 2, 1, 0, 4);
         buttons.Add(_okButton = new YahooButton(caption), 0, 0, 2);
-        var cancel = new YahooButton(strings.LookupString(0x66500168)); // Cancel
+        var cancel = new YahooButton(strings.LookupString(TextId.IdFrameCancel));
         SetDefaultAction(cancel);
         buttons.Add(cancel, 1, 0, 2);
         CancelButton = cancel;

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using YPool.Client.Core.Room;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Room;
@@ -923,7 +924,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public bool IsSmallWindows() => false;
 
-        public string LookupString(int id) => _applet.LookupString(id);
+        public string LookupString(TextId id) => _applet.LookupString(id);
 
         public void Reset()
         {

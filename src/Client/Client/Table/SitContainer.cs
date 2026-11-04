@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -40,7 +41,7 @@ public class SitContainer : YahooControl
         SitCard = new YahooControl(2);
         _table = table;
         _index = index;
-        SitButton = new YahooButton(table.Applet.LookupString(0x66500017));
+        SitButton = new YahooButton(table.Applet.LookupString(TextId.Sit));
         NameLabel = new SeatNameLabel(pressedColor, width, lineCount, table, index);
         NameLabel.SetForeColor(color);
         NameLabel.SetBackColor(table.BackColor);

@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -12,33 +13,33 @@ namespace YPool.Client.Room;
 public class InformationFrame : YahooFrame
 {
     public InformationFrame(RoomApplet applet, Id id, bool ignored, string profile)
-        : base($"{applet.LookupString(0x665000ca)}{id.Caption}", true, applet.Processor)
+        : base($"{applet.LookupString(TextId.PlayerInformationFor)}{id.Caption}", true, applet.Processor)
     {
         MessageTextBox = new YahooTextBox(applet.TimerHandler, 240);
         IdleLabel = new YahooLabel();
-        PingButton = new YahooButton(applet.LookupString(0x665000c9));
+        PingButton = new YahooButton(applet.LookupString(TextId.Ping));
         PingLabel = new YahooLabel("\n");
-        ProfileButton = new YahooButton(applet.LookupString(0x6650016d));
+        ProfileButton = new YahooButton(applet.LookupString(TextId.InformationProfile));
 
         if (id.Name != applet.MyId)
         {
-            WatchButton = new YahooButton(applet.LookupString(0x66500d44));
+            WatchButton = new YahooButton(applet.LookupString(TextId.InformationWatch));
         }
 
-        IgnoreCheckBox = new YahooCheckBox(applet.LookupString(0x6650016c));
-        SendButton = new YahooButton(applet.LookupString(0x6650016e));
+        IgnoreCheckBox = new YahooCheckBox(applet.LookupString(TextId.InformationIgnore));
+        SendButton = new YahooButton(applet.LookupString(TextId.InformationSend));
         IdName = id.Name;
         Applet = applet;
 
         var container = Container!;
         var profilePanel = new YahooControl();
-        profilePanel.Add(new YahooLabel($"{applet.LookupString(0x665000ca)}{id.Caption}:"), 2, 1, 0, 0);
+        profilePanel.Add(new YahooLabel($"{applet.LookupString(TextId.PlayerInformationFor)}{id.Caption}:"), 2, 1, 0, 0);
         ProfileLabel = new YahooLabel(profile);
         profilePanel.Add(ProfileLabel, 2, 1, 0, 1);
 
         var idlePanel = new YahooControl();
         container.Add(idlePanel, 2, 1, 0, 4, true);
-        idlePanel.Add(new YahooLabel(applet.LookupString(0x665000cf)), 17, 0, 0, 1, 1, 0, 0);
+        idlePanel.Add(new YahooLabel(applet.LookupString(TextId.IdleTime)), 17, 0, 0, 1, 1, 0, 0);
         idlePanel.Add(IdleLabel, 17, 2, 2, 1, 1, 1, 0);
 
         var pingPanel = new YahooControl();
@@ -46,7 +47,7 @@ public class InformationFrame : YahooFrame
         pingPanel.Add(PingButton, 1, 1, 0, 0);
         pingPanel.Add(PingLabel, 1, 1, 1, 0, true);
 
-        container.Add(new YahooLabel(applet.LookupString(0x665000cb)), 2, 1, 0, 2, false);
+        container.Add(new YahooLabel(applet.LookupString(TextId.SendInstantMessage)), 2, 1, 0, 2, false);
         container.Add(MessageTextBox, 10, 2, 2, 1, 1, 0, 3);
         container.Add(SendButton, 1, 1, 1, 3);
 
@@ -61,7 +62,7 @@ public class InformationFrame : YahooFrame
             buttons.Add(WatchButton, 2, 0, 2);
         }
 
-        var closeButton = new YahooButton(applet.LookupString(0x6650016f));
+        var closeButton = new YahooButton(applet.LookupString(TextId.InformationClose));
         SetDefaultAction(closeButton);
         buttons.Add(closeButton, WatchButton is not null ? 3 : 2, 0, 2);
 
@@ -190,8 +191,8 @@ public class InformationFrame : YahooFrame
     {
         var milliseconds = value % 60000;
         value /= 60000;
-        IdleLabel.SetCaption($"{(value <= 0 ? "" : $"{value}{(value <= 1 ? Applet.LookupString(0x66500e0c) : Applet.LookupString(0x665000ce))}")}"
+        IdleLabel.SetCaption($"{(value <= 0 ? "" : $"{value}{(value <= 1 ? Applet.LookupString(TextId.IdleMinute) : Applet.LookupString(TextId.IdleMinutes))}")}"
             + $"{Formater.FormatFloat(milliseconds, 1000)}"
-            + $"{Applet.LookupString(0x665000cc)}");
+            + $"{Applet.LookupString(TextId.IdleSeconds)}");
     }
 }

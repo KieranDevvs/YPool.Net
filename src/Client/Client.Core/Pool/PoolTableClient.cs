@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using YPool.Client.Core.Text;
 using YPool.Common.Games;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
@@ -270,13 +271,13 @@ public sealed class PoolTableClient : IPoolHandler
             Watchers.Add(player);
         }
 
-        Log?.Invoke($"{player.Caption}{_room.Text(0x6650009f, " joined the table.")}", true);
+        Log?.Invoke($"{player.Caption}{_room.Text(TextId.HasJoinedTheTable, " joined the table.")}", true);
     }
 
     internal void OnPlayerLeft(Player player)
     {
         Watchers.Remove(player);
-        Log?.Invoke($"{player.Caption}{_room.Text(0x665000a2, " left the table.")}", true);
+        Log?.Invoke($"{player.Caption}{_room.Text(TextId.HasLeftTheTable, " left the table.")}", true);
     }
 
     internal void OnPlayerChanged(Player player)
@@ -390,8 +391,8 @@ public sealed class PoolTableClient : IPoolHandler
                 int requester = input.ReadByte();
                 var save = input.ReadBoolean();
                 CancelRequestReceived?.Invoke(requester, save);
-                Log?.Invoke(save ? _room.Text(0x6650008f, "A player asked to save and cancel the game.")
-                    : _room.Text(0x665000ab, "A player asked to cancel the game."), true);
+                Log?.Invoke(save ? _room.Text(TextId.SaveRequested, "A player asked to save and cancel the game.")
+                    : _room.Text(TextId.CancelRequested, "A player asked to cancel the game."), true);
 
                 if (MySeat >= 0 && requester != MySeat)
                 {
@@ -422,8 +423,8 @@ public sealed class PoolTableClient : IPoolHandler
 
                 if (name.Length > 0)
                 {
-                    Log?.Invoke($"{_room.Text(0x665000b5, "The game was cancelled")}"
-                        + $"{(saved ? _room.Text(0x665000b6, " and saved.") : _room.Text(0x66500096, "."))}", true);
+                    Log?.Invoke($"{_room.Text(TextId.GameEndedPrefix, "The game was cancelled")}"
+                        + $"{(saved ? _room.Text(TextId.GameSaved, " and saved.") : _room.Text(TextId.GameCanceled, "."))}", true);
                 }
 
                 GameCancelled?.Invoke(saved, name);
@@ -509,7 +510,7 @@ public sealed class PoolTableClient : IPoolHandler
 
                 if (IsHost)
                 {
-                    Log?.Invoke(_room.Text(0x665000af, "You are now the host of this table."), true);
+                    Log?.Invoke(_room.Text(TextId.YouAreHost, "You are now the host of this table."), true);
                 }
 
                 HostChanged?.Invoke(Host);

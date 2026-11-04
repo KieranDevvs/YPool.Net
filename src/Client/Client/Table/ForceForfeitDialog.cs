@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -37,37 +38,37 @@ public class ForceForfeitDialog : YahooDialog
         : base(table.GetTableControlContainer())
     {
         var applet = table.Applet;
-        ForceForfeitButton = new YahooButton(applet.LookupString(0x66500136));
-        CancelButton = new YahooButton(applet.LookupString(0x6650012f));
-        WaitButton = new YahooButton(applet.LookupString(0x66500131));
+        ForceForfeitButton = new YahooButton(applet.LookupString(TextId.ForceForfeit));
+        CancelButton = new YahooButton(applet.LookupString(TextId.CancelGame));
+        WaitButton = new YahooButton(applet.LookupString(TextId.Wait));
 
         Table = table;
         CurrentTurn = currentTurn;
 
-        PlayerAbandonedLabel = new YahooLabel($"{applet.LookupString(0x66500c5b)}{text}{applet.LookupString(0x66500133)}");
+        PlayerAbandonedLabel = new YahooLabel($"{applet.LookupString(TextId.AbandonedYourSpace)}{text}{applet.LookupString(TextId.HasAbandonedUnfinishedRatedGame)}");
         Add(PlayerAbandonedLabel, 2, 1, 0, 0);
 
-        var label = new YahooLabel(applet.LookupString(0x66500130), TextAlignment.Right);
+        var label = new YahooLabel(applet.LookupString(TextId.ForceForfeitLabel), TextAlignment.Right);
         Add(label, 12, 2, 1, 1, 1, 0, 1);
-        ForceForfeitLabel = new YahooLabel($"{applet.LookupString(0x6650012c)}{text}{applet.LookupString(0x66500129)}");
+        ForceForfeitLabel = new YahooLabel($"{applet.LookupString(TextId.ForceYour)}{text}{applet.LookupString(TextId.ToResignTheGame)}");
         Add(ForceForfeitLabel, 18, 2, 2, 1, 1, 1, 1);
 
-        label = new YahooLabel(applet.LookupString(0x6650012e), TextAlignment.Right);
+        label = new YahooLabel(applet.LookupString(TextId.CancelGameLabel), TextAlignment.Right);
         Add(label, 12, 2, 1, 1, 1, 0, 2);
-        label = new YahooLabel(applet.LookupString(0x66500134));
+        label = new YahooLabel(applet.LookupString(TextId.CancelGameDescription));
         Add(label, 18, 1, 2, 1, 1, 1, 2);
 
         if (table.CanSave())
         {
-            label = new YahooLabel(applet.LookupString(0x66500135), TextAlignment.Right);
+            label = new YahooLabel(applet.LookupString(TextId.SaveGameLabel), TextAlignment.Right);
             Add(label, 12, 2, 1, 1, 1, 0, 3);
-            label = new YahooLabel(applet.LookupString(0x66500132));
+            label = new YahooLabel(applet.LookupString(TextId.SaveGameDescription));
             Add(label, 18, 1, 2, 1, 1, 1, 3);
         }
 
-        label = new YahooLabel(applet.LookupString(0x66500137), TextAlignment.Right);
+        label = new YahooLabel(applet.LookupString(TextId.WaitLabel), TextAlignment.Right);
         Add(label, 12, 2, 1, 1, 1, 0, 4);
-        WaitForLabel = new YahooLabel($"{applet.LookupString(0x6650012b)}{text}{applet.LookupString(0x6650012a)}");
+        WaitForLabel = new YahooLabel($"{applet.LookupString(TextId.WaitForYour)}{text}{applet.LookupString(TextId.ToReturn)}");
         Add(WaitForLabel, 18, 1, 2, 1, 1, 1, 4);
         var buttons = new YahooControl(1);
         Add(buttons, 3, 1, 0, 5);
@@ -77,7 +78,7 @@ public class ForceForfeitDialog : YahooDialog
 
         if (table.CanSave())
         {
-            SaveButton = new YahooButton(applet.LookupString(0x6650012d));
+            SaveButton = new YahooButton(applet.LookupString(TextId.SaveGame));
             buttons.Add(SaveButton, ++column, 0, 2);
         }
 

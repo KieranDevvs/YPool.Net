@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -72,7 +73,7 @@ public class TableList : YahooList
         header.SetBackColor(color);
         header.SetForeColor(color1);
 
-        var tableLabel = new YahooLabel(applet.LookupString(0x665000e1), TextAlignment.Left, 32);
+        var tableLabel = new YahooLabel(applet.LookupString(TextId.TableColumn), TextAlignment.Left, 32);
         header.Add(tableLabel, 1, 1, 0, 0);
         var watchLabel = new YahooLabel("", TextAlignment.Left, 40);
         header.Add(watchLabel, 1, 1, 1, 0);
@@ -220,7 +221,7 @@ public class TableList : YahooList
                 {
                     graphics.SetColor(RgbColor.LightGray);
                     graphics.Fill3DRectangle(72 + seatColumn * 78 + 1, top + seatRow * _rowHeight, 77, _rowHeight - 1, !(_pressedRow == row && _pressedSeat == seat));
-                    DrawSeatText(graphics, top, seatRow, seatColumn, _applet.LookupString(0x665000e4), 0, RgbColor.Black);
+                    DrawSeatText(graphics, top, seatRow, seatColumn, _applet.LookupString(TextId.Join), 0, RgbColor.Black);
                 }
             }
             else
@@ -510,7 +511,7 @@ public class TableList : YahooList
 
                 g.SetFont(_optionsFont);
                 g.SetColor(RgbColor.Black);
-                g.DrawString($"{_applet.LookupString(0x665000e3)}{table.PropertiesText}", 36, tableTop + seatsHeight + (_optionsHeight + _optionsMetrics.Ascent) / 2);
+                g.DrawString($"{_applet.LookupString(TextId.TableOptionsPrefix)}{table.PropertiesText}", 36, tableTop + seatsHeight + (_optionsHeight + _optionsMetrics.Ascent) / 2);
                 g.SetFont(DefaultFont);
             }
 

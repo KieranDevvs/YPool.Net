@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Xunit;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
@@ -194,7 +195,7 @@ public class GalleryTableTests(ITestOutputHelper output)
             case "table_forfeit":
                 Sit(table, host, 0, "me", 2);
                 Sit(table, host, 1, "Sharpshooter", 5);
-                _ = new ForceForfeitDialog(table, applet.LookupString(0x66500098), 1);
+                _ = new ForceForfeitDialog(table, applet.LookupString(TextId.Opponent), 1);
                 break;
             case "table_cancelreq":
             case "table_savereq":

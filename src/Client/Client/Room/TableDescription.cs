@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 
 namespace YPool.Client.Room;
@@ -10,7 +11,7 @@ public class TableDescription : YahooControl
     public TableDescription(TimerEngine timers, IStringLookup strings)
     {
         TextBox = new YahooTextBox(timers, 180);
-        var label = new YahooLabel(strings.LookupString(0x665016b8));
+        var label = new YahooLabel(strings.LookupString(TextId.TableDescription));
         Add(label, 1, 1, 0, 0);
         Add(TextBox, 11, 0, 0, 1, 1, 1, 0);
     }

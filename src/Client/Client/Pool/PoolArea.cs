@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -108,7 +109,7 @@ public class PoolArea : YahooControl
 
         CreateTopBar();
         English = new English();
-        English.SetCaption(_handler.LookupString(0x66501338));
+        English.SetCaption(_handler.LookupString(TextId.English));
 
         if (_handler.IsSmallWindows())
         {
@@ -270,7 +271,7 @@ public class PoolArea : YahooControl
 
                 if (_handler.PullHintPending)
                 {
-                    _handler.ShowMessage(_handler.LookupString(0x66501243));
+                    _handler.ShowMessage(_handler.LookupString(TextId.PressSpaceToShoot));
                     _handler.PullHintPending = false;
                 }
             }
@@ -455,7 +456,7 @@ public class PoolArea : YahooControl
         }
         else
         {
-            _resetButton = new YahooButton(_handler.LookupString(0x665012b5));
+            _resetButton = new YahooButton(_handler.LookupString(TextId.Reset));
             Seat1Bar = new YahooControl(2);
             Seat1Bar.SetBackColor(_barColor);
             Seat1Bar.Add(new YahooComponent(), 0);

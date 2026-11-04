@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
@@ -150,7 +151,7 @@ public class TableBehaviourTests
         Action(table.ResignButton); // only one question at a time
         Assert.Single(table.Container.Children.OfType<YesNoDialog>());
 
-        Action(Button(dialog, host.Applet.LookupString(0x66500041)));
+        Action(Button(dialog, host.Applet.LookupString(TextId.Yes)));
         Assert.Null(table.ResignDialog);
         Assert.Equal(["{ 0"], table.Sent);
         Assert.Empty(table.Container.Children.OfType<YesNoDialog>());
@@ -212,11 +213,11 @@ public class TableBehaviourTests
         var save = saveCancel.AcceptAndSaveDialog!;
         saveCancel.HandleParseData((byte)'=', new WireReader(new byte[] { 1, 1 }));
         Assert.Same(save, saveCancel.AcceptAndSaveDialog);
-        Action(Button(save, host.Applet.LookupString(0x66500041)));
+        Action(Button(save, host.Applet.LookupString(TextId.Yes)));
         Assert.Null(saveCancel.AcceptAndSaveDialog);
 
         saveCancel.HandleParseData((byte)'=', new WireReader(new byte[] { 1, 0 }));
-        Action(Button(saveCancel.AcceptOnlyDialog!, host.Applet.LookupString(0x66500042)));
+        Action(Button(saveCancel.AcceptOnlyDialog!, host.Applet.LookupString(TextId.No)));
         Assert.Null(saveCancel.AcceptOnlyDialog);
 
         Assert.Equal(["X 1 1", "X 0 0"], table.Sent);
@@ -266,7 +267,7 @@ public class TableBehaviourTests
 
         var dialog = Dialog<ForceForfeitDialog>(table)!;
         Assert.Equal(1, dialog.CurrentTurn);
-        Assert.Contains(host.Applet.LookupString(0x66500098), dialog.WaitForLabel.Caption);
+        Assert.Contains(host.Applet.LookupString(TextId.Opponent), dialog.WaitForLabel.Caption);
 
         Action(dialog.ForceForfeitButton);
         Assert.Equal(["{ 1"], table.Sent);

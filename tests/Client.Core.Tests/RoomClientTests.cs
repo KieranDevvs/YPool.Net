@@ -339,8 +339,8 @@ public class RoomClientTests
     {
         Assert.Equal(50, ClientStrings.AvailableLanguages.Count);
         var us = ClientStrings.Load("us");
-        Assert.Equal("Attempting to connect to the games server", us[0x665000f6].TrimEnd());
-        Assert.Equal("X", us[0x66501fff]);
+        Assert.Equal("Attempting to connect to the games server", us[TextId.AttemptingToConnect].TrimEnd());
+        Assert.Equal("X", us[(TextId)0x1fff]);
 
         foreach (var lang in ClientStrings.AvailableLanguages)
         {

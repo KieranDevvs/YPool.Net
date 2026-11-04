@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
@@ -30,7 +31,7 @@ public class YesNoDialog : YahooDialog
     }
 
     public YesNoDialog(IStringLookup strings, YahooControl owner, string question, IYesNoHandler handler, object? tag = null)
-        : this(strings.LookupString(0x66500041), strings.LookupString(0x66500042), owner, question, handler, tag)
+        : this(strings.LookupString(TextId.Yes), strings.LookupString(TextId.No), owner, question, handler, tag)
     {
     }
 

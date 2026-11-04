@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -19,7 +20,7 @@ public class TableLabelDialog : YahooDialog
     private readonly YahooButton _cancelButton;
 
     public TableLabelDialog(TableCreator creator, YahooControl owner)
-        : base(owner, creator.GetApplet().LookupString(0x66501762))
+        : base(owner, creator.GetApplet().LookupString(TextId.TableLabelTitle))
     {
         _creator = creator;
         _description = new TableDescription(creator.Applet!.TimerHandler, creator.GetApplet());
@@ -27,9 +28,9 @@ public class TableLabelDialog : YahooDialog
 
         var buttons = new YahooControl(1);
         Add(buttons, 1, 1, 0, 1);
-        _okButton = new YahooButton(creator.GetApplet().LookupString(0x66501763));
+        _okButton = new YahooButton(creator.GetApplet().LookupString(TextId.TableLabelStart));
         buttons.Add(_okButton, 0, 0, 2);
-        _cancelButton = new YahooButton(creator.GetApplet().LookupString(0x66501761));
+        _cancelButton = new YahooButton(creator.GetApplet().LookupString(TextId.TableLabelCancel));
         buttons.Add(_cancelButton, 1, 0, 2);
 
         Show();

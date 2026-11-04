@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -18,11 +19,11 @@ public class InvitedFrame : YahooFrame
     private readonly string _inviter;
 
     public InvitedFrame(RoomTable table, Id id, RoomApplet applet)
-        : base(applet.LookupString(0x6650007c), true, applet.Processor)
+        : base(applet.LookupString(TextId.InvitedTitle), true, applet.Processor)
     {
         ReasonTextBox = new YahooTextBox(applet.TimerHandler, 240);
-        AcceptButton = new YahooButton(applet.LookupString(0x66500079));
-        DeclineAllCheckBox = new YahooCheckBox(applet.LookupString(0x6650007b));
+        AcceptButton = new YahooButton(applet.LookupString(TextId.AcceptInvitation));
+        DeclineAllCheckBox = new YahooCheckBox(applet.LookupString(TextId.DeclineAllInvitations));
 
         _table = table.Number;
         _inviter = id.Name;
@@ -31,20 +32,20 @@ public class InvitedFrame : YahooFrame
         var container = Container!;
         container.Add(new YahooLabel($"{id.Caption}"
             + $"{(id.RatingText == "" ? "" : $"({id.RatingText})")}"
-            + $"{applet.LookupString(0x66500080)}"
+            + $"{applet.LookupString(TextId.HasInvitedYouToTable)}"
             + $"{_table}"
             + "."
-            + $"{(table.PropertiesText is not null ? $"{applet.LookupString(0x6650007d)}{table.PropertiesText}" : "")}"
-            + $"{applet.LookupString(0x66500081)}"), 2, 1, 0, 0);
-        container.Add(new YahooLabel(applet.LookupString(0x6650007e), TextAlignment.Right), 1, 1, 0, 2);
-        container.Add(new YahooLabel(applet.LookupString(0x6650007f)), 17, 0, 0, 1, 1, 1, 3);
+            + $"{(table.PropertiesText is not null ? $"{applet.LookupString(TextId.InvitationGameOptions)}{table.PropertiesText}" : "")}"
+            + $"{applet.LookupString(TextId.WouldYouLikeToJoin)}"), 2, 1, 0, 0);
+        container.Add(new YahooLabel(applet.LookupString(TextId.InvitationReason), TextAlignment.Right), 1, 1, 0, 2);
+        container.Add(new YahooLabel(applet.LookupString(TextId.InvitationReasonOptional)), 17, 0, 0, 1, 1, 1, 3);
         container.Add(ReasonTextBox, 10, 2, 0, 1, 1, 1, 2, 0, 0, 0, 8);
         container.Add(DeclineAllCheckBox, 17, 0, 0, 1, 1, 1, 4, 6, 0, 6, 0);
 
         var buttons = new YahooControl(1);
         container.Add(buttons, 2, 1, 0, 5);
         buttons.Add(AcceptButton, 0, 0, 2);
-        var decline = new YahooButton(applet.LookupString(0x66500082));
+        var decline = new YahooButton(applet.LookupString(TextId.DeclineInvitation));
         SetDefaultAction(decline);
         buttons.Add(decline, 1, 0, 2);
 

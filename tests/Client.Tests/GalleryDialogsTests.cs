@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
@@ -72,8 +73,8 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         applet.SendPing(frame);
         applet.DoPingDispatched(id.Name);
         applet.DoResponsePing(id);
-        frame.PingLabel.SetCaption($"{id.Caption}{applet.LookupString(0x665000fb)}{Formater.FormatFloat(140, 1000)}"
-            + $"{applet.LookupString(0x665000ea)}{Formater.FormatFloat(47, 1000)}{applet.LookupString(0x6650017c)}");
+        frame.PingLabel.SetCaption($"{id.Caption}{applet.LookupString(TextId.NetDelay)}{Formater.FormatFloat(140, 1000)}"
+            + $"{applet.LookupString(TextId.NetDelaySecondsAndMyDelay)}{Formater.FormatFloat(47, 1000)}{applet.LookupString(TextId.NetDelaySeconds)}");
 
         return frame;
     }
@@ -118,7 +119,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
             }
             else
             {
-                _ = new AllStarDialog(applet, headless.Container, applet.LookupString(0x6650169c));
+                _ = new AllStarDialog(applet, headless.Container, applet.LookupString(TextId.NineBallAllStarOnly));
             }
 
             headless.Container.RequestRepaint(); // dialogs are overlays: they appear with the next repaint

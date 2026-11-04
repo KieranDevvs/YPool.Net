@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -17,13 +18,13 @@ public class PrivateChatFrame : YahooFrame
     private readonly string _fromIdName;
 
     public PrivateChatFrame(RoomApplet applet, string fromIdName, bool instantMessagesFromFriendsOnly)
-        : base($"{applet.LookupString(0x66500085)}{fromIdName}{applet.LookupString(0x66500086)}{FormatTimestamp(DateTimeOffset.Now)}", applet.Processor)
+        : base($"{applet.LookupString(TextId.PrivateChatFrom)}{fromIdName}{applet.LookupString(TextId.PrivateChatStarted)}{FormatTimestamp(DateTimeOffset.Now)}", applet.Processor)
     {
         MessageTextBox = new YahooTextBox(applet.TimerHandler, 320);
-        IgnoreButton = new YahooButton(applet.LookupString(0x66500084));
-        ProfileButton = new YahooButton(applet.LookupString(0x66500087));
-        SendButton = new YahooButton(applet.LookupString(0x66500088));
-        CloseButton = new YahooButton(applet.LookupString(0x66500089));
+        IgnoreButton = new YahooButton(applet.LookupString(TextId.PrivateChatIgnore));
+        ProfileButton = new YahooButton(applet.LookupString(TextId.PrivateChatProfile));
+        SendButton = new YahooButton(applet.LookupString(TextId.PrivateChatSend));
+        CloseButton = new YahooButton(applet.LookupString(TextId.PrivateChatClose));
 
         var container = new YahooControl();
         Container!.Add(container, 1, 1, 0, 0, true, 4, 4, 4, 4);
@@ -36,7 +37,7 @@ public class PrivateChatFrame : YahooFrame
         container.Add(ChatList, 4, 1, 0, 0, true);
         container.Add(MessageTextBox, 4, 1, 0, 1, false);
 
-        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(applet.LookupString(0x66500083), null, instantMessagesFromFriendsOnly);
+        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(applet.LookupString(TextId.InstantMessagesFromFriendsOnly), null, instantMessagesFromFriendsOnly);
         container.Add(InstantMessagesFromFriendsOnlyCheckBox, 17, 0, 2, 4, 1, 0, 2);
         container.Add(IgnoreButton, 17, 0, 0, 1, 1, 0, 3);
         container.Add(ProfileButton, 17, 0, 2, 1, 1, 1, 3, 0, 4, 0, 0);

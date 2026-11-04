@@ -1,4 +1,5 @@
 using System;
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
@@ -101,7 +102,7 @@ public class TableControlContainer : YahooControl
             {
                 var voice = new YahooControl();
                 voice.Add(new YahooImage(applet.VoiceButtonImage), 1, 1, 0, 0);
-                voice.Add(new YahooLabel(applet.LookupString(0x665016ba)), 1, 1, 1, 0);
+                voice.Add(new YahooLabel(applet.LookupString(TextId.Voice)), 1, 1, 1, 0);
                 VoiceButton = new YahooButton(voice);
                 inputRow.Add(VoiceButton, 1, 1, 1, 0);
             }
@@ -177,7 +178,7 @@ public class TableControlContainer : YahooControl
         }
 
         component = flag ? table.ChangePrivacyComboBox
-            : new YahooPannel(applet.LookupString(0x66500035), table.ChangePrivacyComboBox, table.TableSideTabColorBackground, table.TableSideTabColorForeground);
+            : new YahooPannel(applet.LookupString(TextId.TableTypePanelTitle), table.ChangePrivacyComboBox, table.TableSideTabColorBackground, table.TableSideTabColorForeground);
 
         if (table.SeatCount > 0)
         {
@@ -229,7 +230,7 @@ public class TableControlContainer : YahooControl
 
         OptionsControls = new YahooControl();
         component = !flag && !flag1
-            ? new YahooPannel(applet.LookupString(0x66500034), OptionsControls, table.TableSideTabColorBackground, table.TableSideTabColorForeground)
+            ? new YahooPannel(applet.LookupString(TextId.OptionsPanelTitle), OptionsControls, table.TableSideTabColorBackground, table.TableSideTabColorForeground)
             : OptionsControls;
 
         if (table.Objects.Count > 0)
@@ -283,7 +284,7 @@ public class TableControlContainer : YahooControl
         }
         else if (e.Target == table.ResignButton)
         {
-            var message = table.Applet.LookupString(0x66500742);
+            var message = table.Applet.LookupString(TextId.ForfeitConfirmation);
 
             if (message.Equals("X", StringComparison.Ordinal))
             {
@@ -374,7 +375,7 @@ public class TableControlContainer : YahooControl
             table.LayoutGameArea(area, GameAreaCards);
         }
 
-        Advertisement = new Advertisement(area, table.Applet, table.Applet.LookupString(0x66501129));
+        Advertisement = new Advertisement(area, table.Applet, table.Applet.LookupString(TextId.TimeLeft));
         table.LayoutAdvertisement(this, Advertisement);
     }
 

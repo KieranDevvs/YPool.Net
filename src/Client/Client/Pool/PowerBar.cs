@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 
@@ -100,7 +101,7 @@ public class PowerBar : YahooComponent
         // graphics' own (a size smaller) when only the bar did, as pulling the cue does.
         g.SetColor(RgbColor.Black);
         g.SetFont(CaptionFont);
-        g.DrawString(_handler.LookupString(0x6650136c), 5, 210);
+        g.DrawString(_handler.LookupString(TextId.Power), 5, 210);
     }
 
     public void Reset()

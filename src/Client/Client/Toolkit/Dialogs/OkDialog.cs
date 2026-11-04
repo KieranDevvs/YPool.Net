@@ -1,3 +1,4 @@
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
@@ -8,10 +9,10 @@ public class OkDialog : YahooDialog
     private readonly YahooButton _ok;
 
     public OkDialog(YahooControl owner, string message, IStringLookup strings)
-        : base(owner, strings.LookupString(0x66500164))
+        : base(owner, strings.LookupString(TextId.AlertDialogTitle))
     {
         Add(new YahooLabel(message), 1, 1, 0, 0);
-        Add(_ok = new YahooButton(strings.LookupString(0x66500165)), 1, 1, 0, 1);
+        Add(_ok = new YahooButton(strings.LookupString(TextId.AlertDialogOk)), 1, 1, 0, 1);
         Show();
     }
 

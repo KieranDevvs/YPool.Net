@@ -66,7 +66,7 @@ public sealed class ClientStrings
     public int Count => _strings.Count(text => text is not null);
 
     /// <summary>"X" when missing.</summary>
-    public string this[int id] => TryGet(id) ?? "X";
+    public string this[TextId id] => TryGet(id) ?? "X";
 
-    public string? TryGet(int id) => (id & 0xffff) < _strings.Length ? _strings[id & 0xffff] : null;
+    public string? TryGet(TextId id) => (int)id >= 0 && (int)id < _strings.Length ? _strings[(int)id] : null;
 }
