@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Xunit;
 using YPool.Client.Drawing;
 using YPool.Client.Pool;
+using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
@@ -165,6 +167,57 @@ public class PoolAreaBehaviourTests
             Assert.Equal(cue.RestTip.X, cue.Tip.X);
             Assert.True(tip.Distance(cue.RestTip) <= 121F);
         }
+    }
+
+    /// <summary>Leaves the graphics with a big bold font, as a component drawing text in its own font does.</summary>
+    private sealed class FontSetter() : YahooComponent(10, 10)
+    {
+        public override void Paint(YahooGraphics g) => g.SetFont(new Font(DefaultFont.Name, FontStyle.Bold, 20));
+    }
+
+    /// <summary>
+    /// The "English" and "Power" captions are drawn in their own font, whatever font the graphics were left with by
+    /// what painted before them (pulling the cue repaints the power bar alone, which used to draw its caption a size
+    /// smaller than when the whole table repainted).
+    /// </summary>
+    [Fact]
+    public void CaptionsKeepTheirFont()
+    {
+        uint[] Captions(bool fontSetFirst)
+        {
+            using var headless = new Headless();
+            var table = new PoolTestTable(PoolTestTable.Props());
+
+            if (fontSetFirst)
+            {
+                headless.Container.Add(new FontSetter(), 1, 1, 0, 0);
+            }
+
+            headless.Container.Add(table.Area, 1, 1, 0, 1);
+            headless.Show();
+            table.Start();
+            headless.Container.Invalidate();
+            headless.Container.RequestRepaint();
+            using var snapshot = headless.Snapshot(1000);
+            var pixels = new List<uint>();
+
+            foreach (var caption in GalleryPoolTests.Captions(table.Area, headless.Container))
+            {
+                for (var y = caption.Y; y < caption.Y + caption.Height; y++)
+                {
+                    for (var x = caption.X; x < caption.X + caption.Width; x++)
+                    {
+                        pixels.Add((uint)snapshot.GetPixel(x, y));
+                    }
+                }
+            }
+
+            return [.. pixels];
+        }
+
+        var alone = Captions(fontSetFirst: false);
+        Assert.Contains(alone, pixel => pixel == 0xff000000);
+        Assert.Equal(alone, Captions(fontSetFirst: true));
     }
 
     [Fact]

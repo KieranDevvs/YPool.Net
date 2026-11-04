@@ -125,6 +125,10 @@ public class CueControlEditor : YahooComponent
 
         base.Paint(g);
 
+        // Its own font (see PowerBar.CaptionFont): the graphics carry whichever font was set last. The graphics'
+        // own, which the editor has always been drawn in (as in the original).
+        g.SetFont(Graphics.DefaultFont);
+
         g.SetColor(new RgbColor(0x88aeb2));
         g.FillRectangle(0, 0, Width, Height);
         g.SetColor(new RgbColor(0xbfd7d9));

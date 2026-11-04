@@ -178,7 +178,9 @@ public class English : YahooControl, IWireSerializable
             g.SetColor(_circleColor);
             g.DrawOval(_ballX + _radius - _reach, _ballY + _radius - _reach, _reach * 2, _reach * 2);
             g.DrawImage(_aimMark, (int)_tipPosition.X + _ballX - _markHalf, (int)_tipPosition.Y + _ballY - _markHalf);
+            // Its own font (see PowerBar.CaptionFont): the graphics carry whichever font was set last.
             g.SetColor(RgbColor.Black);
+            g.SetFont(PowerBar.CaptionFont);
             g.DrawString(_caption, 5, 80);
         }
     }

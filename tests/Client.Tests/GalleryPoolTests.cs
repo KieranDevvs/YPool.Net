@@ -266,7 +266,12 @@ public class GalleryPoolTests(ITestOutputHelper output)
         // the repaint timer's interval grows with the paint time (as in YahooContainer): give it time to fire
         using var actual = headless.Snapshot(1000);
         output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}{(layout.Table is null ? "" : $" {string.Join(";", layout.Table.Log)}")}");
-        var differences = Rendering.Differences(expected, actual);
+        // The "English" and "Power" captions are left out: the reference draws them in whatever font the graphics
+        // were left with (in a lone table, a size smaller than in the table window); here they have their own
+        // (CaptionsKeepTheirFont checks them).
+        var captions = layout.Table is { } captioned ? Captions(captioned.Area, headless.Container) : [];
+        var differences = Rendering.Differences(expected, actual)
+            .Where(pixel => !captions.Any(caption => pixel.X >= caption.X && pixel.X < caption.X + caption.Width && pixel.Y >= caption.Y && pixel.Y < caption.Y + caption.Height)).ToList();
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 
         foreach (var (x, y) in differences.Take(10))
@@ -278,6 +283,42 @@ public class GalleryPoolTests(ITestOutputHelper output)
         Assert.True(Rendering.ColourCount(expected) > 3, "the baseline scene is blank: nothing to compare");
         // Every pixel matches, drawOval outlines (the English reach circle, the outlined ghost balls) included.
         Assert.Empty(differences);
+    }
+
+    /// <summary>
+    /// The rows of the English control's and the power bar's captions, in <paramref name="root"/>'s coordinates (the
+    /// small table has no English control).
+    /// </summary>
+    internal static PixelRectangle[] Captions(PoolArea area, YahooComponent root)
+    {
+        var english = area.English;
+        var power = area.PowerBar;
+        var captions = new List<PixelRectangle>();
+
+        if (IsShownIn(english, root))
+        {
+            captions.Add(new(english.GetWorldLeft(root), english.GetWorldTop(root) + 66, english.Width, 18));
+        }
+
+        if (IsShownIn(power, root))
+        {
+            captions.Add(new(power.GetWorldLeft(root), power.GetWorldTop(root) + 196, power.Width, Math.Min(18, power.Height - 196)));
+        }
+
+        return [.. captions];
+    }
+
+    private static bool IsShownIn(YahooComponent component, YahooComponent root)
+    {
+        for (var parent = component.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (parent == root)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Every image of the image list, the ball bases, tinted cushions/pockets and cloths: exact pixels.</summary>

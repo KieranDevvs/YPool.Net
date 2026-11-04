@@ -34,6 +34,9 @@ public class PowerBar : YahooComponent
     private readonly RgbColor _orange;
     private readonly RgbColor _red;
 
+    /// <summary>The caption's font: the labels' (as "English" over the bar has).</summary>
+    public static Font CaptionFont => DefaultFont;
+
     public PowerBar(IPoolAreaHandler handler)
         : base(50, 220)
     {
@@ -92,7 +95,11 @@ public class PowerBar : YahooComponent
             }
         }
 
+        // The caption's font is its own: the graphics are shared by everything painted in the same pass, so without
+        // it the caption took whichever font was set last, the labels' when the whole table repainted and the
+        // graphics' own (a size smaller) when only the bar did, as pulling the cue does.
         g.SetColor(RgbColor.Black);
+        g.SetFont(CaptionFont);
         g.DrawString(_handler.LookupString(0x6650136c), 5, 210);
     }
 

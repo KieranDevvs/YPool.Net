@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SkiaSharp;
 using Xunit;
 using YPool.Client.Drawing;
 using YPool.Client.Pool;
@@ -39,6 +40,41 @@ public class PoolEditorBehaviourTests
         headless.Show();
 
         return (headless, panel);
+    }
+
+    /// <summary>The editor's pixels, painted after something left <paramref name="font"/> set (or nothing did).</summary>
+    private static byte[] PaintedAfter(YahooComponent editor, Font? font)
+    {
+        editor.SetBounds(0, 0, editor.GetPreferredWidth(), editor.GetPreferredHeight());
+        using var bitmap = new SKBitmap(editor.Width, editor.Height);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.White);
+        using var graphics = new Graphics(canvas, RenderSettings.Exact, editor.Width, editor.Height);
+        graphics.SetFont(font);
+        editor.Clipped = true;
+        editor.Paint(new YahooGraphics { Graphics = graphics });
+
+        return bitmap.Bytes;
+    }
+
+    /// <summary>
+    /// The editors draw their text in their own font, the graphics' own, whatever font what painted before them left
+    /// set (as the pool table's captions do: PoolAreaBehaviourTests.CaptionsKeepTheirFont).
+    /// </summary>
+    [Fact]
+    public void TheEditorsKeepTheirFont()
+    {
+        var owner = new Owner();
+        var bold = new Font(Graphics.DefaultFont.Name, FontStyle.Bold, 20);
+
+        foreach (var editor in new YahooComponent[] { new TableColorEditor(owner), new CueControlEditor(owner) })
+        {
+            var alone = PaintedAfter(editor, null);
+            Assert.True(editor.Width > 100 && editor.Height > 100);
+            Assert.Contains(alone, value => value != 0xff);
+            Assert.Equal(alone, PaintedAfter(editor, bold));
+            Assert.Equal(alone, PaintedAfter(editor, YahooComponent.DefaultFont));
+        }
     }
 
     [Fact]
