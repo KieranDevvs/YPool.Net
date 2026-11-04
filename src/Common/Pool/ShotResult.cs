@@ -1,6 +1,6 @@
 using System;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
@@ -8,7 +8,7 @@ namespace YPool.Common.Pool;
 /// Port of <c>common.po.PoolData</c>: the outcome of a shot, sent between client and server
 /// (first ball hit, cushion contact, pocketed balls, and every ball's final position and pocket).
 /// </summary>
-public sealed class ShotResult : IJavaSerializable
+public sealed class ShotResult : IWireSerializable
 {
     public bool TurnCollided;
 
@@ -63,7 +63,7 @@ public sealed class ShotResult : IJavaSerializable
     }
 
     /// <summary>Java <c>read(DataInput)</c>. Note it appends to the buffers without clearing, as in Java.</summary>
-    public void Read(JavaDataReader input)
+    public void Read(WireReader input)
     {
         TurnCollided = input.ReadBoolean();
         SideCollided = input.ReadBoolean();
@@ -112,7 +112,7 @@ public sealed class ShotResult : IJavaSerializable
         Cleared = true;
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(WireWriter output)
     {
         output.WriteBoolean(TurnCollided);
         output.WriteBoolean(SideCollided);

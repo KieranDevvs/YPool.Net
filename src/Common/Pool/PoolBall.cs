@@ -1,5 +1,6 @@
 using System;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
@@ -10,7 +11,7 @@ namespace YPool.Common.Pool;
 /// velocity converges to while sliding), <see cref="SpinState"/> (side spin) and <see cref="Sliding"/>.</para>
 /// <para>Every method mirrors the Java line by line; renamed methods list the original name.</para>
 /// </summary>
-public sealed class PoolBall : YIPoint, IJavaSerializable
+public sealed class PoolBall : YIPoint, IWireSerializable
 {
     public int Radius;
     public YIVector Velocity;
@@ -371,7 +372,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                 : context.BreakBoost * (5 - (int)PoolMath.FixedToFloat(Velocity.Abs() * 5)));
         }
 
-        var impulse = JavaMath.Abs(Velocity.Projection(_direction));
+        var impulse = WrappingMath.Abs(Velocity.Projection(_direction));
         _direction.Normalize();
         ApplyCollisionSpin(impulse, _direction);
         Uncollide();
@@ -394,7 +395,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
 
         var normal = Obstacle.NormalFor(this);
         var spinLoss = 0;
-        var normalSpeed = JavaMath.Abs(Velocity.Projection(normal));
+        var normalSpeed = WrappingMath.Abs(Velocity.Projection(normal));
         var speedLoss = PoolMath.Multiply(normalSpeed, context.Quarter);
 
         if (Roll.IsNonZero())
@@ -403,7 +404,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             normal.CopyTo(_direction);
             _direction.Normalize();
             _direction.Multiply(amount);
-            spinLoss = JavaMath.Abs(_direction.Projection(Roll));
+            spinLoss = WrappingMath.Abs(_direction.Projection(Roll));
         }
 
         var angle = Velocity.AngleFrom(normal);
@@ -415,7 +416,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         {
             var spinChange = PoolMath.Multiply(context.CushionSpinFactor, normalSpeed);
             spinChange = SpinState.Spin <= 0 ? -spinChange : spinChange;
-            var appliedSpin = SpinState.AbsSpin <= JavaMath.Abs(spinChange) ? SpinState.Spin : spinChange;
+            var appliedSpin = SpinState.AbsSpin <= WrappingMath.Abs(spinChange) ? SpinState.Spin : spinChange;
             normal.CopyTo(_direction);
             _direction.Rotate(-PoolMath.HalfPi);
             _direction.Normalize();
@@ -436,7 +437,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
     /// <summary>Java <c>Pv</c>.</summary>
     public void SetOpeningBreak(bool value) => OpeningBreak = value;
 
-    public override void Read(JavaDataReader input)
+    public override void Read(WireReader input)
     {
         Index = input.ReadInt();
         X0 = input.ReadInt();
@@ -617,8 +618,8 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             return NearFirstCollisionWithinTick(other, PoolMath.Two);
         }
 
-        if (JavaMath.Abs(deltaX) - JavaMath.Abs(dvx) > contactDistance + PoolMath.Five
-            && JavaMath.Abs(deltaY) - JavaMath.Abs(dvy) > contactDistance + PoolMath.Five)
+        if (WrappingMath.Abs(deltaX) - WrappingMath.Abs(dvx) > contactDistance + PoolMath.Five
+            && WrappingMath.Abs(deltaY) - WrappingMath.Abs(dvy) > contactDistance + PoolMath.Five)
         {
             return NearFirstCollisionWithinTick(other, PoolMath.Two);
         }
@@ -927,7 +928,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
     /// <summary>Java <c>vv</c>.</summary>
     public int GetBitMask() => BitMask;
 
-    public override void Write(JavaDataWriter output)
+    public override void Write(WireWriter output)
     {
         output.WriteInt(Index);
         output.WriteInt(X0);
@@ -959,7 +960,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         {
             var spinChange = PoolMath.Multiply(context.Tenth, impulse);
             spinChange = SpinState.Spin <= 0 ? -spinChange : spinChange;
-            var appliedSpin = SpinState.AbsSpin <= JavaMath.Abs(spinChange) ? SpinState.Spin : spinChange;
+            var appliedSpin = SpinState.AbsSpin <= WrappingMath.Abs(spinChange) ? SpinState.Spin : spinChange;
             SpinState.ReduceSpin(appliedSpin);
         }
 

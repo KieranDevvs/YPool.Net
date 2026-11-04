@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Xunit;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 using static YPool.Common.Tests.TestData;
 
 namespace YPool.Common.Tests;
@@ -117,7 +117,7 @@ public class ProtocolCaptureTests
     [Fact]
     public void PartialFramesAreLeftUnconsumed()
     {
-        var writer = new JavaDataWriter();
+        var writer = new WireWriter();
         YahooFrameCodec.WriteOpen(writer, "beginner_lounge");
         YahooFrameCodec.WriteData(writer, 33, [1, 2, 3, 4]);
         var bytes = writer.ToArray();

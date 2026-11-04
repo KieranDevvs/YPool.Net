@@ -6,7 +6,7 @@ using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
 
@@ -523,7 +523,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     {
     }
 
-    public void HandleStop(IJavaSerializable? data)
+    public void HandleStop(IWireSerializable? data)
     {
     }
 

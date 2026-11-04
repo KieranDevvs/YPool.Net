@@ -10,8 +10,8 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
 
 namespace YPool.Server.Net;
@@ -38,8 +38,8 @@ public sealed class LegacyConnection
     private readonly Channel<bool> _outgoingSignal = Channel.CreateBounded<bool>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
 
-    private JavaDataWriter _outgoing = new(1024);
-    private JavaDataWriter _sending = new(1024);
+    private WireWriter _outgoing = new(1024);
+    private WireWriter _sending = new(1024);
     private bool _portsClosed; // game loop only
     private readonly CancellationTokenSource _cancellation = new();
     private int _closed;
@@ -179,7 +179,7 @@ public sealed class LegacyConnection
             while (await signal.WaitToReadAsync(cancellationToken))
             {
                 signal.TryRead(out _);
-                JavaDataWriter batch;
+                WireWriter batch;
 
                 lock (_outgoingLock)
                 {
@@ -301,7 +301,7 @@ public sealed class LegacyConnection
             }
 
             _outgoing.WriteByte((byte)FrameKind.Open);
-            _outgoing.WriteUtf(yport);
+            _outgoing.WriteString(yport);
             _outgoing.WriteInt(port);
         }
 
@@ -336,7 +336,7 @@ public sealed class LegacyConnection
             }
 
             _outgoing.WriteByte((byte)FrameKind.Fail);
-            _outgoing.WriteUtf(reason);
+            _outgoing.WriteString(reason);
         }
 
         SignalOutgoing();

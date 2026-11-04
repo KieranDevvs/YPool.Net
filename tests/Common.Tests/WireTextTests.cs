@@ -1,11 +1,11 @@
 using System;
-using YPool.Common.Java;
 using Xunit;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Tests;
 
 /// <summary>Java <c>writeUTF</c>/<c>readUTF</c> encodings, on both the all-ASCII fast path and the general one.</summary>
-public sealed class ModifiedUtf8Tests
+public sealed class WireTextTests
 {
     [Theory]
     [InlineData("", "")]
@@ -18,18 +18,18 @@ public sealed class ModifiedUtf8Tests
     public void EncodesLikeJava(string text, string hex)
     {
         var expected = hex.Length == 0 ? [] : Convert.FromHexString(hex.Replace(" ", ""));
-        var encoded = new byte[ModifiedUtf8.GetByteCount(text)];
+        var encoded = new byte[WireText.GetByteCount(text)];
 
-        Assert.Equal(encoded.Length, ModifiedUtf8.Encode(text, encoded));
+        Assert.Equal(encoded.Length, WireText.Encode(text, encoded));
         Assert.Equal(expected, encoded);
-        Assert.Equal(text, ModifiedUtf8.Decode(expected));
+        Assert.Equal(text, WireText.Decode(expected));
     }
 
     [Fact]
     public void DecodesAPlainZeroByteAsZero()
     {
         // readUTF accepts a bare 0x00 (writeUTF never writes one).
-        Assert.Equal("a\0", ModifiedUtf8.Decode([0x61, 0x00]));
+        Assert.Equal("a\0", WireText.Decode([0x61, 0x00]));
     }
 
     [Theory]
@@ -40,6 +40,6 @@ public sealed class ModifiedUtf8Tests
     [InlineData("F0 9F 98 80")]
     public void RejectsMalformedInput(string hex)
     {
-        Assert.Throws<FormatException>(() => ModifiedUtf8.Decode(Convert.FromHexString(hex.Replace(" ", ""))));
+        Assert.Throws<FormatException>(() => WireText.Decode(Convert.FromHexString(hex.Replace(" ", ""))));
     }
 }

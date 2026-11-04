@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
@@ -175,33 +175,33 @@ public sealed class RoomClient
             return;
         }
 
-        var input = new JavaDataReader(payload);
+        var input = new WireReader(payload);
 
         switch (State)
         {
             case RoomState.Opening:
                 // Java processMessages state 0: "GAMES", room version, table version; then the login.
-                if (input.ReadUtf() != "GAMES")
+                if (input.ReadString() != "GAMES")
                 {
                     throw new InvalidDataException("Error in startup protocol");
                 }
 
-                input.ReadUtf();
-                input.ReadUtf();
-                Send(message => message.Byte(0).Utf(Credentials.Cookie).Utf(Credentials.SessionToken).Utf(_options.ReportedAgent)
-                    .Utf(_options.InternationalCode));
+                input.ReadString();
+                input.ReadString();
+                Send(message => message.Byte(0).Text(Credentials.Cookie).Text(Credentials.SessionToken).Text(_options.ReportedAgent)
+                    .Text(_options.InternationalCode));
                 State = RoomState.LoggingIn;
                 break;
             case RoomState.LoggingIn:
                 if (input.ReadByte() != 0)
                 {
                     State = RoomState.Closed;
-                    LoginFailed?.Invoke(input.ReadUtf());
+                    LoginFailed?.Invoke(input.ReadString());
 
                     return;
                 }
 
-                MyName = input.ReadUtf();
+                MyName = input.ReadString();
                 State = RoomState.InRoom;
                 LoggedIn?.Invoke(MyName);
                 break;
@@ -236,9 +236,9 @@ public sealed class RoomClient
         }
     }
 
-    private Player? GetPlayer(JavaDataReader input) => _players.GetValueOrDefault(input.ReadUtf());
+    private Player? GetPlayer(WireReader input) => _players.GetValueOrDefault(input.ReadString());
 
-    private void ParseData(int command, JavaDataReader input)
+    private void ParseData(int command, WireReader input)
     {
         Player? player;
         int table;
@@ -249,13 +249,13 @@ public sealed class RoomClient
                 Send(outgoing => outgoing.Byte('!'));
                 break;
             case 'a':
-                var alert = input.ReadUtf();
+                var alert = input.ReadString();
                 _lastAlert = alert;
                 Alert?.Invoke(alert);
                 break;
             case 'c':
                 player = GetPlayer(input);
-                var text = input.ReadUtf();
+                var text = input.ReadString();
 
                 if (player is not null && !IsIgnored(player.Name))
                 {
@@ -274,14 +274,14 @@ public sealed class RoomClient
 
                 break;
             case 'e':
-                DoIdEnter(input.ReadUtf(), input.ReadUtf());
+                DoIdEnter(input.ReadString(), input.ReadString());
                 break;
             case 'f':
                 Flags = input.ReadLong();
                 FlagsChanged?.Invoke(Flags);
                 break;
             case 'g': // someone pinged us: answer
-                Send(outgoing => outgoing.Byte('H').Utf(input.ReadUtf()));
+                Send(outgoing => outgoing.Byte('H').Text(input.ReadString()));
                 break;
             case 'h':
                 if (GetPlayer(input) is { } ponger)
@@ -296,7 +296,7 @@ public sealed class RoomClient
                 DoJoinTable(player, table);
                 break;
             case 'k':
-                PingDispatched?.Invoke(input.ReadUtf());
+                PingDispatched?.Invoke(input.ReadString());
                 break;
             case 'l':
                 player = GetPlayer(input);
@@ -304,7 +304,7 @@ public sealed class RoomClient
                 DoLeaveTable(player, table);
                 break;
             case 'm':
-                DoSystemMessage(input.ReadUtf());
+                DoSystemMessage(input.ReadString());
                 break;
             case 'n':
                 table = input.ReadUnsignedByte();
@@ -351,7 +351,7 @@ public sealed class RoomClient
                 break;
             case 'q':
                 table = input.ReadUnsignedByte();
-                var host = input.ReadUtf();
+                var host = input.ReadString();
                 LeaveTable(table);
                 Booted?.Invoke(table, host);
                 break;
@@ -361,7 +361,7 @@ public sealed class RoomClient
             case 's': // someone sat down or stood up ("" = empty seat)
                 table = input.ReadUnsignedByte();
                 int seat = input.ReadByte();
-                var sitter = input.ReadUtf();
+                var sitter = input.ReadString();
 
                 if (Tables[table] is { } seatTable && seat >= 0 && seat < seatTable.SeatCount)
                 {
@@ -381,7 +381,7 @@ public sealed class RoomClient
                 break;
             case 'v':
                 player = GetPlayer(input);
-                var reason = input.ReadUtf();
+                var reason = input.ReadString();
 
                 if (player is { HasSentInvitation: true })
                 {
@@ -405,7 +405,7 @@ public sealed class RoomClient
                 break;
             case 'y':
                 player = GetPlayer(input);
-                var profile = input.ReadUtf();
+                var profile = input.ReadString();
                 var idle = input.ReadInt();
 
                 if (player is not null)
@@ -425,7 +425,7 @@ public sealed class RoomClient
 
                 for (var i = 0; i < count; i++)
                 {
-                    friends.Add(input.ReadUtf());
+                    friends.Add(input.ReadString());
                 }
 
                 var oldFriends = Friends;
@@ -433,8 +433,8 @@ public sealed class RoomClient
                 FriendsChanged?.Invoke(friends, oldFriends);
                 break;
             case '3':
-                var from = input.ReadUtf();
-                var message = input.ReadUtf();
+                var from = input.ReadString();
+                var message = input.ReadString();
 
                 if (!IsIgnored(from) && (!InstantMessagesFromFriendsOnly || Friends.Contains(from)))
                 {
@@ -447,7 +447,7 @@ public sealed class RoomClient
 
                 for (var i = 0; i < ignoredCount; i++)
                 {
-                    var ignored = input.ReadUtf();
+                    var ignored = input.ReadString();
                     _ignoredNames.Add(ignored);
                     IgnoredAdded?.Invoke(ignored);
                 }
@@ -470,8 +470,8 @@ public sealed class RoomClient
 
                 break;
             case 20:
-                var key = input.ReadUtf();
-                var value = input.ReadUtf();
+                var key = input.ReadString();
+                var value = input.ReadString();
                 _preferences[key] = value;
                 PreferenceChanged?.Invoke(key, value);
                 break;
@@ -506,7 +506,7 @@ public sealed class RoomClient
                 break;
             case 'u':
                 table = input.ReadUnsignedByte();
-                GameRunningPrompt?.Invoke(table, input.ReadUtf());
+                GameRunningPrompt?.Invoke(table, input.ReadString());
                 break;
             default:
                 throw new InvalidDataException($"Illegal command: {command}");
@@ -514,18 +514,18 @@ public sealed class RoomClient
     }
 
     // Java readPropertyes: new Hashtable(7), filled in the order received.
-    private static Dictionary<string, string> ReadProperties(JavaDataReader input)
+    private static Dictionary<string, string> ReadProperties(WireReader input)
     {
         int count = input.ReadShort();
         var entries = new List<KeyValuePair<string, string>>(Math.Max(count, 0));
 
         for (var i = 0; i < count; i++)
         {
-            var key = input.ReadUtf();
-            entries.Add(KeyValuePair.Create(key, input.ReadUtf()));
+            var key = input.ReadString();
+            entries.Add(KeyValuePair.Create(key, input.ReadString()));
         }
 
-        return JavaHashtable.Create(entries, 7);
+        return WirePropertyOrder.Create(entries, 7);
     }
 
     private void DoIdEnter(string name, string caption)
@@ -680,7 +680,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('C').Utf(text));
+            Send(message => message.Byte('C').Text(text));
         }
     }
 
@@ -688,7 +688,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('#').Utf(name).Utf(text));
+            Send(message => message.Byte('#').Text(name).Text(text));
         }
     }
 
@@ -696,7 +696,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('I').Utf(name));
+            Send(message => message.Byte('I').Text(name));
         }
     }
 
@@ -704,7 +704,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('G').Utf(name));
+            Send(message => message.Byte('G').Text(name));
         }
     }
 
@@ -762,7 +762,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('P').Utf(name));
+            Send(message => message.Byte('P').Text(name));
         }
     }
 
@@ -778,14 +778,14 @@ public sealed class RoomClient
             player.HasSentInvitation = true;
         }
 
-        Send(message => message.Byte('+').Byte(table).Byte('^').Utf(name));
+        Send(message => message.Byte('+').Byte(table).Byte('^').Text(name));
     }
 
     public void Boot(int table, string name)
     {
         if (InRoom)
         {
-            Send(message => message.Byte('+').Byte(table).Byte('Q').Utf(name));
+            Send(message => message.Byte('+').Byte(table).Byte('Q').Text(name));
         }
     }
 
@@ -793,7 +793,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('V').Utf(name).Utf(reason));
+            Send(message => message.Byte('V').Text(name).Text(reason));
         }
     }
 
@@ -827,7 +827,7 @@ public sealed class RoomClient
 
         if (InRoom)
         {
-            Send(message => message.Byte('$').Utf(name));
+            Send(message => message.Byte('$').Text(name));
         }
 
         return true;
@@ -839,7 +839,7 @@ public sealed class RoomClient
 
         if (InRoom)
         {
-            Send(message => message.Byte('%').Utf(name));
+            Send(message => message.Byte('%').Text(name));
         }
     }
 
@@ -858,7 +858,7 @@ public sealed class RoomClient
 
         if (InRoom)
         {
-            Send(message => message.Byte(20).Utf(key).Utf(value));
+            Send(message => message.Byte(20).Text(key).Text(value));
         }
     }
 
@@ -871,7 +871,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('_').Utf(name).Int(minutes).Utf(reason));
+            Send(message => message.Byte('_').Text(name).Int(minutes).Text(reason));
         }
     }
 
@@ -880,7 +880,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('(').Utf(name).Int(minutes).Utf(reason));
+            Send(message => message.Byte('(').Text(name).Int(minutes).Text(reason));
         }
     }
 
@@ -889,7 +889,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('~').Utf(status));
+            Send(message => message.Byte('~').Text(status));
         }
     }
 

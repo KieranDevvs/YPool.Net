@@ -4,8 +4,8 @@ using System.Linq;
 using System.Text;
 using Xunit;
 using Xunit.Abstractions;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Tests;
 
@@ -21,7 +21,7 @@ public class CaptureReplayTests(ITestOutputHelper output)
 
         foreach (var frame in frames.Where(captured => captured.Direction == FrameDirection.ClientToServer && captured.Frame.Kind == FrameKind.Data))
         {
-            var reader = new JavaDataReader(frame.Frame.Payload);
+            var reader = new WireReader(frame.Frame.Payload);
 
             if (frame.Frame.Payload.Length < 3 || frame.Frame.Payload.Span[0] != 0 || frame.Frame.Payload.Span[1] != 0)
             {
@@ -29,14 +29,14 @@ public class CaptureReplayTests(ITestOutputHelper output)
             }
 
             reader.ReadByte();
-            var cookie = reader.ReadUtf();
+            var cookie = reader.ReadString();
 
             if (!cookie.StartsWith("id=", StringComparison.Ordinal))
             {
                 continue;
             }
 
-            var token = reader.ReadUtf();
+            var token = reader.ReadString();
             var name = cookie[3..];
 
             if (database.Accounts.TryGetValue(name, out var existing))

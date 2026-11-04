@@ -2,8 +2,8 @@ using System;
 using System.Linq;
 using Xunit;
 using YPool.Client.Core.Room;
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Tests;
 
@@ -65,7 +65,7 @@ public class EndToEndTests
 
     private static string Hex(ShotResult result)
     {
-        var writer = new JavaDataWriter();
+        var writer = new WireWriter();
         result.Write(writer);
 
         return Convert.ToHexStringLower(writer.WrittenSpan);
@@ -166,7 +166,7 @@ public class EndToEndTests
         var start = _server.NowMilliseconds;
         _server.RunFor(31_000);
         var request = shooter.TableCommands(game.Number, 0x91).First();
-        Assert.Equal(turn, new JavaDataReader(request.Message.AsMemory(3)).ReadInt());
+        Assert.Equal(turn, new WireReader(request.Message.AsMemory(3)).ReadInt());
         Assert.InRange(request.TimeMs - start, 29_000, 30_100);
     }
 

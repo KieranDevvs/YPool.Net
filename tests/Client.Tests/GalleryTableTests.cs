@@ -7,7 +7,7 @@ using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -199,7 +199,7 @@ public class GalleryTableTests(ITestOutputHelper output)
                 Sit(table, host, 0, "me", 2);
                 Sit(table, host, 1, "Sharpshooter", 5);
                 byte[] body = [1, (byte)(scene == "table_savereq" ? 1 : 0)];
-                table.Listener<SaveCancel>()!.HandleParseData((byte)'=', new JavaDataReader(body));
+                table.Listener<SaveCancel>()!.HandleParseData((byte)'=', new WireReader(body));
 
                 break;
             }

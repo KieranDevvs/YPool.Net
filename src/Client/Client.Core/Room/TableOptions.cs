@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
@@ -70,6 +70,6 @@ public sealed class TableOptions
             Add("dc", Description.Trim());
         }
 
-        return JavaHashtable.Create(entries, 7);
+        return WirePropertyOrder.Create(entries, 7);
     }
 }

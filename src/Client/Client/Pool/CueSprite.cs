@@ -1,8 +1,8 @@
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Pool;
 
@@ -10,7 +10,7 @@ namespace YPool.Client.Pool;
 /// Java <c>y.po.CueSprite</c>: the cue. An overlay on the window's container, positioned over the
 /// <see cref="PoolAimer"/>. Drag it (left button) to aim; drag with the right button (or shift) to pull it back and
 /// release to strike; arrow keys turn it and pull it, space strikes, Esc resets. Also shows the shooter's cue to
-/// watchers (<see cref="Read(JavaDataReader)"/>, <see cref="Update"/>, <see cref="ApplyRemoteState"/>).
+/// watchers (<see cref="Read(WireReader)"/>, <see cref="Update"/>, <see cref="ApplyRemoteState"/>).
 /// </summary>
 /// <remarks>
 /// Coordinates: <see cref="RestTip"/>, <see cref="Tip"/> and <see cref="Cue"/> are in the aimer's pixels; the
@@ -19,7 +19,7 @@ namespace YPool.Client.Pool;
 /// length), <c>"strike"</c> and <c>"releasePowerBar"</c> (which <see cref="PoolArea"/> compares with
 /// <c>"releasePowerbar"</c>, so it is never acted on — kept from Java).
 /// </remarks>
-public class CueSprite : YahooComponent, IJavaSerializable
+public class CueSprite : YahooComponent, IWireSerializable
 {
     private const double DirectionStepUnit = 0.00025D;
     private const long DirectionRepeatStartMilliseconds = 220L;
@@ -789,7 +789,7 @@ public class CueSprite : YahooComponent, IJavaSerializable
     }
 
     /// <summary>Java <c>read(DataInput)</c>: the shooter's cue (applied by <see cref="Update"/>).</summary>
-    public void Read(JavaDataReader input)
+    public void Read(WireReader input)
     {
         input.ReadInt();
         var f1 = PoolMath.FixedToFloat(input.ReadInt());
@@ -1122,7 +1122,7 @@ public class CueSprite : YahooComponent, IJavaSerializable
         UpdatePosition();
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(WireWriter output)
     {
         byte byte0 = 20;
         output.WriteInt(byte0);

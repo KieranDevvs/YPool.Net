@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace YPool.Common.Java;
+namespace YPool.Common.Protocol.Wire;
 
 /// <summary>
 /// Reproduces the iteration order of a Java 8 <c>java.util.Hashtable&lt;String, String&gt;</c>, which the Java
@@ -8,7 +8,7 @@ namespace YPool.Common.Java;
 /// them back in enumeration order, and the client's table dialog sent a <c>new Hashtable(7)</c> the same way, so
 /// that is the order they went over the wire in.
 /// </summary>
-public static class JavaHashtable
+public static class WirePropertyOrder
 {
     private sealed class Entry(string key, string value, int hash)
     {

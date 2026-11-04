@@ -1,5 +1,5 @@
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
@@ -7,7 +7,7 @@ namespace YPool.Client.Core.Room;
 /// The shooter's cue as relayed to watchers (Java <c>CueSprite.read/write</c>, message <c>0x80</c>): where the
 /// cue tip is, the cue's direction/length vector, and the power (0–120). Coordinates are 16.16 table pixels.
 /// </summary>
-public sealed class CueState : IJavaSerializable
+public sealed class CueState : IWireSerializable
 {
     public int TipX { get; set; }
     public int TipY { get; set; }
@@ -24,7 +24,7 @@ public sealed class CueState : IJavaSerializable
         Power = power,
     };
 
-    public void Read(JavaDataReader input)
+    public void Read(WireReader input)
     {
         input.ReadInt();
         TipX = input.ReadInt();
@@ -34,7 +34,7 @@ public sealed class CueState : IJavaSerializable
         Power = input.ReadInt();
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(WireWriter output)
     {
         output.WriteInt(20);
         output.WriteInt(TipX);

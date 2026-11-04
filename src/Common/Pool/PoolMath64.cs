@@ -1,4 +1,4 @@
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
@@ -23,7 +23,7 @@ public static class PoolMath64
 
         var sign = (dividend >= 0L || divisor <= 0L) && (dividend <= 0L || divisor >= 0L) ? 1 : -1;
 
-        return JavaMath.Abs(JavaMath.Divide(dividend << 16, divisor)) * sign;
+        return WrappingMath.Abs(WrappingMath.Divide(dividend << 16, divisor)) * sign;
     }
 
     public static long Multiply(long left, long right) => (left * right) >> 16;

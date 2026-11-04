@@ -1,5 +1,5 @@
 using System;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Rooms;
 
@@ -7,7 +7,7 @@ namespace YPool.Server.Rooms;
 /// Port of <c>common.yutils.GameHistory</c> as the pool server uses it: who started a game, when, and the rating
 /// changes. Its move buffer (<c>IOBuffer</c>) is never written by pool, so it serialises as an empty 16-byte buffer.
 /// </summary>
-public sealed class GameHistory : IJavaSerializable
+public sealed class GameHistory : IWireSerializable
 {
     private const int BufferSize = 16;
 
@@ -32,7 +32,7 @@ public sealed class GameHistory : IJavaSerializable
 
     public int[]? Result { get; set; }
 
-    public void Write(JavaDataWriter output)
+    public void Write(WireWriter output)
     {
         output.WriteLong(TimeMilliseconds);
         output.WriteLong(Flags);
@@ -40,7 +40,7 @@ public sealed class GameHistory : IJavaSerializable
 
         for (var i = 0; i < Players.Length; i++)
         {
-            output.WriteUtf(Players[i] ?? "");
+            output.WriteString(Players[i] ?? "");
             output.WriteInt(OldRatings[i]);
             output.WriteInt(NewRatings[i]);
             output.WriteInt(Result is not null && i < Result.Length ? Result[i] : 0);
@@ -53,5 +53,5 @@ public sealed class GameHistory : IJavaSerializable
         output.Write(stackalloc byte[BufferSize]);
     }
 
-    public void Read(JavaDataReader input) => throw new NotSupportedException("The server only writes game histories.");
+    public void Read(WireReader input) => throw new NotSupportedException("The server only writes game histories.");
 }

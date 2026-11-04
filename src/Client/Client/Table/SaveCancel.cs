@@ -3,7 +3,7 @@ using YPool.Client.Awt;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
 
@@ -88,7 +88,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     }
 
     /// <summary>Java <c>handleParseData</c>: '=' (seat, save?): a player asked to cancel (and save) the game.</summary>
-    public bool HandleParseData(byte code, JavaDataReader input)
+    public bool HandleParseData(byte code, WireReader input)
     {
         if (code == '=')
         {
@@ -166,7 +166,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
 
     public void HandleStart() => _enabled = _table!.GetMySitIndex() < 0;
 
-    public void HandleStop(IJavaSerializable? data) => _enabled = false;
+    public void HandleStop(IWireSerializable? data) => _enabled = false;
 
     public void HandleUpdateTitle(string text)
     {

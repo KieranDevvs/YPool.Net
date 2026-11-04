@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Pool;
@@ -797,7 +797,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         var width = 550;
         var height = 300;
         var pixels = new int[width * height];
-        var random = new JavaRandom(color.Rgb ^ 0x51f15eL);
+        var random = new Lcg48Random(color.Rgb ^ 0x51f15eL);
         var backgroundBase = DeriveBackgroundBaseColor(color);
         var baseRed = backgroundBase.RedChannel;
         var baseGreen = backgroundBase.GreenChannel;

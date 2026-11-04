@@ -1,4 +1,5 @@
 using System;
+using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
@@ -20,7 +21,7 @@ public sealed class Vel : YIVector
     public override void Add(int amount) => SetSpin(_spin + amount);
 
     /// <summary>Java <c>he</c>: magnitude of the spin.</summary>
-    public int AbsSpin => Java.JavaMath.Abs(_spin);
+    public int AbsSpin => WrappingMath.Abs(_spin);
 
     public override YIVector Copy() => new Vel(X, Y, _spin);
 
@@ -31,7 +32,7 @@ public sealed class Vel : YIVector
     public void ReduceSpin(int amount)
     {
         var sign = _spin < 0 ? -1 : 1;
-        var remaining = AbsSpin - Java.JavaMath.Abs(amount);
+        var remaining = AbsSpin - WrappingMath.Abs(amount);
         remaining = remaining < 0 ? 0 : sign * remaining;
         SetSpin(remaining);
     }

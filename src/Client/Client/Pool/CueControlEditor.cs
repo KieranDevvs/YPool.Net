@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 
 namespace YPool.Client.Pool;
 
@@ -249,14 +249,14 @@ public class CueControlEditor : YahooComponent
     private static string FormatDegrees(int units)
     {
         var degrees = units * DirectionStepUnit * 180D / Math.PI;
-        var thousandths = (int)JavaMath.Round(degrees * 1000D);
+        var thousandths = (int)WrappingMath.RoundHalfUp(degrees * 1000D);
 
         return $"{FormatInteger(thousandths / 1000)}.{ThreeDigits(thousandths % 1000)}d";
     }
 
     private static string FormatSeconds(int millis)
     {
-        var hundredths = (int)JavaMath.Round(millis / 10D);
+        var hundredths = (int)WrappingMath.RoundHalfUp(millis / 10D);
         return $"{FormatInteger(hundredths / 100)}.{TwoDigits(hundredths % 100)}s";
     }
 

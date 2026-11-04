@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
 /// <summary>Builds one client → server message (Java <c>output.write…</c> up to <c>flush()</c>).</summary>
 public sealed class Message
 {
-    private readonly JavaDataWriter _writer = new(32);
+    private readonly WireWriter _writer = new(32);
 
     public Message Byte(int value)
     {
@@ -39,13 +39,13 @@ public sealed class Message
         return this;
     }
 
-    public Message Utf(string value)
+    public Message Text(string value)
     {
-        _writer.WriteUtf(value);
+        _writer.WriteString(value);
         return this;
     }
 
-    public Message Data(IJavaSerializable value)
+    public Message Data(IWireSerializable value)
     {
         value.Write(_writer);
         return this;
@@ -57,14 +57,14 @@ public sealed class Message
 
         foreach (var (key, value) in table)
         {
-            _writer.WriteUtf(key);
-            _writer.WriteUtf(value);
+            _writer.WriteString(key);
+            _writer.WriteString(value);
         }
 
         return this;
     }
 
-    public Message With(Action<JavaDataWriter> write)
+    public Message With(Action<WireWriter> write)
     {
         write(_writer);
         return this;

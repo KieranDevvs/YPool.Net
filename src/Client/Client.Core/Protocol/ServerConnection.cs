@@ -7,8 +7,8 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using YPool.Client.Core.Transport;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Protocol;
 
@@ -36,8 +36,8 @@ public sealed class ServerConnection : IAsyncDisposable
     private readonly Channel<bool> _outgoingSignal = Channel.CreateBounded<bool>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
 
-    private JavaDataWriter _outgoing = new(1024);
-    private JavaDataWriter _sending = new(1024);
+    private WireWriter _outgoing = new(1024);
+    private WireWriter _sending = new(1024);
     private bool _outgoingClosed;
 
     // Bytes read but not yet parsed (only the handshake and then the read loop touch these, one after the other).
@@ -278,7 +278,7 @@ public sealed class ServerConnection : IAsyncDisposable
     /// <summary>Encrypts and sends everything written so far, as one send.</summary>
     private async Task FlushAsync()
     {
-        JavaDataWriter batch;
+        WireWriter batch;
 
         lock (_outgoingLock)
         {

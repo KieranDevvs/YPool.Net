@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
 /// <summary>Port of <c>common.yutils.Game</c>: seat bookkeeping shared by the board games.</summary>
-public abstract class Game : IJavaSerializable
+public abstract class Game : IWireSerializable
 {
     protected bool[] SeatStarted = [];
     protected int SeatsStartedCount;
@@ -53,7 +53,7 @@ public abstract class Game : IJavaSerializable
 
     public abstract bool DoStop();
 
-    protected void DoStop(IJavaSerializable? data)
+    protected void DoStop(IWireSerializable? data)
     {
         Running = false;
         GameHandler.HandleStop(data);
@@ -75,7 +75,7 @@ public abstract class Game : IJavaSerializable
 
     public virtual bool IsCurrentTurn(int turn) => false;
 
-    public abstract void Read(JavaDataReader input);
+    public abstract void Read(WireReader input);
 
     public virtual void Refresh()
     {
@@ -117,5 +117,5 @@ public abstract class Game : IJavaSerializable
 
     public bool Stop() => DoStop();
 
-    public abstract void Write(JavaDataWriter output);
+    public abstract void Write(WireWriter output);
 }

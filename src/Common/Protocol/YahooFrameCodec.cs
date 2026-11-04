@@ -1,7 +1,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Protocol;
 
@@ -136,13 +136,13 @@ public static class YahooFrameCodec
         return position;
     }
 
-    public static void WriteOpen(JavaDataWriter writer, string yport)
+    public static void WriteOpen(WireWriter writer, string yport)
     {
         writer.WriteByte((byte)FrameKind.Open);
-        writer.WriteUtf(yport);
+        writer.WriteString(yport);
     }
 
-    public static void WriteData(JavaDataWriter writer, int port, ReadOnlySpan<byte> payload)
+    public static void WriteData(WireWriter writer, int port, ReadOnlySpan<byte> payload)
     {
         if (payload.Length > short.MaxValue)
         {
@@ -190,7 +190,7 @@ public static class YahooFrameCodec
             return false;
         }
 
-        value = ModifiedUtf8.Decode(data.Slice(position + 2, length));
+        value = WireText.Decode(data.Slice(position + 2, length));
         position += 2 + length;
 
         return true;

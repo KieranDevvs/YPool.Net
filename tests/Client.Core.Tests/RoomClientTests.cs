@@ -6,7 +6,7 @@ using Xunit;
 using YPool.Client.Core.Accounts;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 using ServerMessage = YPool.Server.Rooms.Message;
 
 namespace YPool.Client.Core.Tests;
@@ -27,20 +27,20 @@ public class RoomClientTests
 
     private static ServerMessage Room(int command) => ServerMessage.Room(command);
 
-    private static JavaDataReader Read(byte[] message) => new(message);
+    private static WireReader Read(byte[] message) => new(message);
 
     private RoomClient LoggedIn(params string[] others)
     {
-        Server(ServerMessage.Raw().Utf("GAMES").Utf("t").Utf("i"));
-        Server(ServerMessage.Raw().Byte(0).Utf("me"));
-        Server(Room('e').Utf("me").Utf("me"));
+        Server(ServerMessage.Raw().Text("GAMES").Text("t").Text("i"));
+        Server(ServerMessage.Raw().Byte(0).Text("me"));
+        Server(Room('e').Text("me").Text("me"));
 
         foreach (var other in others)
         {
-            Server(Room('e').Utf(other).Utf(other));
+            Server(Room('e').Text(other).Text(other));
         }
 
-        Server(Room('m').Utf("Welcome to room Beginner Lounge"));
+        Server(Room('m').Text("Welcome to room Beginner Lounge"));
         _sent.Clear();
 
         return _room;
@@ -51,18 +51,18 @@ public class RoomClientTests
     {
         string? loggedIn = null;
         _room.LoggedIn += name => loggedIn = name;
-        Server(ServerMessage.Raw().Utf("GAMES").Utf("t").Utf("i"));
+        Server(ServerMessage.Raw().Text("GAMES").Text("t").Text("i"));
         var reader = Read(Assert.Single(_sent));
-        Assert.Equal((0, "id=me", "tok", "agent", "us"), ((int)reader.ReadByte(), reader.ReadUtf(), reader.ReadUtf(), reader.ReadUtf(), reader.ReadUtf()));
+        Assert.Equal((0, "id=me", "tok", "agent", "us"), ((int)reader.ReadByte(), reader.ReadString(), reader.ReadString(), reader.ReadString(), reader.ReadString()));
         Assert.Equal(RoomState.LoggingIn, _room.State);
-        Server(ServerMessage.Raw().Byte(0).Utf("me"));
+        Server(ServerMessage.Raw().Byte(0).Text("me"));
         Assert.Equal(("me", RoomState.InRoom), (loggedIn, _room.State));
 
         // The first system message triggers the screen-size status, once.
-        Server(Room('e').Utf("me").Utf("me"));
-        Server(Room('m').Utf("Welcome\nsecond line"));
-        Server(Room('m').Utf("again"));
-        var statuses = _sent.Skip(1).Where(message => message[0] == '~').Select(message => Read(message.AsSpan(1).ToArray()).ReadUtf()).ToList();
+        Server(Room('e').Text("me").Text("me"));
+        Server(Room('m').Text("Welcome\nsecond line"));
+        Server(Room('m').Text("again"));
+        var statuses = _sent.Skip(1).Where(message => message[0] == '~').Select(message => Read(message.AsSpan(1).ToArray()).ReadString()).ToList();
         Assert.Equal(["RESOLUTION 1024x768"], statuses);
     }
 
@@ -71,8 +71,8 @@ public class RoomClientTests
     {
         string? failed = null;
         _room.LoginFailed += message => failed = message;
-        Server(ServerMessage.Raw().Utf("GAMES").Utf("t").Utf("i"));
-        Server(Room('a').Utf("Invalid login"));
+        Server(ServerMessage.Raw().Text("GAMES").Text("t").Text("i"));
+        Server(Room('a').Text("Invalid login"));
         _room.OnChannelClosed();
         Assert.Equal("Invalid login", failed);
         Assert.Equal(RoomState.Closed, _room.State);
@@ -80,7 +80,7 @@ public class RoomClientTests
 
     [Fact]
     public void BadBannerIsAProtocolError() =>
-        Assert.Throws<InvalidDataException>(() => Server(ServerMessage.Raw().Utf("NOPE").Utf("").Utf("")));
+        Assert.Throws<InvalidDataException>(() => Server(ServerMessage.Raw().Text("NOPE").Text("").Text("")));
 
     [Fact]
     public void PlayersRatingsAvatarsAndFlags()
@@ -88,21 +88,21 @@ public class RoomClientTests
         LoggedIn("bob");
         var changes = new List<string>();
         _room.PlayerChanged += player => changes.Add(player.Name);
-        Server(Room('t').Utf("bob").Short(1500));
-        Server(Room('o').Byte(7).Utf("bob"));
-        Server(Room('w').Utf("bob").Int(4));
+        Server(Room('t').Text("bob").Short(1500));
+        Server(Room('o').Byte(7).Text("bob"));
+        Server(Room('w').Text("bob").Int(4));
         var bob = _room.Players["bob"];
         Assert.Equal((1500, 7, 4, 1), (bob.Rating, bob.Avatar, bob.PublicFlags, bob.AdminLevel));
         Assert.Equal(["bob", "bob", "bob"], changes);
         // A rating short of -1 means a full int follows (ladder ratings).
-        Server(Room('t').Utf("bob").Short(-1).Int(70000));
+        Server(Room('t').Text("bob").Short(-1).Int(70000));
         Assert.Equal(70000, bob.Rating);
-        Server(Room('t').Utf("bob").Short(Player.ProvisionalRating));
+        Server(Room('t').Text("bob").Short(Player.ProvisionalRating));
         Assert.True(bob.IsProvisional);
 
         Player? left = null;
         _room.PlayerLeft += player => left = player;
-        Server(Room('x').Utf("bob"));
+        Server(Room('x').Text("bob"));
         Assert.Same(bob, left);
         Assert.False(_room.Players.ContainsKey("bob"));
     }
@@ -114,16 +114,16 @@ public class RoomClientTests
         var heard = new List<string>();
         _room.Chat += (player, text) => heard.Add($"{player.Name}:{text}");
 
-        Server(Room('4').Short(1).Utf("eve"));
-        Server(Room('c').Utf("bob").Utf("hi"));
-        Server(Room('c').Utf("eve").Utf("spam"));
+        Server(Room('4').Short(1).Text("eve"));
+        Server(Room('c').Text("bob").Text("hi"));
+        Server(Room('c').Text("eve").Text("spam"));
         Assert.Equal(["bob:hi"], heard);
 
         Assert.False(_room.Ignore("me"));
         Assert.True(_room.Ignore("bob"));
         Assert.Equal("$", ((char)_sent[^1][0]).ToString());
 
-        Server(Room('c').Utf("bob").Utf("ignored now"));
+        Server(Room('c').Text("bob").Text("ignored now"));
         Assert.Single(heard);
     }
 
@@ -134,12 +134,12 @@ public class RoomClientTests
         var got = new List<string>();
         _room.PrivateMessage += (name, text) => got.Add(name);
 
-        Server(Room('1').Short(1).Utf("amy"));
-        Server(Room('3').Utf("bob").Utf("psst"));
+        Server(Room('1').Short(1).Text("amy"));
+        Server(Room('3').Text("bob").Text("psst"));
 
         _room.SetInstantMessagesFromFriendsOnly(true);
-        Server(Room('3').Utf("bob").Utf("psst"));
-        Server(Room('3').Utf("amy").Utf("hello"));
+        Server(Room('3').Text("bob").Text("psst"));
+        Server(Room('3').Text("amy").Text("hello"));
         Assert.Equal(["bob", "amy"], got);
         Assert.Equal(new byte[] { (byte)'^', 1 }, _sent[^1]);
     }
@@ -148,17 +148,17 @@ public class RoomClientTests
     public void TablesSeatsAndWatchers()
     {
         LoggedIn("bob");
-        var props = JavaHashtable.Create([KeyValuePair.Create("rd", ""), KeyValuePair.Create("eightBallGame", "")], 2);
+        var props = WirePropertyOrder.Create([KeyValuePair.Create("rd", ""), KeyValuePair.Create("eightBallGame", "")], 2);
         Server(Room('n').Byte(3).Hashtable(props).Bool(false));
         var table = _room.Tables[3]!;
         Assert.Equal((2, true, false, -1L), (table.SeatCount, table.IsRated, table.IsTraining, table.StartTimeMilliseconds));
 
-        Server(Room('j').Utf("bob").Byte(3));
-        Server(Room('s').Byte(3).Byte(1).Utf("bob"));
+        Server(Room('j').Text("bob").Byte(3));
+        Server(Room('s').Byte(3).Byte(1).Text("bob"));
         Assert.Same(_room.Players["bob"], table.Seats[1]);
         Assert.Contains(table, _room.Players["bob"].Tables);
 
-        Server(Room('s').Byte(3).Byte(1).Utf(""));
+        Server(Room('s').Byte(3).Byte(1).Text(""));
         Assert.Null(table.Seats[1]);
 
         Server(Room('p').Byte(3).Byte(2));
@@ -182,17 +182,17 @@ public class RoomClientTests
 
         PoolTableClient? joined = null;
         _room.JoinedTable += client => joined = client;
-        Server(Room('j').Utf("me").Byte(1));
+        Server(Room('j').Text("me").Byte(1));
         Assert.NotNull(joined);
         Assert.Same(joined, _room.Tables[1]!.Client);
 
         var selfTest = Assert.Single(_sent);
         Assert.Equal(new byte[] { (byte)'+', 1, 0x9f }, selfTest[..3]);
-        Assert.Contains(".NET", Read(selfTest[3..]).ReadUtf());
+        Assert.Contains(".NET", Read(selfTest[3..]).ReadString());
 
         PoolTableClient? left = null;
         _room.LeftTable += client => left = client;
-        Server(Room('l').Utf("me").Byte(1));
+        Server(Room('l').Text("me").Byte(1));
         Assert.Same(joined, left);
         Assert.True(joined!.IsClosed);
         Assert.Null(_room.Tables[1]!.Client);
@@ -205,7 +205,7 @@ public class RoomClientTests
         Server(Room('n').Byte(5).Hashtable(new Dictionary<string, string>()).Bool(false));
         (int, string)? booted = null;
         _room.Booted += (tableNumber, host) => booted = (tableNumber, host);
-        Server(Room('q').Byte(5).Utf("host"));
+        Server(Room('q').Byte(5).Text("host"));
         Assert.Equal((5, "host"), booted);
         Assert.Equal(new byte[] { (byte)'L', 5 }, _sent[^1]);
     }
@@ -217,29 +217,29 @@ public class RoomClientTests
         Server(Room('n').Byte(2).Hashtable(new Dictionary<string, string>()).Bool(false));
         (int, string)? invite = null;
         _room.Invited += (table, player) => invite = (table.Number, player.Name);
-        Server(Room('i').Byte(2).Utf("bob"));
+        Server(Room('i').Byte(2).Text("bob"));
         Assert.Equal((2, "bob"), invite);
         Assert.True(_room.Tables[2]!.Invited);
 
         string? declined = null;
         _room.InvitationDeclined += (player, reason) => declined = $"{player.Name}:{reason}";
-        Server(Room('v').Utf("bob").Utf("busy")); // we never invited bob: ignored
+        Server(Room('v').Text("bob").Text("busy")); // we never invited bob: ignored
         Assert.Null(declined);
         _room.Invite(2, "bob");
-        Server(Room('v').Utf("bob").Utf("busy"));
+        Server(Room('v').Text("bob").Text("busy"));
         Assert.Equal("bob:busy", declined);
 
         _sent.Clear();
-        Server(Room('g').Utf("bob")); // pinged: answer automatically
+        Server(Room('g').Text("bob")); // pinged: answer automatically
         Assert.Equal(new byte[] { (byte)'H', 0, 3, (byte)'b', (byte)'o', (byte)'b' }, Assert.Single(_sent));
         string? answered = null;
         _room.PingAnswered += player => answered = player.Name;
-        Server(Room('h').Utf("bob"));
+        Server(Room('h').Text("bob"));
         Assert.Equal("bob", answered);
 
         (string, string, int)? info = null;
         _room.Information += (player, text, idle) => info = (player.Name, text, idle);
-        Server(Room('y').Utf("bob").Utf("Rating: 1200").Int(5000));
+        Server(Room('y').Text("bob").Text("Rating: 1200").Int(5000));
         Assert.Equal(("bob", "Rating: 1200", 5000), info);
 
         _sent.Clear();
@@ -251,13 +251,13 @@ public class RoomClientTests
     public void PreferencesAndFlags()
     {
         LoggedIn();
-        Server(Room(20).Utf("games_common_sound").Utf("1"));
+        Server(Room(20).Text("games_common_sound").Text("1"));
         Assert.True(_room.SoundEnabled);
         Server(Room('f').Long(4));
         Assert.Equal(4, _room.Flags);
         _room.SetPreference("pool_table_color", "Navy");
         var reader = Read(_sent[^1]);
-        Assert.Equal((20, "pool_table_color", "Navy"), ((int)reader.ReadByte(), reader.ReadUtf(), reader.ReadUtf()));
+        Assert.Equal((20, "pool_table_color", "Navy"), ((int)reader.ReadByte(), reader.ReadString(), reader.ReadString()));
     }
 
     [Theory]
@@ -290,8 +290,8 @@ public class RoomClientTests
 
         for (var i = 0; i < count; i++)
         {
-            keys.Add(reader.ReadUtf());
-            reader.ReadUtf();
+            keys.Add(reader.ReadString());
+            reader.ReadString();
         }
 
         Assert.Equal(javaOrder, string.Join(",", keys));

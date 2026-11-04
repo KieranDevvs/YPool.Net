@@ -6,8 +6,8 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Tests;
 
@@ -38,9 +38,9 @@ internal sealed class LegacyClient : IAsyncDisposable
         _decoder = new Keystream(BinaryPrimitives.ReadInt32BigEndian(keys.AsSpan(4)));
     }
 
-    public async Task SendAsync(Action<JavaDataWriter> write)
+    public async Task SendAsync(Action<WireWriter> write)
     {
-        var writer = new JavaDataWriter();
+        var writer = new WireWriter();
         write(writer);
         var bytes = writer.ToArray();
         _encoder.Apply(bytes);
@@ -49,9 +49,9 @@ internal sealed class LegacyClient : IAsyncDisposable
 
     public Task OpenAsync(string room) => SendAsync(writer => YahooFrameCodec.WriteOpen(writer, room));
 
-    public Task DataAsync(int port, Action<JavaDataWriter> payload)
+    public Task DataAsync(int port, Action<WireWriter> payload)
     {
-        var payloadWriter = new JavaDataWriter();
+        var payloadWriter = new WireWriter();
         payload(payloadWriter);
 
         return SendAsync(writer => YahooFrameCodec.WriteData(writer, port, payloadWriter.WrittenSpan));

@@ -1,10 +1,10 @@
 using System;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.YIPoint</c>: a mutable 16.16 fixed-point point (Java fields <c>a</c>, <c>b</c>).</summary>
-public class YIPoint : IJavaSerializable
+public class YIPoint : IWireSerializable
 {
     public int X;
     public int Y;
@@ -33,7 +33,7 @@ public class YIPoint : IJavaSerializable
 
     public YIPoint NewCopy() => new(X, Y);
 
-    public virtual void Read(JavaDataReader input)
+    public virtual void Read(WireReader input)
     {
         X = input.ReadInt();
         Y = input.ReadInt();
@@ -57,7 +57,7 @@ public class YIPoint : IJavaSerializable
     /// <summary>Java <c>toYPoint</c>.</summary>
     public YVector ToFloatVector() => new(PoolMath.FixedToFloat(X), PoolMath.FixedToFloat(Y));
 
-    public virtual void Write(JavaDataWriter output)
+    public virtual void Write(WireWriter output)
     {
         output.WriteInt(X);
         output.WriteInt(Y);

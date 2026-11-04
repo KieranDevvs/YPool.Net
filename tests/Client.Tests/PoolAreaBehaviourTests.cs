@@ -3,8 +3,8 @@ using System.Linq;
 using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Pool;
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
 
@@ -261,9 +261,9 @@ public class PoolAreaBehaviourTests
             headless.Send(JEvent.MouseDown, englishX + 25 + 14, englishY + 43);
             Assert.Equal((33F, 18F), (english.Tip.X, english.Tip.Y));
             // on the wire: 8, then the tip in 16.16
-            var writer = new JavaDataWriter();
+            var writer = new WireWriter();
             english.Write(writer);
-            var reader = new JavaDataReader(writer.ToArray());
+            var reader = new WireReader(writer.ToArray());
             Assert.Equal(8, reader.ReadInt());
             Assert.Equal(PoolMath.FloatToFixed(33F), reader.ReadInt());
             Assert.Equal(PoolMath.FloatToFixed(18F), reader.ReadInt());
@@ -445,9 +445,9 @@ public class PoolAreaBehaviourTests
         {
             var cue = table.Area.CueSprite;
             // what the shooter sends
-            var writer = new JavaDataWriter();
+            var writer = new WireWriter();
             cue.Write(writer);
-            var reader = new JavaDataReader(writer.ToArray());
+            var reader = new WireReader(writer.ToArray());
             Assert.Equal(20, reader.ReadInt());
             Assert.Equal(PoolMath.FloatToFixed(cue.Tip.X), reader.ReadInt());
             Assert.Equal(PoolMath.FloatToFixed(cue.Tip.Y), reader.ReadInt());

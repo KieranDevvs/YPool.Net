@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 using YPool.Data;
 
 namespace YPool.Server.Rooms;
@@ -324,13 +324,13 @@ public abstract class Table : IGameHandler
 
     private byte[] StandMessage(int seat) => Header('d').Byte(seat).ToArray();
 
-    private byte[] ChangeHostMessage(string host) => Header('5').Utf(host).ToArray();
+    private byte[] ChangeHostMessage(string host) => Header('5').Text(host).ToArray();
 
-    private byte[] SitMessage(int seat, byte avatar, string name) => Header('t').Byte(seat).Byte(avatar).Utf(name).ToArray();
+    private byte[] SitMessage(int seat, byte avatar, string name) => Header('t').Byte(seat).Byte(avatar).Text(name).ToArray();
 
     private byte[] SitBeginMessage(int seat) => Header('9').Byte(seat).ToArray();
 
-    protected void TableLog(string message) => BroadcastTable(Header('1').Utf(message).ToArray());
+    protected void TableLog(string message) => BroadcastTable(Header('1').Text(message).ToArray());
 
     internal void DoChangeAvatar(int seat, byte avatar) => BroadcastTable(Header('8').Byte(seat).Byte(avatar).ToArray());
 
@@ -365,7 +365,7 @@ public abstract class Table : IGameHandler
     // ---- commands ----
 
     /// <summary>Legacy <c>parseData</c>: a table command (<paramref name="command"/> is the signed command byte).</summary>
-    internal virtual void ParseData(ClientSession id, int command, JavaDataReader input)
+    internal virtual void ParseData(ClientSession id, int command, WireReader input)
     {
         switch (command)
         {
@@ -386,13 +386,13 @@ public abstract class Table : IGameHandler
                 DoStartGame(id);
                 break;
             case 'C': // chat
-                DoChat(id, input.ReadUtf());
+                DoChat(id, input.ReadString());
                 break;
             case 'D': // stand
                 DoStand(id);
                 break;
             case 'Q': // boot
-                DoBoot(id, input.ReadUtf());
+                DoBoot(id, input.ReadString());
                 break;
             case 'T': // sit
                 DoSit(id, input.ReadByte());
@@ -408,7 +408,7 @@ public abstract class Table : IGameHandler
 
                 break;
             case '^': // invite
-                DoInvite(id, input.ReadUtf());
+                DoInvite(id, input.ReadString());
                 break;
             case '{': // resign
                 DoResign(input.ReadByte());
@@ -456,7 +456,7 @@ public abstract class Table : IGameHandler
         }
 
         var name = id.Name!;
-        var packet = Header('c').Utf(name).Utf(message).ToArray();
+        var packet = Header('c').Text(name).Text(message).ToArray();
 
         foreach (var other in _ids)
         {
@@ -637,7 +637,7 @@ public abstract class Table : IGameHandler
         // Java never implemented refusing a cancel request.
         if (accept)
         {
-            BroadcastTable(Header('x').Bool(save).Utf(name).ToArray());
+            BroadcastTable(Header('x').Bool(save).Text(name).ToArray());
         }
     }
 
@@ -713,7 +713,7 @@ public abstract class Table : IGameHandler
     }
 
     /// <summary>Legacy <c>handleStop</c>: a game ended; for rated games, update ratings and record it.</summary>
-    public virtual void HandleStop(IJavaSerializable? data)
+    public virtual void HandleStop(IWireSerializable? data)
     {
         _finishedGameCount++;
         var wonTurn = GetWonTurn(data);
@@ -770,7 +770,7 @@ public abstract class Table : IGameHandler
 
                 foreach (var seatName in entry.Players)
                 {
-                    writer.WriteUtf(seatName ?? "");
+                    writer.WriteString(seatName ?? "");
                 }
             }),
             OldRatings = Blob(writer =>
@@ -815,15 +815,15 @@ public abstract class Table : IGameHandler
     /// <summary>Pool rated games had no minimum length (other Java games required 30 s).</summary>
     protected virtual long MinimumRatedGameDurationMilliseconds => 30_000;
 
-    private static byte[] Blob(Action<JavaDataWriter> write)
+    private static byte[] Blob(Action<WireWriter> write)
     {
-        var writer = new JavaDataWriter();
+        var writer = new WireWriter();
         write(writer);
 
         return writer.ToArray();
     }
 
-    private int[]? GetWonTurn(IJavaSerializable? data)
+    private int[]? GetWonTurn(IWireSerializable? data)
     {
         if (data is not ByteArrayData bytes)
         {

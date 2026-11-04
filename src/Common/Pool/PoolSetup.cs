@@ -1,4 +1,4 @@
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
@@ -44,7 +44,7 @@ public abstract class PoolSetup : ISetup
 
     public abstract bool CanPlaceBall(PoolBall ball);
 
-    public virtual void Read(JavaDataReader input)
+    public virtual void Read(WireReader input)
     {
     }
 
@@ -56,7 +56,7 @@ public abstract class PoolSetup : ISetup
 
     public virtual bool WhiteBallPocketed() => false;
 
-    public virtual void Write(JavaDataWriter output)
+    public virtual void Write(WireWriter output)
     {
     }
 

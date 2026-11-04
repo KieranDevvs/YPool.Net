@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using YPool.Client.Awt;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
 
@@ -23,7 +23,7 @@ public interface IYahooTableListener
     void HandleIterate();
 
     /// <summary>Java <c>handleParseData</c>: a table message (code, then its body); true if consumed.</summary>
-    bool HandleParseData(byte code, JavaDataReader input);
+    bool HandleParseData(byte code, WireReader input);
 
     /// <summary>Java <c>handleSetProperties</c>.</summary>
     void HandleSetProperties(IReadOnlyDictionary<string, string> properties);
@@ -32,7 +32,7 @@ public interface IYahooTableListener
     void HandleStart();
 
     /// <summary>Java <c>handleStop</c>: the game ended (with the game's result data).</summary>
-    void HandleStop(IJavaSerializable? data);
+    void HandleStop(IWireSerializable? data);
 
     /// <summary>Java <c>im</c>: the table is being set up (called before its window content exists).</summary>
     void Initialize();

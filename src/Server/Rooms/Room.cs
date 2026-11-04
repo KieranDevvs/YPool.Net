@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 using YPool.Data;
 
 namespace YPool.Server.Rooms;
@@ -186,41 +186,41 @@ public sealed class Room
 
     // ---- messages to one player ----
 
-    public void Alert(ClientSession id, string message) => id.Send(Message.Room('a').Utf(message).ToArray());
+    public void Alert(ClientSession id, string message) => id.Send(Message.Room('a').Text(message).ToArray());
 
-    public void BlueMessage(ClientSession id, string message) => id.Send(Message.Room('m').Utf(message).ToArray());
+    public void BlueMessage(ClientSession id, string message) => id.Send(Message.Room('m').Text(message).ToArray());
 
-    public void Boot(ClientSession id, int number, string name) => id.Send(Message.Room('q').Byte(number).Utf(name).ToArray());
+    public void Boot(ClientSession id, int number, string name) => id.Send(Message.Room('q').Byte(number).Text(name).ToArray());
 
-    public static byte[] RatingMessage(string name, int rating) => Message.Room('t').Utf(name).Short(rating).ToArray();
+    public static byte[] RatingMessage(string name, int rating) => Message.Room('t').Text(name).Short(rating).ToArray();
 
-    public static byte[] AvatarMessage(byte avatar, string name) => Message.Room('o').Byte(avatar).Utf(name).ToArray();
+    public static byte[] AvatarMessage(byte avatar, string name) => Message.Room('o').Byte(avatar).Text(name).ToArray();
 
-    public static byte[] PublicFlagsMessage(string name, int flags) => Message.Room('w').Utf(name).Int(flags).ToArray();
+    public static byte[] PublicFlagsMessage(string name, int flags) => Message.Room('w').Text(name).Int(flags).ToArray();
 
     public void ChangeFlags(ClientSession id, long value) => id.Send(Message.Room('f').Long(value).ToArray());
 
     public void ChangeIdProperty(ClientSession id, string key, string value) =>
-        id.Send(Message.Room(20).Utf(key).Utf(value).ToArray());
+        id.Send(Message.Room(20).Text(key).Text(value).ToArray());
 
     public void DeclineInvite(ClientSession id, string name, string reason) =>
-        id.Send(Message.Room('v').Utf(name).Utf(reason).ToArray());
+        id.Send(Message.Room('v').Text(name).Text(reason).ToArray());
 
     // Room-wide notices are built once and sent to everyone (the same bytes for each player).
 
     public static byte[] DoneTableMessage(int table) => Message.Room('d').Byte(table).ToArray();
 
-    public static byte[] EnterMessage(string name, string caption) => Message.Room('e').Utf(name).Utf(caption).ToArray();
+    public static byte[] EnterMessage(string name, string caption) => Message.Room('e').Text(name).Text(caption).ToArray();
 
-    public static byte[] JoinTableMessage(string name, int table) => Message.Room('j').Utf(name).Byte(table).ToArray();
+    public static byte[] JoinTableMessage(string name, int table) => Message.Room('j').Text(name).Byte(table).ToArray();
 
-    public static byte[] LeaveTableMessage(string name, int table) => Message.Room('l').Utf(name).Byte(table).ToArray();
+    public static byte[] LeaveTableMessage(string name, int table) => Message.Room('l').Text(name).Byte(table).ToArray();
 
     public static byte[] MakeTableMessage(int number, IReadOnlyDictionary<string, string> properties, bool flag) =>
         Message.Room('n').Byte(number).Hashtable(properties).Bool(flag).ToArray();
 
     public static byte[] SeatMessage(int number, int sitIndex, string name) =>
-        Message.Room('s').Byte(number).Byte(sitIndex).Utf(name).ToArray();
+        Message.Room('s').Byte(number).Byte(sitIndex).Text(name).ToArray();
 
     public void DoneTable(ClientSession id, int table) => id.Send(DoneTableMessage(table));
 
@@ -229,9 +229,9 @@ public sealed class Room
     public void SendInstantMessagesFromFriendsOnly(ClientSession id, bool flag) => id.Send(Message.Room('6').Bool(flag).ToArray());
 
     public void Information(ClientSession id, string name, string profile, int idle) =>
-        id.Send(Message.Room('y').Utf(name).Utf(profile).Int(idle).ToArray());
+        id.Send(Message.Room('y').Text(name).Text(profile).Int(idle).ToArray());
 
-    public void Invite(ClientSession id, string name, int table) => id.Send(Message.Room('i').Byte(table).Utf(name).ToArray());
+    public void Invite(ClientSession id, string name, int table) => id.Send(Message.Room('i').Byte(table).Text(name).ToArray());
 
     public void JoinTable(ClientSession id, string name, int table) => id.Send(JoinTableMessage(name, table));
 
@@ -243,7 +243,7 @@ public sealed class Room
     // ---- commands ----
 
     /// <summary>Legacy <c>parseData</c>: one command from a player in the room.</summary>
-    internal void ParseData(ClientSession id, JavaDataReader input)
+    internal void ParseData(ClientSession id, WireReader input)
     {
         int command = input.ReadByte();
 
@@ -260,7 +260,7 @@ public sealed class Room
             case '!': // keep-alive
                 break;
             case 'C': // chat
-                DoChat(id, input.ReadUtf());
+                DoChat(id, input.ReadString());
                 break;
             case 'E': // client error report, NUL-terminated
                 var error = new System.Text.StringBuilder();
@@ -283,13 +283,13 @@ public sealed class Room
                 DoSetAvatar(id, (byte)input.ReadByte());
                 break;
             case 'G': // ping
-                DoPing(id, input.ReadUtf());
+                DoPing(id, input.ReadString());
                 break;
             case 'H': // ping response
-                DoPong(id, input.ReadUtf());
+                DoPong(id, input.ReadString());
                 break;
             case 'I': // information
-                DoInformation(id, input.ReadUtf());
+                DoInformation(id, input.ReadString());
                 break;
             case 'J': // join table
                 DoJoinTable(id, input.ReadUnsignedByte());
@@ -301,14 +301,14 @@ public sealed class Room
                 DoMakeTable(id, ReadHashtable(input));
                 break;
             case 'P': // watch
-                DoWatch(id, input.ReadUtf());
+                DoWatch(id, input.ReadString());
                 break;
             case 'Q': // play now
                 DoPlayNow(id);
                 break;
             case 'V': // decline invite
-                name = input.ReadUtf();
-                DoDeclineInvite(id, name, input.ReadUtf());
+                name = input.ReadString();
+                DoDeclineInvite(id, name, input.ReadString());
                 break;
             case 'X': // exit
                 id.Close();
@@ -334,30 +334,30 @@ public sealed class Room
 
                 break;
             case '#': // private chat
-                name = input.ReadUtf();
-                DoPrivateChat(id, name, input.ReadUtf());
+                name = input.ReadString();
+                DoPrivateChat(id, name, input.ReadString());
                 break;
             case '~': // client status (ignored)
-                input.ReadUtf();
+                input.ReadString();
                 break;
             case '_': // ban
-                name = input.ReadUtf();
+                name = input.ReadString();
                 var banTime = input.ReadInt();
-                DoBan(id, name, banTime, input.ReadUtf());
+                DoBan(id, name, banTime, input.ReadString());
                 break;
             case '&': // decline all invitations
                 id.DeclineAllInvitations = input.ReadBoolean();
                 break;
             case '$': // ignore
-                id.IgnoredNames.Add(input.ReadUtf());
+                id.IgnoredNames.Add(input.ReadString());
                 break;
             case '%': // stop ignoring
-                id.IgnoredNames.Remove(input.ReadUtf());
+                id.IgnoredNames.Remove(input.ReadString());
                 break;
             case '(': // mute
-                name = input.ReadUtf();
+                name = input.ReadString();
                 var muteTime = input.ReadInt();
-                DoMute(id, name, muteTime, input.ReadUtf());
+                DoMute(id, name, muteTime, input.ReadString());
                 break;
             case '^': // IMs from friends only
                 var friendsOnly = input.ReadBoolean();
@@ -365,8 +365,8 @@ public sealed class Room
                 SendInstantMessagesFromFriendsOnly(id, friendsOnly);
                 break;
             case 20: // change id property
-                var key = input.ReadUtf();
-                DoChangeIdProperty(id, key, input.ReadUtf());
+                var key = input.ReadString();
+                DoChangeIdProperty(id, key, input.ReadString());
                 break;
             default:
                 throw new InvalidDataException($"Illegal command: {command} ({(char)(command & 0xff)})");
@@ -374,18 +374,18 @@ public sealed class Room
     }
 
     /// <summary>Java <c>YahooUtils.readHashtable</c>, keeping the Java <c>Hashtable</c>'s order for writing back.</summary>
-    internal static Dictionary<string, string> ReadHashtable(JavaDataReader input)
+    internal static Dictionary<string, string> ReadHashtable(WireReader input)
     {
         int length = input.ReadShort();
         var entries = new List<KeyValuePair<string, string>>(Math.Max(length, 0));
 
         for (var i = 0; i < length; i++)
         {
-            var key = input.ReadUtf();
-            entries.Add(KeyValuePair.Create(key, input.ReadUtf()));
+            var key = input.ReadString();
+            entries.Add(KeyValuePair.Create(key, input.ReadString()));
         }
 
-        return JavaHashtable.Create(entries, Math.Max(length, 0));
+        return WirePropertyOrder.Create(entries, Math.Max(length, 0));
     }
 
     private bool Flooded(ClientSession id, FloodRecord record, string what, bool mute = false)
@@ -426,7 +426,7 @@ public sealed class Room
         }
 
         var idName = id.Name!;
-        var packet = Message.Room('c').Utf(idName).Utf(message).ToArray();
+        var packet = Message.Room('c').Text(idName).Text(message).ToArray();
 
         foreach (var other in _ids)
         {
@@ -467,8 +467,8 @@ public sealed class Room
             return;
         }
 
-        id.Send(Message.Room('k').Utf(name).ToArray());
-        target.Send(Message.Room('g').Utf(id.Name!).ToArray());
+        id.Send(Message.Room('k').Text(name).ToArray());
+        target.Send(Message.Room('g').Text(id.Name!).ToArray());
     }
 
     private void DoPong(ClientSession id, string name)
@@ -478,7 +478,7 @@ public sealed class Room
             return;
         }
 
-        GetId(name)?.Send(Message.Room('h').Utf(id.Name!).ToArray());
+        GetId(name)?.Send(Message.Room('h').Text(id.Name!).ToArray());
     }
 
     /// <summary>
@@ -622,7 +622,7 @@ public sealed class Room
             return;
         }
 
-        target.Send(Message.Room('3').Utf(idName).Utf(message).ToArray());
+        target.Send(Message.Room('3').Text(idName).Text(message).ToArray());
     }
 
     private void DoBan(ClientSession id, string name, int minutes, string reason)
@@ -743,7 +743,7 @@ public sealed class Room
             DoLeaveTable(id, table.Number);
         }
 
-        var exit = Message.Room('x').Utf(name).ToArray();
+        var exit = Message.Room('x').Text(name).ToArray();
 
         foreach (var other in _ids)
         {

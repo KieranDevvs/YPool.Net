@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 using YPool.Data.Tests;
 
 namespace YPool.Server.Tests;
@@ -110,14 +110,14 @@ public abstract class AccountEndpointTests<TFixture>(TFixture database) : IClass
             await client.DataAsync(open.Port, writer =>
             {
                 writer.WriteByte(0);
-                writer.WriteUtf("id=tcpuser");
-                writer.WriteUtf(token);
-                writer.WriteUtf("agent");
-                writer.WriteUtf("us");
+                writer.WriteString("id=tcpuser");
+                writer.WriteString(token);
+                writer.WriteString("agent");
+                writer.WriteString("us");
             });
             var reply = await client.NextAsync();
             var welcomed = reply.Kind == FrameKind.Data && reply.Payload.Span[0] == 0
-                && new JavaDataReader(reply.Payload[1..]).ReadUtf() == "tcpuser";
+                && new WireReader(reply.Payload[1..]).ReadString() == "tcpuser";
             Assert.Equal(accepted, welcomed);
         }
     }

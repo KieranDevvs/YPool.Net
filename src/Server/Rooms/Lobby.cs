@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 using YPool.Data;
 using YPool.Server.Persistence;
 
@@ -82,7 +82,7 @@ public sealed class Lobby
 
         var link = createLink(room.Index);
         var session = new ClientSession(this, room, link);
-        session.Send(Message.Raw().Utf("GAMES").Utf(_options.RoomVersion).Utf(_options.TableVersion).ToArray());
+        session.Send(Message.Raw().Text("GAMES").Text(_options.RoomVersion).Text(_options.TableVersion).ToArray());
 
         return session;
     }
@@ -155,13 +155,13 @@ public sealed class Lobby
     /// (with the client hash), language. Checks the account and token, loads the profile, refuses banned players,
     /// then replies <c>0 + name</c> and enters the room.
     /// </summary>
-    internal void HandleLogin(ClientSession session, JavaDataReader input)
+    internal void HandleLogin(ClientSession session, WireReader input)
     {
         input.ReadByte();
-        var cookie = input.ReadUtf();
-        var token = input.ReadUtf();
-        var agent = input.ReadUtf();
-        var internationalCode = input.ReadUtf();
+        var cookie = input.ReadString();
+        var token = input.ReadString();
+        var agent = input.ReadString();
+        var internationalCode = input.ReadString();
         session.Cookie = cookie;
         session.InternationalCode = internationalCode;
         var room = session.Room!;
@@ -278,7 +278,7 @@ public sealed class Lobby
             return;
         }
 
-        session.Send(Message.Raw().Byte(0).Utf(name).ToArray());
+        session.Send(Message.Raw().Byte(0).Text(name).ToArray());
         room.AddId(session, data.Preferences);
         session.State = 1;
         session.ResumeInput();

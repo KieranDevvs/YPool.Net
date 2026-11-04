@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
@@ -683,7 +683,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     /// <summary>Java <c>nj</c>.</summary>
     public int GetType0() => Type0;
 
-    public override void Read(JavaDataReader input)
+    public override void Read(WireReader input)
     {
         Running = input.ReadBoolean();
         _seed = input.ReadLong();
@@ -853,7 +853,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     /// <summary>Java <c>Wj</c>.</summary>
     public void SetInitialAimState(bool value) => InitialAimState = value;
 
-    public override void Write(JavaDataWriter output)
+    public override void Write(WireWriter output)
     {
         output.WriteBoolean(Running);
         output.WriteLong(_seed);

@@ -1,7 +1,7 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Pool;
 
@@ -9,7 +9,7 @@ namespace YPool.Client.Pool;
 /// Java <c>y.po.English</c>: the spin control, a big cue ball on which the player drags the cue-tip mark (within
 /// 3/5 of the radius from the centre). Sent to watchers as the offset (16.16).
 /// </summary>
-public class English : YahooControl, IJavaSerializable
+public class English : YahooControl, IWireSerializable
 {
     // Java e_a, e_b, e_c (white, red, red) and e_p were never used and are left out.
 
@@ -173,7 +173,7 @@ public class English : YahooControl, IJavaSerializable
         }
     }
 
-    public void Read(JavaDataReader input)
+    public void Read(WireReader input)
     {
         input.ReadInt();
         Remote.X = PoolMath.FixedToFloat(input.ReadInt());
@@ -215,7 +215,7 @@ public class English : YahooControl, IJavaSerializable
         Invalidate();
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(WireWriter output)
     {
         byte byte0 = 8;
         output.WriteInt(byte0);

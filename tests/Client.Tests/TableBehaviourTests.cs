@@ -5,7 +5,7 @@ using YPool.Client.Awt;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
 
@@ -198,23 +198,23 @@ public class TableBehaviourTests
         var table = NewTable(host);
         var saveCancel = table.Listener<SaveCancel>()!;
         // Watching: logged, no question.
-        Assert.True(saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 1 })));
+        Assert.True(saveCancel.HandleParseData((byte)'=', new WireReader(new byte[] { 1, 1 })));
         Assert.Null(saveCancel.AcceptAndSaveDialog);
-        Assert.False(saveCancel.HandleParseData((byte)'c', new JavaDataReader(new byte[] { 1 })));
+        Assert.False(saveCancel.HandleParseData((byte)'c', new WireReader(new byte[] { 1 })));
         table.DoSit(0, 2, host.Applet.Ids["me"]);
         table.DoSit(1, 5, host.Applet.Ids["Sharpshooter"]);
         // Our own request: no question.
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 0, 0 }));
+        saveCancel.HandleParseData((byte)'=', new WireReader(new byte[] { 0, 0 }));
         Assert.Null(saveCancel.AcceptOnlyDialog);
 
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 1 }));
+        saveCancel.HandleParseData((byte)'=', new WireReader(new byte[] { 1, 1 }));
         var save = saveCancel.AcceptAndSaveDialog!;
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 1 }));
+        saveCancel.HandleParseData((byte)'=', new WireReader(new byte[] { 1, 1 }));
         Assert.Same(save, saveCancel.AcceptAndSaveDialog);
         Action(Button(save, host.Applet.LookupString(0x66500041)));
         Assert.Null(saveCancel.AcceptAndSaveDialog);
 
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 0 }));
+        saveCancel.HandleParseData((byte)'=', new WireReader(new byte[] { 1, 0 }));
         Action(Button(saveCancel.AcceptOnlyDialog!, host.Applet.LookupString(0x66500042)));
         Assert.Null(saveCancel.AcceptOnlyDialog);
 

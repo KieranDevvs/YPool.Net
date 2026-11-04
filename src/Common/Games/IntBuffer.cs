@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
 /// <summary>Port of <c>common.utils.Buffer</c>: a growable int list serialised as count + ints.</summary>
-public sealed class IntBuffer : IJavaSerializable
+public sealed class IntBuffer : IWireSerializable
 {
     private int[] _items;
 
@@ -26,7 +26,7 @@ public sealed class IntBuffer : IJavaSerializable
         _items[Count++] = value;
     }
 
-    public void AddFloat(float value) => Add(JavaMath.FloatToIntBits(value));
+    public void AddFloat(float value) => Add(WireWriter.FloatBits(value));
 
     public float GetFloat(int index) => BitConverter.Int32BitsToSingle(this[index]);
 
@@ -43,7 +43,7 @@ public sealed class IntBuffer : IJavaSerializable
         Count--;
     }
 
-    public void Read(JavaDataReader input)
+    public void Read(WireReader input)
     {
         Clear();
         var count = input.ReadInt();
@@ -54,7 +54,7 @@ public sealed class IntBuffer : IJavaSerializable
         }
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(WireWriter output)
     {
         output.WriteInt(Count);
 

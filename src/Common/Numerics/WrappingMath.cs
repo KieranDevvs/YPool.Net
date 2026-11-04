@@ -1,5 +1,5 @@
 using System;
-namespace YPool.Common.Java;
+namespace YPool.Common.Numerics;
 
 /// <summary>
 /// Java numeric semantics that differ from C#. The pool physics depends on these exactly:
@@ -10,7 +10,7 @@ namespace YPool.Common.Java;
 /// </list>
 /// Float-to-integer casts saturate (NaN becomes 0) in both Java and .NET 9+, so plain C# casts are used.
 /// </summary>
-public static class JavaMath
+public static class WrappingMath
 {
     public static int Abs(int value) => value < 0 ? -value : value;
 
@@ -53,11 +53,8 @@ public static class JavaMath
         return divisor == -1 ? 0 : dividend % divisor;
     }
 
-    /// <summary>Java <c>Math.rint</c>: round half to even.</summary>
-    public static double Rint(double value) => Math.Round(value, MidpointRounding.ToEven);
-
     /// <summary>Java <c>Math.round(double)</c>: floor(x + 1/2) evaluated exactly, saturating to long; NaN gives 0.</summary>
-    public static long Round(double value)
+    public static long RoundHalfUp(double value)
     {
         if (double.IsNaN(value))
         {
@@ -71,7 +68,7 @@ public static class JavaMath
     }
 
     /// <summary>Java <c>Math.round(float)</c>: floor(x + 1/2) evaluated exactly, saturating to int; NaN gives 0.</summary>
-    public static int Round(float value)
+    public static int RoundHalfUp(float value)
     {
         if (float.IsNaN(value))
         {
@@ -83,12 +80,4 @@ public static class JavaMath
 
         return (int)result;
     }
-
-    /// <summary>Java <c>Float.floatToIntBits</c>: like raw bits but every NaN becomes the canonical 0x7fc00000.</summary>
-    public static int FloatToIntBits(float value) =>
-        float.IsNaN(value) ? 0x7fc00000 : BitConverter.SingleToInt32Bits(value);
-
-    /// <summary>Java <c>Double.doubleToLongBits</c>: like raw bits but every NaN becomes 0x7ff8000000000000.</summary>
-    public static long DoubleToLongBits(double value) =>
-        double.IsNaN(value) ? 0x7ff8000000000000L : BitConverter.DoubleToInt64Bits(value);
 }

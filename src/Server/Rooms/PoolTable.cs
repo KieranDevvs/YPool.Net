@@ -1,6 +1,6 @@
 using YPool.Common.Games;
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Rooms;
 
@@ -108,7 +108,7 @@ public sealed class PoolTable : Table, IPoolHandler
         }
     }
 
-    internal override void ParseData(ClientSession id, int command, JavaDataReader input)
+    internal override void ParseData(ClientSession id, int command, WireReader input)
     {
         var pool = Pool;
         int seat;
@@ -216,7 +216,7 @@ public sealed class PoolTable : Table, IPoolHandler
                 break;
             case NumericPrecision:
                 // The client's numeric self-test report; Java ignored it too.
-                input.ReadUtf();
+                input.ReadString();
                 break;
             default:
                 base.ParseData(id, command, input);
@@ -285,7 +285,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
     public void LogState(string message) { }
 
-    public void OnGameOver(IJavaSerializable result) { }
+    public void OnGameOver(IWireSerializable result) { }
 
     public void OnBallPlaced(PoolBall ball) { }
 

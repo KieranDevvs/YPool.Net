@@ -23,9 +23,10 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `common.utils.Buffer` | `Games.IntBuffer` | |
 | `common.utils.ByteArrayData` | `Games.ByteArrayData` | |
 | `common.yutils.Translater` | `Protocol.Keystream` | |
-| `common.io.YData` | `Java.IJavaSerializable` | |
-| `java.util.Random` | `Java.JavaRandom` | bit-exact port |
-| `DataInputStream` / `DataOutputStream` | `Java.JavaDataReader` / `JavaDataWriter` | modified UTF-8 in `ModifiedUtf8` |
+| `common.io.YData` | `Protocol.Wire.IWireSerializable` | |
+| `java.util.Random` | `Numerics.Lcg48Random` | bit-exact port (same 48-bit LCG sequence) |
+| `DataInputStream` / `DataOutputStream` | `Protocol.Wire.WireReader` / `WireWriter` (`readUTF`/`writeUTF` are `ReadString`/`WriteString`) | modified UTF-8 in `WireText` |
+| `Math.abs`, `/`, `Math.round` (Java integer and rounding semantics) | `Numerics.WrappingMath` (`Abs`, `Divide`, `Rem`, `RoundHalfUp`) | `Math.rint` is `Math.Round` |
 | statics of `PoolBall`, `PoolEngine`, `PoolSetup`, `Obstacle` | `PoolContext` | see divergences |
 
 ## Fields
@@ -106,7 +107,7 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `y.utils.YahooStringLookuper` + `y/po/*.ldict` | `Text.ClientStrings` (embedded resources) |
 | `AbstractYahooApplet.processAppletLoginResponse` and the login/register dialogs' posts | `Accounts.AccountClient` |
 | `Pool` / `PoolGame` (client copy) | `YPool.Common.Pool.PoolGame`, one per table, with `PoolTableClient` as its `IPoolHandler` |
-| `java.util.Hashtable` iteration order | `YPool.Common.Java.JavaHashtable` (moved here from the server; both use it) |
+| `java.util.Hashtable` iteration order | `YPool.Common.Protocol.Wire.WirePropertyOrder` (both client and server use it) |
 
 ## Database (MySQL → PostgreSQL / SQL Server / SQLite)
 

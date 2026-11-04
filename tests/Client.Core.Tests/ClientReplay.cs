@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using YPool.Client.Core.Room;
-using YPool.Common.Java;
 using YPool.Common.Pool;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Core.Tests;
@@ -61,16 +61,16 @@ internal sealed class ClientReplay
         var s2c = frames.Where(frame => frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == FrameKind.Data).ToList();
 
         var login = c2s[0].Frame.Payload.ToArray();
-        var loginReader = new JavaDataReader(login);
+        var loginReader = new WireReader(login);
         loginReader.ReadByte();
-        var cookie = loginReader.ReadUtf();
-        var token = loginReader.ReadUtf();
-        var agent = loginReader.ReadUtf();
-        var internationalCode = loginReader.ReadUtf();
+        var cookie = loginReader.ReadString();
+        var token = loginReader.ReadString();
+        var agent = loginReader.ReadString();
+        var internationalCode = loginReader.ReadString();
 
         var resolution = c2s.Select(frame => Utf(frame.Frame.Payload.ToArray(), 1, '~')).FirstOrDefault(text => text?.StartsWith("RESOLUTION ", StringComparison.Ordinal) == true);
         var precision = c2s.Select(frame => frame.Frame.Payload.ToArray()).Where(payload => payload.Length > 3 && payload[0] == '+' && payload[2] == 0x9f)
-            .Select(payload => new JavaDataReader(payload.AsMemory(3)).ReadUtf()).FirstOrDefault();
+            .Select(payload => new WireReader(payload.AsMemory(3)).ReadString()).FirstOrDefault();
 
         var options = new ClientOptions
         {
@@ -84,7 +84,7 @@ internal sealed class ClientReplay
         {
             table.BallsStopped += result =>
             {
-                var writer = new JavaDataWriter();
+                var writer = new WireWriter();
                 result.Write(writer);
                 LocalResults.Add(Convert.ToHexStringLower(writer.WrittenSpan));
                 _stopped = true;
@@ -178,17 +178,17 @@ internal sealed class ClientReplay
     }
 
     private static string? Utf(byte[] payload, int at, char command) =>
-        payload.Length > at + 1 && payload[0] == command ? new JavaDataReader(payload.AsMemory(at)).ReadUtf() : null;
+        payload.Length > at + 1 && payload[0] == command ? new WireReader(payload.AsMemory(at)).ReadString() : null;
 
     /// <summary>Replays one recorded client message through the C# client's API.</summary>
     private void Act(byte[] payload)
     {
-        var reader = new JavaDataReader(payload.AsMemory(1));
+        var reader = new WireReader(payload.AsMemory(1));
 
         switch ((char)payload[0])
         {
             case 'C':
-                Room.SendChat(reader.ReadUtf());
+                Room.SendChat(reader.ReadString());
                 return;
             case 'N':
                 Room.CreateTable(ReadTable(reader));
@@ -206,7 +206,7 @@ internal sealed class ClientReplay
                 Room.PlayNow();
                 return;
             case 'I':
-                Room.RequestInformation(reader.ReadUtf());
+                Room.RequestInformation(reader.ReadString());
                 return;
             case '~':
                 return; // RESOLUTION is sent by the client itself; ENDAD is not
@@ -225,7 +225,7 @@ internal sealed class ClientReplay
         Unmapped.Add(Convert.ToHexStringLower(payload));
     }
 
-    private void TableAct(int number, int command, JavaDataReader reader)
+    private void TableAct(int number, int command, WireReader reader)
     {
         var table = Room.Tables[number]?.Client;
 
@@ -251,7 +251,7 @@ internal sealed class ClientReplay
                 table.SetFocus(command == '1');
                 return;
             case 'C':
-                table.SendChat(reader.ReadUtf());
+                table.SendChat(reader.ReadString());
                 return;
             case 'B':
                 table.StartGame();
@@ -327,14 +327,14 @@ internal sealed class ClientReplay
         Unmapped.Add($"table command 0x{command & 0xff:x2}");
     }
 
-    private static Dictionary<string, string> ReadTable(JavaDataReader reader)
+    private static Dictionary<string, string> ReadTable(WireReader reader)
     {
         int count = reader.ReadShort();
         var properties = new Dictionary<string, string>();
 
         for (var i = 0; i < count; i++)
         {
-            properties[reader.ReadUtf()] = reader.ReadUtf();
+            properties[reader.ReadString()] = reader.ReadString();
         }
 
         return properties;

@@ -4,7 +4,7 @@ using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 using YPool.Data;
 using YPool.Server.Rooms;
 
@@ -53,8 +53,8 @@ public class LobbyTests
     public void OpeningARoomSendsTheGamesBanner()
     {
         var client = Connect();
-        var reader = new JavaDataReader(client.Drain().Single());
-        Assert.Equal(("GAMES", "t", "i"), (reader.ReadUtf(), reader.ReadUtf(), reader.ReadUtf()));
+        var reader = new WireReader(client.Drain().Single());
+        Assert.Equal(("GAMES", "t", "i"), (reader.ReadString(), reader.ReadString(), reader.ReadString()));
     }
 
     [Theory]
@@ -68,10 +68,10 @@ public class LobbyTests
         client.Send(writer =>
         {
             writer.WriteByte(0);
-            writer.WriteUtf(cookieOverride ?? $"id={name}");
-            writer.WriteUtf(token);
-            writer.WriteUtf("agent");
-            writer.WriteUtf("us");
+            writer.WriteString(cookieOverride ?? $"id={name}");
+            writer.WriteString(token);
+            writer.WriteString("agent");
+            writer.WriteString("us");
         });
         Assert.Equal([alert], client.Alerts());
         Assert.True(client.Session.IsClosed);
@@ -156,14 +156,14 @@ public class LobbyTests
         var alice = Connect("alice");
         var bob = Connect("bob");
         var carol = Connect("carol");
-        carol.Command('$', writer => writer.WriteUtf("alice"));
+        carol.Command('$', writer => writer.WriteString("alice"));
 
         foreach (var client in new[] { alice, bob, carol })
         {
             client.Drain();
         }
 
-        alice.Command('C', writer => writer.WriteUtf("hi"));
+        alice.Command('C', writer => writer.WriteString("hi"));
         Assert.Single(alice.Drain(), message => TestClient.IsRoomMessage(message, 'c'));
         Assert.Single(bob.Drain(), message => TestClient.IsRoomMessage(message, 'c'));
         Assert.Empty(carol.Drain());
@@ -177,13 +177,13 @@ public class LobbyTests
 
         for (var i = 0; i < 61; i++)
         {
-            alice.Command('C', writer => writer.WriteUtf("spam"));
+            alice.Command('C', writer => writer.WriteString("spam"));
         }
 
         Assert.Contains(_database.Writes, entry => entry.StartsWith("ban alice Mute 5 chat flood", StringComparison.Ordinal));
         Assert.Contains(alice.Drain(), message => TestClient.IsRoomMessage(message, 'm'));
         bob.Drain();
-        alice.Command('C', writer => writer.WriteUtf("muted"));
+        alice.Command('C', writer => writer.WriteString("muted"));
         Assert.Empty(bob.Drain());
     }
 
@@ -196,24 +196,24 @@ public class LobbyTests
         var carol = Connect("carol");
         alice.Command('_', writer =>
         {
-            writer.WriteUtf("bob");
+            writer.WriteString("bob");
             writer.WriteInt(60);
-            writer.WriteUtf("no reason");
+            writer.WriteString("no reason");
         });
         Assert.False(bob.Session.IsClosed);
         carol.Command('_', writer =>
         {
-            writer.WriteUtf("bob");
+            writer.WriteString("bob");
             writer.WriteInt(60);
-            writer.WriteUtf("rude");
+            writer.WriteString("rude");
         });
         Assert.True(bob.Session.IsClosed);
         Assert.Contains("ban bob Ban 5 rude by carol", _database.Writes); // clamped to 5 minutes, as in Java
         carol.Command('_', writer =>
         {
-            writer.WriteUtf("dave");
+            writer.WriteString("dave");
             writer.WriteInt(-1);
-            writer.WriteUtf("offline");
+            writer.WriteString("offline");
         });
         Assert.Contains("ban dave Ban -1 offline by carol", _database.Writes);
     }
@@ -234,16 +234,16 @@ public class LobbyTests
         alice.Send(writer =>
         {
             writer.WriteByte(20);
-            writer.WriteUtf("pool_table_color");
-            writer.WriteUtf("Blue");
+            writer.WriteString("pool_table_color");
+            writer.WriteString("Blue");
         });
         Assert.Contains("pref alice pool_table_color=Blue", _database.Writes);
         Assert.Single(alice.Drain(), message => message[0] == 20);
         alice.Send(writer =>
         {
             writer.WriteByte(20);
-            writer.WriteUtf("games_common_hidestar");
-            writer.WriteUtf("1");
+            writer.WriteString("games_common_hidestar");
+            writer.WriteString("1");
         });
         Assert.Contains("moreflags alice 1", _database.Writes);
     }
@@ -256,10 +256,10 @@ public class LobbyTests
         var alice = Connect("alice");
         Connect("bob");
         alice.Drain();
-        alice.Command('I', writer => writer.WriteUtf("bob"));
-        var reader = new JavaDataReader(alice.Drain().Single(message => message[0] == 'y').AsMemory(1));
-        Assert.Equal("bob", reader.ReadUtf());
-        Assert.Equal("Rating: 1200\r\n\r\nWins: 3\r\nLosses: 2\r\nAborted Games: 0\r\nTotal: 5\r\n\r\nStreak: 0", reader.ReadUtf());
+        alice.Command('I', writer => writer.WriteString("bob"));
+        var reader = new WireReader(alice.Drain().Single(message => message[0] == 'y').AsMemory(1));
+        Assert.Equal("bob", reader.ReadString());
+        Assert.Equal("Rating: 1200\r\n\r\nWins: 3\r\nLosses: 2\r\nAborted Games: 0\r\nTotal: 5\r\n\r\nStreak: 0", reader.ReadString());
     }
 
     private (TestClient Alice, TestClient Bob, TestClient Carol) EightBallTable(bool rated = true)
@@ -275,8 +275,8 @@ public class LobbyTests
 
             foreach (var (key, value) in props)
             {
-                writer.WriteUtf(key);
-                writer.WriteUtf(value);
+                writer.WriteString(key);
+                writer.WriteString(value);
             }
         });
         bob.Command('J', writer => writer.WriteByte(1));
@@ -390,7 +390,7 @@ public class LobbyTests
     {
         // Expected orders come from java.util.Hashtable (new Hashtable(n), then put each key) on Java 21.
         var keys = sent.Split(',');
-        var table = JavaHashtable.Create(keys.Select(key => KeyValuePair.Create(key, "v")), keys.Length);
+        var table = WirePropertyOrder.Create(keys.Select(key => KeyValuePair.Create(key, "v")), keys.Length);
         Assert.Equal(javaOrder, string.Join(",", table.Keys));
 
         var alice = Connect("alice");
@@ -401,18 +401,18 @@ public class LobbyTests
 
             foreach (var key in keys)
             {
-                writer.WriteUtf(key);
-                writer.WriteUtf("");
+                writer.WriteString(key);
+                writer.WriteString("");
             }
         });
-        var reader = new JavaDataReader(alice.Drain().First(message => message[0] == 'n').AsMemory(2));
+        var reader = new WireReader(alice.Drain().First(message => message[0] == 'n').AsMemory(2));
         int count = reader.ReadShort();
         var written = new List<string>();
 
         for (var i = 0; i < count; i++)
         {
-            written.Add(reader.ReadUtf());
-            reader.ReadUtf();
+            written.Add(reader.ReadString());
+            reader.ReadString();
         }
 
         Assert.Equal(javaOrder, string.Join(",", written));

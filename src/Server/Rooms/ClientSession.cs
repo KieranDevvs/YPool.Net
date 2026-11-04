@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Rooms;
 
@@ -133,7 +133,7 @@ public sealed class ClientSession
 
         try
         {
-            var input = new JavaDataReader(payload);
+            var input = new WireReader(payload);
 
             if (State == 0)
             {

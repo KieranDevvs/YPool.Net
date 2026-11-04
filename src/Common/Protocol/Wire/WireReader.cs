@@ -2,15 +2,15 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 
-namespace YPool.Common.Java;
+namespace YPool.Common.Protocol.Wire;
 
 /// <summary>Big-endian reader with the same decodings as <c>java.io.DataInputStream</c>.</summary>
-public sealed class JavaDataReader
+public sealed class WireReader
 {
     private readonly ReadOnlyMemory<byte> _data;
     private int _position;
 
-    public JavaDataReader(ReadOnlyMemory<byte> data) => _data = data;
+    public WireReader(ReadOnlyMemory<byte> data) => _data = data;
 
     public int Position => _position;
 
@@ -52,10 +52,10 @@ public sealed class JavaDataReader
 
     public ReadOnlySpan<byte> ReadBytes(int count) => Take(count);
 
-    public string ReadUtf()
+    public string ReadString()
     {
         var length = ReadUnsignedShort();
-        return ModifiedUtf8.Decode(Take(length));
+        return WireText.Decode(Take(length));
     }
 
     public void Skip(int count) => Take(count);

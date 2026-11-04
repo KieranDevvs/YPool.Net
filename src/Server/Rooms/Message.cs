@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Rooms;
 
@@ -10,7 +10,7 @@ namespace YPool.Server.Rooms;
 /// </summary>
 public sealed class Message
 {
-    private readonly JavaDataWriter _writer = new(32);
+    private readonly WireWriter _writer = new(32);
 
     private Message()
     {
@@ -55,9 +55,9 @@ public sealed class Message
         return this;
     }
 
-    public Message Utf(string value)
+    public Message Text(string value)
     {
-        _writer.WriteUtf(value);
+        _writer.WriteString(value);
         return this;
     }
 
@@ -68,8 +68,8 @@ public sealed class Message
 
         foreach (var (key, value) in table)
         {
-            _writer.WriteUtf(key);
-            _writer.WriteUtf(value);
+            _writer.WriteString(key);
+            _writer.WriteString(value);
         }
 
         return this;
@@ -82,19 +82,19 @@ public sealed class Message
 
         foreach (var item in items)
         {
-            _writer.WriteUtf(item);
+            _writer.WriteString(item);
         }
 
         return this;
     }
 
-    public Message Data(IJavaSerializable data)
+    public Message Data(IWireSerializable data)
     {
         data.Write(_writer);
         return this;
     }
 
-    public Message With(Action<JavaDataWriter> write)
+    public Message With(Action<WireWriter> write)
     {
         write(_writer);
         return this;

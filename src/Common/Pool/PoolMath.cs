@@ -1,5 +1,5 @@
 using System;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
@@ -104,7 +104,7 @@ public static partial class PoolMath
 
         var angle = Divide(y, x);
 
-        if (angle == 0 && JavaMath.Abs(y) > JavaMath.Abs(x))
+        if (angle == 0 && WrappingMath.Abs(y) > WrappingMath.Abs(x))
         {
             return TableUnitsToAngle(y >= 0 ? 0x400000 : -0x400000);
         }

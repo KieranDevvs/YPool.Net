@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using YPool.Common.Games;
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
@@ -68,7 +68,7 @@ public sealed class PoolTableClient : IPoolHandler
         _nextEngineTickMilliseconds = room.NowMilliseconds + 15;
         _lastAimUpdateMilliseconds = 0;
         // Java YahooPoolTable.createArea sends its numeric self-test; the servers only read and discard it.
-        Send(message => message.Byte(PrecisionReport).Utf(room.Options.PrecisionReport ?? DefaultPrecisionReport()));
+        Send(message => message.Byte(PrecisionReport).Text(room.Options.PrecisionReport ?? DefaultPrecisionReport()));
     }
 
     public RoomClient Room => _room;
@@ -184,7 +184,7 @@ public sealed class PoolTableClient : IPoolHandler
     public event Action? Started;
 
     /// <summary>Java <c>handleStop</c>: the game stopped (data: the result, if any).</summary>
-    public event Action<IJavaSerializable?>? Stopped;
+    public event Action<IWireSerializable?>? Stopped;
 
     /// <summary>Java <c>handleUpdateStatus</c>.</summary>
     public event Action<bool>? StatusUpdated;
@@ -291,7 +291,7 @@ public sealed class PoolTableClient : IPoolHandler
 
     internal void OnInvited() => Invited?.Invoke();
 
-    internal void ParseData(int command, JavaDataReader input)
+    internal void ParseData(int command, WireReader input)
     {
         if (_closed)
         {
@@ -402,8 +402,8 @@ public sealed class PoolTableClient : IPoolHandler
 
             // y.yutils.YahooGamesTable
             case 'c':
-                var speaker = _room.Players.GetValueOrDefault(input.ReadUtf());
-                var text = input.ReadUtf();
+                var speaker = _room.Players.GetValueOrDefault(input.ReadString());
+                var text = input.ReadString();
 
                 if (speaker is not null && !_room.IsIgnored(speaker.Name))
                 {
@@ -417,7 +417,7 @@ public sealed class PoolTableClient : IPoolHandler
                 break;
             case 'x':
                 var saved = input.ReadBoolean();
-                var name = input.ReadUtf();
+                var name = input.ReadString();
                 Pool.DoStop();
 
                 if (name.Length > 0)
@@ -477,14 +477,14 @@ public sealed class PoolTableClient : IPoolHandler
             case 't':
                 int sitSeat = input.ReadByte();
                 int avatar = input.ReadByte();
-                var sitter = _room.Players.GetValueOrDefault(input.ReadUtf());
+                var sitter = _room.Players.GetValueOrDefault(input.ReadString());
                 DoSit(sitSeat, avatar, sitter);
                 break;
             case '0':
                 _deltaTime = input.ReadLong();
                 break;
             case '1':
-                var message = $"*** {input.ReadUtf()}";
+                var message = $"*** {input.ReadString()}";
                 Log?.Invoke(message, true);
                 TableMessage?.Invoke(message);
                 break;
@@ -501,10 +501,10 @@ public sealed class PoolTableClient : IPoolHandler
                 break;
             case '4': // voice
                 var voiceOn = input.ReadBoolean();
-                Voice?.Invoke(input.ReadUtf(), voiceOn);
+                Voice?.Invoke(input.ReadString(), voiceOn);
                 break;
             case '5':
-                Host = input.ReadUtf();
+                Host = input.ReadString();
                 IsHost = Host == _room.MyName;
 
                 if (IsHost)
@@ -532,7 +532,7 @@ public sealed class PoolTableClient : IPoolHandler
     }
 
     // GameHistory.read: long time, long flags, int n (or -1), n × (UTF, int, int, int), then the IOBuffer.
-    private static void SkipGameHistory(JavaDataReader input)
+    private static void SkipGameHistory(WireReader input)
     {
         input.ReadLong();
         input.ReadLong();
@@ -540,7 +540,7 @@ public sealed class PoolTableClient : IPoolHandler
 
         for (var i = 0; i < count; i++)
         {
-            input.ReadUtf();
+            input.ReadString();
             input.ReadInt();
             input.ReadInt();
             input.ReadInt();
@@ -725,7 +725,7 @@ public sealed class PoolTableClient : IPoolHandler
     public void SendCommand(char command, byte firstArgument, byte secondArgument) => Send(message => message.Byte(command).Byte(firstArgument).Byte(secondArgument));
 
     /// <summary>Java <c>YahooTable.send(char, String)</c>.</summary>
-    public void SendCommand(char command, string argument) => Send(message => message.Byte(command).Utf(argument));
+    public void SendCommand(char command, string argument) => Send(message => message.Byte(command).Text(argument));
 
     public void Sit(int seat) => Send(message => message.Byte('T').Byte(seat));
 
@@ -734,7 +734,7 @@ public sealed class PoolTableClient : IPoolHandler
 
     public void StartGame() => Send(message => message.Byte('B'));
 
-    public void SendChat(string text) => Send(message => message.Byte('C').Utf(text));
+    public void SendChat(string text) => Send(message => message.Byte('C').Text(text));
 
     public void Resign() => Send(message => message.Byte('{').Byte(MySeat));
 
@@ -952,7 +952,7 @@ public sealed class PoolTableClient : IPoolHandler
         ClockStarted?.Invoke(timeMs);
     }
 
-    public void HandleStop(IJavaSerializable? data)
+    public void HandleStop(IWireSerializable? data)
     {
         FinishedGameCount++;
         Stopped?.Invoke(data);
@@ -1016,7 +1016,7 @@ public sealed class PoolTableClient : IPoolHandler
     {
     }
 
-    public void OnGameOver(IJavaSerializable result)
+    public void OnGameOver(IWireSerializable result)
     {
         if (result is ByteArrayData bytes)
         {

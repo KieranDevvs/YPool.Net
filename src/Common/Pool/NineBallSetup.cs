@@ -1,5 +1,5 @@
 using System;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
@@ -171,7 +171,7 @@ public sealed class NineBallSetup : PoolSetup
 
     public override bool CanPlaceBall(PoolBall ball) => IsWhiteBall(ball) && Pool.GetInitialAimState();
 
-    public override void Read(JavaDataReader input)
+    public override void Read(WireReader input)
     {
         Fouls0 = input.ReadInt();
         Fouls1 = input.ReadInt();
@@ -198,7 +198,7 @@ public sealed class NineBallSetup : PoolSetup
 
     public override bool WhiteBallPocketed() => Pool.TurnPocketed.Contains(_whiteBall);
 
-    public override void Write(JavaDataWriter output)
+    public override void Write(WireWriter output)
     {
         output.WriteInt(Fouls0);
         output.WriteInt(Fouls1);

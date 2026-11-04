@@ -1,5 +1,5 @@
 using System;
-namespace YPool.Common.Java;
+namespace YPool.Common.Numerics;
 
 /// <summary>
 /// Bit-exact port of <c>java.util.Random</c> (48-bit LCG). Used wherever the legacy code relied on
@@ -7,7 +7,7 @@ namespace YPool.Common.Java;
 /// <c>nextGaussian</c> is intentionally omitted: Java computes it with fdlibm (<c>StrictMath.log</c>),
 /// which .NET does not reproduce bit-for-bit, and nothing in the game uses it.
 /// </summary>
-public sealed class JavaRandom
+public sealed class Lcg48Random
 {
     private const long Multiplier = 0x5DEECE66DL;
     private const long Addend = 0xBL;
@@ -17,7 +17,7 @@ public sealed class JavaRandom
 
     private long _seed;
 
-    public JavaRandom(long seed) => SetSeed(seed);
+    public Lcg48Random(long seed) => SetSeed(seed);
 
     public void SetSeed(long seed) => _seed = (seed ^ Multiplier) & Mask;
 

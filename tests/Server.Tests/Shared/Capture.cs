@@ -3,8 +3,8 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Tests;
 
@@ -107,7 +107,7 @@ internal static class Capture
             return "(empty)";
         }
 
-        var reader = new JavaDataReader(message);
+        var reader = new WireReader(message);
         int command = message[0];
         var head = command == '=' && message.Length >= 3 ? $"table {message[1]} cmd 0x{message[2]:x2}" : $"cmd 0x{command:x2} '{(command is >= 32 and < 127 ? (char)command : '?')}'";
         _ = reader;

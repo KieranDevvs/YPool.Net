@@ -1,14 +1,14 @@
 using System;
 using System.Text;
 
-namespace YPool.Common.Java;
+namespace YPool.Common.Protocol.Wire;
 
 /// <summary>
 /// Java "modified UTF-8" as used by <c>DataOutput.writeUTF</c>/<c>DataInput.readUTF</c>:
 /// U+0000 is encoded as C0 80 and every UTF-16 code unit (including each half of a surrogate pair)
 /// is encoded separately, so supplementary characters take 6 bytes.
 /// </summary>
-public static class ModifiedUtf8
+public static class WireText
 {
     public static int GetByteCount(string value)
     {

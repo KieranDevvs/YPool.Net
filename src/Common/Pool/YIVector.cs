@@ -1,4 +1,5 @@
 using System;
+using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
@@ -94,9 +95,9 @@ public class YIVector
         var otherAngle = PoolMath.Arctan(other.Y, other.X);
         var difference = otherAngle - ownAngle;
 
-        if (Java.JavaMath.Abs(difference) > PoolMath.Pi)
+        if (WrappingMath.Abs(difference) > PoolMath.Pi)
         {
-            difference = difference > 0 ? -(PoolMath.Pi * 2 - difference) : PoolMath.Pi * 2 - Java.JavaMath.Abs(difference);
+            difference = difference > 0 ? -(PoolMath.Pi * 2 - difference) : PoolMath.Pi * 2 - WrappingMath.Abs(difference);
         }
 
         return difference;
@@ -164,7 +165,7 @@ public class YIVector
         vector.ComputeCosSin();
         long dot = PoolMath.Multiply(CachedCos, vector.CachedCos) + PoolMath.Multiply(CachedSin, vector.CachedSin);
 
-        return Java.JavaMath.Abs(PoolMath.One + dot) < 1000L;
+        return WrappingMath.Abs(PoolMath.One + dot) < 1000L;
     }
 
     public bool IsNonZero() => X != 0 || Y != 0;
@@ -178,7 +179,7 @@ public class YIVector
         vector.ComputeCosSin();
         long dot = PoolMath.Multiply(CachedCos, vector.CachedCos) + PoolMath.Multiply(CachedSin, vector.CachedSin);
 
-        return Java.JavaMath.Abs(PoolMath.One - dot) < 1000L;
+        return WrappingMath.Abs(PoolMath.One - dot) < 1000L;
     }
 
     /// <summary>Projection of this vector onto the direction of <paramref name="vector"/>.</summary>

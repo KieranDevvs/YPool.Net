@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
 
@@ -32,7 +32,7 @@ public class TableControler : IYahooGamesTableListener
     {
     }
 
-    public bool HandleParseData(byte code, JavaDataReader input) => false;
+    public bool HandleParseData(byte code, WireReader input) => false;
 
     public void HandleSetProperties(IReadOnlyDictionary<string, string> properties)
     {
@@ -46,7 +46,7 @@ public class TableControler : IYahooGamesTableListener
     {
     }
 
-    public void HandleStop(IJavaSerializable? data)
+    public void HandleStop(IWireSerializable? data)
     {
     }
 

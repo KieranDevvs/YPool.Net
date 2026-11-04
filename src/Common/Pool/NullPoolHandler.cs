@@ -1,4 +1,4 @@
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
@@ -9,7 +9,7 @@ public class NullPoolHandler : IPoolHandler
 
     public virtual void HandleStartTick(int time) { }
 
-    public virtual void HandleStop(IJavaSerializable? data) { }
+    public virtual void HandleStop(IWireSerializable? data) { }
 
     public virtual void HandleStopTick() { }
 
@@ -39,7 +39,7 @@ public class NullPoolHandler : IPoolHandler
 
     public virtual void LogState(string message) { }
 
-    public virtual void OnGameOver(IJavaSerializable result) { }
+    public virtual void OnGameOver(IWireSerializable result) { }
 
     public virtual void OnBallPlaced(PoolBall ball) { }
 

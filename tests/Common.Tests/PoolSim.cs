@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Tests;
 
@@ -74,7 +75,7 @@ internal sealed class PoolSim
         var props = Properties(game);
         _props = props;
         // The Java harness replaces the 9-ball shuffle with java.util.Random(0x9BA11), fresh per game.
-        _context.MathRandom = new JavaRandom(0x9BA11L).NextDouble;
+        _context.MathRandom = new Lcg48Random(0x9BA11L).NextDouble;
         Pool = new PoolGame(_context);
         Pool.Initialize(props, new NullPoolHandler(), 2);
         Pool.Setup();
@@ -98,7 +99,7 @@ internal sealed class PoolSim
 
     public byte[] StateBytes()
     {
-        var writer = new JavaDataWriter(Pool.Balls.Length * 80);
+        var writer = new WireWriter(Pool.Balls.Length * 80);
 
         foreach (var ball in Pool.Balls)
         {
@@ -121,7 +122,7 @@ internal sealed class PoolSim
         return writer.ToArray();
     }
 
-    private static void WriteCache(JavaDataWriter writer, YIVector vector)
+    private static void WriteCache(WireWriter writer, YIVector vector)
     {
         var (cos, sin, abs, flags) = vector.CacheState;
         writer.WriteInt(cos);

@@ -4,8 +4,9 @@ using System.IO;
 using System.Linq;
 using Xunit;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 using static YPool.Common.Tests.TestData;
 
 namespace YPool.Common.Tests;
@@ -29,7 +30,7 @@ public class JavaCompatTests
         foreach (var line in Records("random"))
         {
             var parts = line.Split(' ');
-            var random = new JavaRandom(Hex64(parts[1]));
+            var random = new Lcg48Random(Hex64(parts[1]));
 
             foreach (var token in parts.Skip(2))
             {
@@ -89,10 +90,10 @@ public class JavaCompatTests
             var parts = line.Split(' ');
             var units = parts[1] == "-" ? "" : parts[1];
             string text = new(Enumerable.Range(0, units.Length / 4).Select(unitIndex => (char)Convert.ToUInt16(units.Substring(unitIndex * 4, 4), 16)).ToArray());
-            var writer = new JavaDataWriter();
-            writer.WriteUtf(text);
+            var writer = new WireWriter();
+            writer.WriteString(text);
             Assert.Equal(parts[3], Convert.ToHexStringLower(writer.WrittenSpan));
-            Assert.Equal(text, new JavaDataReader(writer.ToArray()).ReadUtf());
+            Assert.Equal(text, new WireReader(writer.ToArray()).ReadString());
         }
     }
 
@@ -104,7 +105,7 @@ public class JavaCompatTests
             var parts = line.Split(' ');
             var value = Hex32(parts[1]);
 
-            var writer = new JavaDataWriter();
+            var writer = new WireWriter();
             writer.WriteInt(value);
             writer.WriteShort(value);
             writer.WriteChar(value);
@@ -116,7 +117,7 @@ public class JavaCompatTests
 
             Assert.Equal(parts[3], Convert.ToHexStringLower(writer.WrittenSpan));
 
-            var reader = new JavaDataReader(writer.ToArray());
+            var reader = new WireReader(writer.ToArray());
             Assert.Equal(value, reader.ReadInt());
             Assert.Equal((short)value, reader.ReadShort());
             Assert.Equal((char)value, reader.ReadChar());
@@ -140,9 +141,9 @@ public class JavaCompatTests
         {
             var parts = line.Split(' ');
             var doubleValue = BitConverter.Int64BitsToDouble(Hex64(parts[1]));
-            Assert.Equal(Hex64(parts[3]), BitConverter.DoubleToInt64Bits(JavaMath.Rint(doubleValue)));
-            Assert.Equal(Hex64(parts[4]), JavaMath.Round(doubleValue));
-            Assert.Equal(Hex32(parts[5]), JavaMath.Round((float)doubleValue));
+            Assert.Equal(Hex64(parts[3]), BitConverter.DoubleToInt64Bits(Math.Round(doubleValue)));
+            Assert.Equal(Hex64(parts[4]), WrappingMath.RoundHalfUp(doubleValue));
+            Assert.Equal(Hex32(parts[5]), WrappingMath.RoundHalfUp((float)doubleValue));
         }
     }
 

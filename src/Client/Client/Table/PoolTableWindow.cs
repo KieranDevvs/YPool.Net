@@ -7,8 +7,8 @@ using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Common.Games;
-using YPool.Common.Java;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
 
@@ -332,7 +332,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         On<string>(DoChangeHost, handler => client.HostChanged += handler, handler => client.HostChanged -= handler);
         On<string>(message => LogMessage(message, JColor.Blue), handler => client.TableMessage += handler, handler => client.TableMessage -= handler);
 
-        On<IJavaSerializable?>(HandleStop, handler => client.Stopped += handler, handler => client.Stopped -= handler);
+        On<IWireSerializable?>(HandleStop, handler => client.Stopped += handler, handler => client.Stopped -= handler);
         On<bool>(HandleUpdateStatus, handler => client.StatusUpdated += handler, handler => client.StatusUpdated -= handler);
         On<int>(HandleStartTick, handler => client.ClockStarted += handler, handler => client.ClockStarted -= handler);
         On<int>(HandleClockTick, handler => client.ClockTick += handler, handler => client.ClockTick -= handler);
@@ -607,7 +607,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     }
 
     /// <summary>Java <c>handleStop</c> (YahooTable → YahooGamesTable).</summary>
-    private void HandleStop(IJavaSerializable? data)
+    private void HandleStop(IWireSerializable? data)
     {
         if (IsClosed)
         {

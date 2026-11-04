@@ -1,15 +1,15 @@
 using System;
 using System.Buffers.Binary;
 
-namespace YPool.Common.Java;
+namespace YPool.Common.Protocol.Wire;
 
 /// <summary>Big-endian writer with the same encodings as <c>java.io.DataOutputStream</c>.</summary>
-public sealed class JavaDataWriter
+public sealed class WireWriter
 {
     private byte[] _buffer;
     private int _length;
 
-    public JavaDataWriter(int capacity = 64) => _buffer = new byte[Math.Max(capacity, 16)];
+    public WireWriter(int capacity = 64) => _buffer = new byte[Math.Max(capacity, 16)];
 
     public int Length => _length;
 
@@ -52,16 +52,16 @@ public sealed class JavaDataWriter
 
     public void WriteLong(long value) => BinaryPrimitives.WriteInt64BigEndian(Reserve(8), value);
 
-    public void WriteFloat(float value) => WriteInt(JavaMath.FloatToIntBits(value));
+    public void WriteFloat(float value) => WriteInt(FloatBits(value));
 
-    public void WriteDouble(double value) => WriteLong(JavaMath.DoubleToLongBits(value));
+    public void WriteDouble(double value) => WriteLong(DoubleBits(value));
 
     public void Write(ReadOnlySpan<byte> bytes) => bytes.CopyTo(Reserve(bytes.Length));
 
     /// <summary>Java <c>writeUTF</c>: unsigned 16-bit byte length, then modified UTF-8.</summary>
-    public void WriteUtf(string value)
+    public void WriteString(string value)
     {
-        var count = ModifiedUtf8.GetByteCount(value);
+        var count = WireText.GetByteCount(value);
 
         if (count > 0xFFFF)
         {
@@ -70,8 +70,14 @@ public sealed class JavaDataWriter
 
         var span = Reserve(2 + count);
         BinaryPrimitives.WriteUInt16BigEndian(span, (ushort)count);
-        ModifiedUtf8.Encode(value, span[2..]);
+        WireText.Encode(value, span[2..]);
     }
 
-    public void Write(IJavaSerializable value) => value.Write(this);
+    public void Write(IWireSerializable value) => value.Write(this);
+
+    /// <summary>A float's bits as the wire carries them: the raw bits, except that every NaN is 0x7fc00000.</summary>
+    public static int FloatBits(float value) => float.IsNaN(value) ? 0x7fc00000 : BitConverter.SingleToInt32Bits(value);
+
+    /// <summary>A double's bits as the wire carries them: the raw bits, except that every NaN is 0x7ff8000000000000.</summary>
+    public static long DoubleBits(double value) => double.IsNaN(value) ? 0x7ff8000000000000L : BitConverter.DoubleToInt64Bits(value);
 }

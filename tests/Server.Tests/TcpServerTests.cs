@@ -4,8 +4,8 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
 
 namespace YPool.Server.Tests;
@@ -42,20 +42,20 @@ public sealed class TcpServerTests : IAsyncLifetime
         Assert.Equal((FrameKind.Open, "beginner_lounge", 33), (open.Kind, open.Name, open.Port));
         var banner = await client.NextAsync();
         Assert.Equal(FrameKind.Data, banner.Kind);
-        Assert.Equal("GAMES", new JavaDataReader(banner.Payload).ReadUtf());
+        Assert.Equal("GAMES", new WireReader(banner.Payload).ReadString());
 
         await client.DataAsync(33, writer =>
         {
             writer.WriteByte(0);
-            writer.WriteUtf("id=alice");
-            writer.WriteUtf("token");
-            writer.WriteUtf("agent");
-            writer.WriteUtf("us");
+            writer.WriteString("id=alice");
+            writer.WriteString("token");
+            writer.WriteString("agent");
+            writer.WriteString("us");
         });
         var welcome = await client.NextAsync();
-        var reader = new JavaDataReader(welcome.Payload);
+        var reader = new WireReader(welcome.Payload);
         Assert.Equal(0, reader.ReadByte());
-        Assert.Equal("alice", reader.ReadUtf());
+        Assert.Equal("alice", reader.ReadString());
         await client.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'f'); // flags: the last of the room state
 
         await client.DataAsync(33, writer => writer.WriteByte('X'));
@@ -78,10 +78,10 @@ public sealed class TcpServerTests : IAsyncLifetime
             await client.DataAsync(33, writer =>
             {
                 writer.WriteByte(0);
-                writer.WriteUtf($"id={name}");
-                writer.WriteUtf("token");
-                writer.WriteUtf("agent");
-                writer.WriteUtf("us");
+                writer.WriteString($"id={name}");
+                writer.WriteString("token");
+                writer.WriteString("agent");
+                writer.WriteString("us");
             });
             await client.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'f');
         }
@@ -90,13 +90,13 @@ public sealed class TcpServerTests : IAsyncLifetime
         await alice.DataAsync(33, writer =>
         {
             writer.WriteByte('C');
-            writer.WriteUtf("bye");
+            writer.WriteString("bye");
         });
         await alice.DisposeAsync();
         var chat = await bob.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'c');
-        var chatReader = new JavaDataReader(chat.Payload[1..]);
-        Assert.Equal(("alice", "bye"), (chatReader.ReadUtf(), chatReader.ReadUtf()));
+        var chatReader = new WireReader(chat.Payload[1..]);
+        Assert.Equal(("alice", "bye"), (chatReader.ReadString(), chatReader.ReadString()));
         var exit = await bob.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'x');
-        Assert.Equal("alice", new JavaDataReader(exit.Payload[1..]).ReadUtf());
+        Assert.Equal("alice", new WireReader(exit.Payload[1..]).ReadString());
     }
 }

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Text;
 
@@ -40,7 +40,7 @@ public sealed class ClientStrings
     public static ClientStrings Parse(ReadOnlyMemory<byte> data)
     {
         var result = new ClientStrings();
-        var input = new JavaDataReader(data);
+        var input = new WireReader(data);
 
         // Java: read (short, UTF) pairs until EOF; negative ids are skipped.
         while (input.Remaining >= 2)
@@ -52,7 +52,7 @@ public sealed class ClientStrings
                 break;
             }
 
-            var text = input.ReadUtf();
+            var text = input.ReadString();
 
             if (id >= 0 && id < result._strings.Length)
             {

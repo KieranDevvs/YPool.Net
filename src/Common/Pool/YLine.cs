@@ -1,3 +1,4 @@
+using System;
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.YLine</c>: integer (pixel) line, normalised so that X1 &lt;= X2.</summary>
@@ -31,7 +32,7 @@ public sealed class YLine
     }
 
     public void SetCoordinates(YPoint start, YPoint end) =>
-        SetCoordinates((int)Java.JavaMath.Rint(start.X), (int)Java.JavaMath.Rint(start.Y), (int)Java.JavaMath.Rint(end.X), (int)Java.JavaMath.Rint(end.Y));
+        SetCoordinates((int)Math.Round(start.X), (int)Math.Round(start.Y), (int)Math.Round(end.X), (int)Math.Round(end.Y));
 
     public override string ToString() => $"({X1},{Y1}  {X2},{Y2})";
 }

@@ -1,10 +1,10 @@
 using System;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
 /// <summary>Port of <c>common.utils.ByteArrayData</c>: a small signed-byte array (e.g. per-seat game results).</summary>
-public sealed class ByteArrayData : IJavaSerializable
+public sealed class ByteArrayData : IWireSerializable
 {
     private sbyte[] _items;
 
@@ -20,7 +20,7 @@ public sealed class ByteArrayData : IJavaSerializable
 
     public void Clear() => Array.Clear(_items);
 
-    public void Read(JavaDataReader input)
+    public void Read(WireReader input)
     {
         int count = input.ReadByte();
         _items = new sbyte[count];
@@ -31,7 +31,7 @@ public sealed class ByteArrayData : IJavaSerializable
         }
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(WireWriter output)
     {
         output.WriteByte(_items.Length);
 

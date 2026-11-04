@@ -1,5 +1,5 @@
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
@@ -42,7 +42,7 @@ public interface IPoolHandler : IGameHandler
     void LogState(string message);
 
     /// <summary>Java <c>nd</c>: the game is over; <paramref name="result"/> is a per-seat <see cref="ByteArrayData"/>.</summary>
-    void OnGameOver(IJavaSerializable result);
+    void OnGameOver(IWireSerializable result);
 
     /// <summary>Java <c>qd</c>: a ball was placed (ball in hand).</summary>
     void OnBallPlaced(PoolBall ball);

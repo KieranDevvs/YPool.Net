@@ -1,4 +1,4 @@
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
@@ -9,7 +9,7 @@ public interface IGameHandler
 
     void HandleStartTick(int time);
 
-    void HandleStop(IJavaSerializable? data);
+    void HandleStop(IWireSerializable? data);
 
     void HandleStopTick();
 

@@ -1,9 +1,9 @@
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.Setup</c>: the rules variant of a game.</summary>
-public interface ISetup : IJavaSerializable
+public interface ISetup : IWireSerializable
 {
     /// <summary>Java <c>ap</c>: true for the 9-ball variants.</summary>
     bool IsNineBall { get; }
