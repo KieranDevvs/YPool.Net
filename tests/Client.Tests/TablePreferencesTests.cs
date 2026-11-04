@@ -194,6 +194,36 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         Assert.Equal("#010203", applet.IdProperties[TableColorKey]);
     });
 
+    // ---- closing the window ----
+
+    [Fact]
+    public void ClosingTheWindowSavesChangesWhosePanelIsStillOpen() => PumpedContext.Run(context =>
+    {
+        var (applet, window) = Open(context);
+
+        window.HandleTableColorSliderChange('r', 1);
+        window.HandleTableColorSliderChange('g', 2);
+        window.HandleTableColorSliderChange('b', 3);
+        window.SetCueControlPanelVisible(true);
+        window.HandleCueControlChange(5, 50, 600, 700);
+        window.CloseWindow();
+
+        Assert.Equal("#010203", applet.IdProperties[TableColorKey]);
+        Assert.Equal(["5", "50", "600", "700"], CueKeys.Select(key => applet.IdProperties[key]));
+    });
+
+    [Fact]
+    public void ClosingTheWindowWithNothingChangedSavesNothing() => PumpedContext.Run(context =>
+    {
+        var (applet, window) = Open(context, new() { [TableColorKey] = "#123456", [CueKeys[0]] = "9" });
+        var before = Saved(applet);
+
+        window.SetCueControlPanelVisible(true);
+        window.CloseWindow();
+
+        Assert.Equal(before, Saved(applet));
+    });
+
     // ---- aim marker ----
 
     [Fact]
