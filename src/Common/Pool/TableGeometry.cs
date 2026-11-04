@@ -94,29 +94,4 @@ public sealed class TableGeometry
 
     /// <summary>SLOTS: the six pockets.</summary>
     public Pocket[] Pockets { get; }
-
-    /// <summary>The legacy string-keyed lookup (<c>PoolSetup.getProperty</c>), kept for code ported from the client.</summary>
-    public object? Get(string name) => name switch
-    {
-        "PLAY_AREA" => PlayArea,
-        "CENTER_POINT" => CenterPoint,
-        "IN_AREA" => InArea,
-        "PLAY_AREA_BALLS" => PlayAreaBalls,
-        "PLAY_AREA_AIM" => PlayAreaAim,
-        "OUT_OF_BOUNCE_AREA" => OutOfBounceArea,
-        "OUT_OF_POCKET_AREA" => OutOfPocketArea,
-        "linearFriction" => LinearFriction,
-        "rotationFriction" => RotationFriction,
-        "sideRotationFriction" => SideRotationFriction,
-        "cushionFriction" => CushionFriction,
-        "cushionSideFriction" => CushionSideFriction,
-        "momentumFriction" => MomentumFriction,
-        "AIM_BALL_INIT_POINT" => AimBallInitialPoint,
-        "AIM_BALL_INITIAL" => AimBallInitial,
-        "AIM_BALL_FINAL_POINT" => AimBallFinalPoint,
-        "AIM_BALL_INIT_AREA" => AimBallInitialArea,
-        "OBSTACLES" => Obstacles,
-        "SLOTS" => Pockets,
-        _ => null,
-    };
 }

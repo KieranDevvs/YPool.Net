@@ -29,10 +29,10 @@ public interface IPoolAreaHandler
     List<PoolBall> GetBallInPlayArea();
 
     /// <summary>Java <c>getBounceArea</c>: property <c>OUT_OF_BOUNCE_AREA</c>.</summary>
-    YRectangle? GetBounceArea();
+    YRectangle? BounceArea { get; }
 
     /// <summary>Java <c>getCenterPoint</c>: property <c>CENTER_POINT</c>.</summary>
-    YIPoint? GetCenterPoint();
+    YIPoint? CenterPoint { get; }
 
     /// <summary>Java <c>getInArea</c>: property <c>IN_AREA</c>.</summary>
     FixedRectangle? InArea { get; }
@@ -42,19 +42,17 @@ public interface IPoolAreaHandler
     int MySitIndex { get; }
 
     /// <summary>Java <c>getObstacles</c>: property <c>OBSTACLES</c>.</summary>
-    Obstacle[]? GetObstacles();
+    Obstacle[]? Obstacles { get; }
 
     /// <summary>Java <c>getPlayArea</c>: property <c>PLAY_AREA_BALLS</c>.</summary>
     FixedRectangle? PlayArea { get; }
 
     /// <summary>Java <c>getPocketArea</c>: property <c>OUT_OF_POCKET_AREA</c>.</summary>
-    YRectangle? GetPocketArea();
+    YRectangle? PocketArea { get; }
 
     /// <summary>Java <c>getPool</c> (a <c>common.po.Pool</c>).</summary>
     PoolGame GetPool();
 
-    /// <summary>Java <c>getProperty</c>: the game's property (Java <c>pool.getProperty</c>).</summary>
-    object? GetProperty(string name);
 
     Fixed RotationFriction { get; }
 
@@ -64,7 +62,7 @@ public interface IPoolAreaHandler
     int SitCount { get; }
 
     /// <summary>Java <c>getSlots</c> (<c>Slot[]</c>): property <c>SLOTS</c>.</summary>
-    Pocket[]? GetSlots();
+    Pocket[]? Slots { get; }
 
     /// <summary>Java <c>handleColl</c>: counts a collision for the sounds (4: a ball was pocketed).</summary>
     void HandleCollision(int kind);

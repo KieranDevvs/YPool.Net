@@ -19,8 +19,6 @@ public abstract partial class PoolSetup : ISetup
 
     public virtual bool IsNineBall => false;
 
-    public object? Get(string name) => Pool.Context.Geometry.Get(name);
-
     public virtual FixedRectangle GetAimBallInitialArea() => new(Fixed.Zero, Fixed.Zero, Fixed.Zero, Fixed.Zero);
 
     public virtual int BallCount => 8;

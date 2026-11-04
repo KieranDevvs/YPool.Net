@@ -81,3 +81,8 @@ YPool.Client.Room.TableList	GetCanvasWidth	CanvasWidth
 YPool.Client.Table.IGamesTable	IsCueControlPanelVisible	IsCueControlPanelVisible
 YPool.Client.Table.IGamesTable	IsCustomTableColorPanelVisible	IsCustomTableColorPanelVisible
 YPool.Client.Table.TablePreferences	IsCustomTableColorSelected	IsCustomTableColorSelected
+YPool.Client.Pool.IPoolAreaHandler	GetBounceArea	BounceArea
+YPool.Client.Pool.IPoolAreaHandler	GetCenterPoint	CenterPoint
+YPool.Client.Pool.IPoolAreaHandler	GetObstacles	Obstacles
+YPool.Client.Pool.IPoolAreaHandler	GetPocketArea	PocketArea
+YPool.Client.Pool.IPoolAreaHandler	GetSlots	Slots

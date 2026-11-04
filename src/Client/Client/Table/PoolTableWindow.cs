@@ -1570,23 +1570,22 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public List<PoolBall> GetBallInPlayArea() => Pool.GetBallsInPlayArea();
 
-    public YRectangle? GetBounceArea() => Pool.GetProperty("OUT_OF_BOUNCE_AREA") as YRectangle;
+    public YRectangle? BounceArea => Pool.Context.Geometry.OutOfBounceArea;
 
-    public YIPoint? GetCenterPoint() => Pool.GetProperty("CENTER_POINT") as YIPoint;
+    public YIPoint? CenterPoint => Pool.Context.Geometry.CenterPoint;
 
     public FixedRectangle? InArea => Pool.Context.Geometry.InArea;
 
     public Fixed LinearFriction => Pool.Context.Geometry.LinearFriction;
 
-    public Obstacle[]? GetObstacles() => Pool.GetProperty("OBSTACLES") as Obstacle[];
+    public Obstacle[]? Obstacles => Pool.Context.Geometry.Obstacles;
 
     public FixedRectangle? PlayArea => Pool.Context.Geometry.PlayAreaBalls;
 
-    public YRectangle? GetPocketArea() => Pool.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
+    public YRectangle? PocketArea => Pool.Context.Geometry.OutOfPocketArea;
 
     public PoolGame GetPool() => Pool;
 
-    public object? GetProperty(string name) => Pool.GetProperty(name);
 
     public Fixed RotationFriction => Pool.Context.Geometry.RotationFriction;
 
@@ -1594,7 +1593,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public int SitCount => !Pool.Training ? 2 : 1;
 
-    public Pocket[]? GetSlots() => Pool.GetProperty("SLOTS") as Pocket[];
+    public Pocket[]? Slots => Pool.Context.Geometry.Pockets;
 
     /// <summary>Java <c>handleColl</c>: counts the collision for this tick's sound.</summary>
     private void HandleCollision(int kind) => _sounds.Count(kind);
@@ -1840,7 +1839,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
     }
 
-    public bool HaveInitialTimePerMove() => Pool.GetIntProperty("INIT_TIME_PER_MOVE") > 0;
+    public bool HaveInitialTimePerMove() => Pool.InitialTimePerMove > 0;
 
     /// <summary>Java <c>Hd</c>: the hint for my turn.</summary>
     public void ShowTurnHint()
@@ -2125,7 +2124,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (!Pool.Training)
         {
-            var seconds = Pool.GetIntProperty("INIT_TIME_PER_MOVE");
+            var seconds = Pool.InitialTimePerMove;
 
             if (seconds > 0)
             {

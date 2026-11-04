@@ -25,8 +25,9 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     [SnapshotIgnore]
     private IPoolHandler _handler = null!;
 
+    /// <summary>The table's time per move (<see cref="InitialTimePerMove"/>); not game state.</summary>
     [SnapshotIgnore]
-    private Dictionary<string, int> _properties = [];
+    private int? _initialTimePerMove;
 
     /// <summary>Java <c>i</c>: the table timestamp seed for <see cref="TurnRandom"/>.</summary>
     private long _seed;
@@ -307,7 +308,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         Rules = null!;
         Engine?.Close();
         Engine = null!;
-        _properties.Clear();
+        _initialTimePerMove = null;
         TurnPocketed.Clear();
         FirstCollidedBall = null;
     }
@@ -576,19 +577,8 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
     public List<PoolBall> GetBallsInPlayArea() => new(Engine.BallsInPlayArea);
 
-    public int GetIntProperty(string name) => GetProperty(name) is int value ? value : -1;
-
-    public object? GetProperty(string name)
-    {
-        var value = Rules.Get(name);
-
-        if (value is null && _properties.TryGetValue(name, out var propertyValue))
-        {
-            value = propertyValue;
-        }
-
-        return value;
-    }
+    /// <summary>The table's time per move in seconds (its timer property), or -1 when the game isn't set up.</summary>
+    public int InitialTimePerMove => _initialTimePerMove ?? -1;
 
     public Pocket? SelectedSlot => SelectedSlotIndex == -1 ? null : Context.Geometry.Pockets[SelectedSlotIndex];
 
@@ -642,7 +632,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     public override void InitializeProperties(IReadOnlyDictionary<string, string> properties, IGameHandler handler)
     {
         _handler = (IPoolHandler)handler;
-        _properties = [];
+        _initialTimePerMove = null;
         _result = new ShotResult();
 
         if (IsTraining(properties))
@@ -656,7 +646,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
             Training = true;
         }
 
-        _properties["INIT_TIME_PER_MOVE"] = GetTimer(properties);
+        _initialTimePerMove = GetTimer(properties);
 
         if (Training && IsNineBallGame(properties))
         {
@@ -863,7 +853,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return builder.ToString();
     }
 
-    public bool UseInitialTimePerMove() => GetIntProperty("INIT_TIME_PER_MOVE") != -1;
+    public bool UseInitialTimePerMove() => InitialTimePerMove != -1;
 
     /// <summary>Java <c>Vj</c> (empty): called when the 8 went into a pocket other than the called one.</summary>
     public void OnWrongPocket()

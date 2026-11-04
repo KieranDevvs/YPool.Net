@@ -341,7 +341,7 @@ public class PoolAreaBehaviourTests
 
         using (headless)
         {
-            var pockets = table.GetSlots()!;
+            var pockets = table.Slots!;
             var pocket = pockets[3];
             headless.Send(MouseEventKind.Down, aimerX + pocket.X.ToInt(), aimerY + pocket.Y.ToInt());
             Assert.Contains("setSlot:3", table.Log);

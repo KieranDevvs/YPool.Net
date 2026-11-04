@@ -144,7 +144,7 @@ public class PoolArea : YahooControl
         }
 
         CueSprite = new CueSprite(this, PoolAimer, _handler, 120, 10);
-        _slots = (Pocket[])_handler.GetPool().GetProperty("SLOTS")!;
+        _slots = _handler.GetPool().Context.Geometry.Pockets;
     }
 
     /// <summary>The power bar (for tests).</summary>

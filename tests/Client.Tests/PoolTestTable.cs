@@ -61,9 +61,9 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public List<PoolBall> GetBallInPlayArea() => Pool.GetBallsInPlayArea();
 
-    public YRectangle? GetBounceArea() => Pool.GetProperty("OUT_OF_BOUNCE_AREA") as YRectangle;
+    public YRectangle? BounceArea => Pool.Context.Geometry.OutOfBounceArea;
 
-    public YIPoint? GetCenterPoint() => Pool.GetProperty("CENTER_POINT") as YIPoint;
+    public YIPoint? CenterPoint => Pool.Context.Geometry.CenterPoint;
 
     public FixedRectangle? InArea => Pool.Context.Geometry.InArea;
 
@@ -71,15 +71,14 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public int MySitIndex => Pool.Turn;
 
-    public Obstacle[]? GetObstacles() => Pool.GetProperty("OBSTACLES") as Obstacle[];
+    public Obstacle[]? Obstacles => Pool.Context.Geometry.Obstacles;
 
     public FixedRectangle? PlayArea => Pool.Context.Geometry.PlayAreaBalls;
 
-    public YRectangle? GetPocketArea() => Pool.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
+    public YRectangle? PocketArea => Pool.Context.Geometry.OutOfPocketArea;
 
     public PoolGame GetPool() => Pool;
 
-    public object? GetProperty(string name) => Pool.GetProperty(name);
 
     public Fixed RotationFriction => Pool.Context.Geometry.RotationFriction;
 
@@ -87,9 +86,9 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
     public int SitCount => !Pool.Training ? 2 : 1;
 
-    public Pocket[]? GetSlots() => Pool.GetProperty("SLOTS") as Pocket[];
+    public Pocket[]? Slots => Pool.Context.Geometry.Pockets;
 
-    public bool HaveInitialTimePerMove() => Pool.GetIntProperty("INIT_TIME_PER_MOVE") > 0;
+    public bool HaveInitialTimePerMove() => Pool.InitialTimePerMove > 0;
 
     public void ShowTurnHint() => Log.Add("Hd");
 
@@ -237,7 +236,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
         if (!Pool.Training)
         {
-            var timePerMove = Pool.GetIntProperty("INIT_TIME_PER_MOVE");
+            var timePerMove = Pool.InitialTimePerMove;
 
             if (timePerMove > 0)
             {

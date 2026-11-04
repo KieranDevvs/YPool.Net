@@ -8,8 +8,6 @@ public interface ISetup : IWireSerializable
     /// <summary>Java <c>ap</c>: true for the 9-ball variants.</summary>
     bool IsNineBall { get; }
 
-    object? Get(string name);
-
     FixedRectangle GetAimBallInitialArea();
 
     int BallCount { get; }

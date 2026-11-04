@@ -803,9 +803,9 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public List<PoolBall> GetBallInPlayArea() => Game.GetBallsInPlayArea();
 
-        public YRectangle? GetBounceArea() => Game.GetProperty("OUT_OF_BOUNCE_AREA") as YRectangle;
+        public YRectangle? BounceArea => Game.Context.Geometry.OutOfBounceArea;
 
-        public YIPoint? GetCenterPoint() => Game.GetProperty("CENTER_POINT") as YIPoint;
+        public YIPoint? CenterPoint => Game.Context.Geometry.CenterPoint;
 
         public FixedRectangle? InArea => Game.Context.Geometry.InArea;
 
@@ -813,15 +813,14 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public int MySitIndex => -1;
 
-        public Obstacle[]? GetObstacles() => Game.GetProperty("OBSTACLES") as Obstacle[];
+        public Obstacle[]? Obstacles => Game.Context.Geometry.Obstacles;
 
         public FixedRectangle? PlayArea => Game.Context.Geometry.PlayAreaBalls;
 
-        public YRectangle? GetPocketArea() => Game.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
+        public YRectangle? PocketArea => Game.Context.Geometry.OutOfPocketArea;
 
         public PoolGame GetPool() => Game;
 
-        public object? GetProperty(string name) => Game.GetProperty(name);
 
         public Fixed RotationFriction => Game.Context.Geometry.RotationFriction;
 
@@ -829,7 +828,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         public int SitCount => _training ? 1 : 2;
 
-        public Pocket[]? GetSlots() => Game.GetProperty("SLOTS") as Pocket[];
+        public Pocket[]? Slots => Game.Context.Geometry.Pockets;
 
         public bool HaveInitialTimePerMove() => false;
 

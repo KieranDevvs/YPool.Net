@@ -54,7 +54,7 @@ public class PoolAimer : YahooControl, ITimerHandler
     private readonly IPoolAreaHandler _table;
 
     /// <summary>Java <c>aimBallInitPoint</c> (property <c>AIM_BALL_INIT_POINT</c>; unused).</summary>
-    public object? AimBallInitialPoint;
+    public YPoint? AimBallInitialPoint;
 
     /// <summary>Java <c>playAreaBalls</c>: where ball centres can be (16.16).</summary>
     private readonly FixedRectangle _playAreaBalls;
@@ -196,10 +196,11 @@ public class PoolAimer : YahooControl, ITimerHandler
         Arrow.SetTransparent(true);
 
         _smallWindows = smallWindows;
-        AimBallInitialPoint = _table.GetProperty("AIM_BALL_INIT_POINT");
-        _playAreaBalls = (FixedRectangle)_table.GetProperty("PLAY_AREA_BALLS")!;
-        PlayAreaAim = _table.GetProperty("PLAY_AREA_AIM") as YRectangle;
-        PlayArea = _table.GetProperty("PLAY_AREA") as YRectangle;
+        var geometry = _table.GetPool().Context.Geometry;
+        AimBallInitialPoint = geometry.AimBallInitialPoint;
+        _playAreaBalls = geometry.PlayAreaBalls;
+        PlayAreaAim = geometry.PlayAreaAim;
+        PlayArea = geometry.PlayArea;
 
         if (PlayAreaAim is null)
         {

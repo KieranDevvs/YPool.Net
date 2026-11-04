@@ -1060,7 +1060,7 @@ public sealed class PoolTableClient : IPoolHandler
             return;
         }
 
-        var seconds = Pool.GetIntProperty("INIT_TIME_PER_MOVE");
+        var seconds = Pool.InitialTimePerMove;
 
         if (seconds > 0)
         {
