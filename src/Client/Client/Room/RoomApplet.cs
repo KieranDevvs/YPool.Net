@@ -6,12 +6,10 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using YPool.Client.Awt;
 using YPool.Client.Core;
-using YPool.Client.Core.Accounts;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
-using AccountRoutes = YPool.Common.Protocol.AccountRoutes;
 
 namespace YPool.Client.Room;
 
@@ -20,7 +18,7 @@ namespace YPool.Client.Room;
 /// + <c>y.po.YahooPool</c>, without their protocol code, which is <see cref="RoomClient"/>'s. Each Java
 /// <c>doXxx</c> handler is here under the same name and runs on the matching <see cref="RoomClient"/> event.
 /// </summary>
-public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHandler, ITimerHandler
+public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHandler, ITimerHandler, IAppletLoginHost
 {
     // Rating colours (CustomYahooGamesApplet).
     public static readonly JColor RatingRed = new(200, 48, 48);
@@ -40,7 +38,6 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     private readonly Dictionary<string, string> _parameters;
     private readonly ClientOptions _clientOptions;
-    private readonly HttpClient _http;
 
     // ---- AbstractYahooApplet ----
     public Processor Processor { get; }
@@ -134,10 +131,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     private string _cookie = "";
     private string _yahooCookie = "";
-    private ILoginView? _loginDialog;
-    private bool _loginRequestInProgress;
-    private string? _loginErrorMessage;
-    private string? _accountMode;
+    private readonly AppletLogin _login;
     private string _host = "127.0.0.1";
     private int _port;
     private string _yport = "undefined";
@@ -189,7 +183,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     public RoomApplet(IReadOnlyDictionary<string, string> parameters, HttpClient http, ClientOptions? clientOptions = null)
     {
         _parameters = new Dictionary<string, string>(parameters, StringComparer.OrdinalIgnoreCase);
-        _http = http;
+        _login = new AppletLogin(this, http);
         _clientOptions = clientOptions ?? new ClientOptions();
         Processor = new Processor();
         Frame = new RoomFrame(this);
@@ -505,7 +499,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public void CloseRoom()
     {
-        _loginDialog?.HideDialog();
+        _login.Hide();
 
         if (Closed)
         {
@@ -1169,7 +1163,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         _port = int.TryParse(GetParameter("port"), out var port) ? port : 0;
         _yport = GetParameter("yport") ?? "undefined";
         _host = GetParameter("host") ?? "127.0.0.1";
-        _accountMode = GetParameter("account_mode");
+        _login.AccountMode = GetParameter("account_mode");
 
         ExitButton = new YahooButton(LookupString(0x665000f9));
         ChatListBox = new YahooListBox(ChatRowCount(), 100, 1, -1, null, false, false, true, Avatars.Image);
@@ -1272,7 +1266,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         }
         else
         {
-            PromptForAppletLogin(_loginErrorMessage ?? "Please sign in");
+            _login.PromptAtStart();
         }
     }
 
@@ -1481,7 +1475,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         TableList?.SetPaintEnabled(on);
     }
 
-    // ===================== login (AbstractYahooGamesApplet) =====================
+    // ===================== login (AbstractYahooGamesApplet; AppletLogin) =====================
 
     protected bool HasAppletCredentials() => _cookie.Length > 0 && _yahooCookie.Length > 0;
 
@@ -1491,197 +1485,39 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     /// Creates the login dialog (intl code, room); tests substitute a fake. By default it is a toolkit dialog over
     /// the room (<see cref="LoginDialog"/>).
     /// </summary>
-    public Func<string, string?, ILoginView>? LoginViewFactory { get; set; }
-
-    protected void PromptForAppletLogin(string? message)
+    public Func<string, string?, ILoginView>? LoginViewFactory
     {
-        _loginErrorMessage = message;
-
-        if (_loginDialog is null)
-        {
-            _loginDialog = LoginViewFactory?.Invoke(InternationalCode, GetParameter("room"))
-                ?? new LoginDialog(Container, GetTimerHandler(), InternationalCode, GetParameter("room"));
-            _loginDialog.Submitted += OnLoginSubmitted;
-            _loginDialog.Cancelled += () => _loginRequestInProgress = false;
-        }
-
-        _loginDialog.SetBusy(false);
-        _loginDialog.SetMessage(message ?? UiText("please_sign_in", "Please sign in"));
-        _loginDialog.SetUsername(ExtractIdFromCookie());
-
-        if ("register".Equals(_accountMode, StringComparison.OrdinalIgnoreCase))
-        {
-            _loginDialog.ShowRegister();
-        }
-        else if ("change_password".Equals(_accountMode, StringComparison.OrdinalIgnoreCase))
-        {
-            _loginDialog.ShowChangePassword();
-        }
-        else
-        {
-            _loginDialog.ShowSignIn();
-        }
-
-        _accountMode = null;
-        _loginDialog.Open();
+        get => _login.ViewFactory;
+        set => _login.ViewFactory = value;
     }
 
-    private AccountClient Accounts
-    {
-        get
-        {
-            var web = GetParameter("web_base") ?? "http://127.0.0.1:5080/";
+    protected void PromptForAppletLogin(string? message) => _login.Prompt(message);
 
-            Uri Url(string parameterName, string endpoint) =>
-                GetParameter(parameterName) is { Length: > 0 } url ? new Uri(url) : new Uri(new Uri(web), endpoint);
+    public void SubmitAppletLogin(string username, string password) => _login.SignIn(username, password);
 
-            return new AccountClient(_http, Url("login_url", AccountRoutes.Login), Url("register_url", AccountRoutes.Register),
-                Url("change_password_url", AccountRoutes.ChangePassword));
-        }
-    }
+    public void SubmitAppletRegister(string username, string password, string confirm) => _login.Register(username, password, confirm);
 
-    private void OnLoginSubmitted(LoginMode mode, string[] fields)
-    {
-        if (_loginRequestInProgress)
-        {
-            return;
-        }
-
-        switch (mode)
-        {
-            case LoginMode.SignIn:
-                SubmitAppletLogin(fields[0], fields[1]);
-                break;
-            case LoginMode.Register:
-                SubmitAppletRegister(fields[0], fields[1], fields[2]);
-                break;
-            default:
-                SubmitAppletPasswordChange(fields[0], fields[1], fields[2], fields[3]);
-                break;
-        }
-    }
-
-    public void SubmitAppletLogin(string username, string password)
-    {
-        username = username.Trim();
-
-        if (username.Length == 0 || password.Length == 0)
-        {
-            PromptForAppletLogin(UiText("enter_user_name_and_password", "Enter user name and password"));
-            return;
-        }
-
-        _loginRequestInProgress = true;
-        _loginErrorMessage = null;
-        _loginDialog?.SetBusy(true);
-        _loginDialog?.SetMessage(UiText("signing_in", "Signing in..."));
-        _ = RunAccountRequest(Accounts.LoginAsync(username, password), response =>
-        {
-            if (response.Success)
-            {
-                ProcessCredentialResponse(response, connectOnSuccess: true);
-            }
-            else
-            {
-                PromptForAppletLogin(response.Message ?? UiText("invalid_login", "Invalid login"));
-            }
-        });
-    }
-
-    public void SubmitAppletRegister(string username, string password, string confirm)
-    {
-        username = username.Trim();
-
-        if (username.Length == 0 || password.Length == 0 || confirm.Length == 0)
-        {
-            _loginDialog?.ShowRegister();
-            _loginDialog?.SetMessage(UiText("complete_registration_fields", "Complete all registration fields"));
-
-            return;
-        }
-
-        _loginRequestInProgress = true;
-        _loginDialog?.SetBusy(true);
-        _loginDialog?.ShowRegister();
-        _loginDialog?.SetMessage(UiText("creating_account", "Creating account..."));
-        _ = RunAccountRequest(Accounts.RegisterAsync(username, password, confirm), response => ProcessCredentialResponse(response, true));
-    }
-
-    public void SubmitAppletPasswordChange(string username, string current, string newPassword, string confirm)
-    {
-        username = username.Trim();
-
-        if (username.Length == 0 || current.Length == 0 || newPassword.Length == 0 || confirm.Length == 0)
-        {
-            _loginDialog?.ShowChangePassword();
-            _loginDialog?.SetMessage(UiText("complete_password_fields", "Complete all password fields"));
-
-            return;
-        }
-
-        _loginRequestInProgress = true;
-        _loginDialog?.SetBusy(true);
-        _loginDialog?.ShowChangePassword();
-        _loginDialog?.SetMessage(UiText("updating_password", "Updating password..."));
-        _ = RunAccountRequest(Accounts.ChangePasswordAsync(username, current, newPassword, confirm), response => ProcessCredentialResponse(response, false));
-    }
-
-    /// <summary>Runs an account request and handles the reply on the UI thread (Java's UrlProcessQueue → process(5)).</summary>
-    private async Task RunAccountRequest(Task<AccountResponse> request, Action<AccountResponse> handle)
-    {
-        AccountResponse response;
-
-        try
-        {
-            response = await request;
-        }
-        catch (Exception exception)
-        {
-            response = new AccountResponse(false, null, UiText("login_request_failed", "Login request failed: {0}", exception.Message));
-        }
-
-        _loginRequestInProgress = false;
-        handle(response);
-    }
-
-    /// <summary>Java <c>processSuccessfulCredentialResponse</c>.</summary>
-    private void ProcessCredentialResponse(AccountResponse response, bool connectOnSuccess)
-    {
-        if (response.Success)
-        {
-            _cookie = response.Credentials!.Cookie;
-            _yahooCookie = response.Credentials.SessionToken;
-            _loginErrorMessage = null;
-            _loginDialog?.SetBusy(false);
-
-            if (connectOnSuccess)
-            {
-                _loginDialog?.HideDialog();
-                ConnectToServer();
-            }
-            else
-            {
-                _loginDialog?.ShowSignIn();
-                _loginDialog?.SetMessage(response.Message ?? UiText("password_changed_sign_in", "Password changed. Sign in."));
-            }
-
-            return;
-        }
-
-        _loginDialog?.SetBusy(false);
-        _loginDialog?.SetMessage(response.Message ?? UiText("request_failed", "Request failed"));
-    }
+    public void SubmitAppletPasswordChange(string username, string current, string newPassword, string confirm) =>
+        _login.ChangePassword(username, current, newPassword, confirm);
 
     /// <summary>Java's <c>AuthenticationFailed</c> path in <c>processMessages</c>.</summary>
     private void OnAuthenticationFailed(string message)
     {
         _disconnected = true;
         ConnectionState = 3;
-        _loginErrorMessage = message;
         _cookie = "";
         _yahooCookie = "";
-        _loginDialog?.SetBusy(false);
-        PromptForAppletLogin(message);
+        _login.OnAuthenticationFailed(message);
+    }
+
+    string IAppletLoginHost.CookieName => ExtractIdFromCookie();
+
+    ILoginView IAppletLoginHost.CreateLoginDialog() => new LoginDialog(Container, GetTimerHandler(), InternationalCode, GetParameter("room"));
+
+    void IAppletLoginHost.UseCredentials(GameCredentials credentials)
+    {
+        _cookie = credentials.Cookie;
+        _yahooCookie = credentials.SessionToken;
     }
 
     // ===================== CustomYahooGamesApplet =====================
