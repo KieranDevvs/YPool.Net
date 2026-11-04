@@ -719,8 +719,8 @@ public class PoolAimer : YahooControl, ITimerHandler
 
         var renderColor = AdjustClothColor(color);
         _clothColor = renderColor;
-        _lineColor = SameColor(color, DefaultTableColor) ? new JColor(99, 142, 38) : Blend(renderColor, JColor.White, 0.08F);
-        _surroundColor = SameColor(color, DefaultTableColor) ? DefaultTableSurround : Blend(renderColor, JColor.White, 0.22F);
+        _lineColor = SameColor(color, DefaultTableColor) ? new JColor(99, 142, 38) : JColor.Blend(renderColor, JColor.White, 0.08F);
+        _surroundColor = SameColor(color, DefaultTableColor) ? DefaultTableSurround : JColor.Blend(renderColor, JColor.White, 0.22F);
         _barColor = new JColor(10, 10, 10);
         RefreshTableArt(renderColor);
         SetBackColor(_surroundColor);
@@ -936,25 +936,4 @@ public class PoolAimer : YahooControl, ITimerHandler
 
     private static bool SameColor(JColor? color, JColor? color1) =>
         color is not null && color1 is not null && color.RedChannel == color1.RedChannel && color.GreenChannel == color1.GreenChannel && color.BlueChannel == color1.BlueChannel;
-
-    private static JColor Blend(JColor color, JColor color1, float value)
-    {
-        var amount = value;
-
-        if (amount < 0.0F)
-        {
-            amount = 0.0F;
-        }
-
-        if (amount > 1.0F)
-        {
-            amount = 1.0F;
-        }
-
-        var red = (int)(color.RedChannel * (1.0F - amount) + color1.RedChannel * amount);
-        var green = (int)(color.GreenChannel * (1.0F - amount) + color1.GreenChannel * amount);
-        var blue = (int)(color.BlueChannel * (1.0F - amount) + color1.BlueChannel * amount);
-
-        return new JColor(red, green, blue);
-    }
 }

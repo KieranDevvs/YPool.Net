@@ -105,6 +105,20 @@ public sealed class JColor : IEquatable<JColor>
     /// <summary><c>Color.darker()</c>.</summary>
     public JColor Darker() => _darker ??= new JColor(Math.Max((int)(RedChannel * Factor), 0), Math.Max((int)(GreenChannel * Factor), 0), Math.Max((int)(BlueChannel * Factor), 0), AlphaChannel);
 
+    /// <summary>
+    /// <paramref name="from"/> mixed with <paramref name="to"/>: <paramref name="amount"/> 0 is
+    /// <paramref name="from"/>, 1 is <paramref name="to"/> (clamped). Opaque; channels truncated.
+    /// </summary>
+    public static JColor Blend(JColor from, JColor to, float amount)
+    {
+        amount = Math.Clamp(amount, 0.0F, 1.0F);
+        var red = (int)(from.RedChannel * (1.0F - amount) + to.RedChannel * amount);
+        var green = (int)(from.GreenChannel * (1.0F - amount) + to.GreenChannel * amount);
+        var blue = (int)(from.BlueChannel * (1.0F - amount) + to.BlueChannel * amount);
+
+        return new JColor(red, green, blue);
+    }
+
     /// <summary><c>Color.HSBtoRGB</c>.</summary>
     public static int HsbToRgb(float hue, float saturation, float brightness)
     {

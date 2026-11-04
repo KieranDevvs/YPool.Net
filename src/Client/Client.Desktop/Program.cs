@@ -8,7 +8,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using Avalonia.Themes.Simple;
-using YPool.Client.Awt;
 using YPool.Client.Core.Room;
 using YPool.Client.Hosting;
 using YPool.Client.Room;
@@ -141,8 +140,6 @@ file sealed class App : Application
         return parameters;
     }
 
-    private static readonly FilePickerFileType ShotFiles = new("YPool shots") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
-
     /// <summary>The shot recorder's Export: a save dialog, then the file. Returns where it went (null: cancelled).</summary>
     private static async Task<string?> SaveFileAsync(Window? owner, string name, byte[] data)
     {
@@ -156,7 +153,7 @@ file sealed class App : Application
             Title = "Export shots",
             SuggestedFileName = name,
             DefaultExtension = "json",
-            FileTypeChoices = [ShotFiles],
+            FileTypeChoices = [HostServices.ShotFiles],
             ShowOverwritePrompt = true,
         });
 
@@ -173,33 +170,6 @@ file sealed class App : Application
         return file.TryGetLocalPath() ?? file.Name;
     }
 
-    /// <summary>The shot recorder's Open: an open dialog, then the file's contents (null: cancelled).</summary>
-    private static async Task<byte[]?> OpenFileAsync(Window? owner)
-    {
-        if (owner is null || TopLevel.GetTopLevel(owner)?.StorageProvider is not { CanOpen: true } storage)
-        {
-            return null;
-        }
-
-        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Open shots",
-            AllowMultiple = false,
-            FileTypeFilter = [ShotFiles, FilePickerFileTypes.All],
-        });
-
-        if (files.Count == 0)
-        {
-            return null;
-        }
-
-        await using var stream = await files[0].OpenReadAsync();
-        using var memory = new MemoryStream();
-        await stream.CopyToAsync(memory);
-
-        return memory.ToArray();
-    }
-
     /// <summary>Java showDocument: the system browser.</summary>
     private static void OpenUrl(string url)
     {
@@ -213,29 +183,6 @@ file sealed class App : Application
         catch (Exception exception)
         {
             Console.Error.WriteLine($"cannot open {url}: {exception.Message}");
-        }
-    }
-
-    /// <summary>Java <c>getImage</c>: downloads over HTTP(S); the callback runs on the UI thread (the await resumes there).</summary>
-    private static async void LoadImage(string url, Action<JImage> loaded)
-    {
-        try
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            {
-                return;
-            }
-
-            var data = await Http.GetByteArrayAsync(uri);
-
-            if (JImage.Decode(data) is { } image)
-            {
-                loaded(image);
-            }
-        }
-        catch (Exception exception)
-        {
-            Console.Error.WriteLine($"cannot load {url}: {exception.Message}");
         }
     }
 
@@ -335,13 +282,13 @@ file sealed class App : Application
                 settings.Save();
             };
             ClientPlatform.OpenUrl = OpenUrl;
-            ClientPlatform.LoadImage = LoadImage;
+            ClientPlatform.LoadImage = (url, loaded) => HostServices.LoadImage(Http, url, loaded);
             var sounds = new YPool.Client.Audio.SoundPlayer(new OpenAlSoundOutput());
             ClientPlatform.PlaySound = sounds.Play;
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
             var (screenWidth, screenHeight) = windows.ScreenSize;
-            var options = new ClientOptions { ScreenSizeStatus = $"java.awt.Dimension[width={screenWidth},height={screenHeight}]" };
+            var options = new ClientOptions { ScreenSizeStatus = HostServices.ScreenSizeStatus(screenWidth, screenHeight) };
             // Every shot at our tables, for the table window's Options (about 5 KB a shot; 1,000 kept).
             var shots = new ShotRecorder
             {
@@ -356,7 +303,7 @@ file sealed class App : Application
             shots.Failed += Diagnostics.Log;
             options.ShotRecorder = shots;
             ClientPlatform.SaveFile = (name, data) => SaveFileAsync(recorderWindow ?? roomWindow, name, data);
-            ClientPlatform.OpenFile = () => OpenFileAsync(recorderWindow ?? roomWindow);
+            ClientPlatform.OpenFile = () => HostServices.OpenShotFileAsync(recorderWindow ?? roomWindow);
             var applet = new RoomApplet(Parameters(), Http, options);
             applet.Processor.Error += exception => Console.Error.WriteLine(exception);
             YPool.Client.Table.PoolTableWindow.Register(applet);

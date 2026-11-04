@@ -570,36 +570,15 @@ public class PoolArea : YahooControl
             return;
         }
 
-        _backgroundColor = Blend(color, JColor.Black, 0.55F);
-        _barColor = Blend(color, JColor.White, 0.28F);
-        _sideBarColor = Blend(color, JColor.White, 0.42F);
+        _backgroundColor = JColor.Blend(color, JColor.Black, 0.55F);
+        _barColor = JColor.Blend(color, JColor.White, 0.28F);
+        _sideBarColor = JColor.Blend(color, JColor.White, 0.42F);
         base.SetBackColor(_backgroundColor);
         Seat0Bar?.SetBackColor(_barColor);
         Seat1Bar?.SetBackColor(_barColor);
         TimeBar?.SetBackColor(_barColor);
         SideBar?.SetBackColor(_sideBarColor);
         Invalidate();
-    }
-
-    private static JColor Blend(JColor color, JColor color1, float value)
-    {
-        var amount = value;
-
-        if (amount < 0.0F)
-        {
-            amount = 0.0F;
-        }
-
-        if (amount > 1.0F)
-        {
-            amount = 1.0F;
-        }
-
-        var red = (int)(color.RedChannel * (1.0F - amount) + color1.RedChannel * amount);
-        var green = (int)(color.GreenChannel * (1.0F - amount) + color1.GreenChannel * amount);
-        var blue = (int)(color.BlueChannel * (1.0F - amount) + color1.BlueChannel * amount);
-
-        return new JColor(red, green, blue);
     }
 
     /// <summary>Java <c>swapArrow</c>: the turn arrow points at <paramref name="seat"/>; the english is reset.</summary>

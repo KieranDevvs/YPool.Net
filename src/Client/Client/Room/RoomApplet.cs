@@ -1579,12 +1579,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         {
             if (response.Success)
             {
-                _cookie = response.Credentials!.Cookie;
-                _yahooCookie = response.Credentials.SessionToken;
-                _loginErrorMessage = null;
-                _loginDialog?.SetBusy(false);
-                _loginDialog?.HideDialog();
-                ConnectToServer();
+                ProcessCredentialResponse(response, connectOnSuccess: true);
             }
             else
             {
