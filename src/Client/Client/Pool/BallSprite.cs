@@ -12,6 +12,9 @@ namespace YPool.Client.Pool;
 /// </summary>
 public class BallSprite : YahooImage
 {
+    /// <summary>The cue ball's spot.</summary>
+    private static readonly JColor SpotColor = new(110, 156, 233);
+
     /// <summary>Java static <c>C</c>: pocketed balls are hidden (set from <see cref="IPoolAreaHandler.IsSmallWindows"/>).</summary>
     public static bool HideInSlot;
 
@@ -277,17 +280,18 @@ public class BallSprite : YahooImage
 
             if (IsWhite && SpotVisible)
             {
-                g.SetColor(new JColor(110, 156, 233));
+                g.SetColor(SpotColor);
+                var rollDistance = RollOffset.Abs();
 
-                if (RollOffset.Abs() < Radius - 4)
+                if (rollDistance < Radius - 4)
                 {
                     g.FillOval((int)(Radius + RollOffset.X - 2.0F), (int)(Radius + RollOffset.Y - 2.0F), 4, 4);
                 }
-                else if (RollOffset.Abs() < Radius - 3)
+                else if (rollDistance < Radius - 3)
                 {
                     g.FillOval((int)(Radius + RollOffset.X - 2.0F), (int)(Radius + RollOffset.Y - 2.0F), 3, 3);
                 }
-                else if (RollOffset.Abs() < Radius - 2)
+                else if (rollDistance < Radius - 2)
                 {
                     g.FillOval((int)(Radius + RollOffset.X) - 1, (int)(Radius + RollOffset.Y) - 1, 2, 2);
                 }

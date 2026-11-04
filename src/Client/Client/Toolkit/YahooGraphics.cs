@@ -25,9 +25,13 @@ public sealed class YahooGraphics
     /// <summary>Java <c>drawChars</c>: drops characters from the end until the text fits <paramref name="width"/>.</summary>
     public void DrawCharacters(char[] data, int offset, int length, int x, int y, int width, JFontMetrics metrics)
     {
-        while (metrics.CharactersWidth(data, offset, length) > width && length > 0)
+        // The width is a sum of character widths: take the dropped character's off instead of re-measuring.
+        var textWidth = metrics.CharactersWidth(data, offset, length);
+
+        while (textWidth > width && length > 0)
         {
             length--;
+            textWidth -= metrics.CharWidth(data[offset + length]);
         }
 
         Graphics.DrawCharacters(data, offset, length, x + Left, y + Top);

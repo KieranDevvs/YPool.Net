@@ -14,6 +14,7 @@ internal sealed class SpanFiller
     private const double MaxFlatnessSquared = 0.02;
 
     private readonly List<(double X0, double Y0, double X1, double Y1)> _edges = [];
+    private readonly List<(double X, int Dir)> _crossings = [];
     private double _currentX, _currentY, _subpathStartX, _subpathStartY;
 
     public void MoveTo(double x, double y)
@@ -90,8 +91,8 @@ internal sealed class SpanFiller
         }
     }
 
-    /// <summary>Calls <paramref name="span"/>(y, x0, x1) for each horizontal run of pixels to fill.</summary>
-    public void Fill(bool evenOdd, Action<int, int, int> span)
+    /// <summary>Calls <paramref name="sink"/>.Span(y, x0, x1) for each horizontal run of pixels to fill.</summary>
+    public void Fill(bool evenOdd, ISpanSink sink)
     {
         Close();
 
@@ -109,7 +110,7 @@ internal sealed class SpanFiller
         }
 
         int y0 = (int)Math.Ceiling(minY - 0.5), y1 = (int)Math.Ceiling(maxY - 0.5);
-        var crossings = new List<(double X, int Dir)>();
+        var crossings = _crossings;
 
         for (var y = y0; y < y1; y++)
         {
@@ -152,7 +153,7 @@ internal sealed class SpanFiller
 
                 if (spanEnd > spanStart)
                 {
-                    span(y, spanStart, spanEnd);
+                    sink.Span(y, spanStart, spanEnd);
                 }
             }
         }

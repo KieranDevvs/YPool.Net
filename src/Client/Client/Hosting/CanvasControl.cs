@@ -101,7 +101,12 @@ public sealed class CanvasControl : Control
 
         try
         {
-            _surface.SetSettings(_surface.Settings with { Scale = scale, TextAntialias = SmoothText });
+            // Only builds new settings when they change (this runs every frame).
+            if (_surface.Settings is var settings && (settings.Scale != scale || settings.TextAntialias != SmoothText))
+            {
+                _surface.SetSettings(settings with { Scale = scale, TextAntialias = SmoothText });
+            }
+
             image = _surface.Paint();
         }
         finally

@@ -828,7 +828,9 @@ public class PoolAimer : YahooControl, ITimerHandler
             return color;
         }
 
-        var rgb = RecolorTablePixel(color, 0xff, DefaultTableColor.RedChannel, DefaultTableColor.GreenChannel, DefaultTableColor.BlueChannel);
+        var source = JColor.RgbToHsb(DefaultTableColor.RedChannel, DefaultTableColor.GreenChannel, DefaultTableColor.BlueChannel);
+        var target = JColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
+        var rgb = RecolorTablePixel(target, 0xff, source[1], source[2]);
 
         return new JColor(rgb & 0xffffff);
     }
@@ -847,6 +849,8 @@ public class PoolAimer : YahooControl, ITimerHandler
 
         var pixels = new int[source.Length];
         var hsb = new float[3];
+        // The target colour is the same for every pixel: converted once, not twice per tinted pixel.
+        var target = JColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
 
         for (var index = 0; index < source.Length; index++)
         {
@@ -866,7 +870,7 @@ public class PoolAimer : YahooControl, ITimerHandler
 
             if (ShouldTintTablePixel(red, green, blue, hsb[0], hsb[1], hsb[2]))
             {
-                pixels[index] = RecolorTablePixel(color, alpha, red, green, blue);
+                pixels[index] = RecolorTablePixel(target, alpha, hsb[1], hsb[2]);
             }
             else
             {
@@ -892,19 +896,18 @@ public class PoolAimer : YahooControl, ITimerHandler
         return hue >= 0.12F && hue <= 0.48F && green >= red - 6 && green >= blue - 10;
     }
 
-    private static int RecolorTablePixel(JColor color, int alpha, int red, int green, int blue)
+    /// <summary>A source pixel (its saturation and brightness) recoloured towards <paramref name="target"/> (HSB).</summary>
+    private static int RecolorTablePixel(float[] target, int alpha, float sourceSaturation, float sourceBrightness)
     {
-        var sourceHSB = JColor.RgbToHsb(red, green, blue);
-        var targetHSB = JColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
-        var hue = targetHSB[0];
-        var saturation = targetHSB[1] * (0.6F + sourceHSB[1] * 0.4F);
+        var hue = target[0];
+        var saturation = target[1] * (0.6F + sourceSaturation * 0.4F);
 
         if (saturation > 1.0F)
         {
             saturation = 1.0F;
         }
 
-        var brightness = sourceHSB[2] * (0.68F + targetHSB[2] * 0.26F);
+        var brightness = sourceBrightness * (0.68F + target[2] * 0.26F);
 
         if (brightness > 1.0F)
         {

@@ -38,6 +38,9 @@ public sealed class JPolygon
         NPoints++;
     }
 
+    /// <summary>Removes every point (keeps the arrays, for a polygon rebuilt on every paint).</summary>
+    public void Reset() => NPoints = 0;
+
     public void Translate(int deltaX, int deltaY)
     {
         for (var i = 0; i < NPoints; i++)

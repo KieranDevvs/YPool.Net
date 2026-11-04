@@ -86,6 +86,9 @@ public class CueSprite : YahooComponent, IJavaSerializable
     /// <summary>Java <c>cs_w</c>: the (wider) area that grabs the cue.</summary>
     private JPolygon _hitArea;
 
+    /// <summary>The tip, as last painted.</summary>
+    private readonly JPolygon _tip = new();
+
     /// <summary>Java <c>cs_x</c>: a pull (right-button drag) is in progress.</summary>
     private bool _pullDrag;
 
@@ -699,7 +702,8 @@ public class CueSprite : YahooComponent, IJavaSerializable
         _scratchVector.Normalize();
         _scratchVector.Multiply(4F);
 
-        var polygon = new JPolygon();
+        var polygon = _tip;
+        polygon.Reset();
         polygon.AddPoint((int)(Tip.X + _perpendicular.X - _positionX), (int)(Tip.Y + _perpendicular.Y - _positionY));
         polygon.AddPoint((int)(Tip.X - _perpendicular.X - _positionX), (int)(Tip.Y - _perpendicular.Y - _positionY));
         polygon.AddPoint((int)(Tip.X + _scratchVector.X - _x.X - _positionX), (int)(Tip.Y + _scratchVector.Y - _x.Y - _positionY));
@@ -721,13 +725,15 @@ public class CueSprite : YahooComponent, IJavaSerializable
         _x.Normalize();
         _x.Multiply(_buttWidth / 2);
 
-        var polygon = new JPolygon();
+        // The polygons are rebuilt in place on every paint (they're only read after being rebuilt).
+        var polygon = _body;
+        polygon.Reset();
         polygon.AddPoint((int)(Tip.X + _perpendicular.X - _positionX), (int)(Tip.Y + _perpendicular.Y - _positionY));
         polygon.AddPoint((int)(Tip.X - _perpendicular.X - _positionX), (int)(Tip.Y - _perpendicular.Y - _positionY));
         polygon.AddPoint((int)(Tip.X + Cue.X - _x.X - _positionX), (int)(Tip.Y + Cue.Y - _x.Y - _positionY));
         polygon.AddPoint((int)(Tip.X + Cue.X + _x.X - _positionX), (int)(Tip.Y + Cue.Y + _x.Y - _positionY));
 
-        _hitArea = new JPolygon();
+        _hitArea.Reset();
         _hitArea.AddPoint((int)(Tip.X + _perpendicular.X * 3F - _positionX), (int)(Tip.Y + _perpendicular.Y * 3F - _positionY));
         _hitArea.AddPoint((int)(Tip.X - _perpendicular.X * 3F - _positionX), (int)(Tip.Y - _perpendicular.Y * 3F - _positionY));
         _hitArea.AddPoint((int)(Tip.X + Cue.X - _x.X * 2.0F - _positionX), (int)(Tip.Y + Cue.Y - _x.Y * 2.0F - _positionY));
@@ -741,7 +747,7 @@ public class CueSprite : YahooComponent, IJavaSerializable
         if (_visible)
         {
             base.Paint(g);
-            _body = BodyPolygon();
+            BodyPolygon();
 
             if (_highlighted)
             {

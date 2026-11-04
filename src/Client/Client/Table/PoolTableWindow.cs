@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using YPool.Client.Awt;
 using YPool.Client.Core.Room;
 using YPool.Client.Pool;
@@ -72,6 +71,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     private int _mySitIndex = -1;
     private readonly List<IYahooTableListener> _sitParsers = new(1);
 
+    // The listeners as an array, replaced (not changed) when one is added: notifications iterate it instead of
+    // copying the list each time (several times per 15 ms tick). A listener added during a notification isn't
+    // notified until the next one, as with the copy.
+    private IYahooTableListener[] _sitParserSnapshot = [];
+
+    private readonly YVector _rollVector = new();
+
     // ---- YahooGamesTable ----
     private PoolControlContainer? _tableControlContainer;
     private StatusBubble? _statusBubble;
@@ -136,7 +142,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         Subscribe();
 
         // oA: the listeners show the window.
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.HandleCreateFrame();
         }
@@ -203,7 +209,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             AddSitParser(new TableControler(this));
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.Initialize();
         }
@@ -440,7 +446,11 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     // ======================= YahooTable =======================
 
     /// <summary>Java <c>addSitParser</c>.</summary>
-    public void AddSitParser(IYahooTableListener listener) => _sitParsers.Add(listener);
+    public void AddSitParser(IYahooTableListener listener)
+    {
+        _sitParsers.Add(listener);
+        _sitParserSnapshot = [.. _sitParsers];
+    }
 
     /// <summary>Java <c>getRealIndex</c> / <c>getRealSitIndex</c>: the pool table doesn't rotate seats (<c>Kc</c> false).</summary>
     private static int GetRealSitIndex(int seat) => seat;
@@ -581,7 +591,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.HandleStart();
         }
@@ -647,7 +657,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.HandleStop(data);
         }
@@ -664,7 +674,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.HandleTick(milliseconds);
         }
@@ -860,7 +870,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             Beep();
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             (listener as IYahooGamesTableListener)?.HandleAddId(id);
         }
@@ -951,7 +961,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         _unsubscribe.Clear();
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.HandleClose();
         }
@@ -980,7 +990,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             (listener as IYahooGamesTableListener)?.HandleUpdateTitle(name);
         }
@@ -1035,7 +1045,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     {
         var ok = true;
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             if (listener is IYahooGamesTableListener gamesListener && !gamesListener.CanExit())
             {
@@ -1057,7 +1067,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void Hide()
     {
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             (listener as IYahooGamesTableListener)?.HandleHide();
         }
@@ -1216,7 +1226,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>notifyChangeProperties</c>.</summary>
     public void NotifyChangeProperties(IReadOnlyDictionary<string, string> properties)
     {
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.HandleSetProperties(properties);
         }
@@ -1378,7 +1388,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             }
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             if (listener.HandleEvent(e))
             {
@@ -1402,7 +1412,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             }
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             listener.HandleIterate();
         }
@@ -1456,7 +1466,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             AutoButton.SetEnabled(true);
         }
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             (listener as IYahooGamesTableListener)?.HandleStand(index);
         }
@@ -1483,7 +1493,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     {
         var ok = true;
 
-        foreach (var listener in _sitParsers.ToArray())
+        foreach (var listener in _sitParserSnapshot)
         {
             if (listener is IYahooGamesTableListener gamesListener && !gamesListener.CanStand())
             {
@@ -1657,7 +1667,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     private void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin)
     {
-        var rollVector = new YVector();
+        // Reused (this runs for every moving ball on every engine step): the sprite copies what it needs.
+        var rollVector = _rollVector;
 
         if (roll is not null)
         {
@@ -1674,6 +1685,20 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             _poolArea.BallSprites[index].TrackStep(_client.EngineStep, kind != 1);
         }
+    }
+
+    /// <summary>The table's title listener, if it has one (a loop: this runs on every display frame until found).</summary>
+    private TableTitle? FindTitle()
+    {
+        foreach (var listener in _sitParserSnapshot)
+        {
+            if (listener is TableTitle title)
+            {
+                return title;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -1697,7 +1722,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         _poolArea.SmoothBalls(_client.EngineStep, alpha);
         // The surface the diagnostics watch (cheap: the frame is looked up once).
-        _probeSurface ??= Listeners.OfType<TableTitle>().FirstOrDefault()?.Frame?.Surface;
+        _probeSurface ??= FindTitle()?.Frame?.Surface;
 
         // While balls move (and a little after), the table is drawn on every display frame.
         if (_probeSurface is not null)

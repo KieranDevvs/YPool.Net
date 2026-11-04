@@ -67,8 +67,14 @@ public sealed class JColor : IEquatable<JColor>
 
     public SKColor ToSkia() => new((uint)Value);
 
+    // Colours are immutable, so their brighter and darker shades (used by every 3D rectangle) are kept.
+    private JColor? _brighter;
+    private JColor? _darker;
+
     /// <summary><c>Color.brighter()</c>.</summary>
-    public JColor Brighter()
+    public JColor Brighter() => _brighter ??= ComputeBrighter();
+
+    private JColor ComputeBrighter()
     {
         int red = RedChannel, green = GreenChannel, blue = BlueChannel, alpha = AlphaChannel;
         var minimum = (int)(1.0 / (1.0 - Factor));
@@ -97,8 +103,7 @@ public sealed class JColor : IEquatable<JColor>
     }
 
     /// <summary><c>Color.darker()</c>.</summary>
-    public JColor Darker() =>
-        new(Math.Max((int)(RedChannel * Factor), 0), Math.Max((int)(GreenChannel * Factor), 0), Math.Max((int)(BlueChannel * Factor), 0), AlphaChannel);
+    public JColor Darker() => _darker ??= new JColor(Math.Max((int)(RedChannel * Factor), 0), Math.Max((int)(GreenChannel * Factor), 0), Math.Max((int)(BlueChannel * Factor), 0), AlphaChannel);
 
     /// <summary><c>Color.HSBtoRGB</c>.</summary>
     public static int HsbToRgb(float hue, float saturation, float brightness)
