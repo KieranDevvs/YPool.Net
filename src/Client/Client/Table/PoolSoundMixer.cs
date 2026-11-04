@@ -15,7 +15,11 @@ internal sealed class PoolSoundMixer
     public const string BallSoftSound = "ball-soft";
 
     private bool _collided;
-    private int _hardHits, _softHits, _cushionHits, _cueHits, _pocketed;
+    private int _hardHits;
+    private int _softHits;
+    private int _cushionHits;
+    private int _cueHits;
+    private int _pocketed;
 
     /// <summary>
     /// Counts one collision. Other kinds count as a collision without a sound.

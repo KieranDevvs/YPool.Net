@@ -108,7 +108,8 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
 
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
         var scale = _settings.Scale;
-        int deviceWidth = (int)MathF.Round(Width * scale), deviceHeight = (int)MathF.Round(Height * scale);
+        var deviceWidth = (int)MathF.Round(Width * scale);
+        var deviceHeight = (int)MathF.Round(Height * scale);
 
         if (_primary is null)
         {

@@ -410,7 +410,8 @@ public sealed partial class PoolEngine
         var start = new YIPoint(x, y);
         var top = new YIPoint(x, Fixed.FromInt(11));
         var bottom = new YIPoint(x, Fixed.FromInt(217));
-        Fixed fromX = ball.X, fromY = ball.Y;
+        var fromX = ball.X;
+        var fromY = ball.Y;
         ball.SetCoordinates(start.X, start.Y);
 
         while (searching)
@@ -592,7 +593,8 @@ public sealed partial class PoolEngine
                         AddPhysicsLog($"shiftFromIntersect {ball}");
                     }
 
-                    Fixed fromX = ball.X, fromY = ball.Y;
+                    var fromX = ball.X;
+                    var fromY = ball.Y;
                     ShiftFromIntersect(ball);
                     _context.Diagnostic?.Invoke(ball, "shift from intersect (was overlapping ball "
                         + $"{other.Index.ToString(System.Globalization.CultureInfo.InvariantCulture)})", fromX, fromY);

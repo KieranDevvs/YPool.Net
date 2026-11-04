@@ -27,8 +27,15 @@ public class GalleryRoomTests(ITestOutputHelper output)
     private sealed class TableScene
     {
         public required TableList List;
-        public RoomTable Table1 = null!, Table3 = null!, Table5 = null!, Table7 = null!, Table9 = null!, Table12 = null!, Table14 = null!;
-        public Id Kate = null!, Fats = null!;
+        public RoomTable Table1 = null!;
+        public RoomTable Table3 = null!;
+        public RoomTable Table5 = null!;
+        public RoomTable Table7 = null!;
+        public RoomTable Table9 = null!;
+        public RoomTable Table12 = null!;
+        public RoomTable Table14 = null!;
+        public Id Kate = null!;
+        public Id Fats = null!;
     }
 
     private static Dictionary<string, string> Props(params string[] keysAndValues)

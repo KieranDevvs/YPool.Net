@@ -59,7 +59,8 @@ public class GalleryListsTests(ITestOutputHelper output)
         {
             for (var x = 0; x < 16; x++)
             {
-                int deltaX = 2 * x - 15, deltaY = 2 * y - 15;
+                var deltaX = 2 * x - 15;
+                var deltaY = 2 * y - 15;
                 int pixel;
 
                 if (deltaX * deltaX + deltaY * deltaY > 225)
@@ -291,8 +292,10 @@ public class GalleryListsTests(ITestOutputHelper output)
             var view = list.View;
             YahooComponent canvas = view.Canvas;
             YahooComponent bar = view.VScrollBar;
-            int canvasX = WorldLeft(canvas, container), canvasY = WorldTop(canvas, container);
-            int barX = WorldLeft(bar, container), by = WorldTop(bar, container);
+            var canvasX = WorldLeft(canvas, container);
+            var canvasY = WorldTop(canvas, container);
+            var barX = WorldLeft(bar, container);
+            var by = WorldTop(bar, container);
 
             switch (scene)
             {
@@ -352,8 +355,10 @@ public class GalleryListsTests(ITestOutputHelper output)
         {
             var inner = (ComponentList)avatars.Children[3];
             YahooComponent bar = inner.VScrollBar;
-            int barX = WorldLeft(bar, container), by = WorldTop(bar, container);
-            int canvasX = WorldLeft(inner.Canvas, container), canvasY = WorldTop(inner.Canvas, container);
+            var barX = WorldLeft(bar, container);
+            var by = WorldTop(bar, container);
+            var canvasX = WorldLeft(inner.Canvas, container);
+            var canvasY = WorldTop(inner.Canvas, container);
 
             if (scene == "lists_avatars_selected")
             {

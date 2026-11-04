@@ -102,7 +102,8 @@ public class ListBehaviourTests
         {
             var view = list.View;
             var bar = view.VScrollBar;
-            int barX = bar.GetWorldLeft(headless.Container) + 7, by = bar.GetWorldTop(headless.Container);
+            var barX = bar.GetWorldLeft(headless.Container) + 7;
+            var by = bar.GetWorldTop(headless.Container);
             var input = new GalleryListsTests.Input(headless);
             var rows = list.Size();
             Assert.Equal(rows * list.ItemHeight, view.ContentHeight);

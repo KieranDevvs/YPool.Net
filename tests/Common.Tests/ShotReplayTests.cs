@@ -20,7 +20,8 @@ public class ShotReplayTests
         var ball = game.GetBall(5);
         var inArea = game.Context.Geometry.InArea;
         // A quarter of the way along the top cushion (clear of the pockets), just outside the area balls may occupy, moving further out.
-        Fixed x = inArea.Left + inArea.Width / 4, y = inArea.Top - Fixed.FromInt(3);
+        var x = inArea.Left + inArea.Width / 4;
+        var y = inArea.Top - Fixed.FromInt(3);
         ball.SetCoordinates(x, y);
         ball.Velocity.Set(Fixed.Zero, -Fixed.One);
         ball.NearCushion = true;

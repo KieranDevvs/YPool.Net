@@ -62,10 +62,19 @@ public static class Diagnostics
         }
     }
 
-    private static double _start = -1, _last, _maxGap;
-    private static int _frames, _displayFrames, _timerFrames, _renders;
+    private static double _start = -1;
+    private static double _last;
+    private static double _maxGap;
+    private static int _frames;
+    private static int _displayFrames;
+    private static int _timerFrames;
+    private static int _renders;
     private static readonly List<double> Intervals = [];
-    private static double _workSum, _workMax, _renderSum, _renderMax, _lastGap;
+    private static double _workSum;
+    private static double _workMax;
+    private static double _renderSum;
+    private static double _renderMax;
+    private static double _lastGap;
     private static int _workCount;
 
     /// <summary>How long a frame's ticks took (UI thread).</summary>

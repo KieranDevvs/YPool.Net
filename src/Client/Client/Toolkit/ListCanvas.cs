@@ -18,7 +18,8 @@ public class ListCanvas : YahooComponent
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         List.CanvasMouseDown(e, x, y + List.ScrollTop);
 
@@ -27,7 +28,8 @@ public class ListCanvas : YahooComponent
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         List.CanvasMouseUp(e, x, y + List.ScrollTop);
 

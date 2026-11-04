@@ -6,7 +6,8 @@ internal static class TextTrimming
     /// <summary>Strips characters up to U+0020 from both ends (not Unicode white space).</summary>
     public static string Trim(string text)
     {
-        int start = 0, end = text.Length;
+        var start = 0;
+        var end = text.Length;
 
         while (start < end && text[start] <= ' ')
         {

@@ -90,7 +90,8 @@ public class PoolControlContainer : TableControlContainer
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (_poolTable is not null && _poolTable.IsCustomTableColorPanelVisible
             && e.Target != _poolTable.TableColorEditor && e.Target != _poolTable.TableColorComboBox)

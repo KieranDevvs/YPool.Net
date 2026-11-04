@@ -15,7 +15,10 @@ internal sealed class SpanFiller
 
     private readonly List<(double X0, double Y0, double X1, double Y1)> _edges = [];
     private readonly List<(double X, int Dir)> _crossings = [];
-    private double _currentX, _currentY, _subpathStartX, _subpathStartY;
+    private double _currentX;
+    private double _currentY;
+    private double _subpathStartX;
+    private double _subpathStartY;
 
     public void MoveTo(double x, double y)
     {
@@ -42,12 +45,18 @@ internal sealed class SpanFiller
     {
         if (level < SubdivideMax && (PointSegmentDistanceSquared(x0, y0, x3, y3, x1, y1) > MaxFlatnessSquared || PointSegmentDistanceSquared(x0, y0, x3, y3, x2, y2) > MaxFlatnessSquared))
         {
-            double ctrx = (x1 + x2) / 2, ctry = (y1 + y2) / 2;
-            double leftControl1X = (x0 + x1) / 2, leftControl1Y = (y0 + y1) / 2;
-            double rightControl2X = (x2 + x3) / 2, rightControl2Y = (y2 + y3) / 2;
-            double leftControl2X = (leftControl1X + ctrx) / 2, leftControl2Y = (leftControl1Y + ctry) / 2;
-            double rightControl1X = (ctrx + rightControl2X) / 2, rightControl1Y = (ctry + rightControl2Y) / 2;
-            double splitX = (leftControl2X + rightControl1X) / 2, splitY = (leftControl2Y + rightControl1Y) / 2;
+            var ctrx = (x1 + x2) / 2;
+            var ctry = (y1 + y2) / 2;
+            var leftControl1X = (x0 + x1) / 2;
+            var leftControl1Y = (y0 + y1) / 2;
+            var rightControl2X = (x2 + x3) / 2;
+            var rightControl2Y = (y2 + y3) / 2;
+            var leftControl2X = (leftControl1X + ctrx) / 2;
+            var leftControl2Y = (leftControl1Y + ctry) / 2;
+            var rightControl1X = (ctrx + rightControl2X) / 2;
+            var rightControl1Y = (ctry + rightControl2Y) / 2;
+            var splitX = (leftControl2X + rightControl1X) / 2;
+            var splitY = (leftControl2Y + rightControl1Y) / 2;
             Subdivide(level + 1, x0, y0, leftControl1X, leftControl1Y, leftControl2X, leftControl2Y, splitX, splitY);
             Subdivide(level + 1, splitX, splitY, rightControl1X, rightControl1Y, rightControl2X, rightControl2Y, x3, y3);
 
@@ -101,7 +110,8 @@ internal sealed class SpanFiller
             return;
         }
 
-        double minY = double.MaxValue, maxY = double.MinValue;
+        var minY = double.MaxValue;
+        var maxY = double.MinValue;
 
         foreach (var edge in _edges)
         {
@@ -109,7 +119,8 @@ internal sealed class SpanFiller
             maxY = Math.Max(maxY, Math.Max(edge.Y0, edge.Y1));
         }
 
-        int y0 = (int)Math.Ceiling(minY - 0.5), y1 = (int)Math.Ceiling(maxY - 0.5);
+        var y0 = (int)Math.Ceiling(minY - 0.5);
+        var y1 = (int)Math.Ceiling(maxY - 0.5);
         var crossings = _crossings;
 
         for (var y = y0; y < y1; y++)
@@ -125,7 +136,8 @@ internal sealed class SpanFiller
                 }
 
                 var dir = edgeY1 > edgeY0 ? 1 : -1;
-                double top = Math.Min(edgeY0, edgeY1), bottom = Math.Max(edgeY0, edgeY1);
+                var top = Math.Min(edgeY0, edgeY1);
+                var bottom = Math.Max(edgeY0, edgeY1);
 
                 if (sampleY < top || sampleY >= bottom)
                 {
@@ -149,7 +161,8 @@ internal sealed class SpanFiller
                     continue;
                 }
 
-                int spanStart = (int)Math.Ceiling(crossings[i].X - 0.5), spanEnd = (int)Math.Ceiling(crossings[i + 1].X - 0.5);
+                var spanStart = (int)Math.Ceiling(crossings[i].X - 0.5);
+                var spanEnd = (int)Math.Ceiling(crossings[i + 1].X - 0.5);
 
                 if (spanEnd > spanStart)
                 {

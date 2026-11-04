@@ -30,7 +30,8 @@ public class EndToEndTests
     {
         var alice = _server.Connect("alice");
         var bob = _server.Connect("bob");
-        PoolTableClient? aliceTable = null, bobTable = null;
+        PoolTableClient? aliceTable = null;
+        PoolTableClient? bobTable = null;
         alice.Room.JoinedTable += tableClient => aliceTable = tableClient;
         bob.Room.JoinedTable += tableClient => bobTable = tableClient;
 
@@ -56,7 +57,8 @@ public class EndToEndTests
     {
         var cue = table.Pool.GetBall(0);
         var target = table.Pool.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X.Raw - (long)cue.X.Raw, deltaY = target.Y.Raw - (long)cue.Y.Raw;
+        var deltaX = target.X.Raw - (long)cue.X.Raw;
+        var deltaY = target.Y.Raw - (long)cue.Y.Raw;
         var length = Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
         var pull = Fixed.FromInt(power).Raw / length;
         var cueTip = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
@@ -104,7 +106,8 @@ public class EndToEndTests
     public void ResigningEndsTheGameForBothAndRecordsIt()
     {
         var game = StartGame(new TableOptions { Rated = true });
-        int over = 0, games = game.AliceTable.FinishedGameCount;
+        var over = 0;
+        var games = game.AliceTable.FinishedGameCount;
         game.AliceTable.GameOver += _ => over++;
         game.BobTable.GameOver += _ => over++;
         game.AliceTable.Resign();

@@ -15,7 +15,8 @@ public class FontMetricsTests
     [Fact]
     public void AscentDescentLeadingAndEveryLatinWidthMatchBaseline()
     {
-        int lines = 0, widths = 0;
+        var lines = 0;
+        var widths = 0;
 
         foreach (var line in TestData.ReadLines(TestData.PathOf("ui", "awt_font_metrics.txt.gz")))
         {

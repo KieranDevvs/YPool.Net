@@ -228,14 +228,16 @@ public class CueSprite : YahooComponent, IWireSerializable
         /// <summary>(x, y) is inside; a negative size contains nothing, and an edge that overflows past <c>int.MaxValue</c> is treated as unbounded.</summary>
         public readonly bool Contains(int pointX, int pointY)
         {
-            int width = Width, height = Height;
+            var width = Width;
+            var height = Height;
 
             if ((width | height) < 0)
             {
                 return false;
             }
 
-            int x = X, y = Y;
+            var x = X;
+            var y = Y;
 
             if (pointX < x || pointY < y)
             {
@@ -463,7 +465,8 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (!IsActive)
         {
@@ -479,7 +482,8 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public override bool OnMouseDrag(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (!IsActive)
         {
@@ -492,7 +496,8 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public override bool OnMouseMove(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         var flag = false;
 
@@ -506,7 +511,8 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (!IsActive)
         {

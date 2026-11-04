@@ -79,7 +79,9 @@ public sealed class AccountClient(HttpClient http, Uri loginUrl, Uri registerUrl
     /// <summary>Parses the legacy plain-text reply.</summary>
     public static AccountResponse Parse(string body)
     {
-        string? cookie = null, token = null, message = null;
+        string? cookie = null;
+        string? token = null;
+        string? message = null;
         var error = false;
 
         foreach (var raw in body.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))

@@ -76,7 +76,10 @@ public sealed class RgbColor : IEquatable<RgbColor>
 
     private RgbColor ComputeBrighter()
     {
-        int red = RedChannel, green = GreenChannel, blue = BlueChannel, alpha = AlphaChannel;
+        var red = RedChannel;
+        var green = GreenChannel;
+        var blue = BlueChannel;
+        var alpha = AlphaChannel;
         var minimum = (int)(1.0 / (1.0 - Factor));
 
         if (red == 0 && green == 0 && blue == 0)
@@ -122,7 +125,9 @@ public sealed class RgbColor : IEquatable<RgbColor>
     /// <summary><c>Color.HSBtoRGB</c>.</summary>
     public static int HsbToRgb(float hue, float saturation, float brightness)
     {
-        int red = 0, green = 0, blue = 0;
+        var red = 0;
+        var green = 0;
+        var blue = 0;
 
         if (saturation == 0)
         {

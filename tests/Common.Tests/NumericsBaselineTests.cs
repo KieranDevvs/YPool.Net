@@ -35,7 +35,8 @@ public class NumericsBaselineTests
             foreach (var token in parts.Skip(2))
             {
                 var colon = token.IndexOf(':');
-                string tag = token[..colon], value = token[(colon + 1)..];
+                var tag = token[..colon];
+                var value = token[(colon + 1)..];
 
                 switch (tag)
                 {
@@ -161,8 +162,10 @@ public class NumericsBaselineTests
         foreach (var line in Records("pm").Where(entry => !entry.StartsWith("pm consts", StringComparison.Ordinal)))
         {
             var parts = line.Split(' ');
-            int x = Hex32(parts[1]), y = Hex32(parts[2]);
-            Fixed first = Fixed.FromRaw(x), second = Fixed.FromRaw(y);
+            var x = Hex32(parts[1]);
+            var y = Hex32(parts[2]);
+            var first = Fixed.FromRaw(x);
+            var second = Fixed.FromRaw(y);
             var expectedValues = parts[4..];
 
             void Check(int column, string name, Func<long> actual, bool isLong = false)
@@ -188,8 +191,10 @@ public class NumericsBaselineTests
             Check(8, "arctan2", () => PoolMath.Arctan(first, second).Raw);
             Check(9, "arctan", () => PoolMath.Arctan(Fixed.FromRaw(x % 0x10001)).Raw);
 
-            long longX = ((long)x << 7) ^ y, longY = y;
-            Fixed64 wideFirst = new(longX), wideSecond = new(longY);
+            var longX = ((long)x << 7) ^ y;
+            long longY = y;
+            Fixed64 wideFirst = new(longX);
+            Fixed64 wideSecond = new(longY);
             Check(10, "m2mul", () => (wideFirst * wideSecond).Raw, isLong: true);
             Check(11, "m2div", () => (wideFirst / wideSecond).Raw, isLong: true);
             Check(12, "m2sqrt", () => wideFirst.Sqrt().Raw, isLong: true);

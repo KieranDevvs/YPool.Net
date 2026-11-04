@@ -75,7 +75,8 @@ public readonly struct Fixed64 : IEquatable<Fixed64>, IComparable<Fixed64>, IFor
             return MaxValue;
         }
 
-        long left = dividend.Raw, right = divisor.Raw;
+        var left = dividend.Raw;
+        var right = divisor.Raw;
         var sign = (left >= 0L || right <= 0L) && (left <= 0L || right >= 0L) ? 1 : -1;
 
         return new Fixed64(WrappingMath.Abs(WrappingMath.Divide(left << Fixed.FractionBits, right)) * sign);

@@ -57,7 +57,8 @@ public class TraceReplayTests
         var jumps = new List<string>();
         string? game = null;
         ShotReplay? replay = null;
-        int shots = 0, lineNo = 0;
+        var shots = 0;
+        var lineNo = 0;
 
         foreach (var line in ReadLines(PathOf("physics", "po", file)))
         {
@@ -158,7 +159,10 @@ public class TraceReplayTests
 
         string? game = null;
         string? lastGoodSnap = null;
-        int ticks = 0, totalTicks = 0, shots = 0, lineNo = 0;
+        var ticks = 0;
+        var totalTicks = 0;
+        var shots = 0;
+        var lineNo = 0;
 
         foreach (var line in ReadLines(PathOf("physics", "po", file)))
         {

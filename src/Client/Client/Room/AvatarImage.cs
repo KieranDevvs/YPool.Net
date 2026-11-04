@@ -36,7 +36,8 @@ public class AvatarImage : YahooImage
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         ClientPlatform.OpenUrl?.Invoke($"http://{_applet.AvatarHost}/");
 

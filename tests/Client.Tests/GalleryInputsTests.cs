@@ -284,7 +284,8 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 Key(headless, Keys.End, 0, 1);
                 Key(headless, Keys.Left, ModifierKeys.Shift, 4);
 
-                int x = WorldLeft(headless, _widgets[1]), y = WorldTop(headless, _widgets[1]) + 5;
+                var x = WorldLeft(headless, _widgets[1]);
+                var y = WorldTop(headless, _widgets[1]) + 5;
                 headless.Send(MouseEventKind.Down, x + 12, y);
                 headless.Send(MouseEventKind.Drag, x + 40, y);
                 headless.Send(MouseEventKind.Drag, x + 70, y);

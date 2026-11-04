@@ -111,7 +111,8 @@ public class CaptureReplayTests(ITestOutputHelper output)
 
         var added = new List<int>();
         var removed = new List<int>();
-        int x = 0, y = 0;
+        var x = 0;
+        var y = 0;
 
         while (x < expectedKeys.Length || y < actualKeys.Length)
         {

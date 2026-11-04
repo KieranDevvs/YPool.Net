@@ -25,7 +25,8 @@ public sealed class Polygon
     {
         if (NPoints >= XPoints.Length)
         {
-            int[] largerXPoints = new int[NPoints * 2], largerYPoints = new int[NPoints * 2];
+            var largerXPoints = new int[NPoints * 2];
+            var largerYPoints = new int[NPoints * 2];
             Array.Copy(XPoints, largerXPoints, NPoints);
             Array.Copy(YPoints, largerYPoints, NPoints);
             XPoints = largerXPoints;

@@ -8,13 +8,13 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace YPool.CodeStyle;
 
-/// <summary>Reports the repository's code-style rules, YP0001 to YP0006 (see <see cref="Rules"/>).</summary>
+/// <summary>Reports the repository's code-style rules, YP0001 to YP0007 (see <see cref="Rules"/>).</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StyleAnalyzer : DiagnosticAnalyzer
 {
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(
         Rules.UseInterpolation, Rules.OneTypePerFile, Rules.FileNameMatchesType, Rules.BlankLineAroundBlock,
-        Rules.BlankLineBeforeJump, Rules.FullWords);
+        Rules.BlankLineBeforeJump, Rules.FullWords, Rules.OneVariablePerDeclaration);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -64,6 +64,15 @@ public sealed class StyleAnalyzer : DiagnosticAnalyzer
                     context.ReportDiagnostic(Diagnostic.Create(Rules.FileNameMatchesType, IdentifierOf(primary).GetLocation(),
                         TypeLayout.NameOf(primary)));
                 }
+            }
+        }
+
+        foreach (var declaration in Declarations.WithSeveralVariables(root))
+        {
+            foreach (var variable in declaration.Variables.Skip(1))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rules.OneVariablePerDeclaration, variable.Identifier.GetLocation(),
+                    variable.Identifier.ValueText));
             }
         }
 

@@ -15,7 +15,12 @@ public static class Ratings
     public static int[] Compute(int[] oldRating, int[] turnResult)
     {
         var newRating = (int[])oldRating.Clone();
-        int winnerSum = 0, winnerCount = 0, loserSum = 0, loserCount = 0, drawAverage = 0, drawCount = 0;
+        var winnerSum = 0;
+        var winnerCount = 0;
+        var loserSum = 0;
+        var loserCount = 0;
+        var drawAverage = 0;
+        var drawCount = 0;
 
         for (var i = 0; i < turnResult.Length; i++)
         {

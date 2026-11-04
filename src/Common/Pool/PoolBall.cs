@@ -287,7 +287,8 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
                 if (!overPocket)
                 {
-                    Fixed fromX = X, fromY = Y;
+                    var fromX = X;
+                    var fromY = Y;
                     // The original also computed a scaled, negated copy of the velocity here; the result was unused and had no side effects.
                     var towardsCenter = new YIVector(this, GameContext.Geometry.CenterPoint);
                     towardsCenter.Normalize();

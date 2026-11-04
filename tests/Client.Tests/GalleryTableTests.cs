@@ -59,7 +59,8 @@ public class GalleryTableTests(ITestOutputHelper output)
     /// <summary>The 23x34 stand-in for avatar n (as GalleryTable.java's).</summary>
     internal static PixelImage Avatar(int index)
     {
-        const int width = 23, height = 34;
+        const int width = 23;
+        const int height = 34;
         var pixels = new int[width * height];
         var face = unchecked((int)0xff000000) | ((index * 53 + 80) & 255) << 16 | ((index * 97 + 40) & 255) << 8 | ((index * 31 + 150) & 255);
 
@@ -76,7 +77,8 @@ public class GalleryTableTests(ITestOutputHelper output)
 
     private static PixelImage Logo()
     {
-        const int width = 88, height = 31;
+        const int width = 88;
+        const int height = 31;
         var pixels = new int[width * height];
 
         for (var y = 0; y < height; y++)

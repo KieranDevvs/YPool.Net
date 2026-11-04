@@ -202,7 +202,8 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         for (var i = 0; i < lines.Length; i++)
         {
             var parts = lines[i].Split(' ');
-            int width = int.Parse(parts[0], CultureInfo.InvariantCulture), height = int.Parse(parts[1], CultureInfo.InvariantCulture);
+            var width = int.Parse(parts[0], CultureInfo.InvariantCulture);
+            var height = int.Parse(parts[1], CultureInfo.InvariantCulture);
             var expected = parts.Skip(2).Select(hex => unchecked((int)uint.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture))).ToArray();
             var image = list.Image[i];
             Assert.Equal((width, height), (image.Width, image.Height));
@@ -213,14 +214,16 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     private static void Click(YahooFrame frame, YahooComponent component)
     {
         var container = frame.Container!;
-        int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
+        var x = component.GetWorldLeft(container) + component.Width / 2;
+        var y = component.GetWorldTop(container) + component.Height / 2;
         container.DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Down, x, y));
         container.DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Up, x, y));
     }
 
     private static void ClickIn(YahooControl container, YahooComponent component)
     {
-        int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
+        var x = component.GetWorldLeft(container) + component.Width / 2;
+        var y = component.GetWorldTop(container) + component.Height / 2;
         ((YahooContainer)container).DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Down, x, y));
         ((YahooContainer)container).DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Up, x, y));
     }
@@ -421,7 +424,8 @@ public class GalleryDialogsTests(ITestOutputHelper output)
             {
                 later!(PixelImage.FromPixels(180, 180, AvatarPicture()));
                 using var after = host.Paint(frame);
-                int x = avatarImage.GetWorldLeft(frame.Container!) + 50, y = avatarImage.GetWorldTop(frame.Container!) + 50;
+                var x = avatarImage.GetWorldLeft(frame.Container!) + 50;
+                var y = avatarImage.GetWorldTop(frame.Container!) + 50;
                 Assert.NotEqual(before.GetPixel(x, y), after.GetPixel(x, y));
             }
 

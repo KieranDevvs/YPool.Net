@@ -170,7 +170,9 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
     public void HandleTableColorSliderChange(char channel, int value)
     {
         var color = _currentTableColor ?? ColorValues[0]!;
-        int red = color.RedChannel, green = color.GreenChannel, blue = color.BlueChannel;
+        var red = color.RedChannel;
+        var green = color.GreenChannel;
+        var blue = color.BlueChannel;
 
         switch (channel)
         {

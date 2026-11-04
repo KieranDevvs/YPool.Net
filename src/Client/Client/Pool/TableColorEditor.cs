@@ -41,7 +41,8 @@ public class TableColorEditor : YahooComponent
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (!Clipped)
         {
@@ -64,7 +65,8 @@ public class TableColorEditor : YahooComponent
 
     public override bool OnMouseDrag(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (!Clipped)
         {

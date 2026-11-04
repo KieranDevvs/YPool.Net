@@ -54,7 +54,8 @@ public class TableBehaviourTests
     private static void Click(FakeGamesTable table, YahooComponent component, ModifierKeys modifiers = ModifierKeys.None)
     {
         var container = table.Listener<TableTitle>()!.Frame!.Container!;
-        int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
+        var x = component.GetWorldLeft(container) + component.Width / 2;
+        var y = component.GetWorldTop(container) + component.Height / 2;
         container.DispatchEvent(new MouseEvent(container, 100000, MouseEventKind.Down, x, y, modifiers));
         container.DispatchEvent(new MouseEvent(container, 100100, MouseEventKind.Up, x, y, modifiers));
     }

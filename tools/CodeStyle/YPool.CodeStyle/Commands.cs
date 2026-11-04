@@ -90,6 +90,7 @@ public static class Commands
         ("format", "dotnet format: braces, var, usings and the other .editorconfig rules", FormatAsync),
         ("interpolation", "YP0001 string interpolation", path => RunOnSolutionAsync(path, InterpolationFixer.RunAsync)),
         ("types", "YP0002/YP0003 one type per file, named after it", path => RunOnSolutionAsync(path, TypeSplitter.RunAsync)),
+        ("declarations", "YP0007 one variable per declaration", path => RunOnSolutionAsync(path, DeclarationSplitter.RunAsync)),
         ("usings", "usings each file needs, and no others", path => RunOnSolutionAsync(path, UsingsFixer.RunAsync)),
         ("spacing", "YP0004/YP0005 blank lines", path => RunOnSolutionAsync(path, SpacingFixer.RunAsync)),
     ];

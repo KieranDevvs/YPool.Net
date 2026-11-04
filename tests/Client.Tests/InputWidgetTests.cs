@@ -107,7 +107,8 @@ public class InputWidgetTests
 
         using (headless)
         {
-            int x = box.GetWorldLeft(headless.Container), y = box.GetWorldTop(headless.Container) + 5;
+            var x = box.GetWorldLeft(headless.Container);
+            var y = box.GetWorldTop(headless.Container) + 5;
             headless.Send(MouseEventKind.Down, x + 12, y);
             headless.Send(MouseEventKind.Drag, x + 70, y);
             headless.Send(MouseEventKind.Up, x + 70, y);
@@ -187,7 +188,8 @@ public class InputWidgetTests
             var list = Assert.IsType<ComboDropDown>(combo.DropDown);
             Assert.Same(list, headless.Container.FocusedComponent);
 
-            int listX = list.GetWorldLeft(headless.Container), listY = list.GetWorldTop(headless.Container);
+            var listX = list.GetWorldLeft(headless.Container);
+            var listY = list.GetWorldTop(headless.Container);
             headless.Send(MouseEventKind.Move, listX + 20, listY + 20);
             Assert.Equal(1, combo.HighlightIndex);
 

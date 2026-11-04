@@ -30,7 +30,8 @@ public class PoolAreaBehaviourTests
         headless.Show();
         table.Start();
         Paint(headless);
-        int aimerX = table.Area.PoolAimer.GetWorldLeft(headless.Container), aimerY = table.Area.PoolAimer.GetWorldTop(headless.Container);
+        var aimerX = table.Area.PoolAimer.GetWorldLeft(headless.Container);
+        var aimerY = table.Area.PoolAimer.GetWorldTop(headless.Container);
 
         return (headless, table, aimerX, aimerY);
     }
@@ -87,7 +88,8 @@ public class PoolAreaBehaviourTests
             var white = table.Pool.GetBall(0);
             var (cueX, cueY) = OnCue(table, aimerX, aimerY, 60);
             // drag the cue round to below the ball: the shot goes up
-            int dragX = aimerX + (int)white.FloatX, dragY = aimerY + (int)white.FloatY + 70;
+            var dragX = aimerX + (int)white.FloatX;
+            var dragY = aimerY + (int)white.FloatY + 70;
             headless.Send(MouseEventKind.Down, cueX, cueY);
             Assert.True(table.Area.CueSprite.IsGrabbed);
             headless.Send(MouseEventKind.Drag, (cueX + dragX) / 2, (cueY + dragY) / 2);
@@ -249,7 +251,8 @@ public class PoolAreaBehaviourTests
         using (headless)
         {
             var english = table.Area.English;
-            int englishX = english.GetWorldLeft(headless.Container), englishY = english.GetWorldTop(headless.Container);
+            var englishX = english.GetWorldLeft(headless.Container);
+            var englishY = english.GetWorldTop(headless.Container);
             // the ball's centre is at (2 + 23, 20 + 23); the mark may go 13 px from it
             Assert.Equal((0F, 0F), (english.GetPosition().X, english.GetPosition().Y));
             english.SetChanged(false);
@@ -288,7 +291,8 @@ public class PoolAreaBehaviourTests
         {
             var white = table.Pool.GetBall(0);
             var sprite = table.Area.BallSprites[0];
-            int ballX = aimerX + (int)white.FloatX, by = aimerY + (int)white.FloatY;
+            var ballX = aimerX + (int)white.FloatX;
+            var by = aimerY + (int)white.FloatY;
 
             headless.Send(MouseEventKind.Down, ballX, by);
             Assert.True(table.Area.PlacingBall);
@@ -302,7 +306,8 @@ public class PoolAreaBehaviourTests
             Assert.Equal(154F, white.FloatX); // the ball itself doesn't move until the table says so
 
             headless.Send(MouseEventKind.Up, ballX - 40, by - 50);
-            Fixed x = Fixed.FromInt(ballX - 40 - aimerX), y = Fixed.FromInt(by - 50 - aimerY);
+            var x = Fixed.FromInt(ballX - 40 - aimerX);
+            var y = Fixed.FromInt(by - 50 - aimerY);
             Assert.Contains($"updatePB:0,{x},{y}", table.Log);
             Assert.False(table.Area.PlacingBall);
             Assert.Equal(20, sprite.RowSpan);
@@ -322,8 +327,10 @@ public class PoolAreaBehaviourTests
         {
             var white = table.Pool.GetBall(0);
             var sprite = table.Area.BallSprites[0];
-            int left = sprite.Left, top = sprite.Top;
-            int ballX = aimerX + (int)white.FloatX, by = aimerY + (int)white.FloatY;
+            var left = sprite.Left;
+            var top = sprite.Top;
+            var ballX = aimerX + (int)white.FloatX;
+            var by = aimerY + (int)white.FloatY;
             headless.Send(MouseEventKind.Down, ballX, by);
             headless.Send(MouseEventKind.Drag, ballX + 60, by - 40);
             headless.Send(MouseEventKind.Up, ballX + 60, by - 40);
@@ -377,7 +384,8 @@ public class PoolAreaBehaviourTests
         headless.Show();
 
         Assert.False(table.Area.Ready);
-        int aimerX = table.Area.PoolAimer.GetWorldLeft(headless.Container), aimerY = table.Area.PoolAimer.GetWorldTop(headless.Container);
+        var aimerX = table.Area.PoolAimer.GetWorldLeft(headless.Container);
+        var aimerY = table.Area.PoolAimer.GetWorldTop(headless.Container);
         headless.Send(MouseEventKind.Down, aimerX + 33, aimerY + 33);
         Assert.DoesNotContain(table.Log, entry => entry.StartsWith("setSlot", StringComparison.Ordinal));
 
@@ -409,7 +417,8 @@ public class PoolAreaBehaviourTests
             trainingTable.Area.ShowResetButton();
             var resetButton = trainingTable.Area.ResetButton!;
             Paint(trainingHeadless);
-            int buttonX = resetButton.GetWorldLeft(trainingHeadless.Container) + 5, by = resetButton.GetWorldTop(trainingHeadless.Container) + 5;
+            var buttonX = resetButton.GetWorldLeft(trainingHeadless.Container) + 5;
+            var by = resetButton.GetWorldTop(trainingHeadless.Container) + 5;
             trainingHeadless.Send(MouseEventKind.Down, buttonX, by);
             trainingHeadless.Send(MouseEventKind.Up, buttonX, by);
             Assert.Contains("reset", trainingTable.Log);

@@ -46,7 +46,8 @@ public class SeatNameLabel : YahooComponent
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (IsInside(x, y))
         {
@@ -59,7 +60,8 @@ public class SeatNameLabel : YahooComponent
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (_pressed && IsInside(x, y))
         {

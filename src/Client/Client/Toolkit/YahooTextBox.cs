@@ -146,7 +146,8 @@ public class YahooTextBox : YahooComponent, ITimerHandler
     {
         if (SelectionAnchor >= 0)
         {
-            int from, to;
+            int from;
+            int to;
 
             if (Caret < SelectionAnchor)
             {
@@ -168,7 +169,8 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (Enabled)
         {
@@ -182,7 +184,8 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
     public override bool OnMouseDrag(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         MoveCaretTo(e, x, y);
 
@@ -191,7 +194,8 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         MoveCaretTo(e, x, y);
 
@@ -205,7 +209,8 @@ public class YahooTextBox : YahooComponent, ITimerHandler
     {
         if (SelectionAnchor >= 0)
         {
-            int from, to;
+            int from;
+            int to;
 
             if (Caret < SelectionAnchor)
             {
@@ -278,7 +283,8 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         if (SelectionAnchor >= 0)
         {
             var anchorX = SelectionAnchor >= ScrollStart ? metrics.CharactersWidth(shown, ScrollStart, SelectionAnchor - ScrollStart) : 0;
-            int start, startX;
+            int start;
+            int startX;
 
             if (Caret < SelectionAnchor)
             {

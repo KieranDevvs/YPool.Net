@@ -270,7 +270,8 @@ public class YahooControl : YahooComponent
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (DragImage is null)
         {
@@ -436,7 +437,8 @@ public class YahooControl : YahooComponent
             BackgroundDirty = Dirty = false;
         }
 
-        int left = graphics.Left, top = graphics.Top;
+        var left = graphics.Left;
+        var top = graphics.Top;
 
         foreach (var component in Children)
         {
@@ -463,7 +465,8 @@ public class YahooControl : YahooComponent
 
         if (LayoutMode == 1)
         {
-            int columns = 0, rows = 0;
+            var columns = 0;
+            var rows = 0;
 
             for (var row = 0; row < GridSize; row++)
             {
@@ -509,7 +512,8 @@ public class YahooControl : YahooComponent
                 RowPosition[0] = spareH / 2;
             }
 
-            int grownColumns = 0, grownRows = 0;
+            var grownColumns = 0;
+            var grownRows = 0;
 
             for (var i = 0; i < GridSize; i++)
             {
@@ -816,7 +820,8 @@ public class YahooControl : YahooComponent
         }
         else if (LayoutMode == 2)
         {
-            int width = 0, height = 0;
+            var width = 0;
+            var height = 0;
 
             foreach (var component in Children)
             {
@@ -829,7 +834,10 @@ public class YahooControl : YahooComponent
         }
         else if (LayoutMode == 1)
         {
-            int cellWidth = 0, cellHeight = 0, columns = 0, rows = 0;
+            var cellWidth = 0;
+            var cellHeight = 0;
+            var columns = 0;
+            var rows = 0;
 
             for (var row = 0; row < GridSize; row++)
             {
@@ -888,7 +896,8 @@ public class YahooControl : YahooComponent
             return;
         }
 
-        int graphicsLeft = g.Left, graphicsTop = g.Top;
+        var graphicsLeft = g.Left;
+        var graphicsTop = g.Top;
 
         foreach (var component in Children)
         {
@@ -926,7 +935,8 @@ public class YahooControl : YahooComponent
                 return;
             }
 
-            int left = low, right = high;
+            var left = low;
+            var right = high;
             var pivot = items[(low + high) / 2];
 
             while (left <= right)

@@ -12,7 +12,8 @@ internal static class Rendering
     public static SKBitmap Render(int width, int height, Action<Graphics> draw, RenderSettings? settings = null)
     {
         settings ??= RenderSettings.Exact;
-        int deviceWidth = (int)MathF.Round(width * settings.Scale), deviceHeight = (int)MathF.Round(height * settings.Scale);
+        var deviceWidth = (int)MathF.Round(width * settings.Scale);
+        var deviceHeight = (int)MathF.Round(height * settings.Scale);
         var bitmap = new SKBitmap(new SKImageInfo(deviceWidth, deviceHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.White);
@@ -68,7 +69,8 @@ internal static class Rendering
     /// <summary>Writes expected | actual | difference side by side, for looking at failures.</summary>
     public static string SaveComparison(SKBitmap expected, SKBitmap actual, string name)
     {
-        int width = Math.Max(expected.Width, actual.Width), height = Math.Max(expected.Height, actual.Height);
+        var width = Math.Max(expected.Width, actual.Width);
+        var height = Math.Max(expected.Height, actual.Height);
         using var sheet = new SKBitmap(width * 3, height);
 
         using (var canvas = new SKCanvas(sheet))

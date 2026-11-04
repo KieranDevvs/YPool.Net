@@ -32,7 +32,8 @@ public class YahooGameBrought : YahooControl
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (e.Target == _logo)
         {

@@ -20,7 +20,8 @@ public static partial class PoolMath
     /// <summary>The angle whose tangent is <paramref name="tan"/>: a binary search of the tangent table.</summary>
     public static Fixed TanToAngle(Fixed tan)
     {
-        int low, high;
+        int low;
+        int high;
 
         if (tan >= Fixed.Zero)
         {
@@ -33,7 +34,8 @@ public static partial class PoolMath
             high = 255;
         }
 
-        int middle, delta;
+        int middle;
+        int delta;
 
         do
         {

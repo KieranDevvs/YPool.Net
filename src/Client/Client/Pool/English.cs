@@ -98,7 +98,8 @@ public class English : YahooControl, IWireSerializable
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (e.Modifiers == ModifierKeys.Meta)
         {
@@ -120,7 +121,8 @@ public class English : YahooControl, IWireSerializable
 
     public override bool OnMouseDrag(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         _scratch.SetCoordinates(x - _ballX, y - _ballY);
 
@@ -136,7 +138,8 @@ public class English : YahooControl, IWireSerializable
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         _scratch.SetCoordinates(x - _ballX, y - _ballY);
 

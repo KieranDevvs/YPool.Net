@@ -28,7 +28,8 @@ public class ShotRecorderTests
         var alice = _server.Connect("alice", options: new ClientOptions { NextRandom = _ => 0, ShotRecorder = aliceShots });
         var bob = _server.Connect("bob", options: new ClientOptions { NextRandom = _ => 0, ShotRecorder = bobShots });
 
-        PoolTableClient? aliceTable = null, bobTable = null;
+        PoolTableClient? aliceTable = null;
+        PoolTableClient? bobTable = null;
         alice.Room.JoinedTable += tableClient => aliceTable = tableClient;
         bob.Room.JoinedTable += tableClient => bobTable = tableClient;
 
@@ -53,7 +54,8 @@ public class ShotRecorderTests
         var table = players.Shooter;
         var cue = table.Pool.GetBall(0);
         var target = table.Pool.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X.Raw - (long)cue.X.Raw, deltaY = target.Y.Raw - (long)cue.Y.Raw;
+        var deltaX = target.X.Raw - (long)cue.X.Raw;
+        var deltaY = target.Y.Raw - (long)cue.Y.Raw;
         var pull = Fixed.FromInt(power).Raw / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
         var cueTip = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
 
@@ -148,7 +150,8 @@ public class ShotRecorderTests
 
         for (var i = 0; i < read.Count; i++)
         {
-            ShotCapture original = captures[i], readBack = read[i];
+            var original = captures[i];
+            var readBack = read[i];
             Assert.Equal(original.Number, readBack.Number);
             Assert.Equal(original.Shooter, readBack.Shooter);
             Assert.Equal(original.Mine, readBack.Mine);

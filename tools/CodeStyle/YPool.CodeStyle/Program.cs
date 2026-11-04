@@ -19,7 +19,8 @@ public static class Program
           check                 Report every code-style problem left (YP rules and the .editorconfig IDE rules).
           fix                   Fix everything that can be fixed automatically: dotnet format (braces, var,
                                 file-scoped namespaces, usings, formatting), then interpolation (YP0001),
-                                one type per file (YP0002, YP0003) and blank lines (YP0004, YP0005).
+                                one type per file (YP0002, YP0003), one variable per declaration
+                                (YP0007) and blank lines (YP0004, YP0005).
           names [file]          List the names that aren't full words (YP0006) with a suggested name, as a
                                 tab-separated list to review and save as tools/CodeStyle/renames.tsv.
           rename [file]         Apply the renames in tools/CodeStyle/renames.tsv (or [file]).

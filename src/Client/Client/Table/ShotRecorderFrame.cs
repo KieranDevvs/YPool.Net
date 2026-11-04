@@ -28,15 +28,25 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     private readonly RoomApplet _applet;
     private readonly ShotRecorder _recorder;
     private readonly YahooControl _tableSlot = new();
-    private readonly YahooButton _first, _previous, _next, _last;
+    private readonly YahooButton _first;
+    private readonly YahooButton _previous;
+    private readonly YahooButton _next;
+    private readonly YahooButton _last;
     private readonly YahooLabel _position = new("", TextAlignment.Center, 220);
-    private readonly YahooButton _before, _after, _server, _play, _step;
+    private readonly YahooButton _before;
+    private readonly YahooButton _after;
+    private readonly YahooButton _server;
+    private readonly YahooButton _play;
+    private readonly YahooButton _step;
     private readonly YahooCheckBox _slow;
     private readonly YahooLabel _tick = new("", TextAlignment.Left, 160);
     private readonly YahooListBox _details;
     private readonly YahooCheckBox _record;
     private readonly YahooLabel _memory = new("", TextAlignment.Left, 300);
-    private readonly YahooButton _exportShot, _exportAll, _open, _clear;
+    private readonly YahooButton _exportShot;
+    private readonly YahooButton _exportAll;
+    private readonly YahooButton _open;
+    private readonly YahooButton _clear;
     private readonly TimerEntry _timer;
 
     private Viewer? _viewer;

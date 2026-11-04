@@ -57,7 +57,8 @@ public class YahooButton : YahooControl
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         if (Enabled)
         {
@@ -72,7 +73,8 @@ public class YahooButton : YahooControl
 
     public override bool OnMouseDrag(MouseEvent e)
     {
-        int x = e.X, y = e.Y;
+        var x = e.X;
+        var y = e.Y;
 
         _mouseX = x;
         _mouseY = y;

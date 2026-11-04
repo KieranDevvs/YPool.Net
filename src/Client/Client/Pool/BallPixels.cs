@@ -12,7 +12,8 @@ internal static class BallPixels
     /// </summary>
     public static void Grab(PixelImage image, int width, int height, int[] pixels)
     {
-        int copyWidth = Math.Min(width, image.Width), copyHeight = Math.Min(height, image.Height);
+        var copyWidth = Math.Min(width, image.Width);
+        var copyHeight = Math.Min(height, image.Height);
 
         for (var y = 0; y < copyHeight; y++)
         {

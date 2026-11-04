@@ -157,7 +157,8 @@ public class PoolEditorBehaviourTests
             Assert.Contains(dialog, headless.Container.Children);
 
             var button = solids ? dialog.SolidsButton : dialog.StripesButton;
-            int x = button.GetWorldLeft(headless.Container) + 5, y = button.GetWorldTop(headless.Container) + 5;
+            var x = button.GetWorldLeft(headless.Container) + 5;
+            var y = button.GetWorldTop(headless.Container) + 5;
             headless.Send(MouseEventKind.Down, x, y);
             headless.Send(MouseEventKind.Up, x, y);
 

@@ -97,7 +97,8 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
         if (layout.Panel is not null)
         {
-            int x = layout.Panel.GetWorldLeft(container), y = layout.Panel.GetWorldTop(container);
+            var x = layout.Panel.GetWorldLeft(container);
+            var y = layout.Panel.GetWorldTop(container);
 
             if (scene == "pool_editor_drag")
             {
@@ -144,22 +145,28 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
         table.FixRolls();
         PaintNow(headless);
-        int aimerX = area.PoolAimer.GetWorldLeft(container), aimerY = area.PoolAimer.GetWorldTop(container);
+        var aimerX = area.PoolAimer.GetWorldLeft(container);
+        var aimerY = area.PoolAimer.GetWorldTop(container);
         var white = table.Pool.GetBall(0);
-        float whiteX = white.FloatX, whiteY = white.FloatY;
+        var whiteX = white.FloatX;
+        var whiteY = white.FloatY;
 
         if (scene.StartsWith("pool_aim", StringComparison.Ordinal) || scene == "pool_power" || scene == "pool_english")
         {
-            float directionX = whiteX - 275F, directionY = whiteY - 148F;
+            var directionX = whiteX - 275F;
+            var directionY = whiteY - 148F;
             var length = (float)Math.Sqrt(directionX * directionX + directionY * directionY);
             directionX /= length;
             directionY /= length;
-            int pressX = aimerX + (int)(whiteX + directionX * 60F), pressY = aimerY + (int)(whiteY + directionY * 60F);
+            var pressX = aimerX + (int)(whiteX + directionX * 60F);
+            var pressY = aimerY + (int)(whiteY + directionY * 60F);
 
             var target = table.Pool.GetBall(1);
-            float targetDeltaX = target.FloatX - whiteX, targetDeltaY = target.FloatY - 9F - whiteY;
+            var targetDeltaX = target.FloatX - whiteX;
+            var targetDeltaY = target.FloatY - 9F - whiteY;
             var targetDistance = (float)Math.Sqrt(targetDeltaX * targetDeltaX + targetDeltaY * targetDeltaY);
-            int pullX = aimerX + (int)(whiteX - targetDeltaX / targetDistance * 70F), pullY = aimerY + (int)(whiteY - targetDeltaY / targetDistance * 70F);
+            var pullX = aimerX + (int)(whiteX - targetDeltaX / targetDistance * 70F);
+            var pullY = aimerY + (int)(whiteY - targetDeltaY / targetDistance * 70F);
 
             Send(headless, MouseEventKind.Down, pressX, pressY);
             Send(headless, MouseEventKind.Drag, (pressX + pullX) / 2, (pressY + pullY) / 2);
@@ -191,9 +198,11 @@ public class GalleryPoolTests(ITestOutputHelper output)
             if (scene == "pool_power")
             {
                 PaintNow(headless);
-                float middleDeltaX = (whiteX + (pullX - aimerX)) / 2F - whiteX, by = (whiteY + (pullY - aimerY)) / 2F - whiteY;
+                var middleDeltaX = (whiteX + (pullX - aimerX)) / 2F - whiteX;
+                var by = (whiteY + (pullY - aimerY)) / 2F - whiteY;
                 var middleDistance = (float)Math.Sqrt(middleDeltaX * middleDeltaX + by * by);
-                int powerX = aimerX + (int)(whiteX + middleDeltaX / middleDistance * 50F), powerY = aimerY + (int)(whiteY + by / middleDistance * 50F);
+                var powerX = aimerX + (int)(whiteX + middleDeltaX / middleDistance * 50F);
+                var powerY = aimerY + (int)(whiteY + by / middleDistance * 50F);
                 Send(headless, MouseEventKind.Down, powerX, powerY, ModifierKeys.Meta);
                 Send(headless, MouseEventKind.Drag, powerX + (int)(middleDeltaX / middleDistance * 30F), powerY + (int)(by / middleDistance * 30F), ModifierKeys.Meta);
                 Send(headless, MouseEventKind.Drag, powerX + (int)(middleDeltaX / middleDistance * 75F), powerY + (int)(by / middleDistance * 75F), ModifierKeys.Meta);
@@ -201,7 +210,8 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
             if (scene == "pool_english")
             {
-                int englishX = area.English.GetWorldLeft(container), englishY = area.English.GetWorldTop(container);
+                var englishX = area.English.GetWorldLeft(container);
+                var englishY = area.English.GetWorldTop(container);
                 Send(headless, MouseEventKind.Down, englishX + 2 + 23 + 9, englishY + 20 + 23 - 6);
                 Send(headless, MouseEventKind.Drag, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
                 Send(headless, MouseEventKind.Up, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
@@ -210,7 +220,8 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
         if (scene is "pool_ballinhand" or "pool_placed")
         {
-            int ballX = aimerX + (int)whiteX, by = aimerY + (int)whiteY;
+            var ballX = aimerX + (int)whiteX;
+            var by = aimerY + (int)whiteY;
             Send(headless, MouseEventKind.Down, ballX, by);
             Send(headless, MouseEventKind.Drag, ballX - 20, by - 25);
             Send(headless, MouseEventKind.Drag, ballX - 40, by - 50);
@@ -278,7 +289,8 @@ public class GalleryPoolTests(ITestOutputHelper output)
         foreach (var line in TestData.ReadLines(TestData.PathOf("ui", "gallery", "pool_images.txt.gz")))
         {
             var fields = line.Split(' ');
-            int width = int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture), height = int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture);
+            var width = int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture);
+            var height = int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture);
             java[fields[0]] = (width, height, fields.Skip(3).Select(TestData.Hex32).ToArray());
         }
 

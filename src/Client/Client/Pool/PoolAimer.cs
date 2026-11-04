@@ -619,7 +619,8 @@ public class PoolAimer : YahooControl, ITimerHandler
             return _tableArt;
         }
 
-        int width = Width + 2 * TableArtMargin, height = Height + 2 * TableArtMargin;
+        var width = Width + 2 * TableArtMargin;
+        var height = Height + 2 * TableArtMargin;
         var info = new SkiaSharp.SKImageInfo(width, height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul);
 
         using (var surface = SkiaSharp.SKSurface.Create(info))

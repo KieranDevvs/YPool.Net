@@ -293,7 +293,9 @@ internal sealed class ClientReplay
                 var turnNumber = reader.ReadInt();
                 var index = reader.ReadInt();
                 int hintBall = reader.ReadByte();
-                YIPoint cueTip = new(), englishOffset = new(), firstContact = new();
+                YIPoint cueTip = new();
+                YIPoint englishOffset = new();
+                YIPoint firstContact = new();
                 cueTip.Read(reader);
                 englishOffset.Read(reader);
                 firstContact.Read(reader);

@@ -4,7 +4,7 @@ namespace YPool.CodeStyle;
 
 /// <summary>
 /// The repository's code-style rules. They report warnings, which the build treats as errors. Fix them with
-/// <c>dotnet run --project tools/CodeStyle/YPool.CodeStyle -- fix</c> (YP0001-YP0005) or by hand (YP0006: choose
+/// <c>dotnet run --project tools/CodeStyle/YPool.CodeStyle -- fix</c> (YP0001-YP0005, YP0007) or by hand (YP0006: choose
 /// the full name, or add a reviewed line to <c>tools/CodeStyle/renames.tsv</c> and run <c>rename</c>).
 /// </summary>
 public static class Rules
@@ -69,4 +69,14 @@ public static class Rules
         description: "Variables, parameters, fields, properties and methods are named with full words: 'column', not "
             + "'col'. Allowed short names: i, j and k as loop counters, x, y and z (and x1, y2...) as coordinates, "
             + "and the words listed in tools/CodeStyle/abbreviations.txt as allowed.");
+
+    public static readonly DiagnosticDescriptor OneVariablePerDeclaration = new(
+        "YP0007",
+        "One variable per declaration",
+        "Declare '{0}' in a declaration of its own",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A local, field or event declaration declares one variable: 'int x = 0; int y = 0;', not "
+            + "'int x = 0, y = 0;'. A for loop's own declaration and a using or fixed statement's resources are exempt.");
 }

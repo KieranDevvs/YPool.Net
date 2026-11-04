@@ -315,7 +315,8 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
         var game = window.Client.Pool;
         var cue = game.GetBall(0);
         var target = game.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X.Raw - (long)cue.X.Raw, deltaY = target.Y.Raw - (long)cue.Y.Raw;
+        var deltaX = target.X.Raw - (long)cue.X.Raw;
+        var deltaY = target.Y.Raw - (long)cue.Y.Raw;
         var pull = Fixed.FromInt(90).Raw / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
         var cuePoint = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
 

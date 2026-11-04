@@ -19,7 +19,9 @@ public static class WavDecoder
             throw new InvalidDataException("not a WAV file");
         }
 
-        int channels = 0, rate = 0, bits = 0;
+        var channels = 0;
+        var rate = 0;
+        var bits = 0;
         var position = 12;
 
         while (position + 8 <= data.Length)

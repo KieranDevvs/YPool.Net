@@ -22,7 +22,9 @@ public sealed class FontMetrics
         Font = font;
         _font = CreateSkiaFont(font.Typeface, font.Size);
         var metrics = _font.Metrics;
-        float ascent = -metrics.Ascent, descent = metrics.Descent, leading = metrics.Leading;
+        var ascent = -metrics.Ascent;
+        var descent = metrics.Descent;
+        var leading = metrics.Leading;
         Ascent = (int)(0.95f + ascent);
         Descent = (int)(0.95f + descent);
         Leading = (int)(0.95f + descent + leading) - (int)(0.95f + descent);

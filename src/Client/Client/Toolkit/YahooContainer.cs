@@ -310,7 +310,10 @@ public class YahooContainer : YahooControl, ITimerHandler
             }
             else
             {
-                int left = _dirtyLeft, right = _dirtyRight, top = _dirtyTop, bottom = _dirtyBottom;
+                var left = _dirtyLeft;
+                var right = _dirtyRight;
+                var top = _dirtyTop;
+                var bottom = _dirtyBottom;
                 _dirtyLeft = _dirtyTop = _dirtyRight = _dirtyBottom = -1;
                 Host?.Repaint(left, top, right - left + 1, bottom - top + 1);
             }

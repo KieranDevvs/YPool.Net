@@ -22,7 +22,8 @@ using YPool.Client.Core.Transport;
 //   wait <ms>
 //   quit
 // It prints "ready" once in the room and "ok <command>" after each one; it stays connected until stdin closes.
-string name = args[0], password = args[1];
+var name = args[0];
+var password = args[1];
 var host = Argument("--host", "127.0.0.1");
 var port = int.Parse(Argument("--port", "12998"));
 var web = Argument("--web", "http://127.0.0.1:5080/");

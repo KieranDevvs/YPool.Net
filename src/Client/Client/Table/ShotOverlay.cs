@@ -15,9 +15,13 @@ public sealed class ShotOverlay : YahooComponent
 {
     private static readonly RgbColor CueColor = new(0xf0e0b0);
     private static readonly RgbColor AimColor = new(0xffffff);
-    private float _tipX, _tipY, _ballX, _ballY;
+    private float _tipX;
+    private float _tipY;
+    private float _ballX;
+    private float _ballY;
     private bool _visible;
-    private int _originX, _originY;
+    private int _originX;
+    private int _originY;
 
     public ShotOverlay()
         : base(1, 1)
@@ -57,7 +61,8 @@ public sealed class ShotOverlay : YahooComponent
 
         // Clipped to the table, so long cue and aim lines don't run over the buttons below it.
         var graphics = table.Create(0, 0, Width, Height);
-        float deltaX = _tipX - _ballX, deltaY = _tipY - _ballY;
+        var deltaX = _tipX - _ballX;
+        var deltaY = _tipY - _ballY;
         var length = MathF.Sqrt(deltaX * deltaX + deltaY * deltaY);
 
         if (length < 0.001F)
@@ -65,7 +70,8 @@ public sealed class ShotOverlay : YahooComponent
             return;
         }
 
-        float directionX = deltaX / length, directionY = deltaY / length;
+        var directionX = deltaX / length;
+        var directionY = deltaY / length;
         // The cue: from the tip, 180 px back.
         graphics.SetColor(CueColor);
         graphics.DrawLine((int)MathF.Round(_tipX), (int)MathF.Round(_tipY), (int)MathF.Round(_tipX + directionX * 180), (int)MathF.Round(_tipY + directionY * 180));

@@ -54,8 +54,14 @@ internal sealed class PathRenderer
 
     private readonly Action<int, int, int, int> _drawLine;
     private readonly Action<int, int> _drawPixel;
-    private int _xMin, _yMin, _xMax, _yMax;
-    private float _xMinimum, _yMinimum, _xMaximum, _yMaximum;
+    private int _xMin;
+    private int _yMin;
+    private int _xMax;
+    private int _yMax;
+    private float _xMinimum;
+    private float _yMinimum;
+    private float _xMaximum;
+    private float _yMaximum;
 
     private PathRenderer(Action<int, int, int, int> drawLine, Action<int, int> drawPixel, int xMin, int yMin, int xMax, int yMax)
     {
@@ -95,7 +101,10 @@ internal sealed class PathRenderer
             [0.0, ncv, ncv, 0.0, 0.5, 0.0],
             [pcv, 0.0, 1.0, ncv, 1.0, 0.5],
         ];
-        double ellipseX = x, ellipseY = y, ellipseWidth = width, ellipseHeight = height;
+        double ellipseX = x;
+        double ellipseY = y;
+        double ellipseWidth = width;
+        double ellipseHeight = height;
 
         if (ellipseWidth < 0 || ellipseHeight < 0)
         {
@@ -324,7 +333,10 @@ internal sealed class PathRenderer
     {
         // Inside one (X, Y)–(X + 1, Y + 1) box?
         var differentBits = (x1 ^ x2) | (y1 ^ y2);
-        int adjustedX1, adjustedY1, adjustedX2, adjustedY2;
+        int adjustedX1;
+        int adjustedY1;
+        int adjustedX2;
+        int adjustedY2;
 
         if ((differentBits & FixedPointWholeMask) == 0)
         {
@@ -431,7 +443,8 @@ internal sealed class PathRenderer
         var dpx = coefficientAX + coefficientBX;
         var dpy = coefficientAY + by;
 
-        int x1, y1;
+        int x1;
+        int y1;
         var x2 = x0;
         var y2 = y0;
 
@@ -483,7 +496,10 @@ internal sealed class PathRenderer
     {
         var secondHalf = new float[6];
 
-        float xMin, xMax, yMin, yMax;
+        float xMin;
+        float xMax;
+        float yMin;
+        float yMax;
         xMin = xMax = coordinates[0];
         yMin = yMax = coordinates[1];
 
@@ -644,7 +660,8 @@ internal sealed class PathRenderer
         var dpx = coefficientAX + (coefficientBX >> 1) + coefficientCX;
         var dpy = coefficientAY + (by >> 1) + coefficientCY;
 
-        int x1, y1;
+        int x1;
+        int y1;
         var x2 = x0;
         var y2 = y0;
 
@@ -731,8 +748,12 @@ internal sealed class PathRenderer
     {
         var secondHalf = new float[8];
 
-        float middleX, middleY;
-        float xMin, xMax, yMin, yMax;
+        float middleX;
+        float middleY;
+        float xMin;
+        float xMax;
+        float yMin;
+        float yMax;
         xMin = xMax = coordinates[0];
         yMin = yMax = coordinates[1];
 
@@ -785,7 +806,8 @@ internal sealed class PathRenderer
     private void ProcessFirstMonotonicPartOfCubic(float[] coordinates, int[] pixelInfo, float splitParameter)
     {
         var firstPart = new float[8];
-        float middleX, middleY;
+        float middleX;
+        float middleY;
 
         firstPart[0] = coordinates[0];
         firstPart[1] = coordinates[1];
@@ -867,7 +889,8 @@ internal sealed class PathRenderer
     private void ProcessCubic(float[] coordinates, int[] pixelInfo)
     {
         var parameters = new double[4];
-        int count = 0, index;
+        var count = 0;
+        int index;
 
         if ((coordinates[0] > coordinates[2] || coordinates[2] > coordinates[4] || coordinates[4] > coordinates[6])
             && (coordinates[0] < coordinates[2] || coordinates[2] < coordinates[4] || coordinates[4] < coordinates[6]))
@@ -927,7 +950,10 @@ internal sealed class PathRenderer
         var y1 = startCoordinates[startOffset + 1];
         var x2 = endCoordinates[endOffset];
         var y2 = endCoordinates[endOffset + 1];
-        float xMin = _xMinimum, yMin = _yMinimum, xMax = _xMaximum, yMax = _yMaximum;
+        var xMin = _xMinimum;
+        var yMin = _yMinimum;
+        var xMax = _xMaximum;
+        var yMax = _yMaximum;
         ClipResult res;
 
         res = TestAndClip(yMin, yMax, ref y1, ref x1, y2, x2);
@@ -979,7 +1005,8 @@ internal sealed class PathRenderer
         var pixelInfo = new int[5];
         var skip = false;
         var subpathStarted = false;
-        float lastX, lastY;
+        float lastX;
+        float lastY;
         var index = 0;
 
         pixelInfo[0] = 0;

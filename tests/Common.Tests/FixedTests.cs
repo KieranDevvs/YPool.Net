@@ -122,7 +122,8 @@ public sealed class FixedTests
     {
         foreach (var (left, right) in Pairs(1, 400_000))
         {
-            Fixed first = Fixed.FromRaw(left), second = Fixed.FromRaw(right);
+            var first = Fixed.FromRaw(left);
+            var second = Fixed.FromRaw(right);
 
             Assert.Equal(unchecked(left + right), (first + second).Raw);
             Assert.Equal(unchecked(left - right), (first - second).Raw);
@@ -237,7 +238,8 @@ public sealed class FixedTests
         foreach (var left in Longs(5, 300_000))
         {
             var other = right[index++ % right.Length];
-            Fixed64 first = new(left), second = new(other);
+            Fixed64 first = new(left);
+            Fixed64 second = new(other);
 
             Assert.Equal(unchecked(left + other), (first + second).Raw);
             Assert.Equal(unchecked(left - other), (first - second).Raw);

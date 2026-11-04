@@ -347,8 +347,10 @@ public class BallSprite : YahooImage
 
     public float ExactY { get; private set; }
 
-    private float _previousX, _previousY;       // the centre at the end of the previous engine step
-    private float _trackedX, _trackedY; // the centre at the end of the step last tracked
+    private float _previousX;
+    private float _previousY;       // the centre at the end of the previous engine step
+    private float _trackedX;
+    private float _trackedY; // the centre at the end of the step last tracked
     private long _moveStep = -1;        // the engine step that last moved the ball (-1: a jump, or never)
     private bool _tracked;              // an engine position has been tracked
     private bool _smoothed;             // drawn between steps (and not yet put back on its engine position)

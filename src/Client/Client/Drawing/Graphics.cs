@@ -26,7 +26,8 @@ public sealed class Graphics : IDisposable
     private readonly SKPaint _fill;
     private readonly SKPaint _stroke;
     private readonly bool _ownsPaints;
-    private int _translateX, _translateY;          // logical translation (absolute)
+    private int _translateX;
+    private int _translateY;          // logical translation (absolute)
     private PixelRectangle _clip;      // logical clip, absolute coordinates
 
     public Graphics(SKCanvas canvas, RenderSettings settings, int width, int height)
@@ -124,7 +125,9 @@ public sealed class Graphics : IDisposable
 
     private SKRect DeviceRectangle(int x, int y, int width, int height)
     {
-        int absoluteX = _translateX + x, absoluteY = _translateY + y;
+        var absoluteX = _translateX + x;
+        var absoluteY = _translateY + y;
+
         return new SKRect(ToDevice(absoluteX), ToDevice(absoluteY), ToDevice(absoluteX + width), ToDevice(absoluteY + height));
     }
 
@@ -209,7 +212,9 @@ public sealed class Graphics : IDisposable
     /// <summary><c>Graphics.fill3DRect</c>.</summary>
     public void Fill3DRectangle(int x, int y, int width, int height, bool raised)
     {
-        RgbColor color = Color, brighter = color.Brighter(), darker = color.Darker();
+        var color = Color;
+        var brighter = color.Brighter();
+        var darker = color.Darker();
 
         if (!raised)
         {
@@ -229,7 +234,9 @@ public sealed class Graphics : IDisposable
     /// <summary><c>Graphics.draw3DRect</c>.</summary>
     public void Draw3DRectangle(int x, int y, int width, int height, bool raised)
     {
-        RgbColor color = Color, brighter = color.Brighter(), darker = color.Darker();
+        var color = Color;
+        var brighter = color.Brighter();
+        var darker = color.Darker();
         SetColor(raised ? brighter : darker);
         DrawLine(x, y, x, y + height);
         DrawLine(x + 1, y, x + width - 1, y);
@@ -307,9 +314,12 @@ public sealed class Graphics : IDisposable
     /// <summary>The original's line loop at 1× (relative coordinates, both ends included).</summary>
     private void DrawRasterLine(SKPaint paint, int x1, int y1, int x2, int y2)
     {
-        int deltaX = Math.Abs(x2 - x1), deltaY = Math.Abs(y2 - y1);
-        int stepX = x1 < x2 ? 1 : -1, stepY = y1 < y2 ? 1 : -1;
-        int major = Math.Max(deltaX, deltaY), minor = Math.Min(deltaX, deltaY);
+        var deltaX = Math.Abs(x2 - x1);
+        var deltaY = Math.Abs(y2 - y1);
+        var stepX = x1 < x2 ? 1 : -1;
+        var stepY = y1 < y2 ? 1 : -1;
+        var major = Math.Max(deltaX, deltaY);
+        var minor = Math.Min(deltaX, deltaY);
 
         if (major == 0)
         {
@@ -404,7 +414,8 @@ public sealed class Graphics : IDisposable
         private readonly SKPath? _path = graphics._scale == 1 ? null : new SKPath();
         private readonly SpanFiller? _spans = graphics._scale == 1 ? new SpanFiller() : null;
         private SKPaint? _spanPaint;
-        private double _adjX, _adjY;
+        private double _adjX;
+        private double _adjY;
 
         private bool Exact => _spans is not null;
 
@@ -423,7 +434,8 @@ public sealed class Graphics : IDisposable
                 return (x + 0.5, y + 0.5, 0.5, 0.5); // fits the original runtime's oval and round-rect fills (see SpanFiller)
             }
 
-            double snappedX = Math.Floor(x + 0.25) + 0.25, snappedY = Math.Floor(y + 0.25) + 0.25;
+            var snappedX = Math.Floor(x + 0.25) + 0.25;
+            var snappedY = Math.Floor(y + 0.25) + 0.25;
 
             return (snappedX, snappedY, snappedX - x, snappedY - y);
         }
@@ -451,8 +463,10 @@ public sealed class Graphics : IDisposable
         public void CubicTo(double x1, double y1, double x2, double y2, double x3, double y3)
         {
             var (adjustedX, adjustedY, shiftX, shiftY) = Adjust(x3, y3);
-            double c1x = x1 + graphics._translateX + _adjX, c1y = y1 + graphics._translateY + _adjY;
-            double c2x = x2 + graphics._translateX + shiftX, c2y = y2 + graphics._translateY + shiftY;
+            var c1x = x1 + graphics._translateX + _adjX;
+            var c1y = y1 + graphics._translateY + _adjY;
+            var c2x = x2 + graphics._translateX + shiftX;
+            var c2y = y2 + graphics._translateY + shiftY;
             _adjX = shiftX;
             _adjY = shiftY;
             _path?.CubicTo(Scaled(c1x), Scaled(c1y), Scaled(c2x), Scaled(c2y), Scaled(adjustedX), Scaled(adjustedY));
