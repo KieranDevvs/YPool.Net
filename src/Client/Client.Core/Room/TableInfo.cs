@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace YPool.Client.Core.Room;
 
-/// <summary>A table as the room list shows it (Java <c>y.yutils.Table</c>).</summary>
+/// <summary>A table as the room list shows it.</summary>
 public sealed class TableInfo
 {
     internal TableInfo(int number, Dictionary<string, string> properties, long createdTimeMilliseconds)

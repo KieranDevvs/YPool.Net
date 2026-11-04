@@ -6,7 +6,7 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.po.YahooPoolTable</c>: relays aiming (cue, english, ball in hand, called pocket) and strikes
+/// Relays aiming (cue, english, ball in hand, called pocket) and strikes
 /// to watchers, runs the authoritative physics, and broadcasts the shot result when the balls stop.
 /// </summary>
 public sealed class PoolTable : Table, IPoolHandler
@@ -14,7 +14,7 @@ public sealed class PoolTable : Table, IPoolHandler
     // The shooter's reported shot result is read and ignored (one reused instance, not one per shot).
     private readonly ShotResult _ignoredShotResult = new();
 
-    // Command bytes (low byte of the Java '\uFFxx' chars, as the signed bytes clients send).
+    // Command bytes (low byte of the original's '\uFFxx' chars, as the signed bytes clients send).
     private const int ChangeCue = unchecked((sbyte)0x80);
     private const int ChangeEnglish = unchecked((sbyte)0x81);
     private const int Strike = unchecked((sbyte)0x82);
@@ -44,7 +44,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
     public PoolGame? Pool => Game as PoolGame;
 
-    /// <summary>The last turn number a client reported (unused by the rules, as in Java).</summary>
+    /// <summary>The last turn number a client reported (unused by the rules, as in the original).</summary>
     public int TurnNumber { get; private set; }
 
     public override int GetGameId()
@@ -75,7 +75,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
     protected override long MinimumRatedGameDurationMilliseconds => 0;
 
-    // A new game per open, but one context per table object: consecutive games share it as they shared the JVM.
+    // A new game per open, but one context per table object: consecutive games share it as they shared the original's process.
     // Created on first use: most of a room's 255 tables are never opened.
     protected override Game CreateGame() => new PoolGame(_context ??= new PoolContext());
 
@@ -95,7 +95,7 @@ public sealed class PoolTable : Table, IPoolHandler
         base.Close();
     }
 
-    /// <summary>One physics tick (Java's 15 ms <c>ReverseClock</c> calling <c>poolEngine.handleTimer</c>).</summary>
+    /// <summary>One 15 ms physics tick of the engine.</summary>
     internal void Tick() => Pool?.Engine.HandleTimer(15);
 
     protected override void DoUpdateGame(ClientSession id)
@@ -166,7 +166,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
                 break;
             case UpdateGame:
-                // The shooter's own shot result. The server trusts its own simulation instead, as Java did.
+                // The shooter's own shot result. The server trusts its own simulation instead, as the original did.
                 TurnNumber = input.ReadInt();
                 _ignoredShotResult.Reset(); // Read appends to its lists
                 _ignoredShotResult.Read(input);
@@ -216,7 +216,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
                 break;
             case NumericPrecision:
-                // The client's numeric self-test report; Java ignored it too.
+                // The client's numeric self-test report; the original ignored it too.
                 input.ReadString();
                 break;
             default:
@@ -226,7 +226,7 @@ public sealed class PoolTable : Table, IPoolHandler
     }
 
     /// <summary>
-    /// Only the player whose turn it is may call a pocket, pick a group or move the ball in hand. Java accepted
+    /// Only the player whose turn it is may call a pocket, pick a group or move the ball in hand. The original accepted
     /// these from anyone at the table and applied them to the shooter (see docs/divergences.md).
     /// </summary>
     private bool IsShooter(ClientSession id, PoolGame pool) => SeatOf(id) == pool.Turn;
@@ -237,7 +237,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
     // ---- IPoolHandler ----
 
-    /// <summary>Balls stopped: apply the server's own result and send it to everyone (Java <c>doUpdateGame()</c>).</summary>
+    /// <summary>Balls stopped: apply the server's own result and send it to everyone.</summary>
     public void HandleStopMoving()
     {
         if (Pool is not { } pool)
@@ -251,8 +251,8 @@ public sealed class PoolTable : Table, IPoolHandler
     }
 
     /// <summary>
-    /// Java <c>rd</c>: (re)start the physics timer. Table 0 is the room's placeholder: nobody can sit there, so its
-    /// balls never move and it is not ticked (Java ran a timer thread for it in every room).
+    /// (Re)starts the physics timer. Table 0 is the room's placeholder: nobody can sit there, so its
+    /// balls never move and it is not ticked (the original ran a timer thread for it in every room).
     /// </summary>
     public void OnStateLoaded()
     {

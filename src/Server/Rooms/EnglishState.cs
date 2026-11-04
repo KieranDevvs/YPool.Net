@@ -3,7 +3,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Rooms;
 
-/// <summary>Java <c>server.po.English</c>: where the shooter is hitting the cue ball (spin).</summary>
+/// <summary>Where the shooter is hitting the cue ball (spin).</summary>
 public sealed class EnglishState : IWireSerializable
 {
     public YIPoint Position { get; } = new();

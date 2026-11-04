@@ -16,7 +16,7 @@ public static class HostServices
     public static readonly FilePickerFileType ShotFiles = new("YPool shots") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
 
     /// <summary>
-    /// Java <c>getImage</c>: downloads an HTTP(S) image with <paramref name="http"/>. <paramref name="loaded"/> runs
+    /// Downloads an HTTP(S) image with <paramref name="http"/>. <paramref name="loaded"/> runs
     /// where the await resumes (the UI thread); failures are written to stderr.
     /// </summary>
     public static async void LoadImage(HttpClient http, string url, Action<PixelImage> loaded)
@@ -68,6 +68,6 @@ public static class HostServices
         return memory.ToArray();
     }
 
-    /// <summary>The screen size as Java's <c>Dimension.toString()</c> wrote it (the applet reports it to the server).</summary>
-    public static string ScreenSizeStatus(int width, int height) => $"java.awt.Dimension[width={width},height={height}]";
+    /// <summary>The screen size as the client reports it to the server: <c>1024x768</c>.</summary>
+    public static string ScreenSizeStatus(int width, int height) => $"{width}x{height}";
 }

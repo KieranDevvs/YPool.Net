@@ -3,14 +3,13 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.PoolSetup</c>: defaults shared by the setups.</summary>
+/// <summary>Defaults shared by the setups.</summary>
 [SnapshotState]
 public abstract partial class PoolSetup : ISetup
 {
     [SnapshotIgnore]
     protected readonly PoolGame Pool;
 
-    /// <summary>Java <c>b</c>.</summary>
     protected bool WinFlag;
 
     protected bool TurnChanged;

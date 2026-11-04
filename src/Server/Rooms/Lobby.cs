@@ -10,8 +10,7 @@ using YPool.Server.Persistence;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.net.YahooServer</c> / <c>YahooPoolServer</c> and the login half of
-/// <c>YahooServerConnection</c>: the rooms, the shared player profiles, logins and the physics tick.
+/// The game server: the rooms, the shared player profiles, logins and the physics tick.
 /// Everything here runs on the game loop.
 /// </summary>
 public sealed class Lobby
@@ -54,7 +53,7 @@ public sealed class Lobby
         {
             if (_rooms.ContainsKey(row.Name))
             {
-                continue; // Same name in several countries: Java kept the last; the first is as good and stable.
+                continue; // Same name in several countries: the original kept the last; the first is as good and stable.
             }
 
             var room = new Room(this, _roomList.Count, row);
@@ -68,7 +67,7 @@ public sealed class Lobby
     public Room? FindRoom(string yport) => _rooms.GetValueOrDefault(yport);
 
     /// <summary>
-    /// Legacy <c>handleOpen</c>: a client opens a room. <paramref name="createLink"/> receives the room's port index
+    /// A client opens a room. <paramref name="createLink"/> receives the room's port index
     /// and must send the transport's open reply before returning. Returns null if there is no such room.
     /// </summary>
     public ClientSession? OpenSession(string yport, Func<int, IClientLink> createLink)
@@ -242,7 +241,7 @@ public sealed class Lobby
                 return;
         }
 
-        // Java checked the client version after the account and token.
+        // The original checked the client version after the account and token.
         if (_options.RequiredClientHash.Length > 0
             && !string.Equals(_options.RequiredClientHash, clientHash, StringComparison.OrdinalIgnoreCase))
         {
@@ -262,7 +261,7 @@ public sealed class Lobby
                 return;
             }
 
-            // Java (aquireProfileId) gave a new profile the connection's address, used to spread bans by IP.
+            // The original gave a new profile the connection's address, used to spread bans by IP.
             profile = new PlayerProfile(data.Player with { Ip = session.Ip }, Database, _clock);
             _profiles.Add(name, profile);
         }
@@ -284,7 +283,7 @@ public sealed class Lobby
         session.ResumeInput();
     }
 
-    /// <summary>Legacy <c>releaseProfileId</c>. Java never actually evicted profiles (it removed by the wrong key).</summary>
+    /// <summary>The original never actually evicted profiles (it removed by the wrong key).</summary>
     internal void ReleaseProfile(ClientSession session, PlayerProfile profile)
     {
         profile.RemoveListener(session);
@@ -339,7 +338,7 @@ public sealed class Lobby
         return markerIndex < 0 ? agent : agent[..markerIndex];
     }
 
-    /// <summary>Java <c>Date.toString()</c> layout, in UTC.</summary>
+    /// <summary>The original's date layout (<c>Wed Nov 04 17:41:00 UTC 2026</c>), in UTC.</summary>
     internal static string FormatDate(DateTime utc) =>
         utc.ToString("ddd MMM dd HH:mm:ss 'UTC' yyyy", CultureInfo.InvariantCulture);
 }

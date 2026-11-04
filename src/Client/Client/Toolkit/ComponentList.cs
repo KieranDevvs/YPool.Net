@@ -4,22 +4,21 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// Java <c>_cls126</c>: a <see cref="YahooList"/> of components stacked vertically (the avatar chooser). Each
+/// A <see cref="YahooList"/> of components stacked vertically (the avatar chooser). Each
 /// component's <see cref="YahooComponent.Row"/> holds its y in the content; hit testing places it under the
 /// pointer on demand.
 /// </summary>
 public sealed class ComponentList : YahooList
 {
-    /// <summary>Java <c>a126</c>: the widest component's width (the preferred width).</summary>
+    /// <summary>The widest component's width (the preferred width).</summary>
     private int _contentWidth;
 
-    /// <summary>Java <c>b126</c>: the total height of the components added while attached.</summary>
+    /// <summary>The total height of the components added while attached.</summary>
     private int _totalHeight;
 
-    /// <summary>Java <c>c126</c>.</summary>
     public readonly List<YahooComponent> Items = [];
 
-    /// <summary>Java <c>d126</c>: the preferred canvas height.</summary>
+    /// <summary>The preferred canvas height.</summary>
     private readonly int _canvasHeight;
 
     public ComponentList()
@@ -33,10 +32,10 @@ public sealed class ComponentList : YahooList
         _canvasHeight = canvasHeight;
     }
 
-    /// <summary>The total height of the components added while attached (Java <c>b126</c>; nothing reads it).</summary>
+    /// <summary>The total height of the components added while attached (nothing reads it).</summary>
     public int TotalHeight => _totalHeight;
 
-    /// <summary>Java <c>canvasMouseDown</c>: only rewrites the event to content coordinates.</summary>
+    /// <summary>Only rewrites the event to content coordinates.</summary>
     public override void CanvasMouseDown(MouseEvent e, int x, int y)
     {
         e.X = x;
@@ -95,10 +94,8 @@ public sealed class ComponentList : YahooList
 
     public override int CanvasWidth => _contentWidth;
 
-    /// <summary>Java <c>ew</c>.</summary>
     public void Append(YahooComponent component) => Insert(component, Items.Count);
 
-    /// <summary>Java <c>fw</c>.</summary>
     public void Insert(YahooComponent component, int index)
     {
         if (index > Items.Count)
@@ -137,7 +134,6 @@ public sealed class ComponentList : YahooList
         }
     }
 
-    /// <summary>Java <c>jw</c>.</summary>
     public void RemoveAt(int index)
     {
         if (index > Items.Count)
@@ -158,7 +154,7 @@ public sealed class ComponentList : YahooList
         Invalidate();
     }
 
-    /// <summary>Java <c>kw</c>: gives every component the full width and recomputes their content y.</summary>
+    /// <summary>Gives every component the full width and recomputes their content y.</summary>
     private void Restack()
     {
         var y = 0;
@@ -173,7 +169,7 @@ public sealed class ComponentList : YahooList
         }
     }
 
-    /// <summary>Java <c>lw</c>: hit testing of the list itself (canvas, scroll bar).</summary>
+    /// <summary>Hit testing of the list itself (canvas, scroll bar).</summary>
     public YahooComponent BaseComponentAt(int x, int y) => base.ComponentAt(x, y);
 
     public override void PaintArea(YahooGraphics g, int left, int right, int top, int bottom)

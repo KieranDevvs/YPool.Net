@@ -3,7 +3,6 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.NineBallSetup</c>.</summary>
 [SnapshotState]
 public sealed partial class NineBallSetup : PoolSetup
 {
@@ -12,7 +11,7 @@ public sealed partial class NineBallSetup : PoolSetup
         PixelPoint(154, 148), PixelPoint(393, 149), PixelPoint(412, 160), PixelPoint(412, 138), PixelPoint(431, 126), PixelPoint(469, 149), PixelPoint(431, 172), PixelPoint(450, 137), PixelPoint(450, 161), PixelPoint(431, 149),
     ];
 
-    /// <summary>Java <c>createRackPos</c>: shuffle balls 2..8 of the diamond using <paramref name="mathRandom"/>.</summary>
+    /// <summary>Shuffle balls 2..8 of the diamond using <paramref name="mathRandom"/>.</summary>
     internal static YIPoint[] CreateRackPositions(Func<double> mathRandom)
     {
         var rack = (YIPoint[])InitialPositions.Clone();
@@ -30,10 +29,10 @@ public sealed partial class NineBallSetup : PoolSetup
     private int _whiteBallIndex;
     private YIPoint[] _rackPositions;
 
-    /// <summary>Java <c>e</c>: the lowest ball on the table, which must be hit first.</summary>
+    /// <summary>The lowest ball on the table, which must be hit first.</summary>
     public int TargetBall = 1;
 
-    /// <summary>Java <c>f</c>/<c>g</c>: consecutive fouls by seat 0 and seat 1 (three in a row loses).</summary>
+    /// <summary>Consecutive fouls by seat 0 and seat 1 (three in a row loses).</summary>
     public int Fouls0;
 
     public int Fouls1;

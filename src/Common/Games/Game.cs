@@ -4,7 +4,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
-/// <summary>Port of <c>common.yutils.Game</c>: seat bookkeeping shared by the board games.</summary>
+/// <summary>Seat bookkeeping shared by the board games.</summary>
 [SnapshotState]
 public abstract partial class Game : IWireSerializable
 {
@@ -22,7 +22,7 @@ public abstract partial class Game : IWireSerializable
 
     public static bool IsRated(IReadOnlyDictionary<string, string> properties) => properties.ContainsKey("rd");
 
-    /// <summary>Java <c>getInRange</c>: parse an int property and clamp it, falling back to a default.</summary>
+    /// <summary>Parse an int property and clamp it, falling back to a default.</summary>
     public static int GetInRange(string key, IReadOnlyDictionary<string, string> properties, int low, int high, int defaultValue)
     {
         if (!properties.TryGetValue(key, out var text))
@@ -90,7 +90,7 @@ public abstract partial class Game : IWireSerializable
         }
     }
 
-    /// <summary>Java <c>setRunning</c>: starts the game when requested or when every seat is ready.</summary>
+    /// <summary>Starts the game when requested or when every seat is ready.</summary>
     public bool SetRunning(bool value)
     {
         if ((value && !Running) || AllSeatsStarted())

@@ -208,7 +208,7 @@ public class LobbyTests
             writer.WriteString("rude");
         });
         Assert.True(bob.Session.IsClosed);
-        Assert.Contains("ban bob Ban 5 rude by carol", _database.Writes); // clamped to 5 minutes, as in Java
+        Assert.Contains("ban bob Ban 5 rude by carol", _database.Writes); // clamped to 5 minutes, as in the original
         carol.Command('_', writer =>
         {
             writer.WriteString("dave");
@@ -388,7 +388,7 @@ public class LobbyTests
     [InlineData("rd,eightBallGame,ff,pl,timer,INIT_TIME_PER_MOVE,x1,x2", "eightBallGame,x2,rd,x1,pl,timer,INIT_TIME_PER_MOVE,ff")]
     public void TablePropertiesKeepWirePropertyOrder(string sent, string javaOrder)
     {
-        // Expected orders come from java.util.Hashtable (new Hashtable(n), then put each key) on Java 21.
+        // Expected orders were recorded from the original's hash table (created with capacity n, then each key put in).
         var keys = sent.Split(',');
         var table = WirePropertyOrder.Create(keys.Select(key => KeyValuePair.Create(key, "v")), keys.Length);
         Assert.Equal(javaOrder, string.Join(",", table.Keys));
@@ -429,5 +429,5 @@ public class LobbyTests
     [InlineData(new[] { 1200, -32768 }, new[] { 1, 2 }, new[] { 1200, -32768 })]
     [InlineData(new[] { 2500, 100 }, new[] { 1, 2 }, new[] { 2503, 97 })]
     [InlineData(new[] { 1600 }, new[] { 1 }, new[] { 1620 })]
-    public void RatingsMatchJava(int[] old, int[] result, int[] expected) => Assert.Equal(expected, Ratings.Compute(old, result));
+    public void RatingsMatchBaseline(int[] old, int[] result, int[] expected) => Assert.Equal(expected, Ratings.Compute(old, result));
 }

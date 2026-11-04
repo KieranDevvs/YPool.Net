@@ -3,22 +3,22 @@ using YPool.Client.Drawing;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.utils.ImageReader</c>: decodes the small bitmaps the applet carried as string literals. Layout of the
+/// Decodes the small bitmaps the applet carried as string literals. Layout of the
 /// string: height, width, palette size n, then n colours as two chars each (high and low 16 bits of ARGB; alpha 0
 /// means transparent white), then the pixel indices as bit planes, 7 bits per char, one plane after another.
 /// Scaled by <c>scaleNum / scaleDen</c>, where pixels that land on the same target are averaged.
 /// </summary>
 public static class ImageReader
 {
-    /// <summary>Java <c>getHeight</c>: the scaled height.</summary>
+    /// <summary>The scaled height.</summary>
     public static int GetHeight(string data, int scaleNumerator, int scaleDen) => (data[0] * scaleNumerator + scaleDen - 1) / scaleDen;
 
-    /// <summary>Java <c>getWidth</c>: the scaled width.</summary>
+    /// <summary>The scaled width.</summary>
     public static int GetWidth(string data, int scaleNumerator, int scaleDen) => (data[1] * scaleNumerator + scaleDen - 1) / scaleDen;
 
     public static PixelImage GetImage(string data) => GetImage(data, false);
 
-    /// <summary>Java <c>getImage(data, flag)</c>: <paramref name="twoThirds"/> scales by 2/3. <c>"X"</c> is a 1×1 placeholder.</summary>
+    /// <summary><paramref name="twoThirds"/> scales by 2/3. <c>"X"</c> is a 1×1 placeholder.</summary>
     public static PixelImage GetImage(string data, bool twoThirds)
     {
         if (data == "X")
@@ -37,7 +37,7 @@ public static class ImageReader
         return PixelImage.FromPixels(width, height, GetImagePixels(data, scaleNumerator, scaleDen), 0, width);
     }
 
-    /// <summary>Java <c>getImagePixels</c>: the decoded ARGB pixels, row by row.</summary>
+    /// <summary>The decoded ARGB pixels, row by row.</summary>
     public static int[] GetImagePixels(string data, int scaleNumerator, int scaleDen)
     {
         var offset = -1;

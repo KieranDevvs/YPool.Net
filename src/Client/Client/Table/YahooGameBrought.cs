@@ -5,16 +5,15 @@ using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
-/// <summary>Java <c>y.ycontrols.YahooGameBrought</c>: "brought to you by" over an 88x31 sponsor logo that links to a page.</summary>
+/// <summary>"brought to you by" over an 88x31 sponsor logo that links to a page.</summary>
 public class YahooGameBrought : YahooControl
 {
-    /// <summary>Java <c>ygb_a</c>: the sponsor's page.</summary>
+    /// <summary>The sponsor's page.</summary>
     private readonly string? _url;
 
-    /// <summary>Java <c>ygb_b</c>.</summary>
     private readonly RoomApplet _applet;
 
-    /// <summary>Java <c>ygb_c</c>: the logo.</summary>
+    /// <summary>The logo.</summary>
     private readonly YahooImage _logo;
 
     public YahooGameBrought(RoomApplet applet, PixelImage? image, string? url)
@@ -28,7 +27,7 @@ public class YahooGameBrought : YahooControl
         _applet = applet;
     }
 
-    /// <summary>The applet (Java <c>ygb_b</c>).</summary>
+    /// <summary>The applet.</summary>
     public RoomApplet Applet => _applet;
 
     public override bool OnMouseDown(MouseEvent e)

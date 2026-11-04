@@ -282,9 +282,9 @@ public class InputWidgetTests
     }
 
     [Fact]
-    public void ArrowPolygonsMatchJava()
+    public void ArrowPolygonsMatchBaseline()
     {
-        // Java Arrow.Jy(0, 0, 14, 20, d) vertices.
+        // The original's vertices for arrows at (0, 0), 14x20, in each direction.
         var up = Arrow.Create(0, 0, 14, 20, 0);
         Assert.Equal([7, 13, 11, 11, 2, 2, 0, 7], up.XPoints.Take(up.NPoints));
         Assert.Equal([0, 9, 9, 19, 19, 9, 9, 0], up.YPoints.Take(up.NPoints));

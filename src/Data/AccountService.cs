@@ -8,12 +8,12 @@ using Microsoft.EntityFrameworkCore;
 namespace YPool.Data;
 
 /// <summary>
-/// Port of <c>login.Login</c>: accounts, password hashing and the session tokens the game server checks.
+/// Accounts, password hashing and the session tokens the game server checks.
 /// <list type="bullet">
 /// <item>Passwords: PBKDF2-HMAC-SHA256, 120,000 iterations, 16-byte salt, 32-byte hash, stored as
-/// <c>pbkdf2$iterations$SALTHEX$HASHHEX</c> (the Java format). Plaintext legacy passwords still verify and are
+/// <c>pbkdf2$iterations$SALTHEX$HASHHEX</c> (the original's format). Plaintext legacy passwords still verify and are
 /// upgraded to a hash on the next login.</item>
-/// <item>Session tokens: Java used the MD5 of the password; the port uses 128 random bits (same 32 hex
+/// <item>Session tokens: the original used the MD5 of the password; the port uses 128 random bits (same 32 hex
 /// characters), valid for 24 hours (see docs/divergences.md).</item>
 /// </list>
 /// </summary>
@@ -25,7 +25,7 @@ public sealed class AccountService(IDbContextFactory<YPoolDbContext> factory, Ti
     private const int SaltBytes = 16;
     private const int HashBytes = 32;
 
-    /// <summary>Legacy <c>isValidName</c> (letters, digits, '_' and '.'), plus the 32-character column limit.</summary>
+    /// <summary>A valid user name: letters, digits, '_' and '.', within the 32-character column limit.</summary>
     public static bool IsValidName(string? name)
     {
         if (string.IsNullOrEmpty(name) || name.Length > Account.NameMaxLength)
@@ -48,7 +48,7 @@ public sealed class AccountService(IDbContextFactory<YPoolDbContext> factory, Ti
 
     public static bool IsValidPassword(string? password) => !string.IsNullOrEmpty(password);
 
-    /// <summary>Legacy <c>newLoginDirect</c>: creates an active account and signs it in.</summary>
+    /// <summary>Creates an active account and signs it in.</summary>
     public async Task<(AccountResult Result, SessionTicket? Ticket)> RegisterAsync(string? name, string? password, string ip,
         CancellationToken cancellationToken = default)
     {
@@ -104,7 +104,7 @@ public sealed class AccountService(IDbContextFactory<YPoolDbContext> factory, Ti
         return (AccountResult.Ok, new SessionTicket(name!, token));
     }
 
-    /// <summary>Legacy <c>login</c>: checks the password and issues a new session token.</summary>
+    /// <summary>Checks the password and issues a new session token.</summary>
     public async Task<(AccountResult Result, SessionTicket? Ticket)> LoginAsync(string? name, string? password, string ip,
         CancellationToken cancellationToken = default)
     {
@@ -150,7 +150,7 @@ public sealed class AccountService(IDbContextFactory<YPoolDbContext> factory, Ti
         return (AccountResult.Ok, new SessionTicket(account.Name, account.SessionToken));
     }
 
-    /// <summary>Legacy <c>changePassword</c>: also issues a new session token.</summary>
+    /// <summary>Also issues a new session token.</summary>
     public async Task<(AccountResult Result, SessionTicket? Ticket)> ChangePasswordAsync(string? name, string? currentPassword,
         string? newPassword, string ip, CancellationToken cancellationToken = default)
     {
@@ -192,7 +192,6 @@ public sealed class AccountService(IDbContextFactory<YPoolDbContext> factory, Ti
         return (AccountResult.Ok, new SessionTicket(account.Name, account.SessionToken));
     }
 
-    /// <summary>Legacy <c>logout</c>.</summary>
     public async Task<AccountResult> LogoutAsync(string name, string sessionToken, CancellationToken cancellationToken = default)
     {
         if (!await IsValidSessionAsync(name, sessionToken, cancellationToken))
@@ -207,7 +206,7 @@ public sealed class AccountService(IDbContextFactory<YPoolDbContext> factory, Ti
         return AccountResult.Ok;
     }
 
-    /// <summary>Legacy <c>isValidCookie</c>: the token the game client presents must match and be unexpired.</summary>
+    /// <summary>The token the game client presents must match and be unexpired.</summary>
     public async Task<bool> IsValidSessionAsync(string? name, string? sessionToken, CancellationToken cancellationToken = default)
     {
         if (!IsValidName(name) || string.IsNullOrEmpty(sessionToken))

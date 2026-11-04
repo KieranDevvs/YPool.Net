@@ -7,14 +7,13 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>y.ydialogs.PrivateChatFrame</c>: an instant message conversation with one player: the messages, a box
+/// An instant message conversation with one player: the messages, a box
 /// to type in, "IMs from friends only", Ignore / Profile / Send / Close.
 /// </summary>
 public class PrivateChatFrame : YahooFrame
 {
     private readonly RoomApplet _applet;
 
-    /// <summary>Java <c>fromIdName</c>.</summary>
     private readonly string _fromIdName;
 
     public PrivateChatFrame(RoomApplet applet, string fromIdName, bool instantMessagesFromFriendsOnly)
@@ -62,8 +61,8 @@ public class PrivateChatFrame : YahooFrame
     public YahooButton CloseButton { get; }
 
     /// <summary>
-    /// Java <c>Date.toString()</c>: "EEE MMM dd HH:mm:ss zzz yyyy". The zone is "UTC" when the local zone is UTC and
-    /// "GMT±hh:mm" otherwise (Java prints the zone's abbreviation, which .NET does not know).
+    /// "EEE MMM dd HH:mm:ss zzz yyyy". The zone is "UTC" when the local zone is UTC and
+    /// "GMT±hh:mm" otherwise (the original printed the zone's abbreviation, which .NET does not know).
     /// </summary>
     internal static string FormatTimestamp(DateTimeOffset time)
     {
@@ -109,16 +108,13 @@ public class PrivateChatFrame : YahooFrame
         return true;
     }
 
-    /// <summary>Java <c>apendMessage(message)</c>.</summary>
     public virtual void AppendMessage(string message) => ChatList.Append(message);
 
-    /// <summary>Java <c>apendMessage(message, color)</c>: a notice line.</summary>
+    /// <summary>A notice line.</summary>
     public virtual void AppendMessage(string message, RgbColor color) => ChatList.Append(message, color);
 
-    /// <summary>Java <c>apendMessage(name, message)</c>.</summary>
     public virtual void AppendMessage(string name, string message) => ChatList.Append($"{name}: {message}");
 
-    /// <summary>Java <c>apendMessage(name, message, color)</c>.</summary>
     public virtual void AppendMessage(string name, string message, RgbColor color) => ChatList.Append($"{name}: {message}", color);
 
     protected override void Close() => _applet.HandlePrivateChatClose(_fromIdName);

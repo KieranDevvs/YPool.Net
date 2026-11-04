@@ -6,51 +6,51 @@ using YPool.Common.Pool;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.PoolAreaHandler</c>: what the table drawing (<see cref="PoolArea"/>, <see cref="PoolAimer"/>,
-/// <see cref="CueSprite"/>, <see cref="Aim"/>, <see cref="PowerBar"/>) needs from the table window (Java
-/// <c>YahooPoolTable</c>, which implemented it). Members keep the Java order; renamed ones give the Java name.
+/// What the table drawing (<see cref="PoolArea"/>, <see cref="PoolAimer"/>,
+/// <see cref="CueSprite"/>, <see cref="Aim"/>, <see cref="PowerBar"/>) needs from the table window, which implements
+/// it.
 /// </summary>
 public interface IPoolAreaHandler
 {
-    /// <summary>Java <c>cueActive</c>: the cue is shown, on a ball and active (Java: <c>cueSprite.wk()</c>).</summary>
+    /// <summary>The cue is shown, on a ball and active (<see cref="CueSprite.IsAiming"/>).</summary>
     bool CueActive();
 
-    /// <summary>Java <c>Fd</c>: shows a hint in the table's message line for my seat (Java: <c>Lq(getMySitIndex(), s)</c>).</summary>
+    /// <summary>Shows a hint in the table's message line for my seat.</summary>
     void ShowMessage(string message);
 
-    /// <summary>Java <c>get_n</c>: the "how to pull the cue" hint hasn't been replaced yet.</summary>
+    /// <summary>The "how to pull the cue" hint hasn't been replaced yet.</summary>
     bool PullHintPending
     {
         get;
         set;
     }
 
-    /// <summary>Java <c>getBallInPlayArea</c> (a <c>Vector&lt;IBall&gt;</c>): the balls on the table.</summary>
+    /// <summary>The balls on the table.</summary>
     List<PoolBall> GetBallInPlayArea();
 
-    /// <summary>Java <c>getBounceArea</c>: property <c>OUT_OF_BOUNCE_AREA</c>.</summary>
+    /// <summary>The table's bounce-free zone (pixels): inside it no cushion can be reached this tick.</summary>
     YRectangle? BounceArea { get; }
 
-    /// <summary>Java <c>getCenterPoint</c>: property <c>CENTER_POINT</c>.</summary>
+    /// <summary>The centre of the table (16.16).</summary>
     YIPoint? CenterPoint { get; }
 
-    /// <summary>Java <c>getInArea</c>: property <c>IN_AREA</c>.</summary>
+    /// <summary>The play area shrunk by 9 pixels on each side (16.16).</summary>
     FixedRectangle? InArea { get; }
 
     Fixed LinearFriction { get; }
 
     int MySitIndex { get; }
 
-    /// <summary>Java <c>getObstacles</c>: property <c>OBSTACLES</c>.</summary>
+    /// <summary>The cushion segments.</summary>
     Obstacle[]? Obstacles { get; }
 
-    /// <summary>Java <c>getPlayArea</c>: property <c>PLAY_AREA_BALLS</c>.</summary>
+    /// <summary>Where ball centres may be (16.16).</summary>
     FixedRectangle? PlayArea { get; }
 
-    /// <summary>Java <c>getPocketArea</c>: property <c>OUT_OF_POCKET_AREA</c>.</summary>
+    /// <summary>The pocket-free zone (pixels): inside it no pocket can be reached.</summary>
     YRectangle? PocketArea { get; }
 
-    /// <summary>Java <c>getPool</c> (a <c>common.po.Pool</c>).</summary>
+    /// <summary>The game being played.</summary>
     PoolGame GetPool();
 
 
@@ -58,43 +58,43 @@ public interface IPoolAreaHandler
 
     Fixed SideRotationFriction { get; }
 
-    /// <summary>Java <c>getSitCount</c>: 1 at a training table, else 2.</summary>
+    /// <summary>1 at a training table, else 2.</summary>
     int SitCount { get; }
 
-    /// <summary>Java <c>getSlots</c> (<c>Slot[]</c>): property <c>SLOTS</c>.</summary>
+    /// <summary>The six pockets.</summary>
     Pocket[]? Slots { get; }
 
-    /// <summary>Java <c>handleColl</c>: counts a collision for the sounds (4: a ball was pocketed).</summary>
+    /// <summary>Counts a collision for the sounds (4: a ball was pocketed).</summary>
     void HandleCollision(CollisionKind kind);
 
-    /// <summary>Java <c>haveInitTimePorMove</c>: the table has a shot clock.</summary>
+    /// <summary>The table has a shot clock.</summary>
     bool HaveInitialTimePerMove();
 
-    /// <summary>Java <c>Hd</c>: shows the hint for my turn (place the ball, call the pocket, aim...).</summary>
+    /// <summary>Shows the hint for my turn (place the ball, call the pocket, aim...).</summary>
     void ShowTurnHint();
 
     bool IsMyTurn();
 
-    /// <summary>Java <c>isSmallWidows</c>: the small table layout (english outside the table area).</summary>
+    /// <summary>The small table layout (english outside the table area).</summary>
     bool IsSmallWindows();
 
     string LookupString(int id);
 
-    /// <summary>Java <c>reset</c>: the training table's Reset button (Java sends <c>'ﾃ'</c>).</summary>
+    /// <summary>The training table's Reset button (sends <c>'ﾃ'</c>).</summary>
     void Reset();
 
-    /// <summary>Java <c>setSlot</c>: I clicked pocket <paramref name="slot"/> (calls it, if it's my shot and a call is due).</summary>
+    /// <summary>I clicked pocket <paramref name="slot"/> (calls it, if it's my shot and a call is due).</summary>
     void SetSlot(int slot);
 
-    /// <summary>Java <c>strike</c>: the cue was released: shoot.</summary>
+    /// <summary>The cue was released: shoot.</summary>
     void Strike();
 
     /// <summary>
-    /// Java <c>Sz</c>: the seat panel of <paramref name="seat"/> (a <c>y.ycontrols.SitContainer</c> in Java; the C#
-    /// port of that class belongs to the table window, so any component will do here).
+    /// The seat panel of <paramref name="seat"/> (at a table window, its <c>SitContainer</c>; the pool
+    /// area only needs a component).
     /// </summary>
     YahooComponent GetSitContainer(int seat);
 
-    /// <summary>Java <c>updatePB</c>: I placed ball <paramref name="index"/> at (x, y) (16.16), ball in hand.</summary>
+    /// <summary>I placed ball <paramref name="index"/> at (x, y) (16.16), ball in hand.</summary>
     void UpdatePlacedBall(int index, Fixed x, Fixed y);
 }

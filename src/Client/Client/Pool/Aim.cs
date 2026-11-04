@@ -7,36 +7,32 @@ using YPool.Common.Pool;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.Aim</c>: the aimer's overlay: the guide lines (cue ball path, its deflection, the object ball's
+/// The aimer's overlay: the guide lines (cue ball path, its deflection, the object ball's
 /// path) and the ghost ball where the cue ball will touch, in one of the <c>Style…</c> looks.
 /// </summary>
 public class Aim : YahooComponent
 {
 
-    /// <summary>Today's date for <see cref="AimMarkerStyle.Auto"/> (Java <c>new Date()</c>); a hook for tests.</summary>
+    /// <summary>Today's date for <see cref="AimMarkerStyle.Auto"/>; a hook for tests.</summary>
     public static Func<DateTime> Now = () => DateTime.Now;
 
-    /// <summary>Java <c>a_e</c>: the guide lines' colour.</summary>
+    /// <summary>The guide lines' colour.</summary>
     private readonly RgbColor _lineColor;
 
-    /// <summary>Java <c>a_h</c>.</summary>
     private readonly RgbColor _green;
 
-    /// <summary>Java <c>a_f</c>.</summary>
     private readonly PixelImage? _ghostImage;
 
-    /// <summary>Java <c>a_g</c>: the ghost ball's diameter.</summary>
+    /// <summary>The ghost ball's diameter.</summary>
     private readonly int _ghostSize;
 
     private AimMarkerStyle _markerStyle;
 
-    /// <summary>Java <c>table</c>.</summary>
     private readonly IPoolAreaHandler _table;
 
-    /// <summary>Java <c>line</c>.</summary>
     private readonly List<YLine> _lines;
 
-    /// <summary>Java <c>path</c>: the ghost ball positions.</summary>
+    /// <summary>The ghost ball positions.</summary>
     private readonly List<YPoint> _path;
 
     public Aim(int width, int height, IPoolAreaHandler table)
@@ -57,7 +53,7 @@ public class Aim : YahooComponent
         SetLocation(0, 0);
     }
 
-    /// <summary>Java <c>add</c>: three lines and a ghost ball.</summary>
+    /// <summary>Three lines and a ghost ball.</summary>
     public void Add(YLine line1, YLine line2, YLine line3, YPoint path)
     {
         _lines.Add(line1);

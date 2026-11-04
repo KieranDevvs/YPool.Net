@@ -5,7 +5,7 @@ namespace YPool.Client.Audio;
 /// <summary>Decodes Sun <c>.au</c> files (the applet's sounds: 8-bit µ-law, mono).</summary>
 public static class AuDecoder
 {
-    /// <summary>ITU-T G.711 µ-law expansion, as Java's sound engine did it.</summary>
+    /// <summary>ITU-T G.711 µ-law expansion, as the original's sound engine did it.</summary>
     public static short MuLawToLinear(byte encoded)
     {
         var inverted = ~encoded & 0xff;

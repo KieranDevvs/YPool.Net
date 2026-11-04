@@ -9,7 +9,7 @@ using YPool.Common.Pool;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.PoolAimer</c>: the table itself: the cloth (a speckled background in the table colour), cushions and
+/// The table itself: the cloth (a speckled background in the table colour), cushions and
 /// pockets (tinted to the colour), the head string, the balls (<see cref="BallSprite"/> overlays), the called-pocket
 /// arrow, and the aiming predictor (<see cref="ComputeAim(PoolBall, YVector)"/>) that fills the <see cref="Aim"/>
 /// overlay: the cue ball's path to the first ball it hits (or the rail), the ghost ball there, and the two
@@ -17,13 +17,11 @@ namespace YPool.Client.Pool;
 /// </summary>
 public class PoolAimer : YahooControl, ITimerHandler
 {
-    /// <summary>Java <c>DEFAULT_TABLE_COLOR</c>.</summary>
     private static readonly RgbColor DefaultTableColor = new(45, 109, 43);
 
-    /// <summary>Java <c>DEFAULT_TABLE_SURROUND</c>.</summary>
     private static readonly RgbColor DefaultTableSurround = new(97, 143, 97);
 
-    /// <summary>Java <c>cloneBall</c>: a copy of <paramref name="ball"/> for the predictor (no handler).</summary>
+    /// <summary>A copy of <paramref name="ball"/> for the predictor (no handler).</summary>
     public static PoolBall CloneBall(PoolBall ball)
     {
         var poolBall = new PoolBall();
@@ -46,75 +44,72 @@ public class PoolAimer : YahooControl, ITimerHandler
         poolBall.OpeningBreak = ball.OpeningBreak;
         poolBall.BallCollided = ball.BallCollided;
 
-        // Java poolBall.setPreviewMode(true): empty in Java.
+        // No preview mode to set: the original's call to set it did nothing.
         return poolBall;
     }
 
-    /// <summary>Java <c>table</c>.</summary>
     private readonly IPoolAreaHandler _table;
 
-    /// <summary>Java <c>aimBallInitPoint</c> (property <c>AIM_BALL_INIT_POINT</c>; unused).</summary>
+    /// <summary>The table geometry's aim-ball start point; unused.</summary>
     public YPoint? AimBallInitialPoint;
 
-    /// <summary>Java <c>playAreaBalls</c>: where ball centres can be (16.16).</summary>
+    /// <summary>Where ball centres can be (16.16).</summary>
     private readonly FixedRectangle _playAreaBalls;
 
-    /// <summary>Java <c>playAreaAim</c> / <c>playArea</c> (unused).</summary>
+    /// <summary>Unused.</summary>
     public YRectangle? PlayAreaAim;
     public YRectangle? PlayArea;
 
-    /// <summary>Java <c>pa_o</c> / <c>pa_p</c> / <c>pa_q</c>: the small layout's black bar (left end, right end, centre y).</summary>
+    /// <summary>The small layout's black bar (left end, right end, centre y).</summary>
     private readonly int _barLeft;
     private readonly int _barRight;
     private readonly int _barY;
 
-    /// <summary>Java <c>pa_r</c>: the longest deflection line (16.16).</summary>
+    /// <summary>The longest deflection line (16.16).</summary>
     private readonly Fixed _previewLength;
 
-    /// <summary>Java <c>arrow</c>: the called-pocket arrow.</summary>
+    /// <summary>The called-pocket arrow.</summary>
     public readonly ArrowControl Arrow;
 
-    /// <summary>Java <c>arrowChanged</c>: the arrow is shown (and bobs).</summary>
+    /// <summary>The arrow is shown (and bobs).</summary>
     private bool _arrowShown;
 
-    /// <summary>Java <c>pa_v</c>: the arrow's bob phase.</summary>
+    /// <summary>The arrow's bob phase.</summary>
     private int _arrowPhase;
 
-    /// <summary>Java <c>pa_w</c> / <c>pa_x</c>: the arrow's position.</summary>
+    /// <summary>The arrow's position.</summary>
     private int _arrowY;
     private int _arrowX;
 
-    /// <summary>Java <c>ballColided</c>: the predicted shot hits a ball.</summary>
+    /// <summary>The predicted shot hits a ball.</summary>
     private bool _ballCollided;
 
-    /// <summary>Java <c>firstColl</c>: where the cue ball's centre is at the first contact (16.16).</summary>
+    /// <summary>Where the cue ball's centre is at the first contact (16.16).</summary>
     private readonly YIPoint _firstContact;
 
-    /// <summary>Java <c>index</c>: the ball hit first.</summary>
+    /// <summary>The ball hit first.</summary>
     private int _index;
 
-    /// <summary>Java <c>pa_C</c>: the cloth colour.</summary>
+    /// <summary>The cloth colour.</summary>
     private RgbColor _clothColor;
 
-    /// <summary>Java <c>pa_D</c>: the head string's colour.</summary>
+    /// <summary>The head string's colour.</summary>
     private RgbColor _lineColor;
 
-    /// <summary>Java <c>pa_S</c>: the background around the table.</summary>
+    /// <summary>The background around the table.</summary>
     private RgbColor _surroundColor;
 
-    /// <summary>Java <c>pa_T</c>: the small layout's bar colour.</summary>
+    /// <summary>The small layout's bar colour.</summary>
     private RgbColor _barColor;
 
-    /// <summary>Java <c>pa_F</c>: the small layout.</summary>
+    /// <summary>The small layout.</summary>
     private readonly bool _smallWindows;
 
-    /// <summary>Java <c>aim</c>.</summary>
     public readonly Aim Aim;
 
-    /// <summary>Java <c>cueSprite</c>.</summary>
     public CueSprite? CueSprite;
 
-    // Java pa_I..pa_Q, R: the cushion and pocket images as drawn (tinted), and the originals (base*).
+    // The cushion and pocket images as drawn (tinted), and the originals (base*).
     private PixelImage _cushionTop;
     private PixelImage _cushionBottom;
     private PixelImage _cushionLeft;
@@ -136,16 +131,15 @@ public class PoolAimer : YahooControl, ITimerHandler
     private readonly PixelImage _basePocketTopRight;
     private readonly PixelImage _basePocketBottomRight;
 
-    /// <summary>Java <c>tableBackground</c>: the speckled cloth.</summary>
+    /// <summary>The speckled cloth.</summary>
     private PixelImage? _tableBackground;
 
-    /// <summary>Java <c>firstColl1</c>.</summary>
     private readonly YIPoint _firstContactResult;
 
-    /// <summary>Java <c>colBalls</c> (only cleared).</summary>
+    /// <summary>The balls the predicted shot hits (only cleared).</summary>
     private readonly List<PoolBall> _collidedBalls;
 
-    /// <summary>Java <c>maxAimCount</c> (unused).</summary>
+    /// <summary>Unused.</summary>
     public int MaxAimCount = 3;
 
     public PoolAimer(IPoolAreaHandler table, bool smallWindows)
@@ -261,7 +255,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         return value;
     }
 
-    /// <summary>Java <c>extendToBounds</c>: where the ray from <paramref name="start"/> leaves the ball area.</summary>
+    /// <summary>Where the ray from <paramref name="start"/> leaves the ball area.</summary>
     private YPoint ExtendToBounds(YPoint start, YVector direction)
     {
         var directionX = direction.X;
@@ -309,12 +303,12 @@ public class PoolAimer : YahooControl, ITimerHandler
         Aim.Invalidate();
     }
 
-    /// <summary>Java <c>computeAim(PoolBall)</c>: predicts the shot along the ball's own velocity.</summary>
+    /// <summary>Predicts the shot along the ball's own velocity.</summary>
     public void ComputeAim(PoolBall? selectedBall) =>
         ComputeAim(selectedBall, selectedBall?.Velocity.ToFloatVector());
 
     /// <summary>
-    /// Java <c>computeAim(PoolBall, YVector)</c>: predicts the shot of <paramref name="selectedBall"/> struck along
+    /// Predicts the shot of <paramref name="selectedBall"/> struck along
     /// <c>-cueVector</c> (the cue points back from the ball): steps a copy of the ball until it would touch another
     /// ball (or leaves the ball area), and fills the <see cref="Aim"/>.
     /// </summary>
@@ -502,7 +496,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         Aim.Invalidate();
     }
 
-    /// <summary>Java <c>fs</c>: adds the balls and their shadows (as overlays), then puts the aim and the arrow back on top.</summary>
+    /// <summary>Adds the balls and their shadows (as overlays), then puts the aim and the arrow back on top.</summary>
     public void AddBalls(BallSprite[] sprites)
     {
         foreach (var sprite in sprites)
@@ -519,7 +513,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         Children.Add(Arrow);
     }
 
-    /// <summary>Java <c>getFirstColl</c>: the first contact point of the predicted shot, or (0, 0) if it hits no ball.</summary>
+    /// <summary>The first contact point of the predicted shot, or (0, 0) if it hits no ball.</summary>
     public YIPoint GetFirstContact()
     {
         if (_ballCollided)
@@ -533,7 +527,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         return _firstContactResult;
     }
 
-    /// <summary>Java <c>getIndex</c>: the ball the predicted shot hits first, or -1.</summary>
+    /// <summary>The ball the predicted shot hits first, or -1.</summary>
     public int GetIndex()
     {
         if (_ballCollided)
@@ -554,7 +548,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>handleTimer</c> (every 200 ms): bobs the called-pocket arrow.</summary>
+    /// <summary>Bobs the called-pocket arrow.</summary>
     public void HandleTimer(long elapsedMs)
     {
         if (_arrowShown)
@@ -573,7 +567,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>ls</c>: hides the called-pocket arrow.</summary>
+    /// <summary>Hides the called-pocket arrow.</summary>
     public void HideArrow()
     {
         _arrowShown = false;
@@ -592,10 +586,9 @@ public class PoolAimer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>ms</c>.</summary>
     public void RepaintAim() => Aim.Invalidate();
 
-    /// <summary>Java <c>os</c>: shows the called-pocket arrow over the pocket at (x, y).</summary>
+    /// <summary>Shows the called-pocket arrow over the pocket at (x, y).</summary>
     public void ShowArrow(int x, int y)
     {
         _arrowY = y - 20;
@@ -608,7 +601,7 @@ public class PoolAimer : YahooControl, ITimerHandler
     public override void Paint(YahooGraphics g)
     {
         base.Paint(g);
-        // Java drew the cushions as 1700 one-pixel image strips each paint (cheap for its blitter, not for Skia):
+        // The original drew the cushions as 1700 one-pixel image strips each paint (cheap for its blitter, not for Skia):
         // they are composed once into one image (identical pixels) until the table colour changes.
         g.DrawImage(TableArt(), -TableArtMargin, -TableArtMargin);
     }
@@ -657,7 +650,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         return _tableArt;
     }
 
-    /// <summary>Java's paint after <c>super.paint</c>: the cloth, cushions, pockets, head string and (small windows) bars.</summary>
+    /// <summary>What is painted after the base paint: the cloth, cushions, pockets, head string and (small windows) bars.</summary>
     private void PaintTableArt(YahooGraphics graphics)
     {
         if (_tableBackground is not null)
@@ -706,14 +699,14 @@ public class PoolAimer : YahooControl, ITimerHandler
         SetBackColor(_surroundColor);
     }
 
-    /// <summary>Java <c>setCueSprite</c>: puts the cue on the container (as an overlay).</summary>
+    /// <summary>Puts the cue on the container (as an overlay).</summary>
     public void SetCueSprite(CueSprite cueSprite)
     {
         GetContainer()!.Add(cueSprite, 1, 1, true);
         CueSprite = cueSprite;
     }
 
-    /// <summary>Java <c>setTableColor</c>: recolours the cloth, the cushions and pockets, the head string and the surround.</summary>
+    /// <summary>Recolours the cloth, the cushions and pockets, the head string and the surround.</summary>
     public void SetTableColor(RgbColor? color)
     {
         if (color is null)
@@ -795,7 +788,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         _pocketBottomRight = TintTableImage(_basePocketBottomRight, color);
     }
 
-    /// <summary>Java <c>createTableBackground</c>: the cloth, 1 in 6 pixels a shade lighter or darker (seeded by the colour).</summary>
+    /// <summary>The cloth, 1 in 6 pixels a shade lighter or darker (seeded by the colour).</summary>
     public static PixelImage CreateTableBackground(RgbColor color)
     {
         var width = 550;
@@ -839,7 +832,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         return new RgbColor(rgb & 0xffffff);
     }
 
-    /// <summary>Java <c>tintTableImage</c>: recolours the green pixels of a cushion or pocket image.</summary>
+    /// <summary>Recolours the green pixels of a cushion or pocket image.</summary>
     public static PixelImage TintTableImage(PixelImage image, RgbColor color)
     {
         var width = image.Width;

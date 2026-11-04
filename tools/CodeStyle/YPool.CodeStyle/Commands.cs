@@ -31,6 +31,8 @@ public static class Commands
             case "properties":
                 return await PropertyConversion.RunAsync(await OpenAsync(solutionPath),
                     args.Length > 0 ? args[0] : Path.Combine(root, "tools", "CodeStyle", "properties-report.tsv"));
+            case "tokens":
+                return await TokenDump.RunAsync(await OpenAsync(solutionPath), args.Length > 0 ? args[0] : Path.Combine(root, "tokens.txt"));
             case "usings":
                 return await UsingsFixer.RunAsync(await OpenAsync(solutionPath), fromImplicit: args.Contains("--from-implicit"));
             default:

@@ -8,8 +8,7 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Client.Core.Room;
 
 /// <summary>
-/// One room session: the protocol and state of the Java <c>AbstractYahooGamesApplet</c> /
-/// <c>CustomYahooGamesApplet</c> / <c>YahooPool</c>, without the UI. Messages are fed in with
+/// One room session: the room protocol and state, without the UI. Messages are fed in with
 /// <see cref="Receive"/> and outgoing messages leave through the send delegate; everything runs on the caller's
 /// thread. The UI subscribes to the events and reads the state.
 /// </summary>
@@ -55,7 +54,7 @@ public sealed class RoomClient
     /// <summary>Server-stored preferences (sound, table colour, cue control…), as the server sent them.</summary>
     public IReadOnlyDictionary<string, string> Preferences => _preferences;
 
-    /// <summary>Our private account flags (Java <c>idFlags</c>).</summary>
+    /// <summary>Our private account flags.</summary>
     public long Flags { get; private set; }
 
     public bool InstantMessagesFromFriendsOnly { get; private set; }
@@ -79,7 +78,7 @@ public sealed class RoomClient
     /// <summary>Room chat (not raised for ignored players).</summary>
     public event Action<Player, string>? Chat;
 
-    /// <summary>Blue system text, one line per call (Java prefixed it with "*** ").</summary>
+    /// <summary>Blue system text, one line per call (the original prefixed it with "*** ").</summary>
     public event Action<string>? SystemMessage;
 
     /// <summary>A pop-up message from the server.</summary>
@@ -112,7 +111,7 @@ public sealed class RoomClient
     /// <summary>Reply to <see cref="RequestInformation"/>: player, profile text, idle milliseconds.</summary>
     public event Action<Player, string, int>? Information;
 
-    /// <summary>Our ping reached the player (Java "ping dispatched").</summary>
+    /// <summary>Our ping reached the player (the original showed "ping dispatched").</summary>
     public event Action<string>? PingDispatched;
 
     /// <summary>The player answered our ping.</summary>
@@ -129,40 +128,35 @@ public sealed class RoomClient
     /// <summary>Our account flags changed (<c>'f'</c>).</summary>
     public event Action<long>? FlagsChanged;
 
-    // Fine-grained room events, one per Java AbstractYahooGamesApplet.doXxx handler, for the UI (raised after
+    // Fine-grained room events, one per room message handler, for the UI (raised after
     // the state above is updated, alongside the coarser PlayerChanged / TableChanged).
 
-    /// <summary>Java <c>doJoinTable</c>: anyone (including us, after <see cref="JoinedTable"/>) joined a table.</summary>
+    /// <summary>Anyone (including us, after <see cref="JoinedTable"/>) joined a table.</summary>
     public event Action<Player, TableInfo>? PlayerJoinedTable;
 
-    /// <summary>Java <c>doLeaveTable</c>: anyone (including us, after <see cref="LeftTable"/>) left a table.</summary>
+    /// <summary>Anyone (including us, after <see cref="LeftTable"/>) left a table.</summary>
     public event Action<Player, TableInfo>? PlayerLeftTable;
 
-    /// <summary>Java <c>doIdSit</c>: a seat changed; the name is "" for an empty seat (or someone not in the room).</summary>
+    /// <summary>A seat changed; the name is "" for an empty seat (or someone not in the room).</summary>
     public event Action<TableInfo, int, string>? SeatChanged;
 
-    /// <summary>Java <c>doChangeAvatar</c>.</summary>
     public event Action<Player>? AvatarChanged;
 
-    /// <summary>Java <c>doChangeRating</c>.</summary>
     public event Action<Player>? RatingChanged;
 
-    /// <summary>Java <c>doChangePublicFlags</c>: the player, and the flags before the change.</summary>
+    /// <summary>The player, and the flags before the change.</summary>
     public event Action<Player, int>? PublicFlagsChanged;
 
-    /// <summary>Java <c>doChangeTablePrivacy</c>.</summary>
     public event Action<TableInfo>? TablePrivacyChanged;
 
-    /// <summary>Java <c>doChangeTableProperties</c>.</summary>
     public event Action<TableInfo>? TablePropertiesChanged;
 
-    /// <summary>Java <c>updateFriends</c>: the new friends list, and the previous one.</summary>
+    /// <summary>The new friends list, and the previous one.</summary>
     public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? FriendsChanged;
 
-    /// <summary>Java <c>doIgnore</c> (the server's ignore list, one name at a time).</summary>
+    /// <summary>The server's ignore list, one name at a time.</summary>
     public event Action<string>? IgnoredAdded;
 
-    /// <summary>Java <c>doImFromFriendsOnly</c>.</summary>
     public event Action<bool>? InstantMessagesFromFriendsOnlyChanged;
 
     // ---- incoming ----
@@ -180,7 +174,7 @@ public sealed class RoomClient
         switch (State)
         {
             case RoomState.Opening:
-                // Java processMessages state 0: "GAMES", room version, table version; then the login.
+                // Startup: "GAMES", room version, table version; then the login.
                 if (input.ReadString() != "GAMES")
                 {
                     throw new InvalidDataException("Error in startup protocol");
@@ -513,7 +507,7 @@ public sealed class RoomClient
         }
     }
 
-    // Java readPropertyes: new Hashtable(7), filled in the order received.
+    // Filled in the order received (the original read them into a hash table of initial capacity 7).
     private static Dictionary<string, string> ReadProperties(WireReader input)
     {
         int count = input.ReadShort();
@@ -544,7 +538,7 @@ public sealed class RoomClient
 
         if (_firstSystemMessage)
         {
-            // Java sent its screen size (and test results) after the welcome message.
+            // The original sent its screen size (and test results) after the welcome message.
             _firstSystemMessage = false;
 
             if (_options.ScreenSizeStatus is { } screen)
@@ -638,7 +632,7 @@ public sealed class RoomClient
 
     internal void SetTime(long nowMilliseconds) => NowMilliseconds = nowMilliseconds;
 
-    // ---- commands (Java send(...) helpers) ----
+    // ---- commands ----
 
     internal void Send(Action<Message> build)
     {
@@ -724,7 +718,9 @@ public sealed class RoomClient
         }
     }
 
-    /// <summary>Joins a table and takes a seat (the table list's "sit" button: Java sent both at once).</summary>
+    /// <summary>
+    /// Joins a table and takes a seat (the table list's "sit" button: the original sent both at once).
+    /// </summary>
     public void JoinAndSit(int number, int seat)
     {
         JoinTable(number);
@@ -815,7 +811,7 @@ public sealed class RoomClient
         }
     }
 
-    /// <summary>Java <c>ignoreName</c>: refuses to ignore yourself.</summary>
+    /// <summary>Refuses to ignore yourself.</summary>
     public bool Ignore(string name)
     {
         if (name == MyName)
@@ -893,7 +889,7 @@ public sealed class RoomClient
         }
     }
 
-    /// <summary>Reports an error to the server (<c>'E'</c>, NUL-terminated text), as the Java client did.</summary>
+    /// <summary>Reports an error to the server (<c>'E'</c>, NUL-terminated text), as the original client did.</summary>
     public void ReportError(string text)
     {
         if (InRoom)

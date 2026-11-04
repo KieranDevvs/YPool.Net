@@ -4,7 +4,7 @@ using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Pool;
 
-/// <summary>Java <c>y.po.ColorChannelSlider</c>: a 0–255 slider for one colour channel (not used by the Java table).</summary>
+/// <summary>A 0–255 slider for one colour channel (not used by the pool table).</summary>
 public class ColorChannelSlider : YahooComponent
 {
     private const int TrackLeft = 8;

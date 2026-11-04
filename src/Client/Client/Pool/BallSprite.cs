@@ -8,7 +8,7 @@ using YPool.Common.Pool;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.BallSprite</c>: a ball on the table: its coloured base, the highlight image that shows how it has
+/// A ball on the table: its coloured base, the highlight image that shows how it has
 /// rolled (picked by <see cref="RollOffset"/>), its number while the ball to hit is shown, and, for the cue ball, the
 /// blue spot. An overlay on the <see cref="PoolAimer"/>, with its <see cref="YahooBallImage"/> shadow under it.
 /// </summary>
@@ -17,75 +17,71 @@ public class BallSprite : YahooImage
     /// <summary>The cue ball's spot.</summary>
     private static readonly RgbColor SpotColor = new(110, 156, 233);
 
-    /// <summary>Java static <c>C</c>: pocketed balls are hidden (set from <see cref="IPoolAreaHandler.IsSmallWindows"/>).</summary>
+    /// <summary>Pocketed balls are hidden (set from <see cref="IPoolAreaHandler.IsSmallWindows"/>).</summary>
     public static bool HideInSlot;
 
-    /// <summary>Where <see cref="RollOffset"/> starts (Java <c>Math.random()</c>); a hook for tests.</summary>
+    /// <summary>Where <see cref="RollOffset"/> starts; a hook for tests.</summary>
     public static Func<double> Random = System.Random.Shared.NextDouble;
 
-    /// <summary>Java <c>radius</c>, in pixels.</summary>
+    /// <summary>The ball's radius, in pixels.</summary>
     public int Radius;
 
-    /// <summary>Java <c>active</c>: painted.</summary>
+    /// <summary>The ball is painted.</summary>
     public bool Active;
 
-    /// <summary>Java <c>poolBall</c>.</summary>
     public PoolBall Ball;
 
-    /// <summary>Java <c>bs_d</c>: not a stripe.</summary>
+    /// <summary>Not a stripe.</summary>
     public bool Solid;
 
-    /// <summary>Java <c>e</c>: the highlight's offset from the centre, which moves as the ball rolls.</summary>
+    /// <summary>The highlight's offset from the centre, which moves as the ball rolls.</summary>
     public YPoint RollOffset;
 
-    /// <summary>Java <c>bs_f</c>: the highlight drawn last.</summary>
+    /// <summary>The highlight drawn last.</summary>
     private PixelImage? _highlight;
 
-    /// <summary>Java <c>bs_g</c>: the coloured base.</summary>
+    /// <summary>The coloured base.</summary>
     public PixelImage? BaseImage;
 
-    /// <summary>Java <c>inSlot</c>.</summary>
     public bool InSlot;
 
-    /// <summary>Java <c>k</c>: the cue ball's blue spot is on the visible side (flips when the spot rolls over).</summary>
+    /// <summary>The cue ball's blue spot is on the visible side (flips when the spot rolls over).</summary>
     public bool SpotVisible;
 
     public bool IsWhite;
     public bool IsBlack;
 
-    /// <summary>Java <c>image</c>.</summary>
     public PixelImage? WhiteImage;
 
-    /// <summary>Java <c>bs_o</c>: the shadow.</summary>
+    /// <summary>The shadow.</summary>
     private readonly YahooComponent _shadow;
 
-    /// <summary>Java <c>bs_p</c>: the number is shown.</summary>
+    /// <summary>The number is shown.</summary>
     public bool NumberVisible;
 
-    /// <summary>Java <c>color</c>: the colour name (<see cref="PoolLayout.Color"/>).</summary>
+    /// <summary>The colour name (<see cref="PoolLayout.Color"/>).</summary>
     public string Color;
 
-    /// <summary>Java <c>bs_r</c>: the highlight moved since the ball was placed.</summary>
+    /// <summary>The highlight moved since the ball was placed.</summary>
     public bool Rolled;
 
-    // Java bs_s, bs_t, bs_u: scratch vectors.
+    // Scratch vectors.
     private readonly YVector _wrapOffset;
     private YVector _rollDelta;
     private readonly YVector _spinOffset;
 
-    /// <summary>Java <c>bs_v</c> (unused).</summary>
+    /// <summary>Unused.</summary>
     public string Text;
 
-    /// <summary>Java <c>bs_x</c>: the highlights for this kind of ball (<see cref="YahooPoolImageList.SolidRoll"/> or <see cref="YahooPoolImageList.StripeRoll"/>).</summary>
+    /// <summary>The highlights for this kind of ball (<see cref="YahooPoolImageList.SolidRoll"/> or <see cref="YahooPoolImageList.StripeRoll"/>).</summary>
     private readonly PixelImage?[] _rollImages;
 
-    /// <summary>Java <c>bs_y</c>: the number.</summary>
+    /// <summary>The number.</summary>
     private readonly PixelImage? _numberImage;
 
-    /// <summary>Java <c>bs_y</c>.</summary>
     public PixelImage? NumberImage => _numberImage;
 
-    /// <summary>Java <c>bs_A</c>: pixels of offset per highlight step.</summary>
+    /// <summary>Pixels of offset per highlight step.</summary>
     private readonly int _rollStep;
 
     public BallSprite(PoolBall ball)
@@ -160,14 +156,14 @@ public class BallSprite : YahooImage
         _numberImage = YahooPoolImageList.LoadImages().Numbers[Ball.Index];
     }
 
-    /// <summary>Java <c>ae</c>: the z-order of the ball (20 normally, 40 while dragged); the shadow goes to 10.</summary>
+    /// <summary>The z-order of the ball (20 normally, 40 while dragged); the shadow goes to 10.</summary>
     public void SetLayer(int z)
     {
         SetZOrder(z);
         ((YahooBallImage)_shadow).SetShadowLayer();
     }
 
-    /// <summary>Java <c>be</c>: shows the number (9-ball: the ball to hit), the highlight moved aside.</summary>
+    /// <summary>Shows the number (9-ball: the ball to hit), the highlight moved aside.</summary>
     public void ShowNumber()
     {
         RollOffset.SetCoordinates(5F, 5F);
@@ -183,7 +179,7 @@ public class BallSprite : YahooImage
         return distanceSquared < Radius * Radius;
     }
 
-    /// <summary>Java <c>ee</c>: side spin turns the highlight.</summary>
+    /// <summary>Side spin turns the highlight.</summary>
     public void ApplySpin(Vel spin)
     {
         _spinOffset.SetCoordinates(RollOffset.X, RollOffset.Y);
@@ -199,7 +195,7 @@ public class BallSprite : YahooImage
 
     public override bool OnMouseUp(MouseEvent e) => false;
 
-    /// <summary>Java <c>fe</c>: the ball moved to (x, y) (16.16), rolling by <paramref name="roll"/> with <paramref name="spin"/>.</summary>
+    /// <summary>The ball moved to (x, y) (16.16), rolling by <paramref name="roll"/> with <paramref name="spin"/>.</summary>
     public void MoveTo(Fixed x, Fixed y, YVector? roll, Vel? spin)
     {
         ExactX = x.ToFloat();
@@ -229,7 +225,7 @@ public class BallSprite : YahooImage
 
     public bool IsMoving => Ball.IsMoving;
 
-    /// <summary>Java <c>Ld</c>: the ball was put back on the table at (x, y) (16.16).</summary>
+    /// <summary>The ball was put back on the table at (x, y) (16.16).</summary>
     public void PlaceAt(Fixed x, Fixed y, YVector? roll, Vel? spin)
     {
         MoveTo(x, y, roll, spin);
@@ -237,7 +233,7 @@ public class BallSprite : YahooImage
         SetActive(true);
     }
 
-    /// <summary>Java <c>Od</c>: the highlight for <see cref="RollOffset"/> (offset steps clamped to a diamond of radius 5).</summary>
+    /// <summary>The highlight for <see cref="RollOffset"/> (offset steps clamped to a diamond of radius 5).</summary>
     public int RollIndex()
     {
         var stepX = (int)(RollOffset.X / _rollStep);
@@ -309,10 +305,9 @@ public class BallSprite : YahooImage
         }
     }
 
-    /// <summary>Java <c>Pd</c>: the shadow.</summary>
+    /// <summary>The shadow.</summary>
     public YahooComponent Shadow => _shadow;
 
-    /// <summary>Java <c>Sd</c>.</summary>
     public void HideNumber() => NumberVisible = false;
 
     public void SetActive(bool active)
@@ -335,7 +330,7 @@ public class BallSprite : YahooImage
 
     public void SetInSlot(bool inSlot) => InSlot = inSlot;
 
-    /// <summary>Java <c>Td</c>: the ball fell into a pocket at (x, y) (16.16).</summary>
+    /// <summary>The ball fell into a pocket at (x, y) (16.16).</summary>
     public void DropInto(Fixed x, Fixed y)
     {
         ExactX = x.ToFloat();
@@ -345,9 +340,9 @@ public class BallSprite : YahooImage
         SetInSlot(true);
     }
 
-    // ---- motion smoothing (not in Java): drawing between the last two engine steps ----
+    // ---- motion smoothing (not in the original): drawing between the last two engine steps ----
 
-    /// <summary>The ball's centre from the latest engine position (before Java's truncation to pixels).</summary>
+    /// <summary>The ball's centre from the latest engine position (before the truncation to pixels).</summary>
     public float ExactX { get; private set; }
 
     public float ExactY { get; private set; }
@@ -388,7 +383,7 @@ public class BallSprite : YahooImage
     /// <summary>
     /// Places the ball <paramref name="alpha"/> (0–1) of the way from its previous engine position to its latest,
     /// if the latest engine step moved it; a ball drawn between steps that has since stopped goes back to its
-    /// engine position (what Java draws). Other placements (ball in hand) are left alone.
+    /// engine position (what the original draws). Other placements (ball in hand) are left alone.
     /// </summary>
     public void Smooth(long currentStep, float alpha)
     {
@@ -415,10 +410,10 @@ public class BallSprite : YahooImage
         }
     }
 
-    /// <summary>Java <c>Wd</c>: back to the ball's position.</summary>
+    /// <summary>Moves the sprite back to the ball's position.</summary>
     public void SyncPosition() => SetCenter((int)Ball.X.ToFloat(), (int)Ball.Y.ToFloat());
 
-    /// <summary>Java <c>Xd</c>: the highlight rolls with the ball; past the edge it comes back on the other side.</summary>
+    /// <summary>The highlight rolls with the ball; past the edge it comes back on the other side.</summary>
     public void Roll(YVector roll)
     {
         _rollDelta = roll.CopyTo(_rollDelta);

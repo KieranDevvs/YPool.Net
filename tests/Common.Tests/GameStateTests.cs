@@ -12,7 +12,7 @@ namespace YPool.Common.Tests;
 
 /// <summary>
 /// Byte-for-byte checks of the serialised game state (<c>Pool.write</c>, sent to joining clients) and the
-/// shot result (<c>PoolData.write</c>) against the Java implementation, plus read/write round trips.
+/// shot result (<c>PoolData.write</c>) against values recorded from the original, plus read/write round trips.
 /// </summary>
 public class GameStateTests
 {

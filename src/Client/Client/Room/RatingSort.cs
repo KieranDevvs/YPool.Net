@@ -2,7 +2,7 @@ using YPool.Client.Toolkit;
 
 namespace YPool.Client.Room;
 
-/// <summary><c>y.yutils.RatingSort</c>: the player list's order (rating colour, rating, name; or a column).</summary>
+/// <summary>The player list's order (rating colour, rating, name; or a column).</summary>
 public sealed class RatingSort(bool reverse, bool useProvisionalColor, RoomApplet applet) : ListItemSort
 {
     public override int Compare(ListItem item, ListItem item1)

@@ -4,7 +4,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooFrame</c>: a top-level window whose content is one toolkit container. Closing it (the window's
+/// A top-level window whose content is one toolkit container. Closing it (the window's
 /// close button, or the <see cref="SetDefaultAction">default action</see> button) calls <see cref="Close"/>.
 /// </summary>
 public class YahooFrame : EventOwner
@@ -38,7 +38,7 @@ public class YahooFrame : EventOwner
 
     public Processor Processor { get; }
 
-    /// <summary>Null once disposed (as in Java).</summary>
+    /// <summary>Null once disposed (as in the original).</summary>
     public YahooContainer? Container { get; private set; }
 
     public CanvasSurface Surface { get; }
@@ -64,8 +64,8 @@ public class YahooFrame : EventOwner
     protected INativeWindow Window => _window ??= (WindowSystem ?? throw new InvalidOperationException("no window system")).CreateWindow(this, Surface);
 
     /// <summary>
-    /// Java <c>pack</c>: sizes the window to the container's preferred size. As in AWT, the tree is realised
-    /// first (<c>addNotify</c> → <c>realingChilds</c>), since some sizes (list rows) are only known then.
+    /// Sizes the window to the container's preferred size. As in the original, the tree is realised
+    /// first (the container is attached), since some sizes (list rows) are only known then.
     /// </summary>
     public void Pack()
     {
@@ -109,7 +109,7 @@ public class YahooFrame : EventOwner
                 Pack();
             }
 
-            // AWT's addNotify runs once (pack may already have done it).
+            // The tree is realised only once (Pack may already have done it).
             if (Container is { Attached: false })
             {
                 Container.Attach();
@@ -127,7 +127,7 @@ public class YahooFrame : EventOwner
 
     public void ToFront() => _window?.ToFront();
 
-    /// <summary>Java <c>close</c>: hide, and dispose if the frame was made to.</summary>
+    /// <summary>Hide, and dispose if the frame was made to.</summary>
     protected virtual void Close()
     {
         SetVisible(false);
@@ -138,7 +138,6 @@ public class YahooFrame : EventOwner
         }
     }
 
-    /// <summary>Java <c>dispose</c>.</summary>
     public virtual void Dispose()
     {
         if (Container is null)

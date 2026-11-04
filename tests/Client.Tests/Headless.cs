@@ -32,10 +32,10 @@ internal sealed class Headless : EventOwner, IDisposable
         return base.HandleEvent(e);
     }
 
-    /// <summary>Realises the tree at its preferred size (Java: pack, addNotify, reshape).</summary>
+    /// <summary>Realises the tree at its preferred size (attach, measure, then lay out).</summary>
     public Headless Show()
     {
-        // AWT's pack realises the tree (addNotify) before asking for the preferred size.
+        // As in the original toolkit, packing realises (attaches) the tree before asking for the preferred size.
         Container.Attach();
         var (width, height) = Container.GetPreferredSize();
         Surface.SetSize(width, height);

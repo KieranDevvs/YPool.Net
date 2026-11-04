@@ -16,10 +16,10 @@ namespace YPool.Client.Tests;
 /// <summary>
 /// Table window scenes (the whole window content of a pool table: banner overlay, buttons column, seats, status
 /// line, chat, player list; the table dialogs) built with the ported controls around <see cref="FakeGamesTable"/>,
-/// against the real Java table window (tools/ui-reference/GalleryTable.java), pixel for pixel. The Java pool area
-/// (y.po.PoolArea, not part of this port) is replaced by a placeholder of the same size; its rectangle is left out
+/// against the original applet's table window (tools/ui-reference/GalleryTable.java), pixel for pixel. The pool area
+/// is replaced by a placeholder of the same size; its rectangle is left out
 /// of the comparison, except for the seats and dialogs drawn over it. Its English control, lent to the buttons
-/// column in small windows, is left out too. The rectangles come from the Java run (table_*.txt).
+/// column in small windows, is left out too. The rectangles come from the recorded run (table_*.txt).
 /// </summary>
 [Collection("windows")]
 public class GalleryTableTests(ITestOutputHelper output)
@@ -233,7 +233,7 @@ public class GalleryTableTests(ITestOutputHelper output)
     public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java baseline is (nearly) blank");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline is (nearly) blank");
 
         var info = ReadInfo(scene);
         using var host = NewHost(scene.Contains("small", StringComparison.Ordinal));
@@ -243,7 +243,7 @@ public class GalleryTableTests(ITestOutputHelper output)
         var frame = table.Listener<TableTitle>()!.Frame!;
         frame.Container!.RequestRepaint();
         using var actual = host.Paint(frame);
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
 
         var area = info["poolArea"][0];
         var compared = info.Where(pair => pair.Key.StartsWith("seat", StringComparison.Ordinal) || pair.Key == "dialog")
@@ -258,7 +258,7 @@ public class GalleryTableTests(ITestOutputHelper output)
 
         foreach (var (x, y) in differences.Take(10))
         {
-            output.WriteLine($"  ({x},{y}) Java {expected.GetPixel(x, y)} C# {actual.GetPixel(x, y)}");
+            output.WriteLine($"  ({x},{y}) baseline {expected.GetPixel(x, y)} C# {actual.GetPixel(x, y)}");
         }
 
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
@@ -266,11 +266,11 @@ public class GalleryTableTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void BubblesMatchJava()
+    public void BubblesMatchBaseline()
     {
         const string scene = "table_bubble";
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", scene + ".png"));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java baseline is (nearly) blank");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline is (nearly) blank");
         using var headless = new Headless();
         string[] texts = ["Click a 'Sit' button to join the game.", "Two lines:\nwaiting for opponent"];
 

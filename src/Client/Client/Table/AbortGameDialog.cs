@@ -5,24 +5,20 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ydialogs.AbortGameDialog</c>: asked when a seated player tries to leave a game in progress: quit and
+/// Asked when a seated player tries to leave a game in progress: quit and
 /// forfeit, quit and ask to cancel (or save) the game, or stay. Shown at once.
 /// </summary>
 public class AbortGameDialog : YahooDialog
 {
-    /// <summary>Java <c>btnQuitAndForfeit</c>.</summary>
     public YahooButton QuitAndForfeitButton;
 
-    /// <summary>Java <c>btnQuitAndSave</c> (only if the game can be saved).</summary>
+    /// <summary>The quit-and-save button (only if the game can be saved).</summary>
     public YahooButton? QuitAndSaveButton;
 
-    /// <summary>Java <c>btnQuitAndCancel</c>.</summary>
     public YahooButton QuitAndCancelButton;
 
-    /// <summary>Java <c>btnNeverMind</c>.</summary>
     public YahooButton NeverMindButton;
 
-    /// <summary>Java <c>table</c>.</summary>
     private IGamesTable? _table;
 
     public AbortGameDialog(IGamesTable table)

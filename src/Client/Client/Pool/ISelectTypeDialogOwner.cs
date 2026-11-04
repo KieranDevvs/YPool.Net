@@ -3,12 +3,12 @@ using YPool.Common.Pool;
 
 namespace YPool.Client.Pool;
 
-/// <summary>What <see cref="SelectTypeDialog"/> calls on its table (Java: <c>YahooPoolTable</c>).</summary>
+/// <summary>What <see cref="SelectTypeDialog"/> calls on its table.</summary>
 public interface ISelectTypeDialogOwner
 {
-    /// <summary>Java <c>getApplet</c> (only its <c>lookupString</c> is used).</summary>
+    /// <summary>The applet; only its strings are looked up.</summary>
     IStringLookup GetApplet();
 
-    /// <summary>Java <c>selectMyType</c>: the chooser's group, from the chooser's point of view.</summary>
+    /// <summary>The chooser's group, from the chooser's point of view.</summary>
     void SelectMyGroup(BallGroup group);
 }

@@ -13,7 +13,7 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Client.Core.Protocol;
 
 /// <summary>
-/// The client end of the legacy protocol (Java <c>y.net.YahooSocket</c> / <c>YahooConnectionThread</c>):
+/// The client end of the legacy protocol:
 /// handshake, the two XOR keystreams, and frames. Reading and writing run as async loops; received events are
 /// queued and taken by the owner with <see cref="TryTake"/> on its own (UI) thread, so nothing above this class
 /// ever runs concurrently.

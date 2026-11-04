@@ -2,13 +2,11 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
-/// <summary>Java <c>y.po.BlackProducer</c>: the black ball, from the red one (a red channel above 70 takes the green value).</summary>
+/// <summary>The black ball, from the red one (a red channel above 70 takes the green value).</summary>
 public class BlackProducer : IBallProducer
 {
-    /// <summary>Java <c>a</c>.</summary>
     private PixelImage? _source;
 
-    /// <summary>Java <c>b</c>.</summary>
     private readonly int[] _grabbed = new int[400];
 
     public PixelImage Produce()

@@ -5,28 +5,26 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// <c>y.po.PoolTableCreatorDialog</c>: the "Game Options" dialog of a new pool table: the game (8-Ball, 9-Ball,
+/// The "Game Options" dialog of a new pool table: the game (8-Ball, 9-Ball,
 /// or practice), Rated game, Shot timer (with its seconds), Allow Force Forfeit, a description, Start / Cancel.
 /// The rated / timer / forfeit options are only shown for a game; the seconds box only with the timer ticked.
 /// </summary>
 internal sealed class PoolTableCreatorDialog : YahooDialog
 {
-    /// <summary>Java <c>tableCreator</c>.</summary>
     private readonly TableCreator _creator;
 
-    /// <summary>Java <c>h</c>: two cards: nothing (practice) / the game options.</summary>
+    /// <summary>Two cards: nothing (practice) / the game options.</summary>
     private readonly YahooControl _gameOptionsCards;
 
-    /// <summary>Java <c>i</c>: the game options (rated, timer, force forfeit).</summary>
+    /// <summary>The game options (rated, timer, force forfeit).</summary>
     private readonly YahooControl _gameOptions;
 
-    /// <summary>Java <c>j</c>: two cards: the "Shot timer" caption / the seconds box.</summary>
+    /// <summary>Two cards: the "Shot timer" caption / the seconds box.</summary>
     private readonly YahooControl _timerCards;
 
-    /// <summary>Java <c>ptc_n</c>: what the dialog is shown over (kept, unused).</summary>
+    /// <summary>What the dialog is shown over (kept, unused).</summary>
     private readonly YahooControl _owner;
 
-    /// <summary>Java <c>ptc_o</c>.</summary>
     private readonly TableDescription _description;
 
     public PoolTableCreatorDialog(TableCreator creator, YahooControl owner)
@@ -105,37 +103,31 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         Show();
     }
 
-    /// <summary>Java <c>chkRated</c>.</summary>
     public YahooCheckBox RatedCheckBox { get; }
 
-    /// <summary>Java <c>chkTraining</c>: 8-Ball Training (the first radio button).</summary>
+    /// <summary>8-Ball Training (the first radio button).</summary>
     public YahooCheckBox TrainingCheckBox { get; }
 
-    /// <summary>Java <c>chkNineBallTraining</c>.</summary>
     public YahooCheckBox NineBallTrainingCheckBox { get; }
 
-    /// <summary>Java <c>chkAutomat</c>: never shown.</summary>
+    /// <summary>The automatic-table option (never shown).</summary>
     public YahooCheckBox AutomaticCheckBox { get; }
 
-    /// <summary>Java <c>chkEightBallGame</c>.</summary>
     public YahooCheckBox EightBallGameCheckBox { get; }
 
-    /// <summary>Java <c>chkNineBallGame</c>.</summary>
     public YahooCheckBox NineBallGameCheckBox { get; }
 
-    /// <summary>Java <c>chkTimer</c>.</summary>
     public YahooCheckBox TimerCheckBox { get; }
 
-    /// <summary>Java <c>chkForceForfeit</c>.</summary>
     public YahooCheckBox ForceForfeitCheckBox { get; }
 
-    /// <summary>Java <c>txtTimer</c>: the shot timer's seconds.</summary>
+    /// <summary>The shot timer's seconds.</summary>
     public YahooNumericTextBox TimerTextBox { get; }
 
-    /// <summary>Java <c>l</c>: Start.</summary>
+    /// <summary>The Start button.</summary>
     public YahooButton StartButton { get; }
 
-    /// <summary>Java <c>m</c>: Cancel.</summary>
+    /// <summary>The Cancel button.</summary>
     public YahooButton CancelButton { get; }
 
     /// <summary>The description box.</summary>

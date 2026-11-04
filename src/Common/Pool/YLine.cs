@@ -1,7 +1,7 @@
 using System;
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.YLine</c>: integer (pixel) line, normalised so that X1 &lt;= X2.</summary>
+/// <summary>Integer (pixel) line, normalised so that X1 &lt;= X2.</summary>
 [SnapshotState(Kind = 6)]
 public sealed partial class YLine
 {

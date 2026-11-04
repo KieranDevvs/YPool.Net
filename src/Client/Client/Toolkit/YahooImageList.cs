@@ -2,10 +2,9 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary><c>y.utils.YahooImageList</c>: a set of images decoded with <see cref="ImageReader"/>.</summary>
+/// <summary>A set of images decoded with <see cref="ImageReader"/>.</summary>
 public class YahooImageList
 {
-    /// <summary>Java <c>image</c>.</summary>
     public PixelImage[] Image;
 
     public YahooImageList(string[] data)
@@ -18,7 +17,7 @@ public class YahooImageList
         }
     }
 
-    /// <summary>Java <c>flush</c>: releases the images' rendered copies (they are recreated when drawn again).</summary>
+    /// <summary>Releases the images' rendered copies (they are recreated when drawn again).</summary>
     public void Flush()
     {
         foreach (var element in Image)

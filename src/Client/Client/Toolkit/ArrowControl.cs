@@ -3,21 +3,19 @@ using YPool.Client.Drawing;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.ArrowControl</c>: a filled block arrow with a black outline, hidden until
+/// A filled block arrow with a black outline, hidden until
 /// <see cref="SetVisible"/>(true). The pool table uses it to point at the player to move and as the aiming arrow.
 /// </summary>
 public class ArrowControl : YahooComponent
 {
-    /// <summary>Java <c>arrow_a</c>.</summary>
     private readonly Polygon _shape;
 
-    /// <summary>Java <c>arrow_left</c>: the preferred width (after rotation).</summary>
+    /// <summary>The preferred width (after rotation).</summary>
     private readonly int _arrowWidth;
 
-    /// <summary>Java <c>arrow_top</c>: the preferred height (after rotation).</summary>
+    /// <summary>The preferred height (after rotation).</summary>
     private readonly int _arrowHeight;
 
-    /// <summary>Java <c>arrow_visible</c>.</summary>
     private bool _arrowVisible;
 
     /// <summary>An arrow pointing in <paramref name="direction"/> (see <see cref="Arrow.Create"/>), cyan-dark by default.</summary>

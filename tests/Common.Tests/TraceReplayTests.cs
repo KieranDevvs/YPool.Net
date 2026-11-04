@@ -11,7 +11,7 @@ using static YPool.Common.Tests.TestData;
 namespace YPool.Common.Tests;
 
 /// <summary>
-/// Replays every golden trace recorded from the Java physics (baselines/physics/po) against the C# port
+/// Replays every golden trace recorded from the original physics (baselines/physics/po) against the C# port
 /// and requires a bit-for-bit match: per-tick state CRC (positions, velocities, spins and the hidden
 /// vector caches), periodic full snapshots, and the rules outcome after every shot.
 /// </summary>
@@ -39,7 +39,7 @@ public class TraceReplayTests
     /// <summary>
     /// The same replay, but before every shot and every 23 ticks during a shot the game is captured with
     /// <see cref="PoolSnapshot"/> and the run continues in a brand-new game restored from it. Every later tick must
-    /// still match Java bit for bit, so the snapshot holds everything the physics depends on.
+    /// still match the original bit for bit, so the snapshot holds everything the physics depends on.
     /// </summary>
     [Theory]
     [MemberData(nameof(Traces))]
@@ -47,7 +47,7 @@ public class TraceReplayTests
 
     /// <summary>
     /// <see cref="ShotReplay"/> (what the shot recorder uses): from the state captured before each strike, the replay
-    /// must stop on the same tick as Java with the same final state, caches included.
+    /// must stop on the same tick as the original with the same final state, caches included.
     /// </summary>
     [Theory]
     [MemberData(nameof(Traces))]
@@ -141,7 +141,7 @@ public class TraceReplayTests
 
         Assert.True(shots > 0);
         // On real shots the jump check never fires: the engine's own fix-ups are reported by name instead (the
-        // Java-recorded shots include three "shift from intersect" moves, one of 12 px in 8ball_game_fuzz_b shot 46).
+        // recorded shots include three "shift from intersect" moves, one of 12 px in 8ball_game_fuzz_b shot 46).
         Assert.True(jumps.Count == 0, string.Join("\n", jumps.Take(10)));
     }
 

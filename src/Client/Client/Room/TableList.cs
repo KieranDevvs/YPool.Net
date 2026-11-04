@@ -8,53 +8,49 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// <c>y.ycontrols.TableList</c>: the room's list of tables. Each table is a framed block: its number, a cell per
+/// The room's list of tables. Each table is a framed block: its number, a cell per
 /// seat (a JOIN button, or who sits there), the Watch button, who is watching, and an options line. The open
 /// tables come first. A click on JOIN or Watch sends an action event with a <see cref="TableListAction"/>; a click
 /// on a seated player's name sends a <see cref="ListSelectEvent"/> event with the name as its argument.
 /// </summary>
 public class TableList : YahooList
 {
-    /// <summary>Java <c>tlh_n</c>: the cells' grey.</summary>
+    /// <summary>The cells' grey.</summary>
     private static readonly RgbColor CellColor = new(0xdcdcdc);
 
-    /// <summary>Java <c>tlh_o</c>: the lines between cells.</summary>
+    /// <summary>The lines between cells.</summary>
     private static readonly RgbColor LineColor = new(0x999999);
 
-    /// <summary>Java <c>tlh_a</c>.</summary>
     private readonly PoolTableOptions _tableSettings;
 
-    /// <summary>Java <c>tlh_b</c>.</summary>
     private readonly RoomApplet _applet;
 
-    /// <summary>Java <c>tlh_c</c>: the tables in display order.</summary>
+    /// <summary>The tables in display order.</summary>
     private readonly List<RoomTable> _tables = [];
 
-    /// <summary>Java <c>tlh_d</c>: the seat captions of the header.</summary>
+    /// <summary>The seat captions of the header.</summary>
     private readonly YahooLabel?[] _seatLabels;
 
-    /// <summary>Java <c>e</c>: the Watch button's face, a caption (<see cref="string"/>) or a <see cref="PixelImage"/>.</summary>
+    /// <summary>The Watch button's face, a caption (<see cref="string"/>) or a <see cref="PixelImage"/>.</summary>
     private readonly object _watchFace;
 
-    /// <summary>Java <c>tlh_r</c>: the row of the table the mouse went down on, or -1.</summary>
+    /// <summary>The row of the table the mouse went down on, or -1.</summary>
     private int _pressedRow;
 
-    /// <summary>Java <c>tlh_s</c>: the seat the mouse went down on (-1: Watch).</summary>
+    /// <summary>The seat the mouse went down on (-1: Watch).</summary>
     private int _pressedSeat;
 
-    /// <summary>Java <c>tlh_t</c>: the options line's height.</summary>
+    /// <summary>The options line's height.</summary>
     private int _optionsHeight;
 
-    /// <summary>Java <c>tlh_u</c>: a seat row's height.</summary>
+    /// <summary>A seat row's height.</summary>
     private int _rowHeight;
 
-    /// <summary>Java <c>tlh_v</c>: the options line's font (8 point).</summary>
+    /// <summary>The options line's font (8 point).</summary>
     private Font _optionsFont = DefaultFont;
 
-    /// <summary>Java <c>tlh_w</c>.</summary>
     private FontMetrics _metrics = null!;
 
-    /// <summary>Java <c>tlh_x</c>.</summary>
     private FontMetrics _optionsMetrics = null!;
 
     /// <param name="applet">The room.</param>
@@ -97,10 +93,10 @@ public class TableList : YahooList
     /// <summary>The tables in display order (open tables first, then by number).</summary>
     public IReadOnlyList<RoomTable> Tables => _tables;
 
-    /// <summary>Java <c>tlh_u</c>: a seat row's height (known once attached).</summary>
+    /// <summary>A seat row's height (known once attached).</summary>
     public int RowHeight => _rowHeight;
 
-    /// <summary>Java <c>add</c>: a new table (or one to place again).</summary>
+    /// <summary>A new table (or one to place again).</summary>
     public virtual void Add(RoomTable table)
     {
         var index = FindInsertIndex(table);
@@ -157,7 +153,7 @@ public class TableList : YahooList
 
     public override int CanvasWidth => 10;
 
-    /// <summary>Java <c>ex</c>: clear everything (disconnected).</summary>
+    /// <summary>Clear everything (disconnected).</summary>
     public virtual void ClearAll()
     {
         _tables.Clear();
@@ -166,7 +162,7 @@ public class TableList : YahooList
     }
 
     /// <summary>
-    /// Java <c>fx</c>: paints seat <paramref name="seat"/> (-1: the Watch button) of the table at
+    /// Paints seat <paramref name="seat"/> (-1: the Watch button) of the table at
     /// <paramref name="top"/> (<paramref name="row"/> in the list; <paramref name="seatsHeight"/> = its seat rows'
     /// height).
     /// </summary>
@@ -236,7 +232,7 @@ public class TableList : YahooList
     }
 
     /// <summary>
-    /// Java <c>gx</c>: draws <paramref name="text"/> centred in seat cell (<paramref name="seatRow"/>,
+    /// Draws <paramref name="text"/> centred in seat cell (<paramref name="seatRow"/>,
     /// <paramref name="seatColumn"/>) after <paramref name="indent"/> pixels; returns the text's x.
     /// </summary>
     private int DrawSeatText(YahooGraphics graphics, int top, int seatRow, int seatColumn, string text, int indent, RgbColor color)
@@ -248,7 +244,7 @@ public class TableList : YahooList
         return textX;
     }
 
-    /// <summary>Java <c>hx</c>: where <paramref name="table"/> goes (binary search on group, then number).</summary>
+    /// <summary>Where <paramref name="table"/> goes (binary search on group, then number).</summary>
     private int FindInsertIndex(RoomTable table)
     {
         var low = 0;
@@ -280,7 +276,7 @@ public class TableList : YahooList
         return low;
     }
 
-    /// <summary>Java <c>ix</c>: the (seat, row) at content point (<paramref name="x"/>, <paramref name="y"/>); seat -1 is Watch.</summary>
+    /// <summary>The (seat, row) at content point (<paramref name="x"/>, <paramref name="y"/>); seat -1 is Watch.</summary>
     private (int Seat, int Row)? HitTest(int x, int y)
     {
         var row = RowAt(y);
@@ -318,7 +314,7 @@ public class TableList : YahooList
         return (seat, row);
     }
 
-    /// <summary>Java <c>jx</c>: the row of the table at content y, or -1.</summary>
+    /// <summary>The row of the table at content y, or -1.</summary>
     private int RowAt(int y)
     {
         for (var j = 0; j < _tables.Count; j++)
@@ -334,11 +330,11 @@ public class TableList : YahooList
         return -1;
     }
 
-    /// <summary>Java <c>kx</c>: 2 an open public table, 1 a full or protected one, 0 a private one.</summary>
+    /// <summary>2 an open public table, 1 a full or protected one, 0 a private one.</summary>
     private static int SortGroup(RoomTable table) =>
         table.Training <= 0 || table.Privacy != 0 ? (table.Privacy == 2 ? 0 : 1) : 2;
 
-    /// <summary>Java <c>lx</c>: places the tables one under the other.</summary>
+    /// <summary>Places the tables one under the other.</summary>
     private void LayoutTables()
     {
         var top = 1;
@@ -353,14 +349,13 @@ public class TableList : YahooList
         }
     }
 
-    /// <summary>Java <c>mx</c>: takes the table out and puts it back (its place in the order changed).</summary>
+    /// <summary>Takes the table out and puts it back (its place in the order changed).</summary>
     private void Reinsert(RoomTable table)
     {
         NotifyClose(table);
         Add(table);
     }
 
-    /// <summary>Java <c>notifyChangeProperties</c>.</summary>
     public virtual void NotifyChangeProperties(RoomTable table, IReadOnlyDictionary<string, string> properties)
     {
         table.Properties = properties;
@@ -368,7 +363,7 @@ public class TableList : YahooList
         Refresh(table);
     }
 
-    /// <summary>Java <c>notifyClose</c>: the table is gone.</summary>
+    /// <summary>The table is gone.</summary>
     public virtual void NotifyClose(RoomTable table)
     {
         var index = _tables.IndexOf(table);
@@ -389,7 +384,7 @@ public class TableList : YahooList
         }
     }
 
-    /// <summary>Java <c>notifySit</c>: <paramref name="id"/> sat at (or, null, left) <paramref name="seat"/>.</summary>
+    /// <summary><paramref name="id"/> sat at (or, null, left) <paramref name="seat"/>.</summary>
     public virtual void NotifySit(RoomTable table, int seat, Id? id)
     {
         table.Sit[seat] = id;
@@ -416,7 +411,6 @@ public class TableList : YahooList
         }
     }
 
-    /// <summary>Java <c>paint(g, l, r, t, b)</c>.</summary>
     public override void PaintArea(YahooGraphics g, int left, int right, int top, int bottom)
     {
         var tableIndex = RowAt(top);
@@ -539,7 +533,7 @@ public class TableList : YahooList
         }
     }
 
-    /// <summary>Java <c>qx</c>: the table's privacy changed.</summary>
+    /// <summary>The table's privacy changed.</summary>
     public virtual void NotifyChangePrivacy(RoomTable table, int privacy)
     {
         table.Privacy = privacy;
@@ -565,10 +559,10 @@ public class TableList : YahooList
         }
     }
 
-    /// <summary>Java <c>remove</c>: despite the name, repaints the table's block (who is at it changed).</summary>
+    /// <summary>Despite the name, repaints the table's block (who is at it changed).</summary>
     public virtual void Refresh(RoomTable table) => InvalidateRange(table.ListTop, table.ListHeight);
 
-    /// <summary>Java <c>rx</c>: a player's rating colour changed.</summary>
+    /// <summary>A player's rating colour changed.</summary>
     public virtual void NotifyRatingColor(Id id, RgbColor color)
     {
         id.Color = color;

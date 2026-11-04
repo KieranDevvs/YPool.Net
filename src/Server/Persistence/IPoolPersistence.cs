@@ -6,8 +6,8 @@ using YPool.Data;
 namespace YPool.Server.Persistence;
 
 /// <summary>
-/// Everything the game server reads from or writes to the database. Writes are fire-and-forget (Java's
-/// <c>assync*</c> calls) but run in submission order, and reads queue behind earlier writes, so a read never sees
+/// Everything the game server reads from or writes to the database. Writes are fire-and-forget (as in the
+/// original) but run in submission order, and reads queue behind earlier writes, so a read never sees
 /// data older than what the server already wrote. Completions arrive on a thread-pool thread.
 /// </summary>
 public interface IPoolPersistence

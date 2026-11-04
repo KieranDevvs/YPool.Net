@@ -8,7 +8,7 @@ using YPool.Data;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.yutils.YahooRoom</c> / <c>server.po.YahooPoolRoom</c>: a lobby room with its players and 255
+/// A lobby room with its players and 255
 /// tables (table 0 is a hidden placeholder that absorbs table commands from players who aren't at the table).
 /// </summary>
 public sealed class Room
@@ -66,7 +66,7 @@ public sealed class Room
     }
 
     /// <summary>
-    /// Legacy <c>addId</c>: a logged-in player enters. They're told about everyone (and every table), everyone is
+    /// A logged-in player enters. They're told about everyone (and every table), everyone is
     /// told about them, then they get their welcome, ratings, lists, preferences and flags.
     /// </summary>
     internal void AddId(ClientSession id, IReadOnlyList<KeyValuePair<string, string>> preferences)
@@ -242,7 +242,7 @@ public sealed class Room
 
     // ---- commands ----
 
-    /// <summary>Legacy <c>parseData</c>: one command from a player in the room.</summary>
+    /// <summary>One command from a player in the room.</summary>
     internal void ParseData(ClientSession id, WireReader input)
     {
         int command = input.ReadByte();
@@ -373,7 +373,7 @@ public sealed class Room
         }
     }
 
-    /// <summary>Java <c>YahooUtils.readHashtable</c>, keeping the Java <c>Hashtable</c>'s order for writing back.</summary>
+    /// <summary>Reads a short count and UTF key/value pairs, keeping the original <c>Hashtable</c>'s order for writing back.</summary>
     internal static Dictionary<string, string> ReadHashtable(WireReader input)
     {
         int length = input.ReadShort();
@@ -482,8 +482,8 @@ public sealed class Room
     }
 
     /// <summary>
-    /// Legacy <c>doInformation</c>. The stats come from the database, so the reply is sent when they arrive.
-    /// Java reported the requester's idle time (always ~0); the port reports the target's.
+    /// A player's information. The stats come from the database, so the reply is sent when they arrive.
+    /// The original reported the requester's idle time (always ~0); the port reports the target's.
     /// </summary>
     private void DoInformation(ClientSession id, string name)
     {
@@ -541,7 +541,7 @@ public sealed class Room
         return false;
     }
 
-    /// <summary>Legacy <c>doWatch</c>: join the first table a player is at. (Java's lookup never matched.)</summary>
+    /// <summary>Join the first table a player is at. (The original's lookup never matched.)</summary>
     private void DoWatch(ClientSession id, string name)
     {
         var target = GetId(name);
@@ -674,7 +674,7 @@ public sealed class Room
         ChangeIdProperty(id, key, value);
     }
 
-    /// <summary>Legacy <c>doInvite</c> (called by a table's host).</summary>
+    /// <summary>An invitation to a table (sent by its host).</summary>
     internal bool DoInvite(ClientSession id, string name, int table)
     {
         if (table < 1 || table > 255)
@@ -723,7 +723,7 @@ public sealed class Room
     internal void DoChangeTablePrivacy(int number, int privacy) =>
         Broadcast(Message.Room('p').Byte(number).Byte(privacy).ToArray());
 
-    /// <summary>Legacy <c>doExitId</c>: a player leaves the room (closing, or replaced by a new login).</summary>
+    /// <summary>A player leaves the room (closing, or replaced by a new login).</summary>
     internal void DoExitId(ClientSession id)
     {
         if (!_ids.Remove(id))

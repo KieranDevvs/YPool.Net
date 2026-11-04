@@ -169,7 +169,7 @@ file sealed class App : Application
         return file.TryGetLocalPath() ?? file.Name;
     }
 
-    /// <summary>Java showDocument: the system browser.</summary>
+    /// <summary>Opens <paramref name="url"/> in the system browser.</summary>
     private static void OpenUrl(string url)
     {
         try
@@ -230,7 +230,7 @@ file sealed class App : Application
             YahooFrame.WindowSystem = windows;
             MotionProbe.Output = Diagnostics.Log;
             Diagnostics.Log($"YPool started: .NET {Environment.Version}, {System.Runtime.InteropServices.RuntimeInformation.OSDescription}; {Program.ChosenPresentation}; log: {Diagnostics.LogPath}");
-            // Repaints are paced by the display's frames (ClientClock), not by Java's adaptive repaint timer.
+            // Repaints are paced by the display's frames (ClientClock), not by the original's adaptive repaint timer.
             YahooContainer.AdaptiveRepaint = false;
             var settings = DesktopSettings.Load();
             ClientSettings.SmoothMotion = SmoothMotionSetting(settings);

@@ -1,6 +1,6 @@
 namespace YPool.Common.Protocol.Wire;
 
-/// <summary>Port of the legacy <c>common.io.YData</c> interface (DataInput/DataOutput serialisation).</summary>
+/// <summary>An object that reads and writes itself in the wire format (<see cref="WireReader"/>/<see cref="WireWriter"/>).</summary>
 public interface IWireSerializable
 {
     void Read(WireReader input);

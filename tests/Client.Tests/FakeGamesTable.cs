@@ -11,13 +11,15 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
 
-/// <summary>Stands in for the unported pool drawing classes' popups (y.po.TableColorEditor / CueControlEditor): paints nothing while hidden.</summary>
+/// <summary>
+/// Stands in for the pool drawing's popups (the table colour and cue control editors): paints nothing while hidden.
+/// </summary>
 file sealed class EditorPlaceholder : YahooComponent
 {
     public EditorPlaceholder(int width, int height)
         : base(true, width, height)
     {
-        // As the Java editors: hidden (Java visible = false) and out of hit testing (Java c = true).
+        // As the original editors: hidden and out of hit testing.
         Clipped = false;
         HitTestDisabled = true;
     }
@@ -35,9 +37,9 @@ file sealed class EditorPlaceholder : YahooComponent
 }
 
 /// <summary>
-/// A test stand-in for the lead's PoolTableWindow: builds the table window content as Java's <c>YahooPoolTable</c>
-/// does in <c>setup</c> (with placeholders for the pool area and its English control) and ports the bits of
-/// <c>YahooTable</c> / <c>YahooGamesTable</c> state logic the scenes need (sitting, host, status line, buttons).
+/// A test stand-in for the lead's PoolTableWindow: builds the table window content as the original pool table did
+/// in its setup (with placeholders for the pool area and its English control) and ports the bits of the original
+/// table state logic the scenes need (sitting, host, status line, buttons).
 /// Commands sent are recorded in <see cref="Sent"/>.
 /// </summary>
 internal sealed class FakeGamesTable : IGamesTable, IGameHandler
@@ -68,7 +70,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         _avatars = new int[SeatCount];
         Listeners.Add(new SaveCancel(this));
 
-        // ---- YahooPoolTable.rq ----
+        // ---- the pool table's controls ----
         GhostStyleComboBox = new YahooComboBox(applet.TimerHandler);
 
         foreach (var ghostStyle in new[] { "White", "Green", "Red", "Ghost" })
@@ -87,7 +89,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         CueControlsButton = new YahooButton("Adjust");
         CueControlEditor = new EditorPlaceholder(252, 150);
 
-        // ---- YahooGamesTable.rq ----
+        // ---- the game table's controls ----
         if (applet.NoPopupTables)
         {
             Listeners.Add(new TableTitle(this));
@@ -144,7 +146,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         TableSideTabColorBackground = applet.GetYahooColor("yahoo.games.table_side_tabcolor_bg", 0x006699);
         TableSideTabColorForeground = applet.GetYahooColor("yahoo.games.table_side_tabcolor_fg", 0xffffff);
 
-        // ---- YahooPoolTable.createArea: the pool area (a placeholder holding the seats) ----
+        // ---- the pool area (a placeholder holding the seats) ----
         var poolArea = new YahooControl(area.Width, area.Height);
         poolArea.SetBackColor(area.Background);
         GameArea = poolArea;
@@ -165,7 +167,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         }
 
         Objects.Add(new YahooLabel(applet.LookupString(SeatCount == 1 ? 0x665016b7 : 0x665016b5)));
-        // ---- YahooGamesTable.createArea ----
+        // ---- the game table's area ----
         var color = applet.GetYahooColor("yahoo.games.table_panel_bg", 0xcccc99);
         GameArea.SetColors(RgbColor.Black, color, new RgbColor(0xcccc99), new RgbColor(0x333300), new RgbColor(0xffffcc), new RgbColor(0x999966));
         GameArea.SetBackColor(area.Background);
@@ -203,10 +205,10 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         Bubble.SetBackColor(RgbColor.White);
         Bubble.SetForeColor(RgbColor.Black);
         GameArea.Add(Bubble, 0, 0, true);
-        // ---- back in YahooPoolTable.rq ----
+        // ---- back to the pool table's controls ----
         GhostStyleComboBox.Select(3);
 
-        // ---- YahooTable.setup: oA ----
+        // ---- table setup ----
         foreach (var listener in Listeners)
         {
             listener.HandleCreateFrame();
@@ -388,7 +390,6 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         Left = true;
     }
 
-    /// <summary>Java <c>YahooGamesTable.processEvent</c>.</summary>
     public void ProcessEvent(UiEvent e)
     {
         HubEvents.Add(e);
@@ -485,7 +486,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         panel.Parent?.Invalidate();
     }
 
-    // ---- IYesNoHandler (YahooGamesTable) ----
+    // ---- IYesNoHandler (as the game table) ----
 
     public void HandleNo(YesNoDialog dialog)
     {
@@ -522,7 +523,6 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     {
     }
 
-    /// <summary>Java <c>YahooGamesTable.handleUpdateStatus</c>.</summary>
     public void HandleUpdateStatus(bool allSeatsStarted)
     {
         UpdateStatus();
@@ -530,9 +530,9 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         UpdateBootButton();
     }
 
-    // ---- ported YahooTable / YahooGamesTable state logic ----
+    // ---- ported table state logic ----
 
-    /// <summary>Java <c>Sz</c> (from the pool area).</summary>
+    /// <summary>Creates a seat's control, as the pool area does.</summary>
     private SitContainer CreateSeat(int seat)
     {
         var color = RgbColor.Black;
@@ -542,7 +542,6 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         return Sits[seat] = new SitContainer(color, pressedColor, 1, 80, this, seat, true);
     }
 
-    /// <summary>Java <c>doSit</c>.</summary>
     public void DoSit(int seat, int avatar, Id id)
     {
         SitId[seat] = id;
@@ -552,7 +551,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         if (id.Name == MyId)
         {
             MySitIndex = seat;
-            // deactivateControls
+            // Enable the controls of a seated player.
             AutoButton.SetEnabled(true);
             StandButton.SetEnabled(true);
             UpdateBootButton();
@@ -566,7 +565,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
             Game.Refresh();
         }
 
-        // Rq
+        // Refresh the seat.
         SetSit(seat);
         UpdateSitButton(seat);
         SetSit(seat);
@@ -589,7 +588,6 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         Sits[seat]!.Image.SetImage(Applet.Avatars.Image[avatar]);
     }
 
-    /// <summary>Java <c>setSit</c> (YahooTable + YahooGamesTable).</summary>
     private void SetSit(int seatIndex)
     {
         var seat = Sits[seatIndex]!;
@@ -613,7 +611,6 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     private static bool IsRobotName(string name) => name.Length > 0 && name[0] == '~';
 
-    /// <summary>Java <c>doChangeHost</c>.</summary>
     public void DoChangeHost(string name)
     {
         foreach (var listener in Listeners)
@@ -649,10 +646,13 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     private void UpdateBootButton() => BootButton.SetEnabled(IsHost && !(Game.Running && YPool.Common.Games.Game.IsRated(Properties)));
 
-    /// <summary>Java <c>hq</c> (the table has no start time).</summary>
+    /// <summary>Enables Start once every seat has started and we are seated (the table has no start time).</summary>
     private void UpdateStartButton() => StartGameButton.SetEnabled(Game.AllSeatsStarted() && MySitIndex >= 0);
 
-    /// <summary>Java <c>Kq</c> (the table has no start time).</summary>
+    /// <summary>
+    /// Sets each seat's status: empty while the game runs, the waiting text until every seat has started, then
+    /// whether each seat pressed Start (the table has no start time).
+    /// </summary>
     public void UpdateStatus()
     {
         if (Game.Running)
@@ -672,14 +672,12 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         }
     }
 
-    /// <summary>Java <c>Jq</c>.</summary>
     private void UpdateWaitingStatus()
     {
         var flag = _freeSeats > 0 && (ChangePrivacyComboBox.ItemIndex == 0 || IsHost);
         SetStatus(-1, flag ? Applet.LookupString(0x66500094) : "");
     }
 
-    /// <summary>Java <c>Mq(i, s, false, false)</c>.</summary>
     private void SetStatus(int seat, string status)
     {
         if (seat is -1 or -3)
@@ -703,7 +701,10 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         ShowStatus();
     }
 
-    /// <summary>Java <c>_r</c> (with its <c>v[sitId.length]</c> quirk).</summary>
+    /// <summary>
+    /// Shows our seat's status (the watchers' one if we aren't seated) in the bubble and the status line. The lock
+    /// checked is always the watchers' one, a quirk kept from the original.
+    /// </summary>
     private void ShowStatus()
     {
         var seatIndex = MySitIndex == -1 ? SeatCount : MySitIndex;

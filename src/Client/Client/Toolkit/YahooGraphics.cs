@@ -3,7 +3,7 @@ using YPool.Client.Drawing;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooGraphics</c>: a graphics plus a mutable origin (<see cref="Left"/>, <see cref="Top"/>) that the
+/// A graphics plus a mutable origin (<see cref="Left"/>, <see cref="Top"/>) that the
 /// toolkit moves as it walks the component tree, and the toolkit's bevel helpers.
 /// </summary>
 public sealed class YahooGraphics
@@ -22,7 +22,7 @@ public sealed class YahooGraphics
     {
     }
 
-    /// <summary>Java <c>drawChars</c>: drops characters from the end until the text fits <paramref name="width"/>.</summary>
+    /// <summary>Drops characters from the end until the text fits <paramref name="width"/>.</summary>
     public void DrawCharacters(char[] data, int offset, int length, int x, int y, int width, FontMetrics metrics)
     {
         // The width is a sum of character widths: take the dropped character's off instead of re-measuring.
@@ -37,7 +37,7 @@ public sealed class YahooGraphics
         Graphics.DrawCharacters(data, offset, length, x + Left, y + Top);
     }
 
-    /// <summary>Java <c>drawCursor</c>: the text-box I-beam.</summary>
+    /// <summary>The text-box I-beam.</summary>
     public void DrawCursor(int x, int y, FontMetrics metrics)
     {
         var top = y - metrics.Ascent;
@@ -66,7 +66,7 @@ public sealed class YahooGraphics
 
     public void DrawString(string text, int x, int y) => Graphics.DrawString(text, x + Left, y + Top);
 
-    /// <summary>Java <c>du</c>: a rounded double frame (outer colour <paramref name="outer"/>, inner <paramref name="inner"/>).</summary>
+    /// <summary>A rounded double frame (outer colour <paramref name="outer"/>, inner <paramref name="inner"/>).</summary>
     public void DrawRoundedFrame(int x, int y, int width, int height, RgbColor? outer, RgbColor? inner)
     {
         SetColor(outer);
@@ -89,7 +89,7 @@ public sealed class YahooGraphics
         }
     }
 
-    /// <summary>Java <c>eu</c>: a button bevel, raised or (when <paramref name="pressed"/>) a dark outline.</summary>
+    /// <summary>A button bevel, raised or (when <paramref name="pressed"/>) a dark outline.</summary>
     public void DrawBevel(int x, int y, int width, int height, bool pressed)
     {
         if (pressed)
@@ -117,7 +117,6 @@ public sealed class YahooGraphics
         }
     }
 
-    /// <summary>Java <c>fill3DRect</c>.</summary>
     public void Fill3DRectangle(int x, int y, int width, int height, bool raised) => Graphics.Fill3DRectangle(x + Left, y + Top, width, height, raised);
 
     public void FillOval(int x, int y, int width, int height) => Graphics.FillOval(x + Left, y + Top, width, height);
@@ -136,7 +135,7 @@ public sealed class YahooGraphics
     public void FillRoundRectangle(int x, int y, int width, int height, int arcWidth, int arcHeight) =>
         Graphics.FillRoundRectangle(x + Left, y + Top, width, height, arcWidth, arcHeight);
 
-    /// <summary>Java <c>iu</c>: a line mirrored into all four corners of a w×h box (and transposed).</summary>
+    /// <summary>A line mirrored into all four corners of a w×h box (and transposed).</summary>
     public void MirrorCorners(int width, int height, int x1, int y1, int x2, int y2)
     {
         for (var i = 0; i < 2; i++)
@@ -153,7 +152,7 @@ public sealed class YahooGraphics
     }
 
     /// <summary>
-    /// Java <c>ou</c>: a line in a w×h box at (x, y), in one of four orientations (0 as is, 1 rotated, 2 mirrored
+    /// A line in a w×h box at (x, y), in one of four orientations (0 as is, 1 rotated, 2 mirrored
     /// both ways, 3 rotated the other way).
     /// </summary>
     public void MirrorLine(int x, int y, int x1, int y1, int x2, int y2, int width, int height, int orientation)
@@ -175,7 +174,7 @@ public sealed class YahooGraphics
         }
     }
 
-    /// <summary>Java <c>qu</c>: an octagon outline with corners cut by <paramref name="corner"/>.</summary>
+    /// <summary>An octagon outline with corners cut by <paramref name="corner"/>.</summary>
     public void DrawOctagon(int x, int y, int width, int height, int corner)
     {
         DrawLine(x + corner, y, x + width - corner - 1, y);

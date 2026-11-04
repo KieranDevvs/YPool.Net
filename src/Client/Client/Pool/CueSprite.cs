@@ -9,143 +9,136 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.CueSprite</c>: the cue. An overlay on the window's container, positioned over the
+/// The cue. An overlay on the window's container, positioned over the
 /// <see cref="PoolAimer"/>. Drag it (left button) to aim; drag with the right button (or shift) to pull it back and
 /// release to strike; arrow keys turn it and pull it, space strikes, Esc resets. Also shows the shooter's cue to
 /// watchers (<see cref="Read(WireReader)"/>, <see cref="Update"/>, <see cref="ApplyRemoteState"/>).
 /// </summary>
 /// <remarks>
 /// Coordinates: <see cref="RestTip"/>, <see cref="Tip"/> and <see cref="Cue"/> are in the aimer's pixels; the
-/// component sits at (world anchor + <c>posX</c>, world anchor + <c>posY</c>) in the container.
+/// component sits at (world anchor + <c>_positionX</c>, world anchor + <c>_positionY</c>) in the container.
 /// Actions go to the <see cref="PoolArea"/> as action events through the aimer: <c>"pullCue"</c> (<c>Amount</c> = pull
 /// length), <c>"strike"</c> and <c>"releasePowerBar"</c> (which <see cref="PoolArea"/> compares with
-/// <c>"releasePowerbar"</c>, so it is never acted on — kept from Java).
+/// <c>"releasePowerbar"</c>, so it is never acted on — kept from the original).
 /// </remarks>
 public class CueSprite : YahooComponent, IWireSerializable
 {
     private const double DirectionStepUnit = 0.00025D;
     private const long DirectionRepeatStartMilliseconds = 220L;
 
-    /// <summary>The clock of the arrow-key hold (Java <c>System.currentTimeMillis</c>); a hook for tests.</summary>
+    /// <summary>The clock of the arrow-key hold; a hook for tests.</summary>
     public static Func<long> Clock = () => ClientTime.NowMilliseconds;
 
-    /// <summary>Java <c>cs_a</c>: where the tip rests (next to the ball) when the cue isn't pulled.</summary>
+    /// <summary>Where the tip rests (next to the ball) when the cue isn't pulled.</summary>
     public YPoint RestTip;
 
-    /// <summary>Java <c>m_ball</c>: the tip.</summary>
+    /// <summary>The tip.</summary>
     public YPoint Tip;
 
-    /// <summary>Java <c>m_visible</c>.</summary>
     private bool _visible;
 
-    /// <summary>Java <c>m_active</c>.</summary>
     private bool _active;
 
-    /// <summary>Java <c>m_grabed</c>: being dragged to aim.</summary>
+    /// <summary>Being dragged to aim.</summary>
     private bool _grabbed;
 
-    /// <summary>Java <c>cs_g</c>: drawn highlighted (never set).</summary>
+    /// <summary>Drawn highlighted (never set).</summary>
     private bool _highlighted;
 
-    /// <summary>Java <c>m_pulled</c>.</summary>
     private bool _pulled;
 
-    /// <summary>Java <c>m_pseudoPulled</c> (never set).</summary>
+    /// <summary>Never set.</summary>
     private bool _pseudoPulled;
 
-    /// <summary>Java <c>j</c>: where the pull started (aimer pixels).</summary>
+    /// <summary>Where the pull started (aimer pixels).</summary>
     private readonly YPoint _pullStart;
 
-    /// <summary>Java <c>m_stroke</c>.</summary>
     private bool _stroke;
 
-    /// <summary>Java <c>power1</c>: how far the cue is pulled.</summary>
+    /// <summary>How far the cue is pulled.</summary>
     public int PullPower;
 
-    /// <summary>Java <c>power</c>: the pull received from the shooter.</summary>
+    /// <summary>The pull received from the shooter.</summary>
     public int RemotePower;
 
-    /// <summary>Java <c>cs_o</c> / <c>cs_p</c>: the cue's colour, and its highlighted colour.</summary>
+    /// <summary>The cue's colour, and its highlighted colour.</summary>
     private readonly RgbColor _color;
     private readonly RgbColor _highlightColor;
 
-    /// <summary>Java <c>m_cue</c>: from the tip to the butt (length 150 once aimed).</summary>
+    /// <summary>From the tip to the butt (length 150 once aimed).</summary>
     public YVector Cue;
 
-    /// <summary>Java <c>m_selectedBall</c>: the ball the cue is on.</summary>
+    /// <summary>The ball the cue is on.</summary>
     public PoolBall? SelectedBall;
 
-    /// <summary>Java <c>cs_s</c>: what a fresh cue points away from (it points at the ball from there).</summary>
+    /// <summary>What a fresh cue points away from (it points at the ball from there).</summary>
     private readonly YPoint _defaultFrom;
 
-    /// <summary>Java <c>posX</c> / <c>posY</c>: the component's offset in the aimer.</summary>
+    /// <summary>The component's offset in the aimer.</summary>
     private int _positionX;
     private int _positionY;
 
-    /// <summary>Java <c>cs_v</c>: the cue's body as last painted.</summary>
+    /// <summary>The cue's body as last painted.</summary>
     private Polygon _body;
 
-    /// <summary>Java <c>cs_w</c>: the (wider) area that grabs the cue.</summary>
+    /// <summary>The (wider) area that grabs the cue.</summary>
     private Polygon _hitArea;
 
     /// <summary>The tip, as last painted.</summary>
     private readonly Polygon _tip = new();
 
-    /// <summary>Java <c>cs_x</c>: a pull (right-button drag) is in progress.</summary>
+    /// <summary>A pull (right-button drag) is in progress.</summary>
     private bool _pullDrag;
 
-    /// <summary>Java <c>cs_y</c>.</summary>
     private readonly PoolAimer _aimer;
 
     private bool _changed;
 
-    /// <summary>Java <c>cueTip</c>: the tip received from the shooter.</summary>
+    /// <summary>The tip received from the shooter.</summary>
     public YPoint RemoteTip;
 
-    /// <summary>Java <c>cueTipOffset</c>: the cue vector received from the shooter.</summary>
+    /// <summary>The cue vector received from the shooter.</summary>
     public YVector RemoteCue;
 
-    /// <summary>Java <c>D</c> / <c>E</c> / <c>F</c> / <c>G</c>: the animation towards the received cue (step, turn per step, steps left, running).</summary>
+    /// <summary>The animation towards the received cue (step, turn per step, steps left, running).</summary>
     private readonly YVector _animationStep;
     private double _animationTurn;
     private int _animationSteps;
     private bool _animating;
 
-    /// <summary>Java <c>cs_H</c>: the pull drag vector.</summary>
+    /// <summary>The pull drag vector.</summary>
     private readonly YVector _pull;
 
-    /// <summary>Java <c>cs_J</c> / <c>K</c>: the aimer's position in the container.</summary>
+    /// <summary>The aimer's position in the container.</summary>
     public int WorldLeft;
     public int WorldTop;
 
     private readonly int _iterateEffectCount;
     private readonly int _maxPower;
 
-    /// <summary>Java <c>N</c>: the tip's distance from the ball's centre.</summary>
+    /// <summary>The tip's distance from the ball's centre.</summary>
     private readonly int _tipGap;
 
-    /// <summary>Java <c>O</c>: the cue's length.</summary>
+    /// <summary>The cue's length.</summary>
     private readonly int _length;
 
-    /// <summary>Java <c>P</c>, <c>Q</c>, <c>R</c>, <c>S</c>: where a cue with no ball lies, and its direction.</summary>
+    /// <summary>Where a cue with no ball lies, and its direction.</summary>
     private readonly int _idleX;
     private readonly int _idleY;
     private readonly int _idleDirectionX;
     private readonly int _idleDirectionY;
 
-    /// <summary>Java <c>T</c>: the butt's width.</summary>
+    /// <summary>The butt's width.</summary>
     private readonly int _buttWidth;
 
-    // Java U, V, W, X: scratch.
+    // Scratch.
     private readonly YPoint _scratchPoint;
     private readonly YVector _scratchVector;
     private readonly YVector _perpendicular;
     private readonly YVector _x;
 
-    /// <summary>Java <c>rectangle</c>.</summary>
     private IntBounds _rectangle;
 
-    /// <summary>Java <c>poolArea</c>.</summary>
     private readonly PoolArea? _poolArea;
 
     private int _heldDirectionKey;
@@ -224,7 +217,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         ResetPosition();
     }
 
-    /// <summary>Java's <c>java.awt.Rectangle</c> as <c>hk</c> fills it (mutable fields, <c>contains</c> with overflow rules).</summary>
+    /// <summary>A rectangle as <c>BoundsOf</c> fills it (mutable fields, <c>Contains</c> with the original's overflow rules).</summary>
     private struct IntBounds
     {
         public int X;
@@ -232,7 +225,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         public int Width;
         public int Height;
 
-        /// <summary><c>Rectangle.contains(x, y)</c>.</summary>
+        /// <summary>(x, y) is inside; a negative size contains nothing, and an edge that overflows past <c>int.MaxValue</c> is treated as unbounded.</summary>
         public readonly bool Contains(int pointX, int pointY)
         {
             int width = Width, height = Height;
@@ -260,17 +253,17 @@ public class CueSprite : YahooComponent, IWireSerializable
     public (int Tap, int Max, long Delay, long Ramp) DirectionControl =>
         (_directionTapUnits, _directionMaxUnits, _directionAccelerationStartMilliseconds, _directionAccelerationRampMilliseconds);
 
-    /// <summary>Java <c>beginDrag</c> — not a drag: hands the event to the aimer (in aimer coordinates), which passes it to the pool area.</summary>
+    /// <summary>Not a drag: hands the event to the aimer (in aimer coordinates), which passes it to the pool area.</summary>
     private void ForwardToAimer(UiEvent uiEvent)
     {
         uiEvent.Offset(_positionX, _positionY);
         _aimer.DoEvent(uiEvent);
     }
 
-    /// <summary>Java <c>contains</c>: only the cue itself (its hit area) is hit, not its bounding box.</summary>
+    /// <summary>Only the cue itself (its hit area) is hit, not its bounding box.</summary>
     public override bool Contains(int x, int y) => HitTest(x - WorldLeft, y - WorldTop, true);
 
-    /// <summary>Java <c>containsPoint</c>: (x, y) (component coordinates) is inside the hit area (Java's own even-odd test).</summary>
+    /// <summary>(x, y) (component coordinates) is inside the hit area (the original's own even-odd test).</summary>
     public bool ContainsPoint(int x, int y)
     {
         var xPoints = _hitArea.XPoints;
@@ -325,7 +318,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return false;
     }
 
-    /// <summary>Java <c>doChangeDirection</c>: left/right arrow pressed (a pulled cue is reset instead).</summary>
+    /// <summary>Left/right arrow pressed (a pulled cue is reset instead).</summary>
     public void DoChangeDirection(KeyEvent? uiEvent, int key)
     {
         if (!IsActive || key != Keys.Left && key != Keys.Right)
@@ -344,7 +337,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         StartDirectionalHold(uiEvent, key);
     }
 
-    /// <summary>Java <c>doChangePower</c>: down arrow pulls the cue 2 pixels, up pushes it back.</summary>
+    /// <summary>Down arrow pulls the cue 2 pixels, up pushes it back.</summary>
     public void DoChangePower(KeyEvent? uiEvent, int key)
     {
         if (!IsActive || SelectedBall is null || !IsVisible)
@@ -399,7 +392,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         }
     }
 
-    /// <summary>Java <c>el</c>: the table's 10 ms tick: animates towards a received cue and repeats a held arrow key.</summary>
+    /// <summary>The table's 10 ms tick: animates towards a received cue and repeats a held arrow key.</summary>
     public void Animate(long time)
     {
         if (_animating)
@@ -526,7 +519,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return flag;
     }
 
-    /// <summary>Java <c>Fk</c>: left press: grab the cue to aim (a pulled cue is reset first).</summary>
+    /// <summary>Left press: grab the cue to aim (a pulled cue is reset first).</summary>
     public bool HandleGrab(MouseEvent uiEvent, int x, int y)
     {
         if (!IsGrabbed)
@@ -546,7 +539,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>
-    /// Java <c>getPos</c>: the tip, whole pixels; with <paramref name="take"/> clamped to the maximum pull and the cue
+    /// The tip, whole pixels; with <paramref name="take"/> clamped to the maximum pull and the cue
     /// reset (the strike consumes it).
     /// </summary>
     public YPoint GetPosition(bool take)
@@ -583,7 +576,7 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public PoolBall? GetSelectedBall() => SelectedBall;
 
-    /// <summary>Java <c>Gk</c>: left drag: aim at the pointer.</summary>
+    /// <summary>Left drag: aim at the pointer.</summary>
     public bool HandleAimDrag(MouseEvent uiEvent, int x, int y)
     {
         var flag = false;
@@ -598,7 +591,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return flag;
     }
 
-    /// <summary>Java <c>hk</c>: the bounds of the first <paramref name="count"/> points (into the reused rectangle).</summary>
+    /// <summary>The bounds of the first <paramref name="count"/> points (into the reused rectangle).</summary>
     private IntBounds BoundsOf(int[] xPoints, int[] yPoints, int count)
     {
         var minimumX = int.MaxValue;
@@ -624,14 +617,14 @@ public class CueSprite : YahooComponent, IWireSerializable
         return _rectangle;
     }
 
-    /// <summary>Java <c>Hk</c>: left release.</summary>
+    /// <summary>Left release.</summary>
     public bool HandleRelease(MouseEvent uiEvent, int x, int y)
     {
         SetGrabbed(false);
         return true;
     }
 
-    /// <summary>Java <c>ik</c>: (x, y) is on the cue; <paramref name="aimerCoordinates"/>: the point is in aimer pixels.</summary>
+    /// <summary>(x, y) is on the cue; <paramref name="aimerCoordinates"/>: the point is in aimer pixels.</summary>
     public bool HitTest(int x, int y, bool aimerCoordinates)
     {
         if (aimerCoordinates)
@@ -643,7 +636,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return ContainsPoint(x, y);
     }
 
-    /// <summary>Java <c>Ik</c>: right (or shift) press: start pulling.</summary>
+    /// <summary>Right (or shift) press: start pulling.</summary>
     public bool HandleBeginPull(MouseEvent uiEvent, int x, int y)
     {
         if (SelectedBall is not null && !SelectedBall.InSlot)
@@ -662,14 +655,13 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public bool IsChanged => _changed;
 
-    /// <summary>Java <c>isGrabed</c>.</summary>
     public bool IsGrabbed => _grabbed;
 
     public bool IsPulled => _pulled;
 
     public bool IsVisible => _visible;
 
-    /// <summary>Java <c>Kk</c>: right release: strike if pulled past the ball's radius, else cancel.</summary>
+    /// <summary>Right release: strike if pulled past the ball's radius, else cancel.</summary>
     public bool HandleEndPull(MouseEvent uiEvent, int x, int y)
     {
         _pullDrag = false;
@@ -699,7 +691,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return false;
     }
 
-    /// <summary>Java <c>mk</c>: the white tip.</summary>
+    /// <summary>The white tip.</summary>
     private Polygon TipPolygon()
     {
         Cue.CopyTo(_scratchVector);
@@ -726,7 +718,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return polygon;
     }
 
-    /// <summary>Java <c>nk</c>: the body (and, as a side effect, the hit area).</summary>
+    /// <summary>The body (and, as a side effect, the hit area).</summary>
     private Polygon BodyPolygon()
     {
         Cue.CopyTo(_scratchVector);
@@ -785,7 +777,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         }
     }
 
-    /// <summary>Java <c>pullCue</c>: pulls the tip back <paramref name="distance"/> pixels and tells the pool area (<c>"pullCue"</c>).</summary>
+    /// <summary>Pulls the tip back <paramref name="distance"/> pixels and tells the pool area (<c>"pullCue"</c>).</summary>
     public void PullCue(float distance)
     {
         Cue.CopyTo(_scratchVector);
@@ -802,7 +794,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         ForwardToAimer(uiEvent);
     }
 
-    /// <summary>Java <c>read(DataInput)</c>: the shooter's cue (applied by <see cref="Update"/>).</summary>
+    /// <summary>The shooter's cue (applied by <see cref="Update"/>).</summary>
     public void Read(WireReader input)
     {
         input.ReadInt();
@@ -815,7 +807,6 @@ public class CueSprite : YahooComponent, IWireSerializable
         RemotePower = input.ReadInt();
     }
 
-    /// <summary>Java <c>read(YPoint, YVector, int)</c>.</summary>
     public void Read(YPoint cueTip, YVector cueTipOffset, int power)
     {
         RemoteTip.SetCoordinates(cueTip.X, cueTip.Y);
@@ -823,7 +814,6 @@ public class CueSprite : YahooComponent, IWireSerializable
         RemotePower = power;
     }
 
-    /// <summary>Java <c>rebuildRemoteCueFromSelectedBall</c>.</summary>
     private bool RebuildRemoteCueFromSelectedBall()
     {
         var source = RemoteCue;
@@ -846,7 +836,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return true;
     }
 
-    /// <summary>Java <c>applyRemoteState</c>: shows the received cue at once.</summary>
+    /// <summary>Shows the received cue at once.</summary>
     public void ApplyRemoteState()
     {
         PullPower = RemotePower;
@@ -866,7 +856,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         UpdatePosition();
     }
 
-    /// <summary>Java <c>releasePowerBar</c>: the pull drag: pull by the drag's projection on the cue (or back to rest when dragged forwards).</summary>
+    /// <summary>The pull drag: pull by the drag's projection on the cue (or back to rest when dragged forwards).</summary>
     public bool ReleasePowerBar(MouseEvent uiEvent, int x, int y)
     {
         var flag = false;
@@ -922,7 +912,7 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public void SetChanged(bool changed) => _changed = changed;
 
-    /// <summary>Java <c>setDirectionControl</c>: the arrow-key turning speeds (clamped).</summary>
+    /// <summary>The arrow-key turning speeds (clamped).</summary>
     public void SetDirectionControl(int tapUnits, int maxUnits, int accelerationStartMilliseconds, int accelerationRampMilliseconds)
     {
         if (tapUnits < 1)
@@ -981,14 +971,13 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     public void SetCue(YVector cue) => SetCue(cue.X, cue.Y);
 
-    /// <summary>Java <c>setGrabed</c>.</summary>
     public void SetGrabbed(bool grabbed)
     {
         _grabbed = grabbed;
         Invalidate();
     }
 
-    /// <summary>Java <c>setPower</c> (empty in Java).</summary>
+    /// <summary>Does nothing (the power bar shows the pull).</summary>
     public void SetPower(int power)
     {
     }
@@ -1009,7 +998,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         Invalidate();
     }
 
-    /// <summary>Java <c>sk</c>: aim from the point (x, y) (component coordinates when <paramref name="local"/>).</summary>
+    /// <summary>Aim from the point (x, y) (component coordinates when <paramref name="local"/>).</summary>
     public void AimAt(float x, float y, bool local)
     {
         if (local)
@@ -1022,7 +1011,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         PlaceTowards(_scratchPoint);
     }
 
-    /// <summary>Java <c>strike</c>: tells the pool area to strike (<c>"strike"</c>).</summary>
+    /// <summary>Tells the pool area to strike (<c>"strike"</c>).</summary>
     public void Strike()
     {
         if (IsPulled)
@@ -1035,10 +1024,9 @@ public class CueSprite : YahooComponent, IWireSerializable
         ForwardToAimer(new ActionEvent(this, "strike"));
     }
 
-    /// <summary>Java <c>tk</c>.</summary>
     public void AimAt(int x, int y, bool local) => AimAt((float)x, (float)y, local);
 
-    /// <summary>Java <c>Tk</c>: aim so the shot goes towards <paramref name="target"/> (ignored within 11 pixels of the ball). Overwrites <paramref name="target"/>.</summary>
+    /// <summary>Aim so the shot goes towards <paramref name="target"/> (ignored within 11 pixels of the ball). Overwrites <paramref name="target"/>.</summary>
     public void AimTowards(YPoint target)
     {
         if (!IsActive || SelectedBall is null)
@@ -1057,7 +1045,6 @@ public class CueSprite : YahooComponent, IWireSerializable
         PlaceTowards(target);
     }
 
-    /// <summary>Java <c>toString</c>.</summary>
     public override string ToString()
     {
         var text = "CueSprite\n";
@@ -1073,7 +1060,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         return text;
     }
 
-    /// <summary>Java <c>update</c>: animates (over <c>iterateEffectCount</c> ticks) to the received cue.</summary>
+    /// <summary>Animates (over <c>iterateEffectCount</c> ticks) to the received cue.</summary>
     public void Update()
     {
         RebuildRemoteCueFromSelectedBall();
@@ -1085,7 +1072,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         _animating = true;
     }
 
-    /// <summary>Java <c>Vk</c>: lays the cue on the side of <paramref name="target"/>, its tip next to the ball.</summary>
+    /// <summary>Lays the cue on the side of <paramref name="target"/>, its tip next to the ball.</summary>
     public void PlaceTowards(YPoint target)
     {
         if (SelectedBall is not null)
@@ -1109,10 +1096,10 @@ public class CueSprite : YahooComponent, IWireSerializable
         UpdatePosition();
     }
 
-    /// <summary>Java <c>wk</c>: visible, on a ball and active.</summary>
+    /// <summary>Visible, on a ball and active.</summary>
     public bool IsAiming => IsVisible && SelectedBall is not null && IsActive;
 
-    /// <summary>Java <c>Wk</c>: a fresh cue: on the ball, pointing at it from (275, 148); or idle at the side with no ball.</summary>
+    /// <summary>A fresh cue: on the ball, pointing at it from (275, 148); or idle at the side with no ball.</summary>
     public void ResetPosition()
     {
         if (SelectedBall is not null && !SelectedBall.InSlot)
@@ -1147,7 +1134,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         output.WriteInt(PullPower > 120 ? 120 : PullPower);
     }
 
-    /// <summary>Java <c>Xk</c>: moves the component to cover the cue and recomputes the aim.</summary>
+    /// <summary>Moves the component to cover the cue and recomputes the aim.</summary>
     public void UpdatePosition()
     {
         SyncWorldAnchor();

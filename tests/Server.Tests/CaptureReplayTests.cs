@@ -10,8 +10,8 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Server.Tests;
 
 /// <summary>
-/// Replays the client side of the reference Java session (two players, an 8-ball game) into the C# server and
-/// compares what it sends each client with what the Java server sent, message by message.
+/// Replays the client side of the reference session recorded from the original (two players, an 8-ball game) into
+/// the C# server and compares what it sends each client with what the original server sent, message by message.
 /// </summary>
 public class CaptureReplayTests(ITestOutputHelper output)
 {
@@ -53,8 +53,8 @@ public class CaptureReplayTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The Java reference session must replay identically. The <c>csharp_session_*</c> recordings were made with
-    /// the Java applet against the C# server (tools/applet-test): they guard against regressions.
+    /// The reference session recorded from the original must replay identically. The <c>csharp_session_*</c> recordings
+    /// were made with the original applet against the C# server (tools/applet-test): they guard against regressions.
     /// </summary>
     [Theory]
     [InlineData(Capture.ReferenceSession)]

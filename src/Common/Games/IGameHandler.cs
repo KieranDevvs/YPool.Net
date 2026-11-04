@@ -2,7 +2,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
-/// <summary>Port of <c>common.yutils.GameHandler</c>: callbacks from a game to its table.</summary>
+/// <summary>Callbacks from a game to its table.</summary>
 public interface IGameHandler
 {
     void HandleStart();

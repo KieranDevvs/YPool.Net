@@ -4,7 +4,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
-/// <summary>Port of <c>common.utils.ByteArrayData</c>: a small signed-byte array (e.g. per-seat game results).</summary>
+/// <summary>A small signed-byte array (e.g. per-seat game results).</summary>
 [SnapshotState(Kind = 9)]
 public sealed partial class ByteArrayData : IWireSerializable
 {

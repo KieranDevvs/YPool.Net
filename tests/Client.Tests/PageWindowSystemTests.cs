@@ -164,7 +164,7 @@ public sealed class PageWindowSystemTests : IDisposable
         Assert.Equal("Table 3", WindowOf(frame).Title);
     }
 
-    /// <summary>A frame that counts its close requests and then closes (Java WINDOW_DESTROY → dispose).</summary>
+    /// <summary>A frame that counts its close requests and then closes (close request → dispose).</summary>
     private sealed class TestFrame(string title) : YahooFrame(title, true, new Processor())
     {
         public int CloseRequests { get; private set; }

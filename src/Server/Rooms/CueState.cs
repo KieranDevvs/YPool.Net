@@ -4,7 +4,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Rooms;
 
-/// <summary>Java <c>server.po.Cue</c>: the shooter's cue (tip, tip offset, power 0–120) relayed to watchers.</summary>
+/// <summary>The shooter's cue (tip, tip offset, power 0–120) relayed to watchers.</summary>
 public sealed class CueState : IWireSerializable
 {
     public YIPoint Tip { get; } = new();

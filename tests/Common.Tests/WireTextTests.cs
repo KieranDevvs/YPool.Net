@@ -4,7 +4,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Tests;
 
-/// <summary>Java <c>writeUTF</c>/<c>readUTF</c> encodings, on both the all-ASCII fast path and the general one.</summary>
+/// <summary>Modified UTF-8 (length-prefixed) encodings, on both the all-ASCII fast path and the general one.</summary>
 public sealed class WireTextTests
 {
     [Theory]
@@ -15,7 +15,7 @@ public sealed class WireTextTests
     [InlineData("߿", "DF BF")]
     [InlineData("€", "E2 82 AC")]
     [InlineData("x😀", "78 ED A0 BD ED B8 80")]
-    public void EncodesLikeJava(string text, string hex)
+    public void EncodesLikeTheBaseline(string text, string hex)
     {
         var expected = hex.Length == 0 ? [] : Convert.FromHexString(hex.Replace(" ", ""));
         var encoded = new byte[WireText.GetByteCount(text)];

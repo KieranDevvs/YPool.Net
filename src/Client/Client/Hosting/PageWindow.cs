@@ -50,7 +50,7 @@ public sealed class PageWindow : INativeWindow
             Focusable = false,
         };
 
-        // The frame decides (Java WINDOW_DESTROY): it hides or disposes itself.
+        // The frame decides (as for the original's window-destroy event): it hides or disposes itself.
         CloseButton.Click += (_, _) => _frame.OnCloseRequested();
 
         TitleBar = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(0x00, 0x00, 0x80)), Height = 22 };

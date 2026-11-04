@@ -2,7 +2,6 @@ using System;
 
 namespace YPool.Client.Drawing;
 
-/// <summary><c>java.awt.Rectangle</c> (only what the client needs).</summary>
 public readonly record struct PixelRectangle(int X, int Y, int Width, int Height)
 {
     public bool IsEmpty => Width <= 0 || Height <= 0;

@@ -6,7 +6,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>y.ydialogs.OptionsDialog</c>: the room's Options dialog: Messenger link, invitations, profanity filter,
+/// The room's Options dialog: Messenger link, invitations, profanity filter,
 /// the extra options (small windows) and the avatar chooser. The check boxes belong to the applet, which acts on
 /// them; Done sends the chosen avatar.
 /// </summary>
@@ -52,7 +52,6 @@ public class OptionsDialog : YahooDialog
         Add(DoneButton, 2, 1, 0, ++row);
     }
 
-    /// <summary>Java <c>btnDone</c>.</summary>
     public YahooButton DoneButton { get; }
 
     public override bool OnActionEvent(ActionEvent e)

@@ -2,10 +2,9 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary>Java <c>_cls113</c>: the arrow button of a <see cref="YahooComboBox"/>.</summary>
+/// <summary>The arrow button of a <see cref="YahooComboBox"/>.</summary>
 public class ComboArrowButton : YahooComponent
 {
-    /// <summary>Java <c>b113</c>.</summary>
     public YahooComboBox Combo;
 
     public ComboArrowButton(YahooComboBox combo)

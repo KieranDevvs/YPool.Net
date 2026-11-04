@@ -10,13 +10,13 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Tests;
 
 /// <summary>
-/// C# counterpart of the Java harness's <c>PoSim</c>: builds games exactly as the harness (and the
+/// C# counterpart of the reference harness's simulator: builds games exactly as the harness (and the
 /// server) does and serialises state in the same canonical formats (see baselines/README.md).
 /// </summary>
 internal sealed class PoolSim
 {
-    /// <summary>One context per scenario, like one JVM per scenario in the Java runner.</summary>
-    private PoolContext _context = new() { LegacySettleTiming = true }; // compared with Java
+    /// <summary>One context per scenario, like one process per scenario in the reference runner.</summary>
+    private PoolContext _context = new() { LegacySettleTiming = true }; // compared with the original
 
     private Dictionary<string, string> _props = [];
 
@@ -78,7 +78,7 @@ internal sealed class PoolSim
     {
         var props = Properties(game);
         _props = props;
-        // The Java harness replaces the 9-ball shuffle with java.util.Random(0x9BA11), fresh per game.
+        // The reference harness replaces the 9-ball shuffle with the 48-bit LCG seeded with 0x9BA11, fresh per game.
         _context.MathRandom = new Lcg48Random(0x9BA11L).NextDouble;
         Pool = new PoolGame(_context);
         Pool.Initialize(props, Handlers(), 2);

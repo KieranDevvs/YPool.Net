@@ -4,7 +4,7 @@ using System.IO;
 
 namespace YPool.Common.Protocol.Wire;
 
-/// <summary>Big-endian reader with the same decodings as <c>java.io.DataInputStream</c>.</summary>
+/// <summary>Big-endian reader for the wire format (strings in modified UTF-8, see <see cref="WireText"/>).</summary>
 public sealed class WireReader
 {
     private readonly ReadOnlyMemory<byte> _data;
@@ -31,7 +31,7 @@ public sealed class WireReader
 
     public bool ReadBoolean() => Take(1)[0] != 0;
 
-    /// <summary>Java <c>readByte</c> is signed.</summary>
+    /// <summary>Bytes on the wire are signed.</summary>
     public sbyte ReadByte() => (sbyte)Take(1)[0];
 
     public int ReadUnsignedByte() => Take(1)[0];

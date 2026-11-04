@@ -4,7 +4,7 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>common.yutils.GameHistory</c> as the pool server uses it: who started a game, when, and the rating
+/// A game's history as the pool server uses it: who started a game, when, and the rating
 /// changes. Its move buffer (<c>IOBuffer</c>) is never written by pool, so it serialises as an empty 16-byte buffer.
 /// </summary>
 public sealed class GameHistory : IWireSerializable

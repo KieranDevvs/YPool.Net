@@ -3,32 +3,31 @@ using YPool.Client.Toolkit;
 
 namespace YPool.Client.Pool;
 
-/// <summary>Java <c>y.po.PowerBar</c>: the shot power gauge (green, yellow, orange, red as the cue is pulled).</summary>
+/// <summary>The shot power gauge (green, yellow, orange, red as the cue is pulled).</summary>
 public class PowerBar : YahooComponent
 {
-    /// <summary>Java <c>pb_a</c>.</summary>
     private readonly IPoolAreaHandler _handler;
 
-    /// <summary>Java <c>pb_b</c>: the tick spacing.</summary>
+    /// <summary>The tick spacing.</summary>
     private readonly int _step;
 
-    /// <summary>Java <c>pb_c</c>: the gauge height.</summary>
+    /// <summary>The gauge height.</summary>
     private readonly int _barHeight;
 
-    /// <summary>Java <c>pb_d</c>: the gauge width.</summary>
+    /// <summary>The gauge width.</summary>
     private readonly int _barWidth;
 
-    /// <summary>Java <c>e</c> / <c>pb_f</c>: the gauge's position.</summary>
+    /// <summary>The gauge's position.</summary>
     private readonly int _barX;
     private readonly int _barY;
 
-    /// <summary>Java <c>pb_g</c>: the filled height.</summary>
+    /// <summary>The filled height.</summary>
     private int _level;
 
-    /// <summary>Java <c>h</c>: the power that fills the gauge.</summary>
+    /// <summary>The power that fills the gauge.</summary>
     private readonly int _maxPower;
 
-    // Java i, j, k, l, m.
+    // The frame colour and the gauge's colours.
     private readonly RgbColor _frameColor;
     private readonly RgbColor _green;
     private readonly RgbColor _yellow;

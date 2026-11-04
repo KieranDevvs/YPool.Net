@@ -7,7 +7,7 @@ using YPool.Common.Pool;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.PoolArea</c>: the table window's game area: the seat bar on top (turn arrows, the seat panels, the
+/// The table window's game area: the seat bar on top (turn arrows, the seat panels, the
 /// players' groups, the shot clock; at a training table a Reset button), the <see cref="PoolAimer"/> (the table and
 /// its balls), and the side column with the <see cref="English"/> control and the <see cref="PowerBar"/>. Owns the
 /// <see cref="BallSprite"/>s and the <see cref="CueSprite"/>, and turns mouse input into aiming, ball in hand and
@@ -15,87 +15,81 @@ namespace YPool.Client.Pool;
 /// </summary>
 public class PoolArea : YahooControl
 {
-    /// <summary>Java <c>pa_b</c>: labels next to the seat panels (1 and 2 are used, empty).</summary>
+    /// <summary>Labels next to the seat panels (1 and 2 are used, empty).</summary>
     public readonly YahooLabel?[] SeatLabels;
 
-    /// <summary>Java <c>pa_c</c> (never filled).</summary>
+    /// <summary>Buttons (never filled).</summary>
     public readonly YahooButton?[] Buttons;
 
-    /// <summary>Java <c>poolAimer</c>.</summary>
     public PoolAimer PoolAimer;
 
-    /// <summary>Java <c>english</c>.</summary>
     public English English;
 
-    /// <summary>Java <c>powerBar</c>.</summary>
     private readonly PowerBar _powerBar;
 
-    /// <summary>Java <c>arrow1</c> / <c>arrow2</c>: whose turn it is.</summary>
+    /// <summary>Whose turn it is.</summary>
     public ArrowControl Arrow1 = null!;
     public ArrowControl Arrow2 = null!;
 
-    /// <summary>Java <c>j</c>: seat 0's bar (arrow, seat panel, label, group).</summary>
+    /// <summary>Seat 0's bar (arrow, seat panel, label, group).</summary>
     public YahooControl Seat0Bar = null!;
 
-    /// <summary>Java <c>k</c>: seat 1's bar, or at a training table the cards blank / Reset button.</summary>
+    /// <summary>Seat 1's bar, or at a training table the cards blank / Reset button.</summary>
     public YahooControl Seat1Bar = null!;
 
-    /// <summary>Java <c>l</c>: the shot clock's bar (two seats only).</summary>
+    /// <summary>The shot clock's bar (two seats only).</summary>
     public YahooControl? TimeBar;
 
-    /// <summary>Java <c>m</c>: the side column (english and power bar).</summary>
+    /// <summary>The side column (english and power bar).</summary>
     public YahooControl SideBar;
 
-    /// <summary>Java <c>btnReset</c>.</summary>
     private YahooComponent? _resetButton;
 
-    /// <summary>Java <c>ballImage1</c> / <c>ballImage2</c>: each seat's group (or the ball to hit).</summary>
+    /// <summary>Each seat's group (or the ball to hit).</summary>
     private BallImage _groupImage0 = null!;
     private BallImage _groupImage1 = null!;
 
-    /// <summary>Java <c>pa_u</c> (never shown).</summary>
+    /// <summary>A status label (never shown).</summary>
     public YahooLabel StatusLabel;
 
-    /// <summary>Java <c>handler</c>.</summary>
     private readonly IPoolAreaHandler _handler;
 
-    /// <summary>Java <c>pa_w</c> / <c>pa_x</c> / <c>pa_y</c>: the area's background, the seat bars', the side column's.</summary>
+    /// <summary>The area's background, the seat bars', the side column's.</summary>
     private RgbColor _backgroundColor;
     private RgbColor _barColor;
     private RgbColor _sideBarColor;
 
-    /// <summary>Java <c>lblTime</c>: the shot clock.</summary>
+    /// <summary>The shot clock.</summary>
     public YahooLabel TimeLabel;
 
-    /// <summary>Java <c>ballSprite</c>, by ball index.</summary>
+    /// <summary>The ball sprites, by ball index.</summary>
     public BallSprite[] BallSprites = [];
 
-    /// <summary>Java <c>slot</c>: the pockets.</summary>
+    /// <summary>The pockets.</summary>
     private readonly Pocket[] _slots;
 
-    /// <summary>Java <c>pa_B</c> / <c>pa_C</c>: the called pocket.</summary>
+    /// <summary>The called pocket.</summary>
     public int SelectedSlot;
     public bool SlotSelected;
 
-    /// <summary>Java <c>pa_D</c>: a ball is being placed (ball in hand: pressed on it, not yet released).</summary>
+    /// <summary>A ball is being placed (ball in hand: pressed on it, not yet released).</summary>
     public bool PlacingBall;
 
-    /// <summary>Java <c>pa_E</c>: the ball being placed.</summary>
+    /// <summary>The ball being placed.</summary>
     public BallSprite? PlacedBall;
 
-    /// <summary>Java <c>pa_F</c>: the cue ball last clicked.</summary>
+    /// <summary>The cue ball last clicked.</summary>
     public BallSprite? ClickedBall;
 
-    /// <summary>Java <c>pa_G</c>: the ball the cue is on.</summary>
+    /// <summary>The ball the cue is on.</summary>
     public BallSprite? CueBall;
 
-    /// <summary>Java <c>pa_H</c>: the cue has no ball.</summary>
+    /// <summary>The cue has no ball.</summary>
     public bool NoCueBall;
 
-    /// <summary>Java <c>cueSprite</c>.</summary>
     public CueSprite CueSprite;
 
-    /// <summary>Java <c>pa_J</c>: the balls exist (<see cref="InitializeBalls"/> ran): input is handled.</summary>
+    /// <summary>The balls exist (<see cref="InitializeBalls"/> ran): input is handled.</summary>
     public bool Ready;
 
     public PoolArea(IPoolAreaHandler handler)
@@ -158,7 +152,7 @@ public class PoolArea : YahooControl
 
     public BallImage GroupImage1 => _groupImage1;
 
-    /// <summary>Java <c>_c</c>: training table: hides the Reset button (card 0, blank).</summary>
+    /// <summary>Training table: hides the Reset button (card 0, blank).</summary>
     public void HideResetButton() => Seat1Bar.ShowCard(0);
 
     public void Activate()
@@ -168,7 +162,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>
-    /// Java <c>cc</c>: a left press on the table at (x, y) (aimer pixels): on a cue ball that may get the cue, puts the
+    /// A left press on the table at (x, y) (aimer pixels): on a cue ball that may get the cue, puts the
     /// cue on it; on a ball in hand, picks it up; on a pocket, calls it.
     /// </summary>
     public bool HandleMouseDown(MouseEvent uiEvent, int x, int y)
@@ -218,7 +212,7 @@ public class PoolArea : YahooControl
         return true;
     }
 
-    /// <summary>Java <c>dc</c>: a left release: drops a ball in hand (where allowed: tells the handler; else it goes back).</summary>
+    /// <summary>A left release: drops a ball in hand (where allowed: tells the handler; else it goes back).</summary>
     public bool HandleMouseUp(MouseEvent uiEvent, int x, int y)
     {
         if (PlacingBall)
@@ -339,7 +333,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>
-    /// Java <c>fc</c>: the game moved ball <paramref name="index"/>: <paramref name="command"/> 1 moved, 0 back on the
+    /// The game moved ball <paramref name="index"/>: <paramref name="command"/> 1 moved, 0 back on the
     /// table, 2 pocketed (16.16 coordinates).
     /// </summary>
     public void SetBallPosition(int index, BallPositionKind command, Fixed x, Fixed y, YVector? roll, Vel? spin)
@@ -365,10 +359,10 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>
-    /// Java <c>gc</c>: the game's balls exist (the handler's <c>rd</c>): makes the sprites, gives them and the cue to
+    /// The game's balls exist (the table's state was loaded): makes the sprites, gives them and the cue to
     /// the aimer, shows the groups and the called pocket.
     /// </summary>
-    /// <summary>Motion smoothing (not in Java): draws the balls the latest engine step moved part-way there.</summary>
+    /// <summary>Motion smoothing (not in the original): draws the balls the latest engine step moved part-way there.</summary>
     public void SmoothBalls(long currentStep, float alpha)
     {
         foreach (var sprite in BallSprites)
@@ -403,7 +397,7 @@ public class PoolArea : YahooControl
         Ready = true;
     }
 
-    /// <summary>Java <c>hc</c>: a ball was placed (ball in hand); if it's my shot, the cue comes back.</summary>
+    /// <summary>A ball was placed (ball in hand); if it's my shot, the cue comes back.</summary>
     public void BallPlaced(PoolBall ball)
     {
         SetBallPosition(ball.Index, BallPositionKind.Placed, ball.X, ball.Y, null, null);
@@ -417,7 +411,7 @@ public class PoolArea : YahooControl
 
     public void HideCue() => CueSprite.SetVisible(false);
 
-    /// <summary>Java <c>ic</c>: builds the seat bar.</summary>
+    /// <summary>Builds the seat bar.</summary>
     private void CreateTopBar()
     {
         var bar = new YahooControl(0);
@@ -469,7 +463,7 @@ public class PoolArea : YahooControl
         Add(bar, 10, 2, 2, 2, 1, 0, 0);
     }
 
-    /// <summary>Java <c>kc</c>: a right press on a ball points the cue at it.</summary>
+    /// <summary>A right press on a ball points the cue at it.</summary>
     public bool HandleRightMouseDown(MouseEvent uiEvent, int x, int y)
     {
         for (var ballIndex = 0; ballIndex < BallSprites.Length; ballIndex++)
@@ -488,7 +482,6 @@ public class PoolArea : YahooControl
         return false;
     }
 
-    /// <summary>Java <c>lc</c>.</summary>
     public bool HandleRightMouseUp(MouseEvent uiEvent, int x, int y) => false;
 
     public override void Layout()
@@ -497,7 +490,7 @@ public class PoolArea : YahooControl
         English.SetArea(this);
     }
 
-    /// <summary>Java <c>oc</c>: puts the cue on the last cue ball (if it may still have it), or on the default one.</summary>
+    /// <summary>Puts the cue on the last cue ball (if it may still have it), or on the default one.</summary>
     public void SelectCueBall()
     {
         if (CueBall is not null && !CueBall.GetInSlot() && _handler.GetPool().IsWhiteBall(CueBall.Ball))
@@ -509,7 +502,7 @@ public class PoolArea : YahooControl
         SetCueBall(null);
     }
 
-    /// <summary>Java <c>pc</c>: puts the cue on <paramref name="sprite"/> (the setup's cue ball when the setup insists).</summary>
+    /// <summary>Puts the cue on <paramref name="sprite"/> (the setup's cue ball when the setup insists).</summary>
     public void SetCueBall(BallSprite? sprite)
     {
         var setup = _handler.GetPool().Rules;
@@ -532,10 +525,10 @@ public class PoolArea : YahooControl
         CueSprite.SetSelectedBall(target.Ball);
     }
 
-    /// <summary>Java <c>pullCue</c>: shows the pull on the power bar.</summary>
+    /// <summary>Shows the pull on the power bar.</summary>
     public void PullCue(int power) => _powerBar.SetPower(power);
 
-    /// <summary>Java <c>qc</c>: shows ball <paramref name="ballIndex"/> (the ball to hit, 9-ball) in <paramref name="seat"/>'s group image.</summary>
+    /// <summary>Shows ball <paramref name="ballIndex"/> (the ball to hit, 9-ball) in <paramref name="seat"/>'s group image.</summary>
     public void ShowTargetBall(int seat, int ballIndex)
     {
         if (ballIndex != -1)
@@ -545,14 +538,13 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>releasePowerbar</c>.</summary>
     public void ReleasePowerBar()
     {
         _powerBar.Reset();
         GetContainer()!.RequestUpdate();
     }
 
-    /// <summary>Java <c>sc</c>: pocket <paramref name="slot"/> was called: shows the arrow over it.</summary>
+    /// <summary>Pocket <paramref name="slot"/> was called: shows the arrow over it.</summary>
     public void SelectSlot(int slot)
     {
         SelectedSlot = slot;
@@ -565,10 +557,10 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>setBackColor()</c>: the area's own background colour.</summary>
+    /// <summary>The area's own background colour.</summary>
     public void SetBackColor() => base.SetBackColor(_backgroundColor);
 
-    /// <summary>Java <c>setTableColor</c>: the bars' colours from the table colour.</summary>
+    /// <summary>The bars' colours from the table colour.</summary>
     public void SetTableColor(RgbColor? color)
     {
         if (color is null)
@@ -587,7 +579,7 @@ public class PoolArea : YahooControl
         Invalidate();
     }
 
-    /// <summary>Java <c>swapArrow</c>: the turn arrow points at <paramref name="seat"/>; the english is reset.</summary>
+    /// <summary>The turn arrow points at <paramref name="seat"/>; the english is reset.</summary>
     public void SwapArrow(int seat)
     {
         if (seat == 0)
@@ -604,7 +596,6 @@ public class PoolArea : YahooControl
         English.Reset();
     }
 
-    /// <summary>Java <c>tc</c>.</summary>
     public void SetGroupImage(int seat, PixelImage? image)
     {
         if (seat == 0)
@@ -617,7 +608,6 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>Ub</c>.</summary>
     private void CreateBallSprites()
     {
         var balls = _handler.GetPool().Balls;
@@ -629,7 +619,7 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>uc</c>: <paramref name="image"/> with <paramref name="overlay"/> (a number) at (5, 3).</summary>
+    /// <summary><paramref name="image"/> with <paramref name="overlay"/> (a number) at (5, 3).</summary>
     public void SetGroupImage(int seat, PixelImage? image, PixelImage? overlay)
     {
         if (overlay is null)
@@ -650,7 +640,7 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>vc</c>: the groups: 1024 seat 0 solids, 2048 seat 0 stripes, else none.</summary>
+    /// <summary>The groups: 1024 seat 0 solids, 2048 seat 0 stripes, else none.</summary>
     public void ShowGroups(BallGroup group0)
     {
         if (group0 == BallGroup.Solids)
@@ -670,7 +660,7 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>wc</c>: 9-ball: shows the numbers of the object balls.</summary>
+    /// <summary>9-ball: shows the numbers of the object balls.</summary>
     public void ShowNumbers()
     {
         for (var ballIndex = 1; ballIndex < BallSprites.Length; ballIndex++)
@@ -679,7 +669,7 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>xc</c>: every ball is painted.</summary>
+    /// <summary>Every ball is painted.</summary>
     public void ActivateBalls()
     {
         foreach (var element in BallSprites)
@@ -688,7 +678,7 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>Yb</c>: hides the numbers of the balls on the table.</summary>
+    /// <summary>Hides the numbers of the balls on the table.</summary>
     public void HideNumbers()
     {
         for (var ballIndex = 0; ballIndex < BallSprites.Length; ballIndex++)
@@ -700,13 +690,13 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Java <c>yc</c>: a fresh cue on its ball, shown.</summary>
+    /// <summary>A fresh cue on its ball, shown.</summary>
     public void ShowCue()
     {
         CueSprite.ResetPosition();
         CueSprite.SetVisible(true);
     }
 
-    /// <summary>Java <c>zc</c>: training table: shows the Reset button (card 1).</summary>
+    /// <summary>Training table: shows the Reset button (card 1).</summary>
     public void ShowResetButton() => Seat1Bar.ShowCard(1);
 }

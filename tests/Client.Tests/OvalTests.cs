@@ -8,7 +8,7 @@ using YPool.Server.Tests;
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// <c>drawOval</c> against Java (the port of its native outline renderer): every size up to 50×50 in its own
+/// <c>drawOval</c> against the original (the port of its native outline renderer): every size up to 50×50 in its own
 /// component graphics, large ovals that get subdivided, 400 ovals cut by their clip on every side at awkward
 /// translations, and the client's own reach-circle and ghost-ring sizes. Script and picture:
 /// <c>baselines/ui/ovals.*</c>, drawn by <c>tools/ui-reference/Primitives.java</c>.
@@ -52,7 +52,7 @@ public class OvalTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void OvalsMatchJava()
+    public void OvalsMatchBaseline()
     {
         var lines = File.ReadAllLines(TestData.PathOf("ui", "ovals.ops")).Where(line => line.Length > 0).ToArray();
         using var expected = Rendering.Load(TestData.PathOf("ui", "ovals.png"));

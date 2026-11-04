@@ -1,7 +1,7 @@
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.TrainingSetup</c> (8-ball practice). Its white ball is never assigned in Java,
+/// 8-ball practice. Its white ball was never assigned in the original,
 /// so <see cref="WhiteBall"/> is always null and any ball may be struck or placed.
 /// </summary>
 [SnapshotState]
@@ -22,8 +22,8 @@ public sealed partial class TrainingSetup : PoolSetup
     public override int GetSlotIndex() => TrainingSlotIndex(Pool);
 
     /// <summary>
-    /// Shared by both training setups. Java computes <c>(int) Math.random() * 6 + 1</c>, which is always 1
-    /// (the cast binds first); the random number is still drawn, as in Java.
+    /// Shared by both training setups. The original computed <c>(int) random() * 6 + 1</c>, which is always 1
+    /// (the cast binds first); the random number is still drawn, as in the original.
     /// </summary>
     internal static int TrainingSlotIndex(PoolGame pool)
     {
@@ -80,6 +80,6 @@ public sealed partial class TrainingSetup : PoolSetup
 
     public override bool CanPlaceBall(PoolBall ball) => true;
 
-    // Java: turnPocketed.contains(whiteBall) with whiteBall == null, which is always false.
+    // The original checked whether the (always null) white ball was among this turn's pocketed balls: always false.
     public override bool WhiteBallPocketed() => false;
 }

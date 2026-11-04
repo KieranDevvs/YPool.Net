@@ -6,11 +6,11 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Protocol;
 
 /// <summary>
-/// Frame codec for the legacy protocol (see <c>y.net.YahooSocket</c>, <c>server.net.YahooSocket</c>).
+/// Frame codec for the legacy protocol.
 /// <para>Handshake: server sends <c>"YAHOO!"</c> + int32 k1 + int32 k2; client replies <c>'Y'</c>.
 /// Afterwards client→server bytes use keystream k1 and server→client bytes use k2.</para>
 /// <para>Frames: <c>'o' UTF</c> (server reply adds int32 port), <c>'f' UTF</c>,
-/// <c>'c' int32</c> (the Java server wrote a stray uint16 4 first; both forms are accepted), <c>'d' int32 uint16-len payload</c>,
+/// <c>'c' int32</c> (the original server wrote a stray uint16 4 first; both forms are accepted), <c>'d' int32 uint16-len payload</c>,
 /// <c>'e' int32 int32-len payload</c>, <c>'X'</c>.</para>
 /// </summary>
 public static class YahooFrameCodec
@@ -63,7 +63,7 @@ public static class YahooFrameCodec
                 case FrameKind.Close:
                     if (direction == FrameDirection.ServerToClient)
                     {
-                        // The Java server wrote a stray short 4 before the port (YahooBufferedOutputStream.writeInt);
+                        // The original server wrote a stray short 4 before the port;
                         // the C# server doesn't. Port indices are small, so a real index never starts 00 04.
                         if (data.Length - position < 2)
                         {

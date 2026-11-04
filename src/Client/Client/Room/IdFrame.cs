@@ -4,21 +4,20 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// <c>y.controls.IdFrame</c>: pick a player, by typing a name or choosing one from a list, for a table (used to
+/// Pick a player, by typing a name or choosing one from a list, for a table (used to
 /// invite and to boot). The button (captioned like the frame) passes the name and the table to the handler.
 /// </summary>
 public class IdFrame : YahooFrame
 {
-    /// <summary>Java <c>table</c>: what <see cref="Open"/> was given.</summary>
+    /// <summary>What <see cref="Open"/> was given.</summary>
     private int _table;
 
-    /// <summary>Java <c>e</c>: the button that picks the name.</summary>
+    /// <summary>The button that picks the name.</summary>
     private readonly YahooButton _okButton;
 
-    /// <summary>Java <c>g</c>: the frame is kept (hidden) after use rather than disposed.</summary>
+    /// <summary>The frame is kept (hidden) after use rather than disposed.</summary>
     private readonly bool _keepOpen;
 
-    /// <summary>Java <c>handler</c>.</summary>
     private readonly IIdFrameHandler _handler;
 
     /// <param name="handler">Gets the name picked.</param>
@@ -52,13 +51,13 @@ public class IdFrame : YahooFrame
         Pack();
     }
 
-    /// <summary>Java <c>if_c</c>: the list to choose from.</summary>
+    /// <summary>The list to choose from.</summary>
     public YahooListBox List { get; }
 
-    /// <summary>Java <c>d</c>: the name box.</summary>
+    /// <summary>The name box.</summary>
     public YahooTextBox NameBox { get; }
 
-    /// <summary>The button that picks the name (Java <c>e</c>).</summary>
+    /// <summary>The button that picks the name.</summary>
     public YahooButton OkButton => _okButton;
 
     /// <summary>The Cancel button (the frame's default action: it closes the frame).</summary>
@@ -102,7 +101,7 @@ public class IdFrame : YahooFrame
         return base.HandleEvent(e);
     }
 
-    /// <summary>Java <c>open</c>: shows the frame for <paramref name="table"/>.</summary>
+    /// <summary>Shows the frame for <paramref name="table"/>.</summary>
     public virtual void Open(int table)
     {
         _table = table;

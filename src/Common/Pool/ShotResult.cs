@@ -6,14 +6,14 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.PoolData</c>: the outcome of a shot, sent between client and server
+/// The outcome of a shot, sent between client and server
 /// (first ball hit, cushion contact, pocketed balls, and every ball's final position and pocket).
 /// </summary>
 public sealed class ShotResult : IWireSerializable
 {
     public bool TurnCollided;
 
-    /// <summary>Java <c>c</c>: a cushion was hit.</summary>
+    /// <summary>A cushion was hit.</summary>
     public bool SideCollided;
 
     public int FirstCollidedBall = -1;
@@ -41,7 +41,7 @@ public sealed class ShotResult : IWireSerializable
         return builder.ToString();
     }
 
-    /// <summary>Java <c>Kw</c>: copy this result into <paramref name="target"/>.</summary>
+    /// <summary>Copy this result into <paramref name="target"/>.</summary>
     public void CopyTo(ShotResult target)
     {
         target.TurnCollided = TurnCollided;
@@ -63,7 +63,7 @@ public sealed class ShotResult : IWireSerializable
         target.Cleared = false;
     }
 
-    /// <summary>Java <c>read(DataInput)</c>. Note it appends to the buffers without clearing, as in Java.</summary>
+    /// <summary>Note it appends to the buffers without clearing, as in the original.</summary>
     public void Read(WireReader input)
     {
         TurnCollided = input.ReadBoolean();
@@ -86,7 +86,6 @@ public sealed class ShotResult : IWireSerializable
         Cleared = false;
     }
 
-    /// <summary>Java <c>read(YIPoint[])</c>.</summary>
     public void Read(YIPoint[] points)
     {
         TurnCollided = true;

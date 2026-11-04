@@ -4,21 +4,19 @@ using YPool.Client.Drawing;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.AvatarList</c>: a black-framed scrolling column of components (the avatar images of the
+/// A black-framed scrolling column of components (the avatar images of the
 /// options dialog), one of which is current (drawn with swapped colours).
 /// </summary>
 public class AvatarList : YahooControl
 {
-    /// <summary>Java <c>items</c>.</summary>
     private readonly List<AvatarListEntry> _entries = [];
 
-    /// <summary>Java <c>cm_b</c>: the components, as added.</summary>
+    /// <summary>The components, as added.</summary>
     private readonly List<YahooComponent> _components = [];
 
-    /// <summary>Java <c>cm_c</c>.</summary>
     public readonly ComponentList List;
 
-    /// <summary>Java <c>cm_d</c>: the current entry (-1: none).</summary>
+    /// <summary>The current entry (-1: none).</summary>
     private int _current = -1;
 
     /// <param name="height">The list's canvas height.</param>
@@ -40,7 +38,7 @@ public class AvatarList : YahooControl
         Add(List, 1, 1, 1, 1, false);
     }
 
-    /// <summary>Java <c>add</c>: appends a component (the first one becomes current).</summary>
+    /// <summary>Appends a component (the first one becomes current).</summary>
     public void Add(YahooComponent component)
     {
         _components.Add(component);
@@ -55,7 +53,6 @@ public class AvatarList : YahooControl
         }
     }
 
-    /// <summary>Java <c>Ku</c>.</summary>
     public int CurrentAvatar
     {
         get => _current;
@@ -70,7 +67,7 @@ public class AvatarList : YahooControl
         }
     }
 
-    /// <summary>Java <c>Lu</c>: removes everything.</summary>
+    /// <summary>Removes everything.</summary>
     public void Clear()
     {
         while (_components.Count > 0)
@@ -79,7 +76,6 @@ public class AvatarList : YahooControl
         }
     }
 
-    /// <summary>Java <c>Nu</c>.</summary>
     public void RemoveAt(int index)
     {
         if (_current == index)
@@ -97,7 +93,7 @@ public class AvatarList : YahooControl
         _components.RemoveAt(index);
     }
 
-    /// <summary>Java <c>Pu</c>: an entry was clicked.</summary>
+    /// <summary>An entry was clicked.</summary>
     public void Select(AvatarListEntry entry) => CurrentAvatar = _entries.IndexOf(entry);
 
     public int Size() => _entries.Count;

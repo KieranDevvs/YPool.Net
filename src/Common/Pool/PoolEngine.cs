@@ -4,10 +4,10 @@ using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.PoolEngine</c>: advances every ball one tick (<see cref="HandleTimer"/>, driven every
+/// Advances every ball one tick (<see cref="HandleTimer"/>, driven every
 /// 15 ms by the client or server), finding the earliest ball or cushion collision inside the tick and
 /// resolving it, and animates pocketed balls rolling along the rail.
-/// <para>List handling matches the Java <c>Vector</c> code exactly, including removing elements while
+/// <para>List handling matches the original's list code exactly, including removing elements while
 /// iterating by index (which skips the next element) — changing that would change outcomes.</para>
 /// </summary>
 [SnapshotState]
@@ -58,27 +58,26 @@ public sealed partial class PoolEngine
 
     public bool Active { get; set; }
 
-    /// <summary>Java <c>q</c>: balls resting on the rail.</summary>
+    /// <summary>Balls resting on the rail.</summary>
     public List<PoolBall> RailBalls { get; private set; } = [];
 
-    /// <summary>Java <c>r</c>: pocketed balls waiting to roll onto the rail.</summary>
+    /// <summary>Pocketed balls waiting to roll onto the rail.</summary>
     public List<PoolBall> PendingRailBalls { get; private set; } = [];
 
-    /// <summary>Java <c>s</c>: balls rolling along the rail.</summary>
+    /// <summary>Balls rolling along the rail.</summary>
     public List<PoolBall> RollingRailBalls { get; private set; } = [];
 
     [SnapshotIgnore]
     public List<string> PhysicsLog { get; } = [];
 
     /// <summary>
-    /// Debug logging of collision candidates. Java defaulted this to true; it only fills
+    /// Debug logging of collision candidates. The original defaulted this to true; it only fills
     /// <see cref="PhysicsLog"/> and never affects the simulation, so the port defaults to false.
     /// </summary>
     public bool LogMessages { get; set; }
 
     public int IterateAreaCounter { get; private set; }
 
-    /// <summary>Java <c>moving</c>.</summary>
     public bool Moving { get; set; }
 
     private Obstacle[]? Obstacles => _context.EngineObstacles;
@@ -101,7 +100,6 @@ public sealed partial class PoolEngine
         PhysicsLog.Clear();
     }
 
-    /// <summary>Java <c>E</c>.</summary>
     private void NotifyIfSettled()
     {
         if (MovingExist() || PendingRailBalls.Count != 0)
@@ -112,12 +110,12 @@ public sealed partial class PoolEngine
         Handler?.HandleShiftFromIntersect();
     }
 
-    /// <summary>Java <c>handleStop()</c>: a no-op in Java too.</summary>
+    /// <summary>Does nothing (as in the original).</summary>
     public void HandleStop()
     {
     }
 
-    /// <summary>One simulation tick (Java <c>handleTimer(long)</c>; the argument is unused).</summary>
+    /// <summary>One simulation tick (the argument is unused).</summary>
     public void HandleTimer(long interval = 15)
     {
         if (!Active || Slots is null)
@@ -242,7 +240,7 @@ public sealed partial class PoolEngine
         return true;
     }
 
-    /// <summary>Java <c>iteratePlayArea</c>: one tick of table physics. Returns whether anything is still moving.</summary>
+    /// <summary>One tick of table physics. Returns whether anything is still moving.</summary>
     public bool IteratePlayArea()
     {
         lock (_sync)
@@ -389,7 +387,7 @@ public sealed partial class PoolEngine
         }
     }
 
-    /// <summary>Java <c>J</c>: no other ball overlaps a ball of this index placed at (x, y).</summary>
+    /// <summary>No other ball overlaps a ball of this index placed at (x, y).</summary>
     public bool IsFreeSpot(int index, Fixed x, Fixed y)
     {
         foreach (var ball in Balls)
@@ -403,10 +401,9 @@ public sealed partial class PoolEngine
         return true;
     }
 
-    /// <summary>Java <c>L</c>.</summary>
     public void QueueForRail(PoolBall ball) => PendingRailBalls.Add(ball);
 
-    /// <summary>Java <c>M</c>: place <paramref name="ball"/> at (x, y), sliding it down/left until it overlaps nothing.</summary>
+    /// <summary>Place <paramref name="ball"/> at (x, y), sliding it down/left until it overlaps nothing.</summary>
     public void PlaceAvoidingOverlap(PoolBall ball, Fixed x, Fixed y)
     {
         var searching = true;
@@ -455,7 +452,7 @@ public sealed partial class PoolEngine
         SetPosition(ball.Index, ball.X, ball.Y, -1);
     }
 
-    /// <summary>Java <c>movingExist</c>: any ball moving or spinning, or a pocketed ball still waiting for the rail.</summary>
+    /// <summary>Any ball moving or spinning, or a pocketed ball still waiting for the rail.</summary>
     public bool MovingExist()
     {
         var moving = false;
@@ -480,7 +477,7 @@ public sealed partial class PoolEngine
         return moving;
     }
 
-    /// <summary>Java <c>N</c>: start the most recently pocketed ball rolling along the rail.</summary>
+    /// <summary>Start the most recently pocketed ball rolling along the rail.</summary>
     public void ReleaseNextToRail()
     {
         if (PendingRailBalls.Count != 0)
@@ -519,7 +516,7 @@ public sealed partial class PoolEngine
         IterateAreaCounter = 0;
     }
 
-    /// <summary>Java <c>S</c>: pack the rail after a ball left it.</summary>
+    /// <summary>Pack the rail after a ball left it.</summary>
     private void PackRail()
     {
         if (RailBalls.Count > 0)
@@ -575,7 +572,7 @@ public sealed partial class PoolEngine
     }
 
     /// <summary>
-    /// Java's settle step: every ball in play closer than 20 px to a later one is pushed towards the table centre
+    /// The settle step: every ball in play closer than 20 px to a later one is pushed towards the table centre
     /// until it overlaps nothing. Afterwards no two balls are that close, so running it again changes nothing.
     /// </summary>
     private void SeparateOverlappingBalls()
@@ -647,6 +644,6 @@ public sealed partial class PoolEngine
         Moving = false;
     }
 
-    /// <summary>Lock shared with <see cref="PoolGame.DoStrike"/> (Java <c>synchronized(poolEngine)</c>).</summary>
+    /// <summary>Lock shared with <see cref="PoolGame.DoStrike"/>.</summary>
     internal object SyncRoot => _sync;
 }

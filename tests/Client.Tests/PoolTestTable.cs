@@ -11,7 +11,7 @@ namespace YPool.Client.Tests;
 
 /// <summary>
 /// A stand-in for the table window (the lead's PoolTableWindow): an <see cref="IPoolAreaHandler"/> and
-/// <see cref="IPoolHandler"/> that does for the drawing what Java <c>YahooPoolTable</c> does (the shooter's view:
+/// <see cref="IPoolHandler"/> that does for the drawing what the original pool table did (the shooter's view:
 /// my seat is always the one whose turn it is). The same class exists in tools/ui-reference/GalleryPool.java.
 /// Everything that reaches it from the drawing is recorded in <see cref="Log"/>.
 /// </summary>
@@ -27,7 +27,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
     public PoolTestTable(Dictionary<string, string> properties, bool small = false)
     {
         Small = small;
-        // The 9-ball rack shuffle uses Math.random: 0 keeps the rack unshuffled (Java: rackPos = initPos).
+        // The 9-ball rack shuffle uses the context's random source: 0 keeps the rack unshuffled (in its initial order).
         Pool = new PoolGame(new PoolContext(() => 0.0));
         var seats = properties.ContainsKey("training") || properties.ContainsKey("automat") ? 1 : 2;
         Pool.Initialize(properties, this, seats);
@@ -120,7 +120,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    // ---- IPoolHandler (what YahooPoolTable does with the area) ----
+    // ---- IPoolHandler (what the original pool table did with the area) ----
     public override void HandleStart()
     {
         Area.ActivateBalls();
@@ -250,7 +250,10 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    /// <summary>Java <c>Jd</c> (restoreMyTurnView without a snapshot).</summary>
+    /// <summary>
+    /// Our turn: selects the cue ball and, while the game runs, shows the cue aimed at the target ball (the my-turn
+    /// view, restored without a snapshot).
+    /// </summary>
     private void MyTurn()
     {
         Area.SelectCueBall();
@@ -273,7 +276,6 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         ShowTurnHint();
     }
 
-    /// <summary>Java <c>Id</c>.</summary>
     private void NotMyTurn()
     {
         Area.Deactivate();
@@ -284,7 +286,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    /// <summary>The highlight offsets the Java gallery fixes (BallSprite's Math.random start).</summary>
+    /// <summary>The highlight offsets the recording gallery fixes (BallSprite starts them at random).</summary>
     public static readonly float[][] Rolls = Enumerable.Range(0, 16).Select(index => new[] { (index % 5 - 2) * 2.5F, (index % 3 - 1) * 3.5F }).ToArray();
 
     public void FixRolls()
@@ -297,7 +299,6 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    /// <summary>Java <c>pool.setup(); pool.setRunning(true)</c>.</summary>
     public void Start()
     {
         Pool.Setup();

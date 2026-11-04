@@ -234,7 +234,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         }
 
         _details.ScrollToStart();
-        // Re-wrapping the lines once the list is laid out scrolls it to the end (as Java's chat did): undo that then.
+        // Re-wrapping the lines once the list is laid out scrolls it to the end (as the original's chat did): undo that then.
         _detailsToTop = 2;
     }
 

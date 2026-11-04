@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary><c>y.utils.ProcessPool</c>: work queued now, run in order by <see cref="Process"/>.</summary>
+/// <summary>Work queued now, run in order by <see cref="Process"/>.</summary>
 public sealed class ProcessPool
 {
     private List<(IProcessHandler Handler, int Code, object? Obj)> _pending = [];

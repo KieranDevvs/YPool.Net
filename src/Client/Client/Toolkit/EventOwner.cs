@@ -3,8 +3,8 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// A heavyweight AWT 1.0 component as the client used them (the applet and its frames): <see cref="HandleEvent"/>
-/// dispatches to the old-style handlers, which subclasses override.
+/// A heavyweight (native) component as the original client used them (the applet and its frames):
+/// <see cref="HandleEvent"/> dispatches to one handler per kind of event, which subclasses override.
 /// </summary>
 public abstract class EventOwner : IEventOwner
 {
@@ -44,7 +44,7 @@ public abstract class EventOwner : IEventOwner
 
     public virtual bool KeyUp(KeyEvent uiEvent) => false;
 
-    /// <summary>Java <c>action(Event, Object)</c>: a button or other control fired.</summary>
+    /// <summary>A button or other control fired.</summary>
     public virtual bool Action(ActionEvent uiEvent) => false;
 
     public virtual bool GotFocus(FocusEvent uiEvent) => false;

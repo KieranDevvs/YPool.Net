@@ -8,7 +8,10 @@ using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
-/// <summary>Each AWT primitive, drawn by the drawing layer at 1×, against the same script drawn by Java.</summary>
+/// <summary>
+/// Each drawing primitive, drawn by the drawing layer at 1×, against the same script recorded from the original
+/// toolkit.
+/// </summary>
 public class PrimitiveTests(ITestOutputHelper output)
 {
     private static readonly string Ops = TestData.PathOf("ui", "primitives.ops");
@@ -71,7 +74,7 @@ public class PrimitiveTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void PrimitivesMatchJava()
+    public void PrimitivesMatchBaseline()
     {
         var lines = File.ReadAllLines(Ops).Where(line => line.Length > 0).ToArray();
         using var expected = Rendering.Load(TestData.PathOf("ui", "primitives.png"));
@@ -108,7 +111,7 @@ public class PrimitiveTests(ITestOutputHelper output)
         }
 
         // Everything is exact (drawOval outlines included: see OvalTests) except a pixel or two in a few glyphs
-        // (accents, mostly): Java's bundled FreeType hints them slightly differently from Skia's. Advances and
+        // (accents, mostly): the original's bundled FreeType hints them slightly differently from Skia's. Advances and
         // metrics are exact (see FontMetricsTests).
         Assert.All(byKind, pair => Assert.True(pair.Key.StartsWith("text ", StringComparison.Ordinal) && pair.Value <= 6, pair.Key));
     }

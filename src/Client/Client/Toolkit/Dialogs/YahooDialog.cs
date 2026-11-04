@@ -4,15 +4,14 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit.Dialogs;
 
 /// <summary>
-/// <c>y.dialogs.YahooDialog</c>: a <see cref="YahooCustomDialog"/> with a navy title bar, a bevel, and an inner
+/// A <see cref="YahooCustomDialog"/> with a navy title bar, a bevel, and an inner
 /// area that receives everything added to it. Dragging the border or title moves it.
 /// </summary>
 public class YahooDialog : YahooCustomDialog
 {
-    /// <summary>Java <c>dlgContainer</c>.</summary>
     protected readonly YahooControl Content = new();
 
-    /// <summary>Java <c>lblText</c>: the title.</summary>
+    /// <summary>The title.</summary>
     protected readonly YahooLabel TitleLabel;
 
     public YahooDialog(YahooControl owner)

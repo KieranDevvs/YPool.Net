@@ -5,21 +5,17 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// <c>y.ycontrols.TableLabelDialog</c>: the generic new-table dialog (a description and two buttons), for games
+/// The generic new-table dialog (a description and two buttons), for games
 /// without their own options dialog.
 /// </summary>
 public class TableLabelDialog : YahooDialog
 {
-    /// <summary>Java <c>tld_a</c>.</summary>
     private readonly TableCreator _creator;
 
-    /// <summary>Java <c>tld_b</c>.</summary>
     private readonly TableDescription _description;
 
-    /// <summary>Java <c>tld_c</c>.</summary>
     private readonly YahooButton _okButton;
 
-    /// <summary>Java <c>tld_d</c>.</summary>
     private readonly YahooButton _cancelButton;
 
     public TableLabelDialog(TableCreator creator, YahooControl owner)

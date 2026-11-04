@@ -5,36 +5,29 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ydialogs.ForceForfeitDialog</c>: the opponent (or partner) whose turn it is left a rated timed game:
+/// The opponent (or partner) whose turn it is left a rated timed game:
 /// force them to forfeit, cancel (or save) the game, or wait. Shown at once.
 /// </summary>
 public class ForceForfeitDialog : YahooDialog
 {
-    /// <summary>Java <c>btnForceForfeit</c>.</summary>
     public YahooButton ForceForfeitButton;
 
-    /// <summary>Java <c>btnSave</c> (only if the game can be saved).</summary>
+    /// <summary>The save button (only if the game can be saved).</summary>
     public YahooButton? SaveButton;
 
-    /// <summary>Java <c>btnCancel</c>.</summary>
     public YahooButton CancelButton;
 
-    /// <summary>Java <c>btnWait</c>.</summary>
     public YahooButton WaitButton;
 
-    /// <summary>Java <c>table</c>.</summary>
     public IGamesTable? Table;
 
-    /// <summary>Java <c>lblPlayerAbandoned</c>.</summary>
     public YahooLabel PlayerAbandonedLabel;
 
-    /// <summary>Java <c>lblWaitFor</c>.</summary>
     public YahooLabel WaitForLabel;
 
-    /// <summary>Java <c>lblForceForfeit</c>.</summary>
     public YahooLabel ForceForfeitLabel;
 
-    /// <summary>Java <c>currTurn</c>: the seat that left.</summary>
+    /// <summary>The seat that left.</summary>
     public int CurrentTurn;
 
     /// <param name="table">The table window.</param>

@@ -2,15 +2,15 @@ using System;
 using YPool.Common.Games;
 namespace YPool.Server.Rooms;
 
-/// <summary>Port of <c>YahooTable.computeRating</c> and the rating constants.</summary>
+/// <summary>The rating calculation for a finished game, and its constants.</summary>
 public static class Ratings
 {
-    /// <summary>Java <c>YahooUtils.provisional</c>: shown instead of a rating until 20 games are played.</summary>
+    /// <summary>Shown instead of a rating until 20 games are played.</summary>
     public const short Provisional = short.MinValue;
 
     /// <summary>
     /// New ratings after a game. <paramref name="turnResult"/> per seat: 1 won, 2 lost, anything else drew.
-    /// Integer arithmetic (including truncating division and <c>(int)</c> casts) follows Java exactly.
+    /// Integer arithmetic (including truncating division and <c>(int)</c> casts) follows the original exactly.
     /// </summary>
     public static int[] Compute(int[] oldRating, int[] turnResult)
     {
@@ -52,7 +52,7 @@ public static class Ratings
             if (turnResult[i] == (int)SeatResult.Won || turnResult[i] == (int)SeatResult.Lost)
             {
                 var delta = oldRating[i] - noDrawAverage;
-                noDrawSd += delta * delta; // int multiply, as in Java
+                noDrawSd += delta * delta; // int multiply, as in the original
             }
             else
             {

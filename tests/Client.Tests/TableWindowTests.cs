@@ -23,7 +23,7 @@ namespace YPool.Client.Tests;
 
 /// <summary>
 /// The table window end to end: two room applets (headless windows) against the real game server over TCP. One
-/// creates a table, both sit, start and play a shot; the windows must follow along as Java's did.
+/// creates a table, both sit, start and play a shot; the windows must follow along as the original's did.
 /// </summary>
 [Collection("windows")]
 public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
@@ -264,7 +264,7 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
             _onFrame = null;
             Assert.True(between > 0, "no ball was ever drawn between engine steps");
 
-            // Once everything stopped, every ball is exactly where Java draws it.
+            // Once everything stopped, every ball is exactly where the original draws it.
             foreach (var window in new[] { shooter, watcher })
             {
                 foreach (var sprite in window.PoolArea.BallSprites.Where(candidate => candidate.Active && candidate.ExactX != 0))

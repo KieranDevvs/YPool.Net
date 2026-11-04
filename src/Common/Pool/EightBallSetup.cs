@@ -1,6 +1,5 @@
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.EightBallSetup</c>.</summary>
 [SnapshotState]
 public sealed partial class EightBallSetup : PoolSetup
 {
@@ -260,7 +259,7 @@ public sealed partial class EightBallSetup : PoolSetup
 
     public override bool CanPlaceBall(PoolBall ball) => IsWhiteBall(ball) && Pool.GetInitialAimState();
 
-    /// <summary>Java <c>typePocketed</c> (misnamed): some ball of <paramref name="group"/> is still on the table.</summary>
+    /// <summary>Some ball of <paramref name="group"/> is still on the table.</summary>
     private bool GroupOnTable(BallGroup group)
     {
         var balls = Pool.Balls;

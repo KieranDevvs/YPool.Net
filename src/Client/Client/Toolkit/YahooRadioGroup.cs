@@ -3,12 +3,11 @@ using YPool.Client.Drawing;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooRadioGroup</c>: despite the name, the 15×15 indicator of one <see cref="YahooCheckBox"/>: a
+/// Despite the name, the 15×15 indicator of one <see cref="YahooCheckBox"/>: a
 /// bevelled box with a tick, or (for a box in a ring) the radio circle with a dot. It paints no background of its own.
 /// </summary>
 public class YahooRadioGroup : YahooComponent
 {
-    /// <summary>Java <c>yrg_a</c>.</summary>
     public YahooCheckBox CheckBox;
 
     public YahooRadioGroup(YahooCheckBox checkBox)

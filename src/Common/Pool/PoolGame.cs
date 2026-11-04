@@ -7,7 +7,7 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.Pool</c>: one game of pool (8-ball, 9-ball, or a training variant) on top of a
+/// One game of pool (8-ball, 9-ball, or a training variant) on top of a
 /// <see cref="PoolEngine"/>. Both the client and the server run one of these per table and feed it the same
 /// strikes; the server's <see cref="BuildShotResult"/> + <see cref="DoNotifyTStat"/> decide the outcome.
 /// </summary>
@@ -16,7 +16,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 {
     public static bool LogStateMessages;
 
-    // Java _d/_f and nineBallD/nineBallF: per-ball bit flag and group.
+    // Per-ball bit flag and group, for 8-ball and 9-ball.
     private static readonly int[] EightBallBits = [0x0001, 0x0010, 0x0020, 0x0008, 0x0004, 0x0040, 0x0002, 0x0020, 0x0080, 0x0010, 0x0008, 0x0004, 0x0100, 0x0100, 0x0080, 0x0040];
     private static readonly BallGroup[] EightBallTypes = [BallGroup.None, BallGroup.Solids, BallGroup.Stripes, BallGroup.Solids, BallGroup.Stripes, BallGroup.Solids, BallGroup.None, BallGroup.Solids, BallGroup.Solids, BallGroup.Stripes, BallGroup.Stripes, BallGroup.Solids, BallGroup.Stripes, BallGroup.Solids, BallGroup.Stripes, BallGroup.Stripes];
     private static readonly int[] NineBallBits = [0x0001, 0x0010, 0x0008, 0x0004, 0x0100, 0x0020, 0x0040, 0x0080, 0x0002, 0x0010];
@@ -29,12 +29,12 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     [SnapshotIgnore]
     private int? _initialTimePerMove;
 
-    /// <summary>Java <c>i</c>: the table timestamp seed for <see cref="TurnRandom"/>.</summary>
+    /// <summary>The table timestamp seed for <see cref="TurnRandom"/>.</summary>
     private long _seed;
 
     private bool _playedBefore;
 
-    /// <summary>Java <c>q</c>: who broke last game (-1 before the first game).</summary>
+    /// <summary>Who broke last game (-1 before the first game).</summary>
     private int _lastBreaker;
 
     [SnapshotIgnore]
@@ -96,14 +96,13 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
     public bool Training;
 
-    /// <summary>Java <c>g</c>: automat (bot practice) table.</summary>
+    /// <summary>Automat (bot practice) table.</summary>
     [SnapshotFormerName("Automat")]
     public bool Automatic;
 
-    /// <summary>Java <c>m_turn</c>: seat to shoot.</summary>
+    /// <summary>Seat to shoot.</summary>
     public int Turn;
 
-    /// <summary>Java <c>m_turnNum</c>.</summary>
     [SnapshotFormerName("TurnNum")]
     public int TurnNumber;
 
@@ -121,16 +120,16 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     public bool SideCollided;
     public bool FirstStrike;
 
-    /// <summary>Java <c>x</c>: groups were assigned during this shot.</summary>
+    /// <summary>Groups were assigned during this shot.</summary>
     public bool GroupsJustAssigned;
 
-    /// <summary>Java <c>m_aimStateInit</c>: the shooter has ball in hand.</summary>
+    /// <summary>The shooter has ball in hand.</summary>
     [SnapshotFormerName("AimStateInit")]
     public bool InitialAimState;
 
     public int SelectedSlotIndex;
 
-    /// <summary>Java <c>m_currentState</c>: 0 aiming, 1 balls moving, 3 choosing a group.</summary>
+    /// <summary>0 aiming, 1 balls moving, 3 choosing a group.</summary>
     [SnapshotFormerName("CurrentState")]
     public GamePhase Phase;
 
@@ -154,7 +153,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
     public static bool IsTraining(IReadOnlyDictionary<string, string> properties) => properties.ContainsKey("training");
 
-    /// <summary>Java <c>actionReset</c>: training only — re-rack.</summary>
+    /// <summary>Training only — re-rack.</summary>
     public bool ActionReset(int turn)
     {
         if (Turn == turn && Training)
@@ -175,7 +174,6 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return false;
     }
 
-    /// <summary>Java <c>Aj</c>.</summary>
     public bool CanPlaceBall(PoolBall ball) => Rules.CanPlaceBall(ball);
 
     public override bool AllSeatsStarted()
@@ -213,7 +211,6 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         _handler.OnStateLoaded();
     }
 
-    /// <summary>Java <c>Bj</c>.</summary>
     public bool IsOpeningBreakForLastHint(PoolBall ball) => IsOpeningBreakShot(ball, _hintBall);
 
     private bool HasOpeningRackState(PoolBall cueBall)
@@ -346,7 +343,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         _handler.OnTurnChanged(Turn, InitialAimState);
     }
 
-    /// <summary>Java <c>doNotifyTELAPS</c>: the shooter's time ran out.</summary>
+    /// <summary>The shooter's time ran out.</summary>
     public bool DoNotifyTimeElapsed(ShotResult? result)
     {
         if (result is not null)
@@ -370,7 +367,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
     }
 
     /// <summary>
-    /// Java <c>doNotifyTStat</c>: apply a shot result (positions, contacts, pockets) and run the rules.
+    /// Apply a shot result (positions, contacts, pockets) and run the rules.
     /// The server calls it with its own <see cref="BuildShotResult"/>; clients with the server's.
     /// </summary>
     public bool DoNotifyTStat(ShotResult result, bool recompute = false)
@@ -380,7 +377,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
             return false;
         }
 
-        // Java also had a server-side "recompute the shot" branch guarded by `O && z && flag`; `z` was never
+        // The original also had a server-side "recompute the shot" branch guarded by a flag that was never
         // set anywhere, so the branch was dead and is not ported (see docs/divergences.md).
         Engine.Stop();
         GroupsJustAssigned = false;
@@ -441,7 +438,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return false;
     }
 
-    /// <summary>Java <c>doSetSlot</c>: the shooter calls a pocket.</summary>
+    /// <summary>The shooter calls a pocket.</summary>
     public bool DoSetSlot(int turn, int slot)
     {
         if (Turn == turn && Phase == GamePhase.Aiming && Rules.GetSlotIndex() != -1)
@@ -504,7 +501,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
             Phase = GamePhase.Moving;
             // Even a paper-thin tap should complete through the normal stop path.
             Engine.Moving = true;
-            // Java guarded this with `if (!z)`; z is never set, so it always runs.
+            // The original guarded this with a flag that is never set, so it always runs.
             var openingBreak = IsOpeningBreakShot(GetBall(index), hintBall);
 
             foreach (var ball in Balls)
@@ -541,7 +538,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return false;
     }
 
-    /// <summary>Java <c>doUpdatePB</c>: move a ball (ball in hand) if the move is legal.</summary>
+    /// <summary>Move a ball (ball in hand) if the move is legal.</summary>
     public bool DoUpdatePlacedBall(int turn, int index, Fixed x, Fixed y)
     {
         if (CanUpdatePlacedBall(turn, index, x, y))
@@ -555,7 +552,6 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return false;
     }
 
-    /// <summary>Java <c>Fj</c>.</summary>
     public bool CanUpdatePlacedBall(int turn, int index, Fixed x, Fixed y)
     {
         var ball = GetBall(index);
@@ -691,7 +687,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return true;
     }
 
-    /// <summary>Java <c>isInSlot</c> — misnamed: true when the ball is <b>not</b> in a pocket.</summary>
+    /// <summary>True when the ball is <b>not</b> in a pocket.</summary>
     public bool IsOnTable(PoolBall ball) => !Engine.BallsInSlot.Contains(ball);
 
     public bool IsSameTurn(int turn) => Turn == turn;
@@ -744,7 +740,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         Rules.InitializeWB();
     }
 
-    /// <summary>Java <c>selectType</c>: the shooter picks a group after an open-table pot.</summary>
+    /// <summary>The shooter picks a group after an open-table pot.</summary>
     public bool SelectGroup(int turn, BallGroup group)
     {
         if (Turn == turn && Phase == GamePhase.ChoosingGroup)
@@ -801,10 +797,9 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         _handler.OnStateLoaded();
     }
 
-    /// <summary>Java <c>Sj</c>.</summary>
     public void PlaceBallAvoidingOverlap(PoolBall ball, Fixed x, Fixed y) => Engine.PlaceAvoidingOverlap(ball, x, y);
 
-    /// <summary>Java <c>tj</c>: snapshot the shot's outcome (reuses one instance, as in Java).</summary>
+    /// <summary>Snapshot the shot's outcome (reuses one instance, as in the original).</summary>
     public ShotResult BuildShotResult()
     {
         _result.Reset();
@@ -858,12 +853,11 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
     public bool UseInitialTimePerMove() => InitialTimePerMove != -1;
 
-    /// <summary>Java <c>Vj</c> (empty): called when the 8 went into a pocket other than the called one.</summary>
+    /// <summary>Called when the 8 went into a pocket other than the called one.</summary>
     public void OnWrongPocket()
     {
     }
 
-    /// <summary>Java <c>Wj</c>.</summary>
     public void SetInitialAimState(bool value) => InitialAimState = value;
 
     public override void Write(WireWriter output)
@@ -889,10 +883,9 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         Rules.Write(output);
     }
 
-    /// <summary>Java <c>xj</c>.</summary>
     public bool IsWhiteBall(PoolBall ball) => Rules.IsWhiteBall(ball);
 
-    /// <summary>Java <c>Xj</c>: give <paramref name="group"/> to seat 0 and the other group to seat 1.</summary>
+    /// <summary>Give <paramref name="group"/> to seat 0 and the other group to seat 1.</summary>
     public void AssignGroups(BallGroup group)
     {
         var other = group != BallGroup.Solids ? BallGroup.Solids : BallGroup.Stripes;
@@ -902,7 +895,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         GroupsJustAssigned = true;
     }
 
-    /// <summary>Java <c>yj</c>: every object ball is still at its rack position.</summary>
+    /// <summary>Every object ball is still at its rack position.</summary>
     public bool IsRackUntouched()
     {
         var white = Rules.WhiteBall;
@@ -920,7 +913,7 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         return true;
     }
 
-    /// <summary>Java <c>Yj</c>: end the game; <paramref name="shooterWins"/> decides each seat's <see cref="SeatResult"/>.</summary>
+    /// <summary>End the game; <paramref name="shooterWins"/> decides each seat's <see cref="SeatResult"/>.</summary>
     public void EndGame(bool shooterWins)
     {
         if (!Running)
@@ -945,6 +938,5 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
         SelectedSlotIndex = -1;
     }
 
-    /// <summary>Java <c>Zj</c>.</summary>
     public void SetSetup(ISetup setup) => Rules = setup;
 }

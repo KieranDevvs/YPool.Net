@@ -1,6 +1,6 @@
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.NineBallTrainingSetup</c> (9-ball practice; same quirks as <see cref="TrainingSetup"/>).</summary>
+/// <summary>9-ball practice; same quirks as <see cref="TrainingSetup"/>.</summary>
 [SnapshotState]
 public sealed partial class NineBallTrainingSetup : PoolSetup
 {

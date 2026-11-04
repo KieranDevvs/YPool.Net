@@ -7,9 +7,9 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Client.Core.Text;
 
 /// <summary>
-/// The legacy client's localised strings (Java <c>YahooStringLookuper</c> over <c>yog/y/po/&lt;lang&gt;-ti.ldict</c>).
+/// The legacy client's localised strings (<c>yog/y/po/&lt;lang&gt;-ti.ldict</c>).
 /// A dictionary file is a sequence of (int16 id, modified-UTF-8 string); ids are looked up by their low 16 bits,
-/// and a missing id reads "X", as in Java. All 50 languages ship embedded in this assembly.
+/// and a missing id reads "X", as in the original. All 50 languages ship embedded in this assembly.
 /// </summary>
 public sealed class ClientStrings
 {
@@ -42,7 +42,7 @@ public sealed class ClientStrings
         var result = new ClientStrings();
         var input = new WireReader(data);
 
-        // Java: read (short, UTF) pairs until EOF; negative ids are skipped.
+        // Read (int16, modified-UTF-8) pairs until EOF; negative ids are skipped.
         while (input.Remaining >= 2)
         {
             var id = input.ReadShort();
@@ -65,7 +65,7 @@ public sealed class ClientStrings
 
     public int Count => _strings.Count(text => text is not null);
 
-    /// <summary>Java <c>lookupString</c>: "X" when missing.</summary>
+    /// <summary>"X" when missing.</summary>
     public string this[int id] => TryGet(id) ?? "X";
 
     public string? TryGet(int id) => (id & 0xffff) < _strings.Length ? _strings[id & 0xffff] : null;

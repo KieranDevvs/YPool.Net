@@ -6,7 +6,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooList</c>: the base of the scrolling lists: a clipped canvas (<see cref="ListCanvas"/>)
+/// The base of the scrolling lists: a clipped canvas (<see cref="ListCanvas"/>)
 /// showing a window onto content of <see cref="ContentHeight"/> pixels, with a vertical and optionally a
 /// horizontal <see cref="YahooScrollBar"/>. Subclasses paint the content and handle clicks on it in content
 /// coordinates.
@@ -14,7 +14,7 @@ namespace YPool.Client.Toolkit;
 public abstract class YahooList : YahooControl
 {
     /// <summary>
-    /// Java <c>getText</c>: <paramref name="text"/>, or as much of it as fits in <paramref name="width"/> − 2
+    /// <paramref name="text"/>, or as much of it as fits in <paramref name="width"/> − 2
     /// pixels followed by "..".
     /// </summary>
     public static string FitText(string text, FontMetrics? metrics, int width)
@@ -38,28 +38,25 @@ public abstract class YahooList : YahooControl
         return result;
     }
 
-    /// <summary>Java <c>a123</c>: always created, but only added when the list scrolls vertically.</summary>
+    /// <summary>Always created, but only added when the list scrolls vertically.</summary>
     public readonly YahooScrollBar VScrollBar;
 
-    /// <summary>Java <c>b123</c>.</summary>
     public readonly YahooScrollBar? HScrollBar;
 
-    /// <summary>Java <c>c123</c>.</summary>
     public readonly ListCanvas Canvas;
 
-    /// <summary>Java <c>d123</c>: the content y at the top of the canvas.</summary>
+    /// <summary>The content y at the top of the canvas.</summary>
     public int ScrollTop;
 
-    /// <summary>Java <c>e123</c>.</summary>
     public int ContentHeight;
 
-    /// <summary>Java <c>f123</c>: the content x at the left of the canvas.</summary>
+    /// <summary>The content x at the left of the canvas.</summary>
     public int ScrollLeft;
 
-    /// <summary>Java <c>g123</c>: the canvas height.</summary>
+    /// <summary>The canvas height.</summary>
     public int ViewHeight;
 
-    /// <summary>Java <c>h</c>: the canvas width.</summary>
+    /// <summary>The canvas width.</summary>
     public int ViewWidth;
 
     protected YahooList()
@@ -90,7 +87,7 @@ public abstract class YahooList : YahooControl
         }
     }
 
-    /// <summary>Java <c>_v</c>: pulls the view up if it is past the end of the content; true if it moved.</summary>
+    /// <summary>Pulls the view up if it is past the end of the content; true if it moved.</summary>
     public bool ClampScroll()
     {
         if (ContentHeight < ScrollTop + ViewHeight)
@@ -102,13 +99,12 @@ public abstract class YahooList : YahooControl
         return false;
     }
 
-    /// <summary>Java <c>canvasMouseDown</c>: a press on the canvas, in content coordinates.</summary>
+    /// <summary>A press on the canvas, in content coordinates.</summary>
     public abstract void CanvasMouseDown(MouseEvent uiEvent, int x, int y);
 
-    /// <summary>Java <c>canvasMouseUp</c>.</summary>
     public abstract void CanvasMouseUp(MouseEvent uiEvent, int x, int y);
 
-    /// <summary>Java <c>cv</c>: <paramref name="height"/> pixels of content were inserted at <paramref name="y"/>.</summary>
+    /// <summary><paramref name="height"/> pixels of content were inserted at <paramref name="y"/>.</summary>
     public void InsertSpace(int y, int height)
     {
         ContentHeight += height;
@@ -121,13 +117,13 @@ public abstract class YahooList : YahooControl
         UpdateScrollBar();
     }
 
-    /// <summary>Java <c>Ds</c>: the canvas's preferred height.</summary>
+    /// <summary>The canvas's preferred height.</summary>
     public abstract int CanvasHeight { get; }
 
-    /// <summary>Java <c>Es</c>: the canvas's preferred width.</summary>
+    /// <summary>The canvas's preferred width.</summary>
     public abstract int CanvasWidth { get; }
 
-    /// <summary>Java <c>fv</c>: content rows <paramref name="y"/> … y + height changed: repaint if visible.</summary>
+    /// <summary>Content rows <paramref name="y"/> … y + height changed: repaint if visible.</summary>
     public void InvalidateRange(int y, int height)
     {
         if (y + height > ScrollTop && y < ScrollTop + ViewHeight)
@@ -136,10 +132,9 @@ public abstract class YahooList : YahooControl
         }
     }
 
-    /// <summary>Java <c>gv</c>.</summary>
     public void SetLineIncrement(int increment) => VScrollBar.SetLineIncrement(increment);
 
-    /// <summary>Scrolls back to the start of the content (not in Java).</summary>
+    /// <summary>Scrolls back to the start of the content (not in the original).</summary>
     public void ScrollToStart()
     {
         ScrollTop = 0;
@@ -147,7 +142,7 @@ public abstract class YahooList : YahooControl
         Invalidate();
     }
 
-    /// <summary>Java <c>jv</c>: scrolls to the end of the content.</summary>
+    /// <summary>Scrolls to the end of the content.</summary>
     public void ScrollToEnd()
     {
         ScrollTop = Math.Max(0, ContentHeight - ViewHeight);
@@ -156,13 +151,13 @@ public abstract class YahooList : YahooControl
     }
 
     /// <summary>
-    /// Java <c>paint(g, l, t, r, b)</c>: paints the content area <paramref name="left"/> … <paramref name="right"/>
+    /// Paints the content area <paramref name="left"/> … <paramref name="right"/>
     /// × <paramref name="top"/> … <paramref name="bottom"/> (content coordinates; note the argument order
     /// as the canvas calls it).
     /// </summary>
     public abstract override void PaintArea(YahooGraphics g, int left, int right, int top, int bottom);
 
-    /// <summary>Java <c>processEvent</c>: only takes the scroll bars' scroll events (everything else bubbles).</summary>
+    /// <summary>Only takes the scroll bars' scroll events (everything else bubbles).</summary>
     public override bool ProcessEvent(UiEvent e)
     {
         if (e.Target == VScrollBar && e is ScrollEvent vertical)
@@ -184,23 +179,22 @@ public abstract class YahooList : YahooControl
         return true;
     }
 
-    /// <summary>Java <c>Us</c>: the canvas was laid out at <paramref name="width"/> × <paramref name="height"/>.</summary>
+    /// <summary>The canvas was laid out at <paramref name="width"/> × <paramref name="height"/>.</summary>
     public virtual void OnViewResized(int width, int height)
     {
     }
 
-    /// <summary>Java <c>Vs</c>: the user scrolled to <paramref name="top"/>.</summary>
+    /// <summary>The user scrolled to <paramref name="top"/>.</summary>
     public virtual void OnScrolled(int top)
     {
     }
 
-    /// <summary>Java <c>Xu</c>: all content was removed.</summary>
+    /// <summary>All content was removed.</summary>
     public void ClearContent() => RemoveSpace(0, ContentHeight);
 
-    /// <summary>Java <c>Yu</c>.</summary>
     public void UpdateScrollBar() => VScrollBar.SetValues(ScrollTop, Canvas.Height, 0, ContentHeight);
 
-    /// <summary>Java <c>Zu</c>: <paramref name="height"/> pixels of content were removed at <paramref name="y"/>.</summary>
+    /// <summary><paramref name="height"/> pixels of content were removed at <paramref name="y"/>.</summary>
     public void RemoveSpace(int y, int height)
     {
         ContentHeight -= height;

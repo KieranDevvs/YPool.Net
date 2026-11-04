@@ -19,7 +19,6 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
     private const string CueDelayKey = "pool_cue_delay";
     private const string CueRampKey = "pool_cue_ramp";
 
-    /// <summary>Java <c>TABLE_COLOR_NAMES</c>.</summary>
     public static readonly string[] ColorNames =
     [
         "Classic", "Aqua", "Apricot", "Azure", "Berry", "Black", "Blush", "Bronze", "Cerise", "Charcoal", "Cherry", "Copper",
@@ -29,7 +28,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
         "Slate", "Sun", "Tan", "Teal", "Tomato", "Turq", "Violet", "Wheat", "Custom",
     ];
 
-    /// <summary>Java <c>TABLE_COLOR_VALUES</c> (the last, Custom, is null).</summary>
+    /// <summary>The cloth colours of <see cref="ColorNames"/>; the last, Custom, is null.</summary>
     public static readonly RgbColor?[] ColorValues =
     [
         new(45, 109, 43), new(0, 168, 168), new(238, 176, 112), new(96, 168, 224), new(130, 52, 108), new(18, 18, 18),
@@ -204,7 +203,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
         _cueControlPreferenceDirty = true;
     }
 
-    /// <summary>Java <c>clamp</c> (min wins when min &gt; max, unlike Math.Clamp which throws).</summary>
+    /// <summary>Min wins when min &gt; max, unlike Math.Clamp which throws.</summary>
     private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
 
     public bool IsCueControlPanelVisible => _window.CueControlPanel is { Clipped: true, HitTestDisabled: false };

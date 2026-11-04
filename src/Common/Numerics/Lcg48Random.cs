@@ -2,10 +2,10 @@ using System;
 namespace YPool.Common.Numerics;
 
 /// <summary>
-/// Bit-exact port of <c>java.util.Random</c> (48-bit LCG). Used wherever the legacy code relied on
-/// seeded Java randomness, so a given seed produces the same sequence as the Java client and server.
-/// <c>nextGaussian</c> is intentionally omitted: Java computes it with fdlibm (<c>StrictMath.log</c>),
-/// which .NET does not reproduce bit-for-bit, and nothing in the game uses it.
+/// Bit-exact 48-bit linear congruential generator (multiplier 0x5DEECE66D, addend 11), the original's standard
+/// random number generator. Used wherever the original relied on seeded randomness, so a given seed produces the
+/// same sequence as the original client and server. There is no Gaussian draw: the original computed it with
+/// fdlibm's <c>log</c>, which .NET does not reproduce bit-for-bit, and nothing in the game uses it.
 /// </summary>
 public sealed class Lcg48Random
 {
@@ -29,7 +29,7 @@ public sealed class Lcg48Random
 
     public int NextInt() => Next(32);
 
-    /// <summary>Java <c>nextInt(int bound)</c>, including its rejection loop for non-powers of two.</summary>
+    /// <summary>A value in [0, <paramref name="bound"/>), including the rejection loop for non-powers of two.</summary>
     public int NextInt(int bound)
     {
         if (bound <= 0)

@@ -2,10 +2,10 @@ using System;
 namespace YPool.Client.Drawing;
 
 /// <summary>
-/// The outline renderer of Java's non-antialiased pipeline: OpenJDK's <c>ProcessPath.c</c> in draw mode
+/// The outline renderer of the original's non-antialiased pipeline: OpenJDK's <c>ProcessPath.c</c> in draw mode
 /// (<c>doDrawPath</c>), which <c>LoopPipe.draw</c> uses for thin strokes (<c>drawOval</c>, <c>drawArc</c>,
 /// <c>draw(Shape)</c>). Curves are split into monotonic pieces and flattened by adaptive forward differencing in
-/// 10-bit fixed point; each piece is drawn as a Bresenham line (Java's <c>drawLine</c> loop) between pixel
+/// 10-bit fixed point; each piece is drawn as a Bresenham line (the original's <c>drawLine</c> loop) between pixel
 /// positions chosen with sub-pixel precision. A line-for-line port: names, constants, float/double evaluation
 /// order and integer truncation follow the C source.
 /// </summary>
@@ -70,7 +70,7 @@ internal sealed class PathRenderer
     /// <summary>
     /// <c>doDrawPath</c> with the default stroke-control hint: draws the path (<paramref name="coordinates"/> as stored by
     /// a <c>Path2D.Float</c>) translated by (<paramref name="transX"/>, <paramref name="transY"/>), clipped to
-    /// [xMin, xMax) × [yMin, yMax). <paramref name="drawLine"/> draws a line with both ends (Java's <c>drawLine</c>);
+    /// [xMin, xMax) × [yMin, yMax). <paramref name="drawLine"/> draws a line with both ends (like the original's <c>drawLine</c>);
     /// <paramref name="drawPixel"/> one pixel.
     /// </summary>
     public static void DrawPath(float[] coordinates, byte[] types, int typeCount, int transX, int transY,

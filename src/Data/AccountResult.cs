@@ -1,6 +1,6 @@
 namespace YPool.Data;
 
-/// <summary>Outcome codes of the legacy <c>login.Login</c> methods (the web endpoints map them to messages).</summary>
+/// <summary>Outcome codes of the account operations (the web endpoints map them to messages).</summary>
 public enum AccountResult
 {
     Ok = 0,

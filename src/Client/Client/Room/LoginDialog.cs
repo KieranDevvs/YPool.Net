@@ -9,10 +9,10 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>AppletLoginDialog</c>: sign in, register or change password. Java showed a native AWT dialog; this is a
+/// Sign in, register or change password. The original showed a native dialog; this is a
 /// toolkit dialog over the room, styled like the room's other dialogs (Game Options, the yes/no questions): grey,
 /// a navy title bar, the toolkit's radio buttons, text boxes and buttons. The fields not used by the chosen form
-/// keep their space, as Java's grid did, so the dialog doesn't change size.
+/// keep their space, as the original's grid did, so the dialog doesn't change size.
 /// </summary>
 public sealed class LoginDialog : YahooDialog, ILoginView
 {

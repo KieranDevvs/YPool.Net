@@ -60,7 +60,7 @@ internal sealed unsafe class OpenAlSoundOutput : ISoundOutput, IDisposable
             _sounds[key] = sound = (buffer, source);
         }
 
-        // Java AudioClip.play(): from the start, even if it was still playing.
+        // Play from the start, even if it was still playing (as the original did).
         _openAL!.SourceStop(sound.Source);
         _openAL.SourcePlay(sound.Source);
     }

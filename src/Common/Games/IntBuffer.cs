@@ -5,7 +5,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
-/// <summary>Port of <c>common.utils.Buffer</c>: a growable int list serialised as count + ints.</summary>
+/// <summary>A growable int list serialised as count + ints.</summary>
 [SnapshotState(Kind = 8)]
 public sealed partial class IntBuffer : IWireSerializable
 {

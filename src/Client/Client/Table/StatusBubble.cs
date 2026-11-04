@@ -6,19 +6,18 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ycontrols._cls88</c>: the status message shown centred over the game area between games ("Click a
+/// The status message shown centred over the game area between games ("Click a
 /// 'Sit' button to join the game."): a label in an octagon (or, framed, in a <see cref="RaisedFrame"/> box);
 /// nothing at all while the text is empty. Clicks on it count as clicks on the bubble itself.
 /// </summary>
 public class StatusBubble : CenteredControl
 {
-    /// <summary>Java <c>f88</c>: the framed style's fill.</summary>
+    /// <summary>The framed style's fill.</summary>
     private static readonly RgbColor FramedColor = new(0x94a7be);
 
-    /// <summary>Java <c>a88</c>.</summary>
     private readonly YahooLabel _label;
 
-    /// <summary>Java <c>e</c>: framed style (small margins, <see cref="RaisedFrame"/> look).</summary>
+    /// <summary>Framed style (small margins, <see cref="RaisedFrame"/> look).</summary>
     private readonly bool _framed;
 
     public StatusBubble()
@@ -80,7 +79,7 @@ public class StatusBubble : CenteredControl
         return false;
     }
 
-    /// <summary>Java <c>Ro</c>: sets the message (re-measures if it changed).</summary>
+    /// <summary>Sets the message (re-measures if it changed).</summary>
     public void SetText(string text)
     {
         if (_label.SetCaption(text))

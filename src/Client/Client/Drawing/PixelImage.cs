@@ -6,7 +6,7 @@ using SkiaSharp;
 namespace YPool.Client.Drawing;
 
 /// <summary>
-/// <c>java.awt.Image</c> as the applet used it: an immutable ARGB (non-premultiplied) pixel array, made from a
+/// An image as the applet used it: an immutable ARGB (non-premultiplied) pixel array, made from a
 /// <c>MemoryImageSource</c>-style producer or decoded from a file. <see cref="Pixels"/> is what a
 /// <c>PixelGrabber</c> returns.
 /// </summary>

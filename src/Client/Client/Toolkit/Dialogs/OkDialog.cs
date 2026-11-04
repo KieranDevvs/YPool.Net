@@ -2,7 +2,7 @@ using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
 
-/// <summary><c>y.dialogs.OkDialog</c>: a message with an OK button (shown at once).</summary>
+/// <summary>A message with an OK button (shown at once).</summary>
 public class OkDialog : YahooDialog
 {
     private readonly YahooButton _ok;

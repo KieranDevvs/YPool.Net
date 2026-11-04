@@ -3,12 +3,11 @@ using YPool.Client.Toolkit;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ycontrols._cls139</c>: a control with fixed margins around an inner control; everything added to it
+/// A control with fixed margins around an inner control; everything added to it
 /// goes into the inner control.
 /// </summary>
 public class PaddedControl : YahooControl
 {
-    /// <summary>Java <c>control</c>.</summary>
     private readonly YahooControl _inner;
 
     public PaddedControl(int marginTop, int marginLeft, int marginBottom, int marginRight)

@@ -11,7 +11,7 @@ namespace YPool.Server.Persistence;
 
 /// <summary>
 /// <see cref="IPoolPersistence"/> over <see cref="PoolStore"/> and <see cref="AccountService"/>: one background
-/// worker runs the operations one at a time in submission order (the role of Java's <c>MySQLAssync</c> queue).
+/// worker runs the operations one at a time in submission order (the role of the original's database queue).
 /// </summary>
 public sealed class StorePersistence(PoolStore store, AccountService accounts, ILogger<StorePersistence> log)
     : BackgroundService, IPoolPersistence

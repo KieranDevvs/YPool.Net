@@ -17,8 +17,8 @@ using YPool.Server.Rooms;
 namespace YPool.Server.Net;
 
 /// <summary>
-/// One connection (TCP, or the browser client's WebSocket) speaking the legacy Yahoo games protocol (Java <c>server.net.YahooSocket</c> +
-/// <c>YahooServerConnection</c>): the handshake, the XOR keystreams, and multiplexed room channels ("ports").
+/// One connection (TCP, or the browser client's WebSocket) speaking the legacy Yahoo games protocol:
+/// the handshake, the XOR keystreams, and multiplexed room channels ("ports").
 /// Reading and writing run on their own tasks; every frame is handed to the game loop in arrival order.
 /// <para>Outgoing frames are encoded straight into a buffer (so a broadcast costs no allocation per recipient)
 /// that the write loop swaps out, encrypts and writes in one go. The byte stream is the same as writing each frame
@@ -64,7 +64,7 @@ public sealed class LegacyConnection
 
         try
         {
-            // Handshake (Java order): "YAHOO!", wait for 'Y', then the two keys. The first key is the one the
+            // Handshake (in the original's order): "YAHOO!", wait for 'Y', then the two keys. The first key is the one the
             // client encrypts with (the server's decode key), the second the one the server encrypts with.
             await _stream.WriteAsync(YahooFrameCodec.ServerHello, cancellationToken);
             await _stream.FlushAsync(cancellationToken);
@@ -206,14 +206,14 @@ public sealed class LegacyConnection
         finally
         {
             // A failed or stalled write ends the connection, so its players leave their rooms
-            // (Java: YahooConnectionId.flush -> requestClose).
+            // (as in the original).
             Shutdown();
         }
     }
 
     /// <summary>Handles one frame on the game loop.</summary>
     /// <remarks>
-    /// Frames that arrived before a disconnect are still handled (as Java finished each frame before reading
+    /// Frames that arrived before a disconnect are still handled (as the original finished each frame before reading
     /// the next): the disconnect's own cleanup is queued behind them.
     /// </remarks>
     private void Handle(YahooFrame frame)
@@ -261,7 +261,7 @@ public sealed class LegacyConnection
 
         if (room is null || _ports.ContainsKey(room.Index))
         {
-            // Java ignored an open for an unknown room, leaving the client waiting for ever.
+            // The original ignored an open for an unknown room, leaving the client waiting for ever.
             EnqueueFail(room is null ? $"Room {yport} does not exist" : $"Room {yport} is already open");
             return;
         }
@@ -308,7 +308,7 @@ public sealed class LegacyConnection
         SignalOutgoing();
     }
 
-    /// <summary>Queues <c>'c'</c> int32 port. (Java wrote a stray short 4 before the port, which the Java client misread.)</summary>
+    /// <summary>Queues <c>'c'</c> int32 port. (The original server wrote a stray short 4 before the port, which the original client misread.)</summary>
     private void EnqueueClosed(int port)
     {
         lock (_outgoingLock)

@@ -3,7 +3,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
-/// <summary>Handler that ignores every callback (what the Java server's stub implementations amounted to).</summary>
+/// <summary>Handler that ignores every callback (what the original server's stub implementations amounted to).</summary>
 public class NullPoolHandler : IPoolHandler
 {
     public virtual void HandleStart() { }

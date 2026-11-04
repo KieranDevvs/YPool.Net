@@ -4,7 +4,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
-/// <summary>Builds one client → server message (Java <c>output.write…</c> up to <c>flush()</c>).</summary>
+/// <summary>Builds one client → server message (everything written up to one flush).</summary>
 public sealed class Message
 {
     private readonly WireWriter _writer = new(32);

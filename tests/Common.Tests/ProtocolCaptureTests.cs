@@ -11,7 +11,7 @@ using static YPool.Common.Tests.TestData;
 namespace YPool.Common.Tests;
 
 /// <summary>
-/// Decodes the reference session captured from the Java client/server (baselines/protocol/*.ycap) with
+/// Decodes the reference session captured from the original client/server (baselines/protocol/*.ycap) with
 /// the C# handshake, keystream and frame codec, and compares it frame-by-frame with the independent
 /// Python decoder's output (*.frames.txt).
 /// </summary>
@@ -85,7 +85,7 @@ public class ProtocolCaptureTests
     }
 
     [Theory]
-    [InlineData("63000400000021", 33)] // Java server: stray short 4 before the port
+    [InlineData("63000400000021", 33)] // original server: stray short 4 before the port
     [InlineData("6300000021", 33)]     // C# server
     [InlineData("630000ffff", 65535)]
     public void ServerCloseFrameIsReadInBothForms(string hex, int port)

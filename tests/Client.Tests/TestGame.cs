@@ -4,7 +4,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
 
-/// <summary>A game with the seat bookkeeping of <c>common.yutils.Game</c> and settable turn / partner answers.</summary>
+/// <summary>A game with the original's seat bookkeeping and settable turn / partner answers.</summary>
 internal sealed class TestGame : Game
 {
     public int CurrentTurn = -1;

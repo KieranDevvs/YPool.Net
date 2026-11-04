@@ -10,9 +10,9 @@ using YPool.Server.Tests;
 namespace YPool.Client.Core.Tests;
 
 /// <summary>
-/// Plays one recorded Java client against the C# client: the recorded server messages are fed in at their
-/// capture times, and the player's own actions (chat, sitting, aiming, strikes…) are replayed through the client
-/// API at the times the Java client sent them. Everything the client sends on its own — the login, the
+/// Plays one client session recorded from the original applet against the C# client: the recorded server messages are
+/// fed in at their capture times, and the player's own actions (chat, sitting, aiming, strikes…) are replayed through
+/// the client API at the times the original client sent them. Everything the client sends on its own — the login, the
 /// numeric self-test, its shot results, pong replies, clock expiry — must come from the C# client itself.
 /// </summary>
 internal sealed class ClientReplay
@@ -109,9 +109,9 @@ internal sealed class ClientReplay
             Expected.Add(payload);
         }
 
-        // Server messages first when both happen in the same millisecond: client actions react to what arrived.
-        // Aim updates are throttled by the client's timer (at most once a second, but Java's timer caught up in
-        // bursts after stalls), so the replay sends each one when the Java client did; the throttle itself has its
+        // Server messages first when both happen in the same millisecond: client actions react to what arrived. Aim
+        // updates are throttled by the client's timer (at most once a second, but the original's timer caught up in
+        // bursts after stalls), so the replay sends each one when the original client did; the throttle itself has its
         // own test.
         var events = s2c.Select(frame => (TimeMs: frame.TimeMilliseconds, Order: 0, frame.Sequence, Frame: frame))
             .Concat(c2s.Skip(1).Select(frame => (TimeMs: frame.TimeMilliseconds, Order: 1, frame.Sequence, Frame: frame)))

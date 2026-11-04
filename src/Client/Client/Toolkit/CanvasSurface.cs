@@ -5,7 +5,7 @@ using YPool.Client.Drawing;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// Java's <c>YahooCanvas</c> painting, platform-neutral: a persistent primary buffer the container paints into
+/// The canvas painting, platform-neutral: a persistent primary buffer the container paints into
 /// incrementally (only dirty components), and a secondary buffer that is refreshed from it in the repaint area and
 /// gets the overlay pass, then shown. Both are at device resolution (logical size × scale), so the incremental
 /// algorithm is unchanged at any scale.
@@ -43,7 +43,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
 
     public bool NeedsPaint => _hasPending || _primary is null;
 
-    /// <summary>Java <c>reshape</c>: a new logical size; the buffers are recreated on the next paint.</summary>
+    /// <summary>A new logical size; the buffers are recreated on the next paint.</summary>
     public void SetSize(int width, int height)
     {
         if (width == Width && height == Height && _primary is not null)

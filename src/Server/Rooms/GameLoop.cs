@@ -8,9 +8,9 @@ using Microsoft.Extensions.Logging;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// The game thread. Java gave every connection, table timer and database call its own thread and guarded shared
+/// The game thread. The original gave every connection, table timer and database call its own thread and guarded shared
 /// state with locks; the port runs all game state on this one thread instead: network input, database
-/// completions and the 15 ms physics tick (Java's per-table <c>ReverseClock</c>) are queued here in order.
+/// completions and the 15 ms physics tick (the original's per-table timer) are queued here in order.
 /// </summary>
 public sealed class GameLoop : IGameScheduler, IDisposable
 {
@@ -86,7 +86,7 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
     private void Run()
     {
-        // Messages concatenate numbers into text (ratings, durations): format them as Java did.
+        // Messages concatenate numbers into text (ratings, durations): format them as the original did.
         Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         var clock = Stopwatch.StartNew();
         var nextTick = _tick;

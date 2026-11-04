@@ -2,11 +2,11 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary><c>y.utils.Arrow</c>: the block-arrow polygon used for turn indicators and the aiming arrow.</summary>
+/// <summary>The block-arrow polygon used for turn indicators and the aiming arrow.</summary>
 public static class Arrow
 {
     /// <summary>
-    /// Java <c>Jy</c>: an arrow <paramref name="width"/>×<paramref name="height"/> (before rotation) at (x, y),
+    /// An arrow <paramref name="width"/>×<paramref name="height"/> (before rotation) at (x, y),
     /// pointing up (direction 0), right (1, and any other value), down (2) or left (3). The head is half the
     /// height; the shaft is two thirds of the width.
     /// </summary>

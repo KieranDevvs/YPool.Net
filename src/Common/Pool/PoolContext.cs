@@ -4,11 +4,11 @@ using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// State that the Java code kept in <b>static</b> fields of <c>PoolBall</c>, <c>PoolEngine</c>,
-/// <c>PoolSetup</c> and <c>Obstacle</c>. In Java this state was shared by every table in the JVM
+/// State that the original kept in <b>static</b> fields of <c>PoolBall</c>, <c>PoolEngine</c>,
+/// <c>PoolSetup</c> and <c>Obstacle</c>. In the original this state was shared by every table in the process
 /// (so on the server, concurrent tables could disturb each other's opening-break boost);
-/// here each table owns one. A context lives as long as a JVM would have: several consecutive
-/// games on one table share it, exactly as consecutive games shared the Java statics.
+/// here each table owns one. A context lives as long as the original's process would have: several consecutive
+/// games on one table share it, exactly as consecutive games shared the original's statics.
 /// </summary>
 [SnapshotState]
 public sealed partial class PoolContext
@@ -21,7 +21,7 @@ public sealed partial class PoolContext
         Geometry = new TableGeometry(this);
     }
 
-    /// <summary>Replacement for Java <c>Math.random()</c> (9-ball rack shuffle and training pocket choice).</summary>
+    /// <summary>Unseeded random doubles in [0, 1) (9-ball rack shuffle and training pocket choice).</summary>
 
     [SnapshotIgnore]
     public Func<double> MathRandom { get; set; }
@@ -46,7 +46,7 @@ public sealed partial class PoolContext
     /// while the shooter, usually done first, separated them before it and was then put back. The shooter's table
     /// then differed from everyone else's, and its later shots ended with balls jumping to the server's positions.
     /// Separating before the stop puts the separation in the result, so every table agrees (docs/divergences.md).
-    /// Only the Java comparisons (the golden traces) turn this on.
+    /// Only the comparisons with the original (the golden traces) turn this on.
     /// </para>
     /// </summary>
     public bool LegacySettleTiming { get; set; }
@@ -54,32 +54,32 @@ public sealed partial class PoolContext
     [SnapshotIgnore]
     public TableGeometry Geometry { get; }
 
-    /// <summary>Java <c>Obstacle.m</c>: running obstacle number (debug only).</summary>
+    /// <summary>Running obstacle number (debug only).</summary>
     internal int NextObstacleNumber = 1;
 
-    /// <summary>Java <c>PoolEngine.obstacles</c> (static, set by <c>initialize</c>).</summary>
+    /// <summary>The cushions, set by <c>PoolEngine.Initialize</c>.</summary>
 
     [SnapshotIgnore]
     internal Obstacle[]? EngineObstacles;
 
-    // ---- Java PoolBall statics ----
+    // ---- Shared ball state ----
 
-    /// <summary>Java <c>PoolBall.e1</c>: last opening-break direction (written, never read for physics).</summary>
+    /// <summary>Last opening-break direction (written, never read for physics).</summary>
     internal YIVector BreakDirection = new(Fixed.One, Fixed.Zero);
 
-    /// <summary>Java <c>PoolBall.N</c>: point near the rack's back corner used by the break boost.</summary>
+    /// <summary>Point near the rack's back corner used by the break boost.</summary>
     internal static readonly YIPoint BreakBoostCenter = new(Fixed.FromInt(431), Fixed.FromInt(172));
 
-    /// <summary>Java <c>PoolBall.O</c>: opening-break speed multiplier set by <see cref="PoolBall.SetBreakBoost"/>.</summary>
+    /// <summary>Opening-break speed multiplier set by <see cref="PoolBall.SetBreakBoost"/>.</summary>
     internal Fixed BreakBoost = Fixed.FromRaw(0x13880);
 
-    /// <summary>Java <c>PoolBall.P</c>: an opening break is in progress and its boost is not computed yet.</summary>
+    /// <summary>An opening break is in progress and its boost is not computed yet.</summary>
     internal bool BreakBoostPending;
 
-    /// <summary>Java <c>PoolBall.slot[]</c>: pocket bounding boxes (16.16).</summary>
+    /// <summary>Pocket bounding boxes (16.16).</summary>
     internal FixedRectangle[] PocketBoxes;
 
-    /// <summary>Java <c>PoolBall.aa</c>: the parameters below have been loaded from the first pool.</summary>
+    /// <summary>The parameters below have been loaded from the first pool.</summary>
     [SnapshotFormerName("BallParamsLoaded")]
     internal bool BallParametersLoaded;
 

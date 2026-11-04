@@ -1,6 +1,6 @@
 namespace YPool.Client.Toolkit.Dialogs;
 
-/// <summary><c>y.dialogs.OkFrame</c>: a message in its own window with an OK button that closes it.</summary>
+/// <summary>A message in its own window with an OK button that closes it.</summary>
 public class OkFrame : YahooFrame
 {
     public OkFrame(string message, Processor processor, IStringLookup strings)

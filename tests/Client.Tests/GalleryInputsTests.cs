@@ -10,8 +10,8 @@ namespace YPool.Client.Tests;
 
 /// <summary>
 /// Input widget scenes (text boxes, combo boxes, check boxes, radio buttons, arrows) built with the C# widgets,
-/// against the same scenes built with the Java classes (tools/ui-reference/GalleryInputs.java), pixel for pixel.
-/// Scenes with a focused text box stop its blink timer and force the caret phase, as the Java side does.
+/// against the same scenes recorded from the original applet (tools/ui-reference/GalleryInputs.java), pixel for
+/// pixel. Scenes with a focused text box stop its blink timer and force the caret phase, as the recording side does.
 /// </summary>
 public class GalleryInputsTests(ITestOutputHelper output)
 {
@@ -371,7 +371,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
     public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
-        Assert.True(ColourCount(expected) > 3, "the Java scene is blank");
+        Assert.True(ColourCount(expected) > 3, "the baseline scene is blank");
 
         using var headless = new Headless();
         Build(scene, headless.Container, headless.Processor.Timers);
@@ -379,7 +379,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
         Act(scene, headless);
 
         using var actual = headless.Snapshot();
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 

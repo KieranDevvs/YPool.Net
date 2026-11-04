@@ -3,12 +3,11 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary><c>y.controls.YahooLabel</c>: one or more lines of text ('\n'), aligned left, centre or right.</summary>
+/// <summary>One or more lines of text ('\n'), aligned left, centre or right.</summary>
 public class YahooLabel : YahooComponent
 {
-    /// <summary>Java <c>yl_a</c> / <c>yl_b</c> / <c>yl_c</c>.</summary>
 
-    /// <summary>Java <c>yl_d</c>: padding on every side.</summary>
+    /// <summary>Padding on every side.</summary>
     public const int Padding = 2;
 
     private FontMetrics? _fontMetrics;
@@ -18,7 +17,7 @@ public class YahooLabel : YahooComponent
     private readonly TextAlignment _textAlign;
     protected Font LabelFont = DefaultFont;
 
-    /// <summary>Java <c>k</c>: false draws the label greyed (hatched over).</summary>
+    /// <summary>False draws the label greyed (hatched over).</summary>
     protected bool LabelEnabled = true;
 
     public YahooLabel()
@@ -61,8 +60,8 @@ public class YahooLabel : YahooComponent
     }
 
     /// <summary>
-    /// The metrics used for the preferred size. As in Java they are the label's font's, or those passed to the
-    /// constructor until the first paint (Java only fetched them once the label was realised).
+    /// The metrics used for the preferred size. As in the original they are the label's font's, or those passed to the
+    /// constructor until the first paint (the original only fetched them once the label was realised).
     /// </summary>
     protected FontMetrics FontMetrics => _fontMetrics ??= GetFontMetrics(LabelFont);
 
@@ -91,7 +90,7 @@ public class YahooLabel : YahooComponent
         return maxWidth + Padding * 2;
     }
 
-    /// <summary>Java <c>Oo</c>: font by index into the font list.</summary>
+    /// <summary>Font by index into the font list.</summary>
     public void SetFont(int fontListIndex, FontStyle style, int size)
     {
         LabelFont = new Font(Font.FontList[fontListIndex], style, size);

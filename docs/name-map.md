@@ -1,6 +1,6 @@
 # Java → C# name map
 
-The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, `Kv`, `zf`). The C# port renames them and keeps the logic line for line. This table maps each renamed type and member back to its Java original; names that didn't change aren't listed. XML doc comments in the C# also give the Java name. The code-style clean-up (October 2026) renamed more C# names to full words; `tools/CodeStyle/renames.tsv` lists each of those renames (old → new), and this map uses the new names.
+The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, `Kv`, `zf`). The C# port renames them and keeps the logic line for line. This table maps each renamed type and member back to its Java original; names that didn't change aren't listed. The original name of each member is in [java-names.md](java-names.md) (the code's comments no longer give them). The code-style clean-up (October 2026) renamed more C# names to full words; `tools/CodeStyle/renames.tsv` lists each of those renames (old → new), and this map uses the new names.
 
 ## Types
 

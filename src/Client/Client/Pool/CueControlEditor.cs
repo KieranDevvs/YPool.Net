@@ -8,7 +8,7 @@ using YPool.Common.Numerics;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.CueControlEditor</c>: the "Cue Control" popup: sliders for the arrow-key turning (tap and maximum
+/// The "Cue Control" popup: sliders for the arrow-key turning (tap and maximum
 /// step in degrees, acceleration delay and ramp in seconds), a Default button and a close box.
 /// </summary>
 /// <remarks>Shown and hidden through <see cref="YahooComponent.Clipped"/> / <see cref="YahooComponent.HitTestDisabled"/>, as <see cref="TableColorEditor"/>.</remarks>

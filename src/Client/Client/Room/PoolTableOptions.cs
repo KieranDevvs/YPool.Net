@@ -4,7 +4,7 @@ using YPool.Common.Pool;
 
 namespace YPool.Client.Room;
 
-/// <summary><c>y.ycontrols.CustomTableOptions</c> + <c>y.po.PoolTableOptions</c>: what a pool table is.</summary>
+/// <summary>What the room needs to know about pool tables: seats, options text, version and table creator.</summary>
 public sealed class PoolTableOptions
 {
     public string? GetOptions(IReadOnlyDictionary<string, string> properties, IStringLookup strings)
@@ -30,7 +30,7 @@ public sealed class PoolTableOptions
 
     public int SitCount => 2;
 
-    /// <summary>Java <c>sa</c>: the caption over seat <paramref name="seat"/> in the table list's header (none for pool).</summary>
+    /// <summary>The caption over seat <paramref name="seat"/> in the table list's header (none for pool).</summary>
     public string GetSeatCaption(IStringLookup strings, int seat) => "";
 
     public string Version => "i";
@@ -39,7 +39,7 @@ public sealed class PoolTableOptions
     public int IsTraining(IReadOnlyDictionary<string, string> properties) =>
         properties.ContainsKey("training") || properties.ContainsKey("automat") ? 1 : 2;
 
-    /// <summary>Java <c>CustomTableOptions.toString</c>: the options plus the table's description.</summary>
+    /// <summary>The options plus the table's description.</summary>
     public string? ToString(IReadOnlyDictionary<string, string> properties, IStringLookup strings)
     {
         var text = GetOptions(properties, strings);
@@ -52,6 +52,5 @@ public sealed class PoolTableOptions
         return text;
     }
 
-    /// <summary>Java <c>createTableCreator</c>.</summary>
     public PoolTableCreator CreateTableCreator() => new();
 }

@@ -2,12 +2,12 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
-/// <summary>What <see cref="TableColorEditor"/> calls on its owner (Java: <c>YahooPoolTable</c>).</summary>
+/// <summary>What <see cref="TableColorEditor"/> calls on its owner.</summary>
 public interface ITableColorEditorOwner
 {
-    /// <summary>Java <c>setCustomTableColorPanelVisible</c>: the close box hides the panel (false).</summary>
+    /// <summary>The close box hides the panel (false).</summary>
     void SetCustomTableColorPanelVisible(bool visible);
 
-    /// <summary>Java <c>handleCustomTableColorChange</c>: a slider changed the colour.</summary>
+    /// <summary>A slider changed the colour.</summary>
     void HandleCustomTableColorChange(RgbColor color);
 }

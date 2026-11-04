@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 
 namespace YPool.Common.Protocol.Wire;
 
-/// <summary>Big-endian writer with the same encodings as <c>java.io.DataOutputStream</c>.</summary>
+/// <summary>Big-endian writer for the wire format (strings in modified UTF-8, see <see cref="WireText"/>).</summary>
 public sealed class WireWriter
 {
     private byte[] _buffer;
@@ -40,10 +40,10 @@ public sealed class WireWriter
 
     public void WriteBoolean(bool value) => Reserve(1)[0] = value ? (byte)1 : (byte)0;
 
-    /// <summary>Writes the low 8 bits, like Java <c>writeByte(int)</c>.</summary>
+    /// <summary>Writes the low 8 bits.</summary>
     public void WriteByte(int value) => Reserve(1)[0] = (byte)value;
 
-    /// <summary>Writes the low 16 bits, like Java <c>writeShort(int)</c>.</summary>
+    /// <summary>Writes the low 16 bits.</summary>
     public void WriteShort(int value) => BinaryPrimitives.WriteInt16BigEndian(Reserve(2), (short)value);
 
     public void WriteChar(int value) => BinaryPrimitives.WriteUInt16BigEndian(Reserve(2), (ushort)value);
@@ -58,7 +58,7 @@ public sealed class WireWriter
 
     public void Write(ReadOnlySpan<byte> bytes) => bytes.CopyTo(Reserve(bytes.Length));
 
-    /// <summary>Java <c>writeUTF</c>: unsigned 16-bit byte length, then modified UTF-8.</summary>
+    /// <summary>Unsigned 16-bit byte length, then modified UTF-8.</summary>
     public void WriteString(string value)
     {
         var count = WireText.GetByteCount(value);

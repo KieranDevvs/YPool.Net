@@ -6,58 +6,56 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooListBox</c>: a multi-column list with an optional sortable header, a vertical scroll bar,
+/// A multi-column list with an optional sortable header, a vertical scroll bar,
 /// per-cell components (rating squares, avatars) and optional word-wrapping (the chat). Columns share the width
 /// in proportion to <see cref="ColumnProportions"/>. A click selects a row (<see cref="ListSelectEvent"/>), a
 /// second click on the same row within 500 ms fires <see cref="ActionEvent"/>.
 /// </summary>
 public class YahooListBox : YahooControl
 {
-    /// <summary>Java <c>ylb_f</c>: when the canvas was last clicked (for double clicks).</summary>
+    /// <summary>When the canvas was last clicked (for double clicks).</summary>
     public long LastClickTime;
 
-    /// <summary>Java <c>items</c>, in display (sorted) order.</summary>
+    /// <summary>The items, in display (sorted) order.</summary>
     public readonly List<ListItem> Items = [];
 
-    /// <summary>Java <c>h</c>: the preferred height in rows.</summary>
+    /// <summary>The preferred height in rows.</summary>
     public int VisibleRows;
 
-    /// <summary>Java <c>i</c>: the preferred width.</summary>
+    /// <summary>The preferred width.</summary>
     public int ListWidth;
 
     public int ItemHeight;
 
-    /// <summary>Java <c>listColCount</c>.</summary>
     public int ColumnCount;
 
-    /// <summary>Java <c>cells</c>: the header titles.</summary>
+    /// <summary>The header titles.</summary>
     public readonly string[] HeaderCells;
 
-    /// <summary>Java <c>proportionalColLeft</c>: each column's share of the width (1.0 by default).</summary>
+    /// <summary>Each column's share of the width (1.0 by default).</summary>
     public readonly double[] ColumnProportions;
 
-    /// <summary>Java <c>ylb_n</c>: column x positions (ColCount + 1 of them, the last is the width).</summary>
+    /// <summary>Column x positions (ColCount + 1 of them, the last is the width).</summary>
     public readonly int[] ColumnLeft;
 
-    /// <summary>Java <c>ylb_o</c>: the column's text is right-aligned.</summary>
+    /// <summary>The column's text is right-aligned.</summary>
     public readonly bool[] ColumnRightAligned;
 
-    /// <summary>Java <c>ylb_p</c>: the sum of <see cref="ColumnProportions"/>.</summary>
+    /// <summary>The sum of <see cref="ColumnProportions"/>.</summary>
     public double ProportionSum;
 
-    /// <summary>Java <c>selected</c>.</summary>
     public ListItem? Selected;
 
-    /// <summary>Java <c>ylb_r</c>: the column of the last selecting click.</summary>
+    /// <summary>The column of the last selecting click.</summary>
     public int ClickedColumn;
 
-    /// <summary>Java <c>ylb_s</c>: the sort column (-1: the header doesn't sort).</summary>
+    /// <summary>The sort column (-1: the header doesn't sort).</summary>
     public int SortColumn;
 
-    /// <summary>Java <c>ylb_t</c>: clicks select rows.</summary>
+    /// <summary>Clicks select rows.</summary>
     public bool Selectable;
 
-    /// <summary>Java <c>ylb_u</c>: long first-column text is wrapped into several rows.</summary>
+    /// <summary>Long first-column text is wrapped into several rows.</summary>
     public bool WrapLines;
 
     public readonly YahooHeader Header;
@@ -68,25 +66,24 @@ public class YahooListBox : YahooControl
 
     public ListItemSort? Sorter;
 
-    /// <summary>Java <c>count</c>: items created so far (each gets the next <see cref="ListItem.Index"/>).</summary>
+    /// <summary>Items created so far (each gets the next <see cref="ListItem.Index"/>).</summary>
     public int CreatedItems;
 
-    /// <summary>Java <c>ylb_A</c>: <see cref="ColumnLeft"/> is up to date.</summary>
+    /// <summary><see cref="ColumnLeft"/> is up to date.</summary>
     public bool ColumnsValid;
 
-    /// <summary>Java <c>ylb_B</c>: the width text is wrapped to (the canvas width; 0 until laid out).</summary>
+    /// <summary>The width text is wrapped to (the canvas width; 0 until laid out).</summary>
     public int WrapWidth;
 
-    /// <summary>Java <c>color</c>: column separators and the line under the header.</summary>
+    /// <summary>Column separators and the line under the header.</summary>
     public RgbColor GridColor = RgbColor.LightGray;
 
-    /// <summary>Java <c>ylb_D</c>.</summary>
     public readonly ListBoxView View;
 
-    /// <summary>Java <c>listBoxComponents</c>: the one-pixel frame cells (and the line under the header).</summary>
+    /// <summary>The one-pixel frame cells (and the line under the header).</summary>
     public readonly List<YahooComponent> BorderComponents = [];
 
-    /// <summary>Java <c>ylb_F</c>: the user scrolled up, so new text doesn't scroll to the end.</summary>
+    /// <summary>The user scrolled up, so new text doesn't scroll to the end.</summary>
     public bool ScrollLocked;
 
     private int _imageHeight;
@@ -97,14 +94,14 @@ public class YahooListBox : YahooControl
     {
     }
 
-    /// <param name="visibleRows">Java <c>i1</c>: preferred height in rows.</param>
-    /// <param name="width">Java <c>j1</c>: preferred width.</param>
+    /// <param name="visibleRows">Preferred height in rows.</param>
+    /// <param name="width">Preferred width.</param>
     /// <param name="columnCount">Number of columns.</param>
-    /// <param name="sortColumn">Java <c>l1</c>: initial sort column, or -1 for no sorting by the header.</param>
+    /// <param name="sortColumn">Initial sort column, or -1 for no sorting by the header.</param>
     /// <param name="sorter">The order (null with a sort column: <see cref="NameSort"/>; null otherwise: insertion order).</param>
-    /// <param name="hasHeader">Java <c>flag</c>.</param>
-    /// <param name="selectable">Java <c>flag1</c>.</param>
-    /// <param name="verticalScrollBar">Java <c>flag2</c>.</param>
+    /// <param name="hasHeader">Shows a column header above the rows.</param>
+    /// <param name="selectable">A click selects a row (<see cref="Selectable"/>).</param>
+    /// <param name="verticalScrollBar">Has a vertical scroll bar.</param>
     /// <param name="avatarImages">For <see cref="PutAvatarSquare"/>.</param>
     public YahooListBox(int visibleRows, int width, int columnCount, int sortColumn, ListItemSort? sorter, bool hasHeader,
         bool selectable, bool verticalScrollBar, PixelImage[]? avatarImages)
@@ -162,7 +159,7 @@ public class YahooListBox : YahooControl
         SetBackColor(RgbColor.White);
     }
 
-    /// <summary>Java <c>add(ListItem)</c>: inserts in sort order (or at the end).</summary>
+    /// <summary>Inserts in sort order (or at the end).</summary>
     internal void Add(ListItem item) => InsertAt(item, Sorter is null ? Size() : Sorter.BinarySearch(Items, item));
 
     public ListItem Add(string text) => Add(text, null);
@@ -176,7 +173,7 @@ public class YahooListBox : YahooControl
         return item;
     }
 
-    /// <summary>Java <c>append(Id, String)</c>: a chat line "caption: message" with the player's avatar.</summary>
+    /// <summary>A chat line "caption: message" with the player's avatar.</summary>
     public ListItem Append(Id id, string message) => Append(id, message, GetForeColor());
 
     public ListItem Append(Id id, string message, RgbColor? color) => Insert(id, message, Items.Count, color);
@@ -185,7 +182,7 @@ public class YahooListBox : YahooControl
 
     public void Append(string text, RgbColor? color) => Insert(text, Items.Count, color);
 
-    /// <summary>Java <c>canvasMouseDown</c>: selects the row under (x, y) (content coordinates).</summary>
+    /// <summary>Selects the row under (x, y) (content coordinates).</summary>
     public void CanvasMouseDown(MouseEvent uiEvent, int x, int y)
     {
         UiEvent? fire = null;
@@ -250,7 +247,6 @@ public class YahooListBox : YahooControl
         }
     }
 
-    /// <summary>Java <c>canvasMouseUp</c>.</summary>
     public void CanvasMouseUp(MouseEvent uiEvent, int x, int y)
     {
     }
@@ -262,20 +258,17 @@ public class YahooListBox : YahooControl
         View.ClearContent();
     }
 
-    /// <summary>Java <c>Ds</c>.</summary>
     public int CanvasHeight => VisibleRows * ItemHeight;
 
-    /// <summary>Java <c>Es</c>.</summary>
     public int CanvasWidth => ListWidth;
 
-    /// <summary>Java <c>Hs</c>: back to following new text, and scroll to the end.</summary>
+    /// <summary>Back to following new text, and scroll to the end.</summary>
     public void ResumeAutoScroll()
     {
         ScrollLocked = false;
         ScrollToEnd();
     }
 
-    /// <summary>Java <c>ht</c>.</summary>
     public void SetWrapLines(bool wrap)
     {
         WrapLines = wrap;
@@ -286,7 +279,7 @@ public class YahooListBox : YahooControl
         }
     }
 
-    /// <summary>Java <c>indexOf</c> (with a sorter it binary-searches, so the item must be in its sorted place).</summary>
+    /// <summary>With a sorter it binary-searches, so the item must be in its sorted place.</summary>
     public int IndexOf(ListItem item)
     {
         if (Sorter is not null)
@@ -312,7 +305,6 @@ public class YahooListBox : YahooControl
         return -1;
     }
 
-    /// <summary>Java <c>insert(Id, String, int, Color)</c>.</summary>
     public ListItem Insert(Id id, string message, int index, RgbColor? color)
     {
         var result = Insert($"{id.Caption}: {message}", index, color)!;
@@ -321,14 +313,13 @@ public class YahooListBox : YahooControl
         return result;
     }
 
-    /// <summary>Java <c>insert(ListItem, int)</c>.</summary>
     internal void InsertAt(ListItem item, int index)
     {
         Items.Insert(index, item);
         View.InsertSpace(index * ItemHeight, ItemHeight);
     }
 
-    /// <summary>Java <c>insert(String, int)</c> (despite its name, a search): the first item whose column
+    /// <summary>The first item whose column
     /// <paramref name="column"/> is <paramref name="text"/>.</summary>
     public ListItem? Find(string text, int column)
     {
@@ -344,7 +335,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>
-    /// Java <c>insert(String, int, Color)</c>: adds text. Before the list is laid out (or without wrapping width)
+    /// Adds text. Before the list is laid out (or without wrapping width)
     /// it is one sorted row; otherwise it is wrapped at spaces into rows at <paramref name="index"/> (continuation
     /// rows indented by two spaces when the list is wider than 50), the list is capped at 256 rows, and it scrolls
     /// to the end unless the user scrolled up. Returns the first row.
@@ -408,7 +399,7 @@ public class YahooListBox : YahooControl
         return result;
     }
 
-    /// <summary>Java <c>Is</c>: column positions for the width <paramref name="width"/>.</summary>
+    /// <summary>Column positions for the width <paramref name="width"/>.</summary>
     internal void ComputeColumns(int width)
     {
         ProportionSum = 0.0;
@@ -433,14 +424,13 @@ public class YahooListBox : YahooControl
         ColumnsValid = true;
     }
 
-    /// <summary>Java <c>it</c>.</summary>
     public void SetColumnRightAligned(int column, bool rightAligned)
     {
         ColumnRightAligned[column] = rightAligned;
         Invalidate();
     }
 
-    /// <summary>Java <c>Km</c>: repaints row <paramref name="row"/> if it is visible.</summary>
+    /// <summary>Repaints row <paramref name="row"/> if it is visible.</summary>
     public void InvalidateRow(int row)
     {
         if (FontMetrics is not null)
@@ -449,7 +439,7 @@ public class YahooListBox : YahooControl
         }
     }
 
-    /// <summary>Java <c>kt</c>: sorts by column <paramref name="column"/>.</summary>
+    /// <summary>Sorts by column <paramref name="column"/>.</summary>
     public void SetSortColumn(int column)
     {
         if (SortColumn != column)
@@ -465,7 +455,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>
-    /// Java <c>paint(g, l, t, r, b)</c>: paints the rows in content area <paramref name="left"/> …
+    /// Paints the rows in content area <paramref name="left"/> …
     /// <paramref name="right"/> × <paramref name="top"/> … <paramref name="bottom"/> (called by the view).
     /// </summary>
     public override void PaintArea(YahooGraphics g, int left, int right, int top, int bottom)
@@ -576,10 +566,9 @@ public class YahooListBox : YahooControl
         }
     }
 
-    /// <summary>Java <c>pt</c>.</summary>
     public void ScrollToEnd() => View.ScrollToEnd();
 
-    /// <summary>Shows the list from its first line, and stops following new lines (not in Java).</summary>
+    /// <summary>Shows the list from its first line, and stops following new lines (not in the original).</summary>
     public void ScrollToStart()
     {
         ScrollLocked = true;
@@ -587,7 +576,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>
-    /// Java <c>putAvatarSquare</c>: shows avatar <paramref name="avatarIndex"/> in slot 5 of column
+    /// Shows avatar <paramref name="avatarIndex"/> in slot 5 of column
     /// <paramref name="column"/>. A taller image than any before raises the row height (and re-attaches the list).
     /// </summary>
     public void PutAvatarSquare(int avatarIndex, ListItem item, int column)
@@ -613,7 +602,7 @@ public class YahooListBox : YahooControl
         }
     }
 
-    /// <summary>Java <c>putComponent</c>: puts <paramref name="component"/> in a free slot of a cell.</summary>
+    /// <summary>Puts <paramref name="component"/> in a free slot of a cell.</summary>
     public void PutComponent(YahooComponent component, ListItem item, int column, int slot)
     {
         if (item.Components[column][slot] is null)
@@ -630,7 +619,7 @@ public class YahooListBox : YahooControl
         }
     }
 
-    /// <summary>Java <c>putRatingSquare</c>: the rating square in slot 4 (null removes it).</summary>
+    /// <summary>The rating square in slot 4 (null removes it).</summary>
     public void PutRatingSquare(RgbColor? color, ListItem item, int column)
     {
         if (item.Components[column][4] is not null)
@@ -702,14 +691,14 @@ public class YahooListBox : YahooControl
         }
     }
 
-    /// <summary>Java <c>setCell(int, String)</c>: a header title.</summary>
+    /// <summary>A header title.</summary>
     public void SetCell(int column, string text)
     {
         HeaderCells[column] = text;
         Header.Invalidate();
     }
 
-    /// <summary>Java <c>setCell(String, ListItem, int)</c>: an item's text (the item moves to its sorted place).</summary>
+    /// <summary>An item's text (the item moves to its sorted place).</summary>
     public void SetCell(string text, ListItem item, int column)
     {
         var index = IndexOf(item);
@@ -717,7 +706,7 @@ public class YahooListBox : YahooControl
         Reposition(item, index);
     }
 
-    /// <summary>Java <c>setColor</c>: an item's text colour.</summary>
+    /// <summary>An item's text colour.</summary>
     public void SetColor(RgbColor? color, ListItem item)
     {
         var index = IndexOf(item);
@@ -725,7 +714,7 @@ public class YahooListBox : YahooControl
         Reposition(item, index);
     }
 
-    /// <summary>Java <c>setProportionalColLeft</c>: column <paramref name="column"/>'s share of the width.</summary>
+    /// <summary>Column <paramref name="column"/>'s share of the width.</summary>
     public void SetColumnProportion(int column, double proportion)
     {
         ColumnProportions[column] = proportion;
@@ -735,13 +724,12 @@ public class YahooListBox : YahooControl
 
     public int Size() => Items.Count;
 
-    /// <summary>Java <c>ts</c>: a row with <paramref name="text"/> at <paramref name="index"/> (not sorted).</summary>
+    /// <summary>A row with <paramref name="text"/> at <paramref name="index"/> (not sorted).</summary>
     public ListItem InsertLine(string text, int index) => InsertLine(text, index, null);
 
-    /// <summary>Java <c>um</c>.</summary>
     public void PutRatingSquare(RgbColor? color, int row, int column) => PutRatingSquare(color, Items[row], column);
 
-    /// <summary>Java <c>update(ListItem, int)</c>: moves an item that was at <paramref name="index"/> to its sorted place.</summary>
+    /// <summary>Moves an item that was at <paramref name="index"/> to its sorted place.</summary>
     internal void Reposition(ListItem item, int index)
     {
         if (Sorter is not null)
@@ -765,7 +753,7 @@ public class YahooListBox : YahooControl
         Invalidate();
     }
 
-    /// <summary>Java <c>update(ListItem, int, Object)</c>: sets a sort key through the sorter and re-sorts the item.</summary>
+    /// <summary>Sets a sort key through the sorter and re-sorts the item.</summary>
     public void Update(ListItem item, int value, object? obj)
     {
         var index = IndexOf(item);
@@ -773,7 +761,6 @@ public class YahooListBox : YahooControl
         Reposition(item, index);
     }
 
-    /// <summary>Java <c>us</c>.</summary>
     public ListItem InsertLine(string text, int index, object? obj)
     {
         var item = new ListItem(this, obj);
@@ -783,7 +770,7 @@ public class YahooListBox : YahooControl
         return item;
     }
 
-    /// <summary>Java <c>Us</c>: the view was laid out <paramref name="width"/> wide: recompute the columns and re-wrap.</summary>
+    /// <summary>The view was laid out <paramref name="width"/> wide: recompute the columns and re-wrap.</summary>
     public void OnViewResized(int width, int height)
     {
         ComputeColumns(width);
@@ -809,9 +796,9 @@ public class YahooListBox : YahooControl
         Header.Invalidate();
     }
 
-    /// <summary>Java <c>Vs</c>: the user scrolled: stop following new text unless at the end.</summary>
+    /// <summary>The user scrolled: stop following new text unless at the end.</summary>
     public void OnScrolled(int top) => ScrollLocked = View.ContentHeight > top + View.ViewHeight;
 
-    /// <summary>Java <c>ys</c>: <see cref="Insert(string, int, RgbColor?)"/> in the foreground colour.</summary>
+    /// <summary><see cref="Insert(string, int, RgbColor?)"/> in the foreground colour.</summary>
     public void InsertWrapped(string text, int index) => Insert(text, index, GetForeColor());
 }

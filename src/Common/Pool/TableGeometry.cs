@@ -3,8 +3,8 @@ using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of the static property table built in <c>common.po.PoolSetup</c>'s static initialiser:
-/// play areas, frictions, cushions (obstacles) and pockets. In Java this was one global
+/// The table's geometry and physics constants:
+/// play areas, frictions, cushions (obstacles) and pockets. In the original this was one global
 /// <c>Hashtable</c>; here it belongs to a <see cref="PoolContext"/>.
 /// </summary>
 public sealed class TableGeometry

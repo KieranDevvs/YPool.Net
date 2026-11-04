@@ -14,7 +14,7 @@ namespace YPool.Client.Tests;
 
 /// <summary>
 /// Room scenes (the table list, the Game Options dialog, the invite / boot frame) built with the C# classes
-/// around a started <see cref="RoomApplet"/>, against the same scenes built with the Java classes
+/// around a started <see cref="RoomApplet"/>, against the same scenes recorded from the original applet
 /// (tools/ui-reference/GalleryRoom.java), pixel for pixel; and the table list's and the dialog's behaviour.
 /// </summary>
 [Collection("windows")] // RoomTestHost sets YahooFrame.WindowSystem
@@ -133,7 +133,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
         return frame;
     }
 
-    /// <summary>Sends events with explicit times, as the Java gallery does.</summary>
+    /// <summary>Sends events with explicit times, as the recording gallery does.</summary>
     private sealed class Input(YahooContainer container)
     {
         private long _when = 100000;
@@ -210,19 +210,20 @@ public class GalleryRoomTests(ITestOutputHelper output)
         container.RequestRepaint();
     }
 
-    /// <param name="scene">The gallery scene: the Java screenshot to compare with.</param>
+    /// <param name="scene">The gallery scene: the screenshot recorded from the original applet to compare with.</param>
     /// <param name="actual">What the C# client drew.</param>
     /// <param name="tolerated">
     /// Rows (y from, y to exclusive) where some differing pixels are expected, and how many at most: the table
     /// list's 8-point options lines, whose small glyphs (lowercase r, some capitals) FreeType hints differently
-    /// from Java's scaler (the drawing layer matches Java's text exactly at the toolkit's usual 12-13 points).
+    /// from the original's scaler (the drawing layer matches the original's text exactly at the toolkit's usual 12-13
+    /// points).
     /// </param>
     /// <param name="maxTolerated">How many differing pixels the <paramref name="tolerated"/> rows may have.</param>
     private void Compare(string scene, SKBitmap actual, List<(int From, int To)>? tolerated = null, int maxTolerated = 0)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java baseline is (nearly) blank");
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline is (nearly) blank");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
 
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
@@ -441,7 +442,9 @@ public class GalleryRoomTests(ITestOutputHelper output)
         ["timer_text_empty"] = ([dialog => dialog.TimerCheckBox], "", null),
     };
 
-    /// <summary>Java's Hashtable for each combination, in its enumeration order (from GalleryRoom.java).</summary>
+    /// <summary>
+    /// The original's property table for each combination, in its enumeration order (from GalleryRoom.java).
+    /// </summary>
     private static Dictionary<string, List<KeyValuePair<string, string>>> ExpectedProperties()
     {
         var result = new Dictionary<string, List<KeyValuePair<string, string>>>();
@@ -487,12 +490,12 @@ public class GalleryRoomTests(ITestOutputHelper output)
 
         input.Click(dialog.StartButton);
 
-        // The dialog closed and collected exactly Java's properties.
+        // The dialog closed and collected exactly the original's properties.
         Assert.DoesNotContain(dialog, headless.Container.Children);
         Assert.Equal(java.OrderBy(pair => pair.Key, StringComparer.Ordinal), creator.Properties.OrderBy(pair => pair.Key, StringComparer.Ordinal));
         Assert.NotNull(creator.Options);
         List<KeyValuePair<string, string>> sent = [.. creator.Options!.ToProperties()];
-        output.WriteLine($"Java {string.Join(' ', java)}\nC#   {string.Join(' ', sent)}");
+        output.WriteLine($"baseline {string.Join(' ', java)}\nC#   {string.Join(' ', sent)}");
 
         if (combo == "timer_text_empty")
         {

@@ -8,7 +8,7 @@ using YPool.Client.Core.Transport;
 namespace YPool.Client.Core;
 
 /// <summary>
-/// Connects to a game server and enters one room (what the Java applet did for its <c>yport</c>).
+/// Connects to a game server and enters one room (what the original applet did for its <c>yport</c>).
 /// Call <see cref="Poll"/> from the UI thread about every 15 ms: it applies whatever the server sent and runs the
 /// table timers, so all state changes and events happen on that thread, in order.
 /// </summary>
@@ -121,7 +121,7 @@ public sealed class GameClient : IAsyncDisposable
         return _connection.IsConnected;
     }
 
-    /// <summary>Leaves the room and closes the connection (Java <c>exit</c>: <c>'X'</c> then the <c>'X'</c> frame).</summary>
+    /// <summary>Leaves the room and closes the connection (<c>'X'</c>, then the <c>'X'</c> frame).</summary>
     public async Task ExitAsync()
     {
         Room.Exit();

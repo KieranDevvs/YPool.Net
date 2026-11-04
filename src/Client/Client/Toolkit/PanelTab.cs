@@ -3,7 +3,7 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary>Java <c>_cls28</c>: the tab of a <see cref="YahooPannel"/>, in 8-point text.</summary>
+/// <summary>The tab of a <see cref="YahooPannel"/>, in 8-point text.</summary>
 public class PanelTab : YahooComponent
 {
     private readonly Font _font = new(DefaultFont.Name, FontStyle.Plain, 8);

@@ -6,12 +6,11 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.yutils.TableControler</c>: with popup tables on (the table shown inside the applet page), shows the
+/// With popup tables on (the table shown inside the applet page), shows the
 /// table's window content in the applet, and the room again when leaving.
 /// </summary>
 public class TableControler : IYahooGamesTableListener
 {
-    /// <summary>Java <c>table</c>.</summary>
     private IGamesTable? _table;
 
     public TableControler(IGamesTable table) => _table = table;

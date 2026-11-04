@@ -4,22 +4,21 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>y.ycontrols.YahooAdmPannel</c>: the room administration panel of an <see cref="InformationFrame"/>
+/// The room administration panel of an <see cref="InformationFrame"/>
 /// (shown to administrators): kick, mute or ban the player for a chosen time, with a reason.
 /// </summary>
 public class YahooAdmPannel : YahooControl
 {
-    /// <summary>Java <c>yap_g</c>: the string ids of the durations.</summary>
+    /// <summary>The string ids of the durations.</summary>
     private static readonly int[] TimeCaptions = [0x6650162b, 0x66501630, 0x6650162c, 0x6650162d, 0x6650162f, 0x6650162a, 0x6650162e, 0x66501629];
 
     /// <summary>
-    /// Java <c>time</c>: the durations in seconds. (Java quirk kept: "1 hour" is 6000 seconds, not 3600.)
+    /// The durations in seconds. (Quirk kept from the original: "1 hour" is 6000 seconds, not 3600.)
     /// </summary>
     private static readonly int[] Time = [60, 300, 600, 900, 1800, 6000, 10800, 0x15180];
 
     private readonly RoomApplet _applet;
 
-    /// <summary>Java <c>informationFrame</c>.</summary>
     private readonly InformationFrame _informationFrame;
 
     public YahooAdmPannel(RoomApplet applet, InformationFrame informationFrame)

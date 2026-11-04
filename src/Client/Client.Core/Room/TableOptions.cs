@@ -3,7 +3,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
-/// <summary>Builds the property table of a new table the way the Java table-creation dialog did.</summary>
+/// <summary>Builds the property table of a new table the way the original table-creation dialog did.</summary>
 public sealed class TableOptions
 {
     public bool Rated { get; init; } = true;
@@ -22,8 +22,8 @@ public sealed class TableOptions
     public string? Description { get; init; }
 
     /// <summary>
-    /// The properties in the order Java's <c>Hashtable(7)</c> enumerated them, which is the order the Java client
-    /// sent them in (Java <c>PoolTableCreatorDialog</c> + <c>TableCreator</c>).
+    /// The properties in the enumeration order of the original client's hash table (initial capacity 7),
+    /// which is the order it sent them in.
     /// </summary>
     public Dictionary<string, string> ToProperties()
     {

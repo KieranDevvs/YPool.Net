@@ -2,14 +2,14 @@ using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
 
-/// <summary><c>y.dialogs.YesNoDialog</c>: a question with two buttons; closes after either.</summary>
+/// <summary>A question with two buttons; closes after either.</summary>
 public class YesNoDialog : YahooDialog
 {
     private readonly YahooButton _yes;
     private readonly YahooButton _no;
     private readonly IYesNoHandler _handler;
 
-    /// <summary>Java <c>ynd_e</c>: the caller's data.</summary>
+    /// <summary>The caller's data.</summary>
     public object? Tag { get; }
 
     public YesNoDialog(string yes, string no, YahooControl owner, string question, IYesNoHandler handler, object? tag)

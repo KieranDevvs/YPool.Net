@@ -2,7 +2,7 @@ using System;
 
 namespace YPool.Data;
 
-/// <summary>A finished rated game (legacy table <c>pool_games</c>). Blob formats follow the Java server.</summary>
+/// <summary>A finished rated game (legacy table <c>pool_games</c>). Blob formats follow the original server.</summary>
 public sealed class PoolGameRecord
 {
     public long Id { get; set; }

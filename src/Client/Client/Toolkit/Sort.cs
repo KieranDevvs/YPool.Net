@@ -2,14 +2,14 @@ using System.Collections.Generic;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.utils.Sort</c>: a comparison plus a binary search and Java's own quicksort over a list. The quicksort is
+/// A comparison plus a binary search and the original's own quicksort over a list. The quicksort is
 /// not stable, and the order it leaves equal items in is part of the behaviour, so it is kept exactly.
 /// </summary>
 public abstract class Sort<T>
     where T : class
 {
     /// <summary>
-    /// Java <c>binarySearch</c>: the index of <paramref name="item"/> itself if the search meets it, otherwise
+    /// The index of <paramref name="item"/> itself if the search meets it, otherwise
     /// the index at which it would be inserted.
     /// </summary>
     public int BinarySearch(List<T> items, T item)

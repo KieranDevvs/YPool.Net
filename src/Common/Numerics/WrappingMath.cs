@@ -2,13 +2,13 @@ using System;
 namespace YPool.Common.Numerics;
 
 /// <summary>
-/// Java numeric semantics that differ from C#. The pool physics depends on these exactly:
+/// The original's numeric semantics where they differ from C#'s. The pool physics depends on these exactly:
 /// <list type="bullet">
-/// <item><c>Math.abs(int.MinValue)</c> returns <c>int.MinValue</c> in Java but throws in C#.</item>
-/// <item><c>long.MinValue / -1</c> wraps in Java but throws <see cref="OverflowException"/> in C#.</item>
-/// <item><c>Math.round</c> is half-up (towards +infinity) in Java, not banker's rounding.</item>
+/// <item>The absolute value of <c>int.MinValue</c> is <c>int.MinValue</c> (C#'s <c>Math.Abs</c> throws).</item>
+/// <item><c>long.MinValue / -1</c> wraps (C# division throws <see cref="OverflowException"/>).</item>
+/// <item>Rounding is half-up (towards +infinity), not banker's rounding.</item>
 /// </list>
-/// Float-to-integer casts saturate (NaN becomes 0) in both Java and .NET 9+, so plain C# casts are used.
+/// Float-to-integer casts saturate (NaN becomes 0) in .NET 9+ as they did in the original, so plain C# casts are used.
 /// </summary>
 public static class WrappingMath
 {
@@ -20,7 +20,7 @@ public static class WrappingMath
 
     public static double Abs(double value) => Math.Abs(value);
 
-    /// <summary>Java <c>int / int</c>: truncating division that wraps on <c>MinValue / -1</c>.</summary>
+    /// <summary>Truncating division that wraps on <c>MinValue / -1</c>.</summary>
     public static int Divide(int dividend, int divisor)
     {
         if (divisor == 0)
@@ -31,7 +31,7 @@ public static class WrappingMath
         return divisor == -1 ? -dividend : dividend / divisor;
     }
 
-    /// <summary>Java <c>long / long</c>: truncating division that wraps on <c>MinValue / -1</c>.</summary>
+    /// <summary>Truncating division that wraps on <c>MinValue / -1</c>.</summary>
     public static long Divide(long dividend, long divisor)
     {
         if (divisor == 0)
@@ -42,7 +42,7 @@ public static class WrappingMath
         return divisor == -1 ? -dividend : dividend / divisor;
     }
 
-    /// <summary>Java <c>int % int</c> (no exception on <c>MinValue % -1</c>).</summary>
+    /// <summary>Truncating remainder that gives 0 on <c>MinValue % -1</c> instead of throwing.</summary>
     public static int Rem(int dividend, int divisor)
     {
         if (divisor == 0)
@@ -53,7 +53,7 @@ public static class WrappingMath
         return divisor == -1 ? 0 : dividend % divisor;
     }
 
-    /// <summary>Java <c>Math.round(double)</c>: floor(x + 1/2) evaluated exactly, saturating to long; NaN gives 0.</summary>
+    /// <summary>Rounds half up: floor(x + 1/2) evaluated exactly, saturating to long; NaN gives 0.</summary>
     public static long RoundHalfUp(double value)
     {
         if (double.IsNaN(value))
@@ -67,7 +67,7 @@ public static class WrappingMath
         return (long)result;
     }
 
-    /// <summary>Java <c>Math.round(float)</c>: floor(x + 1/2) evaluated exactly, saturating to int; NaN gives 0.</summary>
+    /// <summary>Rounds half up: floor(x + 1/2) evaluated exactly, saturating to int; NaN gives 0.</summary>
     public static int RoundHalfUp(float value)
     {
         if (float.IsNaN(value))

@@ -1,7 +1,7 @@
 using System;
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.YRectangle</c> (integer rectangle; used both in pixels and in 16.16).</summary>
+/// <summary>Integer rectangle; used both in pixels and in 16.16.</summary>
 [SnapshotState(Kind = 3)]
 public sealed partial class YRectangle
 {

@@ -6,19 +6,16 @@ using YPool.Client.Toolkit;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ycontrols.PoolTopMessageOverlay</c>: the strip over the top of a pool table window (where the banner
+/// The strip over the top of a pool table window (where the banner
 /// was): one of a set of messages, picked at random, centred and wrapped in the largest bold font (24 down to 14)
 /// that fits. An absolutely placed component at (0, 0) as wide as the window content.
 /// </summary>
 public class PoolTopMessageOverlay : YahooComponent
 {
-    /// <summary>Java <c>RANDOM</c>.</summary>
     private static readonly Random RandomSource = new();
 
-    /// <summary>Java <c>TEXT_FG</c>.</summary>
     private static readonly RgbColor TextColor = new(90, 84, 42);
 
-    /// <summary>Java <c>MESSAGES</c>.</summary>
     public static readonly string[] Messages =
     [
         "Not an ad. Just extra cue room.",
@@ -229,13 +226,11 @@ public class PoolTopMessageOverlay : YahooComponent
     /// </summary>
     public static int? NextMessageIndex { get; set; }
 
-    /// <summary>Java <c>content</c>: the window content (the strip is as wide as it wants to be).</summary>
+    /// <summary>The window content (the strip is as wide as it wants to be).</summary>
     private readonly YahooComponent _content;
 
-    /// <summary>Java <c>bannerHeight</c>.</summary>
     private readonly int _bannerHeight;
 
-    /// <summary>Java <c>message</c>.</summary>
     private readonly string _message;
 
     public PoolTopMessageOverlay(YahooComponent content, int bannerHeight)
@@ -304,7 +299,6 @@ public class PoolTopMessageOverlay : YahooComponent
         }
     }
 
-    /// <summary>Java <c>pickFont</c>.</summary>
     private Font PickFont(int bannerWidth, int bannerHeight)
     {
         var size = Math.Min(24, Math.Max(14, bannerHeight / 3));
@@ -326,11 +320,10 @@ public class PoolTopMessageOverlay : YahooComponent
         return font;
     }
 
-    /// <summary>Java <c>fits</c>.</summary>
     private bool Fits(FontMetrics metrics, int maxWidth, int maxHeight) =>
         WrapMessage(metrics, maxWidth).Count * metrics.Height <= maxHeight;
 
-    /// <summary>Java <c>wrapMessage</c>: greedy word wrap at spaces.</summary>
+    /// <summary>Greedy word wrap at spaces.</summary>
     private List<string> WrapMessage(FontMetrics metrics, int maxWidth)
     {
         var lines = new List<string>();
@@ -365,7 +358,7 @@ public class PoolTopMessageOverlay : YahooComponent
         return lines;
     }
 
-    /// <summary>Java <c>String.split(" ")</c>: like <see cref="string.Split(char, StringSplitOptions)"/> but without trailing empty strings.</summary>
+    /// <summary>Like <see cref="string.Split(char, StringSplitOptions)"/> but without trailing empty strings.</summary>
     private static string[] SplitOnSpaces(string text)
     {
         var parts = text.Split(' ');

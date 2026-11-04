@@ -9,7 +9,7 @@ using YPool.Server.Tests;
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// Toolkit scenes built with the C# widgets, against the same scenes built with the Java classes
+/// Toolkit scenes built with the C# widgets, against the same scenes recorded from the original applet
 /// (tools/ui-reference/Gallery.java), pixel for pixel.
 /// </summary>
 public class GalleryTests(ITestOutputHelper output)
@@ -128,12 +128,12 @@ public class GalleryTests(ITestOutputHelper output)
         Act(scene, headless);
 
         using var actual = headless.Snapshot();
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java scene is blank: nothing to compare");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline scene is blank: nothing to compare");
         Assert.Empty(differences);
     }
 }

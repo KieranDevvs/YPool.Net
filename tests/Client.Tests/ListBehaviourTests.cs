@@ -22,7 +22,7 @@ public class ListBehaviourTests
         List<int[]> items = [.. keys.Select((key, index) => new[] { key, index })];
         var sort = new KeySort();
         sort.QuickSort(items);
-        // Printed by y.utils.Sort.quickSort on the same input.
+        // Recorded from the original's quicksort on the same input.
         Assert.Equal([11, 6, 14, 12, 8, 1, 4, 9, 10, 2, 5, 13, 0, 3, 7], items.Select(item => item[1]));
         Assert.Equal(7, sort.BinarySearch(items, [2, 99]));
     }
@@ -123,7 +123,7 @@ public class ListBehaviourTests
             input.Click(barX, by + bar.Height - 18);
             var end = view.ContentHeight - view.ViewHeight;
             Assert.Equal(end, view.ScrollTop);
-            // As in Java, the thumb's position is only updated when the bar paints.
+            // As in the original, the thumb's position is only updated when the bar paints.
             headless.Snapshot().Dispose();
             input.Send(MouseEventKind.Down, barX, by + bar.Height - 20);
             input.Send(MouseEventKind.Drag, barX, by + 16);

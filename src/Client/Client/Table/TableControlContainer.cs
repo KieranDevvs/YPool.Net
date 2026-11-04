@@ -8,7 +8,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ycontrols.TableControlContainer</c>: a table window's content: the banner row, the buttons column
+/// A table window's content: the banner row, the buttons column
 /// (Start Game, Resign, Stand Up, Table Type, Invite, Boot, Options, Sound... then Help and Quit), the game area
 /// with its status line (inside the <see cref="Advertisement"/>'s cards), the chat box over the chat list, and the
 /// player list. The table window hub (<see cref="IGamesTable"/>) owns the shared buttons; the layout hooks place
@@ -16,40 +16,38 @@ namespace YPool.Client.Table;
 /// </summary>
 public class TableControlContainer : YahooControl
 {
-    /// <summary>Java <c>evalJS</c> (the applet called the page's JavaScript, e.g. <c>startVoice("n")</c>): set by the platform.</summary>
+    /// <summary>Runs a script on the hosting page (the applet called the page's JavaScript, e.g. <c>startVoice("n")</c>): set by the platform.</summary>
     public static Action<string>? EvaluateJavaScript { get; set; }
 
-    /// <summary>Java <c>table</c>.</summary>
     public IGamesTable? Table;
 
-    /// <summary>Java <c>tcc_b</c>: holds the table's <see cref="IGamesTable.YahooObjects"/> in the buttons column.</summary>
+    /// <summary>Holds the table's <see cref="IGamesTable.YahooObjects"/> in the buttons column.</summary>
     public YahooControl ExtraControls = null!;
 
-    /// <summary>Java <c>tcc_c</c>: holds the table's <see cref="IGamesTable.Objects"/> (the Options panel's content).</summary>
+    /// <summary>Holds the table's <see cref="IGamesTable.Objects"/> (the Options panel's content).</summary>
     public YahooControl OptionsControls = null!;
 
-    /// <summary>Java <c>lblStatus</c>: the status line under the game area.</summary>
+    /// <summary>The status line under the game area.</summary>
     public YahooLabel StatusLabel = null!;
 
-    /// <summary>Java <c>idList</c>: the players at the table.</summary>
+    /// <summary>The players at the table.</summary>
     public YahooListBox IdList = null!;
 
-    /// <summary>Java <c>tcc_f</c>: the table chat.</summary>
+    /// <summary>The table chat.</summary>
     public YahooListBox ChatList = null!;
 
-    /// <summary>Java <c>txtChat</c>: the chat box (null in a kids' room or with popup tables).</summary>
+    /// <summary>The chat box (null in a kids' room or with popup tables).</summary>
     public YahooTextBox? ChatTextBox;
 
-    /// <summary>Java <c>btnVoice</c> (only with the voice flag).</summary>
+    /// <summary>The voice chat button (only with the voice flag).</summary>
     public YahooButton? VoiceButton;
 
-    /// <summary>Java <c>image</c>: the banner ad (234x60; a click opens <see cref="IGamesTable.TableAdvertisementUrl"/>).</summary>
+    /// <summary>The banner ad (234x60; a click opens <see cref="IGamesTable.TableAdvertisementUrl"/>).</summary>
     public YahooImage? Image;
 
-    /// <summary>Java <c>j</c>: game area / <see cref="IGamesTable.SecondaryArea"/> cards (only when the table has one).</summary>
+    /// <summary>Game area / <see cref="IGamesTable.SecondaryArea"/> cards (only when the table has one).</summary>
     public YahooControl? GameAreaCards;
 
-    /// <summary>Java <c>advertisement</c>.</summary>
     public Advertisement Advertisement = null!;
 
     public TableControlContainer(IGamesTable table) => Table = table;
@@ -57,7 +55,7 @@ public class TableControlContainer : YahooControl
     public virtual void Close() => Table = null;
 
     /// <summary>
-    /// Java <c>createControlPannel</c>: builds the chat, player list, banner and buttons column into
+    /// Builds the chat, player list, banner and buttons column into
     /// <paramref name="container"/> (the column) and returns true for the popup-tables layout (buttons in a row).
     /// <paramref name="counter"/> is the next free row (column in the popup layout).
     /// </summary>
@@ -119,9 +117,9 @@ public class TableControlContainer : YahooControl
         {
             var banner = new YahooControl();
             table.LayoutBanner(this, banner);
-            // Java cyga_b: the applet's banner picture, never loaded (always null).
+            // The applet's banner picture, never loaded (always null).
             var bannerImage = new YahooImage(null, 394, 64);
-            // Java then asked for a table ad (applet.Jm(table, true)); the C# client fetches no ads.
+            // The original then asked the applet for a table ad; this client fetches no ads.
             Image = new YahooImage(null, 234, 60, true);
             banner.Add(bannerImage, 17, 0, 0, 1, 1, 0, 0);
             banner.Add(Image, 13, 0, 1, 1, 1, 1, 0);
@@ -334,7 +332,7 @@ public class TableControlContainer : YahooControl
         return false;
     }
 
-    /// <summary>Java <c>initialize</c>: builds the whole content (called by the table once its controls exist).</summary>
+    /// <summary>Builds the whole content (called by the table once its controls exist).</summary>
     public void Initialize()
     {
         var table = Table!;
@@ -381,7 +379,7 @@ public class TableControlContainer : YahooControl
     }
 
     /// <summary>
-    /// Java <c>common.yutils.YahooUtils.translateMessage</c>: "##" becomes "#", and any other "#x" becomes "?x" (a
+    /// "##" becomes "#", and any other "#x" becomes "?x" (a
     /// trailing "#" becomes "?"), so typed text can't carry the chat's # codes.
     /// </summary>
     public static string TranslateMessage(string message)
@@ -426,7 +424,7 @@ public class TableControlContainer : YahooControl
         return result.ToString();
     }
 
-    /// <summary>Java <c>parseCommand</c>: the chat commands "/auto", "/boot all" and "/force forfeit".</summary>
+    /// <summary>The chat commands "/auto", "/boot all" and "/force forfeit".</summary>
     public bool ParseCommand(string command)
     {
         var table = Table!;

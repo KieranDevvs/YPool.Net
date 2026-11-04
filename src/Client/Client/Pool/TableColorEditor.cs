@@ -6,13 +6,13 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.TableColorEditor</c>: the "Custom RGB" popup of the table colour chooser: three sliders, a preview
+/// The "Custom RGB" popup of the table colour chooser: three sliders, a preview
 /// with the hex value, and a close box.
 /// </summary>
 /// <remarks>
-/// Like the Java, it uses the toolkit's <see cref="YahooComponent.Clipped"/> flag (Java <c>visible</c>) as "shown"
-/// and <see cref="YahooComponent.HitTestDisabled"/> (Java <c>c</c>) to ignore clicks while hidden; the owner sets
-/// both to show it (Java <c>setCustomTableColorPanelVisible</c>).
+/// Like the original, it uses the toolkit's <see cref="YahooComponent.Clipped"/> flag as "shown"
+/// and <see cref="YahooComponent.HitTestDisabled"/> to ignore clicks while hidden; the owner sets
+/// both to show it.
 /// </remarks>
 public class TableColorEditor : YahooComponent
 {

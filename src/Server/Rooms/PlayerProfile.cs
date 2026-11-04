@@ -6,7 +6,7 @@ using YPool.Server.Persistence;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.yutils.YahooProfileId</c> / <c>server.po.YahooPoolProfileId</c>: a player's shared state,
+/// A player's shared state,
 /// loaded once and shared by all their room sessions (the listeners).
 /// </summary>
 public sealed class PlayerProfile
@@ -62,7 +62,7 @@ public sealed class PlayerProfile
 
     public IReadOnlyList<ClientSession> Listeners => _listeners;
 
-    /// <summary>Java returned true for everyone (the premium "All-Star" membership was never enforced).</summary>
+    /// <summary>True for everyone, as in the original (the premium "All-Star" membership was never enforced).</summary>
     public bool IsAllStarMember => true;
 
     public bool HidingStar => (MoreFlags & 1) != 0;
@@ -78,8 +78,8 @@ public sealed class PlayerProfile
     public void RemoveListener(ClientSession session) => _listeners.Remove(session);
 
     /// <summary>
-    /// Legacy <c>getIgnoredEntry</c>: the ban or mute in force, if any. An expired one is deleted (by IP and by
-    /// name, as Java's two lookups did).
+    /// The ban or mute in force, if any. An expired one is deleted (by IP and by
+    /// name, as the original's two lookups did).
     /// </summary>
     public BanEntry? GetBan()
     {
@@ -219,7 +219,7 @@ public sealed class PlayerProfile
         }
     }
 
-    /// <summary>Legacy <c>YahooPoolProfileId.getProfile</c>: the text shown by "player information".</summary>
+    /// <summary>The text shown by "player information".</summary>
     public static string FormatStats(PoolStats? stats)
     {
         if (stats is null)

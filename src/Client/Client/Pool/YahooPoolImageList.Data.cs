@@ -7,7 +7,7 @@ namespace YPool.Client.Pool;
 
 public partial class YahooPoolImageList
 {
-    /// <summary>Java <c>a</c>: the names of the images in <see cref="Data"/>, by index.</summary>
+    /// <summary>The names of the images in <see cref="Data"/>, by index.</summary>
     public static readonly string[] Names =
     [
         "rb-1-1", "rb-1-2", "rb-1-3", "rb-1-4", "rb-10", "rb-11", "rb-12", "rb-13",
@@ -31,7 +31,7 @@ public partial class YahooPoolImageList
         "n4", "n5", "n6", "n7", "n8", "n9",
     ];
 
-    /// <summary>Java <c>b</c>: the names of the 61 rolling-highlight images of solid balls.</summary>
+    /// <summary>The names of the 61 rolling-highlight images of solid balls.</summary>
     public static readonly string[] RollNames =
     [
         "rb-1-1", "rb-1-2", "rb-1-3", "rb-1-4", "rb-10", "rb-11", "rb-12", "rb-13",
@@ -44,7 +44,7 @@ public partial class YahooPoolImageList
         "rb32", "rb4-1", "rb40", "rb41", "rb50",
     ];
 
-    /// <summary>Java <c>c</c>: the names of the 61 rolling-highlight images of striped balls.</summary>
+    /// <summary>The names of the 61 rolling-highlight images of striped balls.</summary>
     public static readonly string[] StripeRollNames =
     [
         "rbs-1-1", "rbs-1-2", "rbs-1-3", "rbs-1-4", "rbs-10", "rbs-11", "rbs-12", "rbs-13",
@@ -57,7 +57,7 @@ public partial class YahooPoolImageList
         "rbs32", "rbs4-1", "rbs40", "rbs41", "rbs50",
     ];
 
-    /// <summary>Java <c>e</c>: the encoded images (see <see cref="YPool.Client.Toolkit.ImageReader"/>).</summary>
+    /// <summary>The encoded images (see <see cref="YPool.Client.Toolkit.ImageReader"/>).</summary>
     internal static readonly string[] Data =
     [
         "\u0014\u0014\u0009\uff83\u8383\ufff4\uf4f4\uff2a\u2a2a\uff01\u0101\uff22\u2222\uff3a\u3a3a\uff43\u4343\uff1a\u1a1a\u00ff\uffff\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0004\u0000\u0000?\u0000@/\u0000p\u001f\u0000p\u000f\u0000x\u0007\u0000\u007f\u0001\u0000\u007f\u0000\u0000\u001f\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u00008\u0000\u0000a\u0000  \u0000\u0000\u0010\u0000\u0004\u0008\u0000\u0002\u0004\u0000\u0000\u0000\u0000A\u0000\u0000\u001f\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0004\u0000\u0000s\u0000\u0000 \u0000\u0010\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0003\u0003\u0000c\u0000\u0000\u0011\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007fC\u007f\u007f\u0000\u007f\u001f@\u007f\u000f`\u007f\u0003p\u007f\u0001x\u007f\u0000|\u007f\u0000\u007f\u007f`\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u007f\u0001",

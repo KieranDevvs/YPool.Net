@@ -10,7 +10,7 @@ public static class Fonts
     private static readonly string[] StyleNames = ["Regular", "Bold", "Italic", "BoldItalic"];
     private static readonly ConcurrentDictionary<(string, int), SKTypeface> Cache = new();
 
-    /// <summary>Liberation family for a Java logical (or physical) font name.</summary>
+    /// <summary>Liberation family for a logical (or physical) font name as the applet gave it.</summary>
     public static string FileFamily(string name) => name.ToLowerInvariant() switch
     {
         "serif" or "timesroman" or "times new roman" => "LiberationSerif",

@@ -7,15 +7,13 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ydialogs.GameOverDialog</c>: "Game Over" with the result (a component the table made), an optional
+/// "Game Over" with the result (a component the table made), an optional
 /// sponsor logo (<see cref="YahooGameBrought"/>) and OK. Shown at once.
 /// </summary>
 public class GameOverDialog : YahooDialog
 {
-    /// <summary>Java <c>god_a</c>.</summary>
     private readonly YahooButton _okButton;
 
-    /// <summary>Java <c>god_b</c>.</summary>
     private readonly RoomApplet _applet;
 
     public GameOverDialog(YahooControl owner, RoomApplet applet, YahooComponent result, PixelImage? image, string? url)
@@ -38,7 +36,7 @@ public class GameOverDialog : YahooDialog
     /// <summary>The OK button.</summary>
     public YahooButton OkButton => _okButton;
 
-    /// <summary>The applet (Java <c>god_b</c>).</summary>
+    /// <summary>The applet.</summary>
     public RoomApplet Applet => _applet;
 
     public override bool OnActionEvent(ActionEvent e)

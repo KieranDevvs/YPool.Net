@@ -3,7 +3,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
-/// <summary>Where on the cue ball the shooter is aiming (Java <c>English</c>, message <c>0x81</c>), 16.16.</summary>
+/// <summary>Where on the cue ball the shooter is aiming (message <c>0x81</c>), 16.16.</summary>
 public sealed class EnglishState : IWireSerializable
 {
     public int X { get; set; }

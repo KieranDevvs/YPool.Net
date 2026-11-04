@@ -2,7 +2,6 @@ using System;
 
 namespace YPool.Client.Drawing;
 
-/// <summary><c>java.awt.Polygon</c>.</summary>
 public sealed class Polygon
 {
     public Polygon()

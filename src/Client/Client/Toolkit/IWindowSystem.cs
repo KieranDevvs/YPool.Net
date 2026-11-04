@@ -5,6 +5,6 @@ public interface IWindowSystem
 {
     INativeWindow CreateWindow(YahooFrame frame, CanvasSurface surface);
 
-    /// <summary>The logical screen size (Java <c>Toolkit.getScreenSize</c>).</summary>
+    /// <summary>The logical screen size.</summary>
     (int Width, int Height) ScreenSize { get; }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace YPool.Common.Protocol.Wire;
 
 /// <summary>
-/// Reproduces the iteration order of a Java 8 <c>java.util.Hashtable&lt;String, String&gt;</c>, which the Java
+/// Reproduces the iteration order of the original's string-to-string <c>Hashtable</c>, which the original
 /// server and client used for table properties. The server read them into <c>new Hashtable(count)</c> and wrote
 /// them back in enumeration order, and the client's table dialog sent a <c>new Hashtable(7)</c> the same way, so
 /// that is the order they went over the wire in.
@@ -19,7 +19,7 @@ public static class WirePropertyOrder
     }
 
     /// <summary>
-    /// Builds a dictionary whose enumeration order is the Java Hashtable's after inserting
+    /// Builds a dictionary whose enumeration order is the original Hashtable's after inserting
     /// <paramref name="entries"/> in order into <c>new Hashtable(initialCapacity)</c>.
     /// </summary>
     public static Dictionary<string, string> Create(IEnumerable<KeyValuePair<string, string>> entries, int initialCapacity = 11)
@@ -89,7 +89,6 @@ public static class WirePropertyOrder
         return table;
     }
 
-    /// <summary>Java <c>String.hashCode</c>.</summary>
     public static int StringHash(string text)
     {
         var hash = 0;

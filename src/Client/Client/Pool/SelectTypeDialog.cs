@@ -7,31 +7,30 @@ using YPool.Common.Pool;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.SelectTypeDialog</c>: after an open-table pot, the shooter picks solids or stripes (shown at once).
+/// After an open-table pot, the shooter picks solids or stripes (shown at once).
 /// </summary>
 public class SelectTypeDialog : YahooDialog
 {
-    /// <summary>Java <c>table</c>.</summary>
     private ISelectTypeDialogOwner? _table;
 
-    /// <summary>Java <c>std_b</c>: the question.</summary>
+    /// <summary>The question.</summary>
     private readonly YahooLabel _question;
 
-    /// <summary>Java <c>e</c> / <c>std_f</c>: the icons' cells.</summary>
+    /// <summary>The icons' cells.</summary>
     private readonly YahooControl _solidsCell;
     private readonly YahooControl _stripesCell;
 
-    /// <summary>Java <c>std_g</c> / <c>h</c>: the stripes and solids icons.</summary>
+    /// <summary>The stripes and solids icons.</summary>
     private readonly YahooImage _stripesImage;
     private readonly YahooImage _solidsImage;
 
-    /// <summary>Java <c>i</c>: stripes.</summary>
+    /// <summary>Stripes.</summary>
     private readonly YahooButton _stripesButton;
 
-    /// <summary>Java <c>j</c>: solids.</summary>
+    /// <summary>Solids.</summary>
     private readonly YahooButton _solidsButton;
 
-    /// <summary>Java <c>k</c> (created, never shown).</summary>
+    /// <summary>A button that is created but never shown.</summary>
     private readonly YahooButton _unusedButton;
 
     public SelectTypeDialog(ISelectTypeDialogOwner table, YahooControl owner)
@@ -72,7 +71,6 @@ public class SelectTypeDialog : YahooDialog
 
     public YahooButton StripesButton => _stripesButton;
 
-    /// <summary>Java <c>k</c>.</summary>
     public YahooButton UnusedButton => _unusedButton;
 
     public override void Close()

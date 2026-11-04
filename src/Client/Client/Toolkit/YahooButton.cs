@@ -5,12 +5,12 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooButton</c>: a bevelled push button around a caption component. Fires an
+/// A bevelled push button around a caption component. Fires an
 /// <see cref="ActionEvent"/> when released over itself.
 /// </summary>
 public class YahooButton : YahooControl
 {
-    /// <summary>Java <c>setGraphic</c>: diagonal hatching over a w×h area (the "disabled" look).</summary>
+    /// <summary>Diagonal hatching over a w×h area (the "disabled" look).</summary>
     public static void DrawHatch(YahooGraphics graphics, int x, int y, int width, int height)
     {
         for (var i = 0; i < width; i += 2)
@@ -26,10 +26,10 @@ public class YahooButton : YahooControl
         }
     }
 
-    /// <summary>Java <c>yb_c</c>: drawn pressed (pressed and the pointer is over it).</summary>
+    /// <summary>Drawn pressed (pressed and the pointer is over it).</summary>
     protected bool PressedLook;
 
-    /// <summary>Java <c>yb_d</c>: the mouse went down on it.</summary>
+    /// <summary>The mouse went down on it.</summary>
     protected bool MouseIsDown;
 
     protected bool Enabled = true;
@@ -38,7 +38,7 @@ public class YahooButton : YahooControl
 
     protected YahooComponent CaptionComponent;
 
-    /// <summary>Java <c>i</c>: the inner area holding the caption.</summary>
+    /// <summary>The inner area holding the caption.</summary>
     private readonly YahooControl _inner = new();
 
     public YahooButton(string caption)
@@ -94,11 +94,11 @@ public class YahooButton : YahooControl
         return true;
     }
 
-    /// <summary>Java <c>Je</c>: hatches the face, <paramref name="inset"/> pixels in.</summary>
+    /// <summary>Hatches the face, <paramref name="inset"/> pixels in.</summary>
     protected void HatchFace(YahooGraphics graphics, int inset) =>
         DrawHatch(graphics, inset, inset, Width - 2 * inset, Height - 2 * inset);
 
-    /// <summary>Java <c>Oe</c>: the pressed state changed: nudge the caption.</summary>
+    /// <summary>The pressed state changed: nudge the caption.</summary>
     protected virtual void OnPressedChanged()
     {
         if (PressedLook)
@@ -138,7 +138,6 @@ public class YahooButton : YahooControl
         }
     }
 
-    /// <summary>Java <c>Qe</c>.</summary>
     protected void UpdatePressed()
     {
         var was = PressedLook;

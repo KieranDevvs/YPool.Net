@@ -5,11 +5,11 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.PoolBall</c> (and its interface <c>IBall</c>, which had no other implementation).
+/// A ball on the table (or, built with the pixel constructor, a fixed ball obstacle).
 /// Position is the inherited <see cref="YIPoint.X"/>/<see cref="YIPoint.Y"/> in 16.16 pixels.
 /// <para>Motion state: <see cref="Velocity"/> (velocity per tick), <see cref="Roll"/> (the rolling/top-spin vector the
 /// velocity converges to while sliding), <see cref="SpinState"/> (side spin) and <see cref="Sliding"/>.</para>
-/// <para>Every method mirrors the Java line by line; renamed methods list the original name.</para>
+/// <para>Every method mirrors the original line by line.</para>
 /// </summary>
 [SnapshotState]
 public sealed partial class PoolBall : YIPoint, IWireSerializable
@@ -19,18 +19,17 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     [SnapshotFormerName("Vel")]
     public YIVector Velocity;
 
-    /// <summary>Java <c>d</c>: per-ball bit flag (from <c>Pool._d</c>/<c>nineBallD</c>).</summary>
+    /// <summary>Per-ball bit flag (from <c>Pool._d</c>/<c>nineBallD</c>).</summary>
     public int BitMask;
 
-    /// <summary>Java <c>type</c>: group (0 cue/8, 0x400 solids, 0x800 stripes) or 0x800 for the 9-ball.</summary>
+    /// <summary>Group (0 cue/8, 0x400 solids, 0x800 stripes) or 0x800 for the 9-ball.</summary>
     [SnapshotFormerName("Type")]
     public BallGroup Group;
 
-    /// <summary>Java <c>wX</c>.</summary>
     [SnapshotFormerName("WX")]
     public YIVector Roll;
 
-    /// <summary>Java <c>h</c>: side spin.</summary>
+    /// <summary>Side spin.</summary>
     [SnapshotFormerName("H")]
     public Vel SpinState;
 
@@ -42,17 +41,17 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     [SnapshotIgnore]
     public IPoolHandler? Handler;
 
-    /// <summary>Java <c>obstacle</c>: the cushion found by the last <see cref="TimeToObstacle"/>.</summary>
+    /// <summary>The cushion found by the last <see cref="TimeToObstacle"/>.</summary>
     public Obstacle? Obstacle;
 
-    /// <summary>Java <c>o</c> (unused).</summary>
+    /// <summary>Unused.</summary>
     [SnapshotFormerName("O")]
     public int Unused;
 
-    /// <summary>Java <c>m_inSlot</c>: pocket index, or -1 while on the table.</summary>
+    /// <summary>Pocket index, or -1 while on the table.</summary>
     public sbyte PocketIndex;
 
-    // Java scratch vectors u, v, w, x, A, C and point D.
+    // Scratch vectors and point, reused across calls.
     [SnapshotFormerName("_u")]
     private YIVector _rollTransfer;
 
@@ -73,7 +72,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     [SnapshotFormerName("_d")]
     private YIPoint _contactPoint;
 
-    /// <summary>Java <c>ballColided</c>: the aimer supplied a first-contact hint for this shot.</summary>
+    /// <summary>The aimer supplied a first-contact hint for this shot.</summary>
     public bool BallCollided;
 
     [SnapshotFormerName("_firstColl")]
@@ -85,10 +84,10 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     [SnapshotFormerName("_h2")]
     private YIVector _unusedVector;
 
-    /// <summary>Java <c>K</c>: the ball may leave the bounce-free zone this tick (checked for out-of-bounds).</summary>
+    /// <summary>The ball may leave the bounce-free zone this tick (checked for out-of-bounds).</summary>
     public bool NearCushion;
 
-    /// <summary>Java <c>L</c>: this strike is an opening break.</summary>
+    /// <summary>This strike is an opening break.</summary>
     public bool OpeningBreak;
 
     [SnapshotIgnore]
@@ -123,7 +122,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Reset();
     }
 
-    /// <summary>Java <c>PoolBall(int x, int y, int r)</c> (pixels; used for ball obstacles).</summary>
+    /// <summary>A fixed ball at (<paramref name="x"/>, <paramref name="y"/>) with <paramref name="radius"/>, all in pixels; used for ball obstacles.</summary>
     public PoolBall(int x, int y, int radius)
         : base(Fixed.FromInt(x), Fixed.FromInt(y))
     {
@@ -154,7 +153,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     [SnapshotFormerName("Ctx")]
     private PoolContext GameContext => Pool!.Context;
 
-    /// <summary>Java static <c>Az</c>: set the opening-break boost from the cue ball's speed.</summary>
+    /// <summary>Set the opening-break boost from the cue ball's speed.</summary>
     public static void SetBreakBoost(PoolContext context, YIVector velocity)
     {
         var speed = (int)velocity.Abs().ToFloat();
@@ -183,7 +182,6 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Reset();
     }
 
-    /// <summary>Java <c>Bv</c>.</summary>
     public Vel SideSpin => SpinState;
 
     /// <summary>Drop the ball into a pocket it is over, or let a nearby pocket pull it in slightly.</summary>
@@ -224,7 +222,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         }
     }
 
-    /// <summary>Java <c>Copy</c>: position and identity only.</summary>
+    /// <summary>Position and identity only.</summary>
     public PoolBall CopyBall()
     {
         var result = new PoolBall();
@@ -256,11 +254,10 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
     public bool IsMoving => Velocity.X != Fixed.Zero || Velocity.Y != Fixed.Zero;
 
-    /// <summary>Java <c>Jv</c>.</summary>
     public bool IsStripe => Group == BallGroup.Stripes;
 
     /// <summary>
-    /// Java <c>Kv(int)</c>: move by <paramref name="ticks"/> ticks of velocity. If the ball ends up outside the
+    /// Move by <paramref name="ticks"/> ticks of velocity. If the ball ends up outside the
     /// table (and not over a pocket), push it back towards the centre until it is clear of other balls.
     /// Returns whether the ball still has any motion or spin.
     /// </summary>
@@ -291,7 +288,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
                 if (!overPocket)
                 {
                     Fixed fromX = X, fromY = Y;
-                    // Java also computed vel.je().neg2().mul(1.2) here; the result was unused and had no side effects.
+                    // The original also computed a scaled, negated copy of the velocity here; the result was unused and had no side effects.
                     var towardsCenter = new YIVector(this, GameContext.Geometry.CenterPoint);
                     towardsCenter.Normalize();
                     towardsCenter.Multiply(Fixed.Two);
@@ -330,7 +327,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         return false;
     }
 
-    /// <summary>Java <c>Mv</c>: the ball drops into <paramref name="pocket"/>.</summary>
+    /// <summary>The ball drops into <paramref name="pocket"/>.</summary>
     public void DropInto(Pocket pocket)
     {
         Velocity.Set(Fixed.Zero, Fixed.Zero);
@@ -342,7 +339,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Handler?.HandleSetPosition(Index, BallPositionKind.Pocketed, X, Y, null, null);
     }
 
-    /// <summary>Apply friction for the rest of the tick (Java <c>nextPosition</c>).</summary>
+    /// <summary>Apply friction for the rest of the tick.</summary>
     public void NextPosition()
     {
         if (IsMoving || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
@@ -361,7 +358,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     }
 
     /// <summary>
-    /// Java <c>ov(IBall, YIVector)</c>: resolve a ball-ball collision for this ball, given the other
+    /// Resolve a ball-ball collision for this ball, given the other
     /// ball's velocity before the collision (<paramref name="otherVelocity"/>).
     /// </summary>
     public void ResolveBallCollision(PoolBall other, YIVector otherVelocity)
@@ -414,7 +411,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Uncollide();
     }
 
-    /// <summary>Java <c>pv</c>: bounce off <see cref="Obstacle"/>.</summary>
+    /// <summary>Bounce off <see cref="Obstacle"/>.</summary>
     public void ResolveCushionCollision()
     {
         if (Obstacle is null)
@@ -470,7 +467,6 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Uncollide();
     }
 
-    /// <summary>Java <c>Pv</c>.</summary>
     public void SetOpeningBreak(bool value) => OpeningBreak = value;
 
     public override void Read(WireReader input)
@@ -488,7 +484,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Reset();
     }
 
-    /// <summary>Replaces the motion vectors with fresh objects (fresh caches), as in Java.</summary>
+    /// <summary>Replaces the motion vectors with fresh objects (fresh caches), as in the original.</summary>
     public void Reset()
     {
         Velocity = new YIVector();
@@ -510,7 +506,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
     public void SetHandler(IPoolHandler? handler) => Handler = handler;
 
-    /// <summary>Java <c>setNull</c>: stop all motion before a strike (note: does not reset <see cref="SpinState"/>'s vector part).</summary>
+    /// <summary>Stop all motion before a strike (note: does not reset <see cref="SpinState"/>'s vector part).</summary>
     public void SetNull()
     {
         Velocity.Set(Fixed.Zero, Fixed.Zero);
@@ -537,11 +533,11 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Handler?.HandleSetPosition(Index, BallPositionKind.Moved, x, y, Roll, SpinState);
     }
 
-    /// <summary>Java <c>setRadius</c> (pixels).</summary>
+    /// <summary>Sets the radius from <paramref name="radius"/> pixels.</summary>
     public void SetRadius(int radius) => Radius = Fixed.FromInt(radius);
 
     /// <summary>
-    /// Java <c>start</c>: strike this ball. <paramref name="cueTip"/> is the cue tip position (distance
+    /// Strike this ball. <paramref name="cueTip"/> is the cue tip position (distance
     /// beyond the radius is the power), <paramref name="englishOffset"/> the contact offset (spin) and
     /// <paramref name="firstContact"/>/<paramref name="hintBall"/> the aimer's first-contact hint (X == 0: none).
     /// </summary>
@@ -636,7 +632,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Handler?.HandleSetPosition(Index, BallPositionKind.Stopped, X, Y, Roll, SpinState);
     }
 
-    /// <summary>Java <c>timeToBall</c>: time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>.</summary>
+    /// <summary>Time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>.</summary>
     public Fixed TimeToBall(PoolBall other)
     {
         var contactDistance = Radius + other.Radius;
@@ -705,7 +701,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     /// <summary>
     /// If <paramref name="moving"/> carries an aimer hint for <paramref name="target"/> and the hinted
     /// contact point lies on this tick's path, return the time to reach it (so the collision happens
-    /// exactly where the shooter aimed). Mixes float maths in, exactly as the Java does.
+    /// exactly where the shooter aimed). Mixes float maths in, exactly as the original does.
     /// </summary>
     private static Fixed NearFirstCollisionWithinTick(PoolBall moving, PoolBall target)
     {
@@ -789,7 +785,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         return guidedTime;
     }
 
-    /// <summary>Java <c>timeToObstacle</c>: earliest cushion hit this tick; also sets <see cref="Obstacle"/> and <see cref="NearCushion"/>.</summary>
+    /// <summary>Earliest cushion hit this tick; also sets <see cref="Obstacle"/> and <see cref="NearCushion"/>.</summary>
     public Fixed TimeToObstacle(Obstacle[] obstacles)
     {
         var best = Fixed.Hundred;
@@ -825,7 +821,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     public override string ToString() => FormattableString.Invariant(
         $"Ball {Index}({X.ToFloat()},{Y.ToFloat()})vel=({Velocity.X.ToFloat()} {Velocity.Y.ToFloat()}) wX=({Roll.X.ToFloat()},{Roll.Y.ToFloat()}) sliding={Sliding} m_inSlot={PocketIndex}");
 
-    /// <summary>Java <c>tz</c>: rolling friction.</summary>
+    /// <summary>Rolling friction.</summary>
     public void RollStep()
     {
         Velocity.Shorten(GameContext.RotationFriction);
@@ -842,7 +838,6 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         }
     }
 
-    /// <summary>Java <c>uncolide</c>.</summary>
     public void Uncollide()
     {
         BallCollided = false;
@@ -872,7 +867,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         context.BallParametersLoaded = true;
     }
 
-    /// <summary>Java <c>uz</c>: sliding friction, converging velocity and roll.</summary>
+    /// <summary>Sliding friction, converging velocity and roll.</summary>
     public void SlideStep()
     {
         var context = GameContext;
@@ -970,7 +965,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         output.WriteInt((int)Group);
     }
 
-    /// <summary>Java <c>zz</c>: after a ball-ball collision, bleed roll and side spin and damp the velocity.</summary>
+    /// <summary>After a ball-ball collision, bleed roll and side spin and damp the velocity.</summary>
     public void ApplyCollisionSpin(Fixed impulse, YIVector normal)
     {
         var context = GameContext;

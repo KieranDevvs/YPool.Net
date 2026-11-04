@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.utils.TimerEngine</c> without its thread: <see cref="Advance"/> runs the ticks that are due. Container
-/// repaint timers run at once; everything else is queued on the processor's pool, as in Java.
+/// The timer engine, without a thread of its own: <see cref="Advance"/> runs the ticks that are due. Container
+/// repaint timers run at once; everything else is queued on the processor's pool, as in the original.
 /// </summary>
 public sealed class TimerEngine(long atomicInterval) : IProcessHandler
 {
@@ -51,7 +51,7 @@ public sealed class TimerEngine(long atomicInterval) : IProcessHandler
         }
     }
 
-    /// <summary>Java <c>process</c> (or <c>simplyProcess</c> with no processor): one tick.</summary>
+    /// <summary>One tick.</summary>
     internal void Tick()
     {
         TimerEntry[] list = [.. _entries];

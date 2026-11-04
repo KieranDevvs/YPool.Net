@@ -12,7 +12,7 @@ namespace YPool.Client.Tests;
 
 /// <summary>
 /// List scenes (list boxes, scroll bars, header, rating squares, avatar list) built with the C# widgets, against
-/// the same scenes built with the Java classes (tools/ui-reference/GalleryLists.java), pixel for pixel.
+/// the same scenes recorded from the original applet (tools/ui-reference/GalleryLists.java), pixel for pixel.
 /// </summary>
 public class GalleryListsTests(ITestOutputHelper output)
 {
@@ -103,7 +103,7 @@ public class GalleryListsTests(ITestOutputHelper output)
         : rating >= 1200 ? RatingGray
         : RatingGreen;
 
-    /// <summary><c>y.yutils.RatingSort</c> for a rating-milestones room (reverse, no provisional colour).</summary>
+    /// <summary>The rating sort for a rating-milestones room (reverse, no provisional colour).</summary>
     internal sealed class GalleryRatingSort : ListItemSort
     {
         public override int Compare(ListItem a, ListItem b)
@@ -258,7 +258,7 @@ public class GalleryListsTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Sends events with explicit times, as the Java gallery does (for double clicks).</summary>
+    /// <summary>Sends events with explicit times, as the recording gallery does (for double clicks).</summary>
     internal sealed class Input(Headless headless)
     {
         public long When = 100000;
@@ -397,7 +397,7 @@ public class GalleryListsTests(ITestOutputHelper output)
     public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
-        Assert.True(ColourCount(expected) > 3, "the Java baseline is (nearly) blank");
+        Assert.True(ColourCount(expected) > 3, "the baseline is (nearly) blank");
 
         using var headless = new Headless();
         Build(scene, headless.Container);
@@ -405,7 +405,7 @@ public class GalleryListsTests(ITestOutputHelper output)
         Act(scene, headless);
 
         using var actual = headless.Snapshot();
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 

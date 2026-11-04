@@ -19,7 +19,7 @@ public class RoomAppletTests(ITestOutputHelper output)
         using var room = host.Paint(host.Applet.Frame);
         Assert.Equal((1024, 768), (room.Width, room.Height));
         output.WriteLine(Rendering.SaveComparison(room, room, "room_start"));
-        // The background is the ante colour and the Play Now button is at the top left, as in Java.
+        // The background is the ante colour and the Play Now button is at the top left, as in the original.
         Assert.Equal(new SKColor(0x99, 0x99, 0x66), room.GetPixel(45, 300));
     }
 
@@ -33,7 +33,7 @@ public class RoomAppletTests(ITestOutputHelper output)
         {
             using var host = new RoomTestHost();
             host.Applet.Start();
-            // The window's close button (Java WINDOW_DESTROY on the applet's frame).
+            // The window's close button (a close request on the applet's frame).
             host.Applet.Frame.OnCloseRequested();
             Assert.Equal(1, exits);
             Assert.True(host.Applet.Closed);

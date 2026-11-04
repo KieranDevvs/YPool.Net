@@ -5,12 +5,12 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooControl</c>: a component with children, laid out on a 16×16 grid (or, in other modes, as
+/// A component with children, laid out on a 16×16 grid (or, in other modes, as
 /// uniform cells or cards), plus absolutely placed children on top. Painting is incremental: a child repaints only
 /// when dirty; overlays repaint in a separate pass.
 /// </summary>
 /// <remarks>
-/// Layout modes (Java <c>O</c>): 0 grid, centred in spare space unless something grows; 1 uniform cells;
+/// Layout modes: 0 grid, centred in spare space unless something grows; 1 uniform cells;
 /// 2 cards (every child fills the control, only <see cref="Card"/> shows); 3 grid with columns/rows 0 and 2
 /// sized alike.
 /// </remarks>
@@ -18,54 +18,53 @@ public class YahooControl : YahooComponent
 {
     private const int GridSize = 16;
 
-    /// <summary>Java <c>Q</c>: z-order sort of absolutely placed children.</summary>
+    /// <summary>Z-order sort of absolutely placed children.</summary>
     private static readonly ZOrderSort ZSort = new();
 
-    /// <summary>Java <c>components</c>, in insertion (or z) order.</summary>
+    /// <summary>The children, in insertion (or z) order.</summary>
     public readonly List<YahooComponent> Children = [];
 
-    /// <summary>Java <c>yctrl_u</c>: a component sized to the control that paints its background.</summary>
+    /// <summary>A component sized to the control that paints its background.</summary>
     public YahooComponent? BackgroundComponent;
 
-    /// <summary>Java <c>componentLayout</c>: [row, col].</summary>
+    /// <summary>The child in each grid cell, by [row, col].</summary>
     public readonly YahooComponent?[,] Grid = new YahooComponent?[GridSize, GridSize];
 
-    // Java yctrl_w / yctrl_x: minimum column widths / row heights.
+    // Minimum column widths / row heights.
     internal readonly int[] ColumnMin = new int[GridSize];
     internal readonly int[] RowMin = new int[GridSize];
 
-    // Java yctrl_y / yctrl_z: prefix sums of the minimums ([16] is the preferred size).
+    // Prefix sums of the minimums ([16] is the preferred size).
     internal readonly int[] ColumnMinSum = new int[GridSize + 1];
     internal readonly int[] RowMinSum = new int[GridSize + 1];
 
-    // Java yctrl_A / B: actual sizes; C / D: positions.
+    // Actual sizes, then positions.
     internal readonly int[] ColumnSize = new int[GridSize];
     internal readonly int[] RowSize = new int[GridSize];
     internal readonly int[] ColumnPosition = new int[GridSize + 1];
     internal readonly int[] RowPosition = new int[GridSize + 1];
 
-    /// <summary>Java <c>E</c> / <c>F</c> / <c>G</c> / <c>yctrl_H</c>: an in-progress drag.</summary>
+    /// <summary>An in-progress drag.</summary>
     internal YahooComponent? DragImage;
     internal YahooComponent? DragSource;
     internal int DragOffsetX;
     internal int DragOffsetY;
 
-    /// <summary>Java <c>I</c>: in the overlay pass, child controls go after plain components.</summary>
+    /// <summary>In the overlay pass, child controls go after plain components.</summary>
     public bool ControlsOverlayLast;
 
-    // Java yctrl_J / K / L / M: which columns/rows grow, and how many.
+    // Which columns/rows grow, and how many.
     internal readonly bool[] ColumnGrows = new bool[GridSize];
     internal readonly bool[] RowGrows = new bool[GridSize];
     internal int GrowColumns;
     internal int GrowRows;
 
-    /// <summary>Java <c>N</c>: the background must be painted on the next paint.</summary>
+    /// <summary>The background must be painted on the next paint.</summary>
     public bool BackgroundDirty = true;
 
-    /// <summary>Java <c>O</c>.</summary>
     public int LayoutMode;
 
-    /// <summary>Java <c>P</c>: the visible card in mode 2.</summary>
+    /// <summary>The visible card in mode 2.</summary>
     public int Card;
 
     public YahooControl()
@@ -95,7 +94,6 @@ public class YahooControl : YahooComponent
     {
     }
 
-    /// <summary>Java <c>_qo</c>.</summary>
     public void SetBackgroundComponent(YahooComponent component)
     {
         BackgroundComponent = component;
@@ -110,7 +108,7 @@ public class YahooControl : YahooComponent
         }
     }
 
-    // ---- addChildObject overloads (argument order as in Java) ----
+    // ---- Add overloads (argument order as in the original) ----
 
     /// <summary>Single cell (col, 0), centred.</summary>
     public void Add(YahooComponent component, int column) => Add(component, 1, 1, column, 0);
@@ -148,12 +146,12 @@ public class YahooControl : YahooComponent
         int marginTop, int marginLeft, int marginBottom, int marginRight, bool absolute) =>
         Add(component, align, fill, grow, columnSpan, rowSpan, column, row, marginTop, marginLeft, marginBottom, marginRight, absolute, false);
 
-    /// <summary>Java <c>addChildObject</c> (the full form; every other overload ends here, so overriding it redirects them all).</summary>
+    /// <summary>The full form; every other overload ends here, so overriding it redirects them all.</summary>
     public virtual void Add(YahooComponent component, int align, int fill, int grow, int columnSpan, int rowSpan, int column, int row,
         int marginTop, int marginLeft, int marginBottom, int marginRight, bool absolute, bool overlay) =>
         AddChild(component, align, fill, grow, columnSpan, rowSpan, column, row, marginTop, marginLeft, marginBottom, marginRight, absolute, overlay);
 
-    /// <summary>The non-virtual body of the full <see cref="Add(YahooComponent, int, int, int, int, int, int, int, int, int, int, int, bool, bool)"/> (Java <c>super.addChildObject</c>).</summary>
+    /// <summary>The non-virtual body of the full <see cref="Add(YahooComponent, int, int, int, int, int, int, int, int, int, int, int, bool, bool)"/>.</summary>
     protected void AddChild(YahooComponent component, int align, int fill, int grow, int columnSpan, int rowSpan, int column, int row,
         int marginTop, int marginLeft, int marginBottom, int marginRight, bool absolute, bool overlay)
     {
@@ -216,7 +214,7 @@ public class YahooControl : YahooComponent
         }
     }
 
-    /// <summary>Java <c>Ah</c>: shows <paramref name="image"/> at the pointer and starts a drag from <paramref name="source"/>.</summary>
+    /// <summary>Shows <paramref name="image"/> at the pointer and starts a drag from <paramref name="source"/>.</summary>
     internal void BeginDrag(YahooComponent source, YahooComponent image, MouseEvent uiEvent, int x, int y)
     {
         var container = GetContainer()!;
@@ -314,7 +312,6 @@ public class YahooControl : YahooComponent
     public override YahooComponent? GetBackgroundProvider() =>
         BackgroundComponent ?? (Parent is null ? null : BackColor is not null ? null : Parent.GetBackgroundProvider());
 
-    /// <summary>Java <c>ho</c>.</summary>
     internal void PlaceAbsolute(YahooComponent component)
     {
         component.Width = component.GetPreferredWidth();
@@ -333,7 +330,7 @@ public class YahooControl : YahooComponent
         }
     }
 
-    /// <summary>Java <c>io</c>: forget the measured layout.</summary>
+    /// <summary>Forget the measured layout.</summary>
     internal void ResetLayout()
     {
         base.InvalidateLayout();
@@ -352,7 +349,7 @@ public class YahooControl : YahooComponent
         Array.Clear(RowPosition);
     }
 
-    /// <summary>Java <c>jo</c>: sizes and positions the children in their cells.</summary>
+    /// <summary>Sizes and positions the children in their cells.</summary>
     internal void PlaceChildren()
     {
         foreach (var component in Children)
@@ -405,7 +402,6 @@ public class YahooControl : YahooComponent
         }
     }
 
-    /// <summary>Java <c>ko</c>.</summary>
     internal static void PaintChild(YahooComponent component, YahooGraphics graphics)
     {
         if (component.Dirty && component.PaintEnabled)
@@ -421,7 +417,7 @@ public class YahooControl : YahooComponent
         }
     }
 
-    /// <summary>Java <c>lo</c>: paints the background (if needed) and the dirty children.</summary>
+    /// <summary>Paints the background (if needed) and the dirty children.</summary>
     public void PaintChildren(YahooGraphics graphics, bool skipBackground)
     {
         if (!LayoutValid)
@@ -565,7 +561,6 @@ public class YahooControl : YahooComponent
 
     public override void Paint(YahooGraphics g) => PaintChildren(g, false);
 
-    /// <summary>Java <c>qo</c>.</summary>
     public void ShowCard(int card)
     {
         Card = card;
@@ -591,7 +586,6 @@ public class YahooControl : YahooComponent
         }
     }
 
-    /// <summary>Java <c>removeChildObject</c>.</summary>
     public void Remove(YahooComponent component)
     {
         Children.Remove(component);
@@ -627,10 +621,10 @@ public class YahooControl : YahooComponent
         }
     }
 
-    /// <summary>Java <c>ro</c>: re-sorts the children by z-order (Java's own, unstable, quicksort).</summary>
+    /// <summary>Re-sorts the children by z-order (the original's own, unstable, quicksort).</summary>
     public void SortByZOrder() => ZSort.QuickSort(Children);
 
-    /// <summary>Java <c>so</c>: measures minimum column widths and row heights.</summary>
+    /// <summary>Measures minimum column widths and row heights.</summary>
     internal void Measure()
     {
         if (LayoutValid)
@@ -915,10 +909,10 @@ public class YahooControl : YahooComponent
                 component.PaintOverlays(g, left - component.Left, top - component.Top, right - component.Left, bottom - component.Top);
             }
         }
-        // Java restored nothing here: the caller resets the origin itself.
+        // The original restored nothing here: the caller resets the origin itself.
     }
 
-    /// <summary>Java <c>Sort.quickSort</c> with <c>ComponentSort</c>: kept exactly, since its (unstable) order decides painting.</summary>
+    /// <summary>The original's quicksort by z-order (<see cref="YahooComponent.RowSpan"/>): kept exactly, since its (unstable) order decides painting.</summary>
     private sealed class ZOrderSort
     {
         private static int Compare(YahooComponent first, YahooComponent second) => first.RowSpan < second.RowSpan ? -1 : first.RowSpan != second.RowSpan ? 1 : 0;

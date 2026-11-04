@@ -1,8 +1,8 @@
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.utils.NameSort</c>: by the text of the list box's sort column (Java <c>String.compareTo</c>, i.e.
-/// ordinal), then by insertion order.
+/// By the text of the list box's sort column (compared ordinally, by UTF-16 code
+/// unit), then by insertion order.
 /// </summary>
 public class NameSort : ListItemSort
 {

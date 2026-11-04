@@ -5,8 +5,8 @@ using SkiaSharp;
 namespace YPool.Client.Drawing;
 
 /// <summary>
-/// <c>java.awt.Font</c> for the logical fonts the applet used. They map to the bundled Liberation fonts, which have
-/// Arial's, Times New Roman's and Courier New's metrics (what Java used for them on Windows).
+/// A font: one of the logical fonts the applet used. They map to the bundled Liberation fonts, which have
+/// Arial's, Times New Roman's and Courier New's metrics (what the original applet got for them on Windows).
 /// </summary>
 public sealed class Font : IEquatable<Font>
 {
@@ -39,5 +39,5 @@ public sealed class Font : IEquatable<Font>
 
     public override int GetHashCode() => HashCode.Combine(Name, Style, Size);
 
-    public override string ToString() => $"java.awt.Font[family={Name},style={(int)Style},size={Size}]";
+    public override string ToString() => $"Font(Name={Name}, Style={Style}, Size={Size})";
 }

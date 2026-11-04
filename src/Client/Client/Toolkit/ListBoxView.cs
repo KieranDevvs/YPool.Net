@@ -2,10 +2,9 @@ using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary>Java <c>_cls44</c>: the scrolling part of a <see cref="YahooListBox"/>; forwards everything to it.</summary>
+/// <summary>The scrolling part of a <see cref="YahooListBox"/>; forwards everything to it.</summary>
 public class ListBoxView : YahooList
 {
-    /// <summary>Java <c>listBox</c>.</summary>
     private readonly YahooListBox _listBox;
 
     public ListBoxView(YahooListBox listBox, bool verticalScrollBar)

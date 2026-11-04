@@ -4,14 +4,14 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.po.PoolControlContainer</c>: the pool table's window content: <see cref="TableControlContainer"/>
+/// The pool table's window content: <see cref="TableControlContainer"/>
 /// plus the "ghost" (aim ghost style), "table" (cloth colour) and "cue" ("Adjust") panels in the buttons column,
 /// and the custom colour / cue settings popups (absolutely placed in the column, hidden until wanted; a click
 /// elsewhere hides them).
 /// </summary>
 public class PoolControlContainer : TableControlContainer
 {
-    /// <summary>Java <c>poolTable</c> (the same object as <see cref="TableControlContainer.Table"/>).</summary>
+    /// <summary>The same object as <see cref="TableControlContainer.Table"/>.</summary>
     private IGamesTable? _poolTable;
 
     public PoolControlContainer(IGamesTable table)
@@ -20,7 +20,7 @@ public class PoolControlContainer : TableControlContainer
         _poolTable = table;
     }
 
-    /// <remarks>As in Java, only the pool table reference is dropped (the base's <c>table</c> stays).</remarks>
+    /// <remarks>As in the original, only the pool table reference is dropped (the base's <see cref="TableControlContainer.Table"/> stays).</remarks>
     public override void Close() => _poolTable = null;
 
     public override bool CreateControlPanel(YahooControl container, int[] counter)

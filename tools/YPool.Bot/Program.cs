@@ -8,7 +8,7 @@ using YPool.Client.Core.Accounts;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Transport;
 
-// A scripted player for setting up server state in UI tests (C# client and Java applet screenshots alike).
+// A scripted player for setting up server state in UI tests (C# client and original applet screenshots alike).
 //
 //   YPool.Bot <name> <password> [--host 127.0.0.1] [--port 12998] [--web http://127.0.0.1:5080/] [--room beginner_lounge]
 //

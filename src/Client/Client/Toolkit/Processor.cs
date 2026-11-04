@@ -2,8 +2,8 @@ using System;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.utils.Processor</c>: one per applet (or standalone frame): the timer engine, the work queue and the active
-/// container. Java ran timers on a thread and the queued work during canvas painting, under one lock; here the UI
+/// One per applet (or standalone frame): the timer engine, the work queue and the active
+/// container. The original ran timers on a thread and the queued work during canvas painting, under one lock; here the UI
 /// calls <see cref="Tick"/> on its own thread about every 15 ms.
 /// </summary>
 public sealed class Processor
@@ -18,13 +18,12 @@ public sealed class Processor
 
     public ProcessPool Pool { get; } = new();
 
-    /// <summary>Java <c>timerHandler</c>.</summary>
     public TimerEngine Timers { get; }
 
-    /// <summary>The applet's own container (Java <c>defaultContainer</c>).</summary>
+    /// <summary>The applet's own container.</summary>
     public YahooContainer? DefaultContainer { get; internal set; }
 
-    /// <summary>The container that last had the focus (Java <c>container</c>).</summary>
+    /// <summary>The container that last had the focus.</summary>
     public YahooContainer? Container { get; internal set; }
 
     /// <summary>Unhandled exceptions from event handlers, timers and queued work.</summary>

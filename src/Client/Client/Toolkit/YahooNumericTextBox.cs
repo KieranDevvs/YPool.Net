@@ -2,7 +2,7 @@ using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary><c>y.controls.YahooNumericTextBox</c>: a text box that refuses typing beyond 2 characters.</summary>
+/// <summary>A text box that refuses typing beyond 2 characters.</summary>
 public class YahooNumericTextBox(TimerEngine timers, string text, int textWidth) : YahooTextBox(timers, text, textWidth)
 {
     public override bool ProcessEvent(UiEvent e)

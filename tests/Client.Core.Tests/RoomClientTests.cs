@@ -270,7 +270,8 @@ public class RoomClientTests
     public void NewTablePropertiesGoOutInWirePropertyOrder(bool rated, bool nineBall, bool training, bool forceForfeit,
         int? timer, string? description, string javaOrder)
     {
-        // Expected orders: java.util.Hashtable(7) filled as the Java table dialog did (Java 21).
+        // Expected orders: recorded from the original client's hash table (initial capacity 7), filled as its table
+        // dialog did.
         var options = new TableOptions
         {
             Rated = rated,
@@ -298,7 +299,7 @@ public class RoomClientTests
     }
 
     [Fact]
-    public void CommandsEncodeAsTheJavaClientDid()
+    public void CommandsEncodeAsTheOriginalClientDid()
     {
         LoggedIn();
 

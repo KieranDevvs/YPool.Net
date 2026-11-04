@@ -12,7 +12,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Hosting;
 
 /// <summary>
-/// Shows a toolkit container (a <see cref="CanvasSurface"/>) in Avalonia and feeds it Java 1.0 events. The toolkit
+/// Shows a toolkit container (a <see cref="CanvasSurface"/>) in Avalonia and feeds it events in the original applet's event model. The toolkit
 /// paints on the UI thread at device resolution (logical size × zoom × the screen's scaling); the render thread only
 /// draws the resulting snapshot.
 /// </summary>
@@ -198,7 +198,7 @@ public sealed class CanvasControl : Control
             modifiers |= ModifierKeys.Alt;
         }
 
-        // AWT 1.0 reported the right button as META and the middle one as ALT.
+        // The original's event model reported the right button as META and the middle one as ALT.
         if (props is { } pointerProperties)
         {
             if (pointerProperties.IsRightButtonPressed || pointerProperties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
@@ -295,7 +295,7 @@ public sealed class CanvasControl : Control
         Dispatch(new FocusEvent(_surface.Container, gained: false));
     }
 
-    /// <summary>AWT 1.0 key codes for keys that aren't characters (KEY_ACTION).</summary>
+    /// <summary>The original's key codes for keys that aren't characters (KEY_ACTION).</summary>
     private static int ActionKey(Key key) => key switch
     {
         Key.Home => Keys.Home,
@@ -311,7 +311,7 @@ public sealed class CanvasControl : Control
         _ => 0,
     };
 
-    /// <summary>Keys AWT reported as KEY_PRESS characters that don't come through text input.</summary>
+    /// <summary>Keys the original reported as KEY_PRESS characters that don't come through text input.</summary>
     private static int ControlChar(Key key, KeyModifiers keyModifiers) => key switch
     {
         Key.Enter => Keys.Enter,
@@ -327,7 +327,7 @@ public sealed class CanvasControl : Control
     {
         base.OnKeyDown(e);
 
-        // Ctrl+M (Cmd+M on macOS): smooth motion on or off (a client setting, not a Java key).
+        // Ctrl+M (Cmd+M on macOS): smooth motion on or off (a client setting, not a key of the original).
         if (e.Key == Key.M && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0
             && (e.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Shift)) == 0)
         {

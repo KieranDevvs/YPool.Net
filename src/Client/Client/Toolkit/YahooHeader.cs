@@ -4,21 +4,18 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooHeader</c>: the column titles of a <see cref="YahooListBox"/>, on pale yellow, with a small
+/// The column titles of a <see cref="YahooListBox"/>, on pale yellow, with a small
 /// two-tone arrow on the sort column. Clicking a title sorts by that column (if the list sorts at all).
 /// </summary>
 public class YahooHeader : YahooComponent
 {
-    /// <summary>Java <c>defaultHeaderColor</c>.</summary>
     public static readonly RgbColor DefaultHeaderColor = new(0xffffcc);
 
-    /// <summary>Java <c>defaultDarkerHeaderColor</c>.</summary>
     public static readonly RgbColor DefaultDarkerHeaderColor = DefaultHeaderColor.Darker();
 
-    /// <summary>Java <c>list</c>.</summary>
     private readonly YahooListBox _list;
 
-    /// <summary>Java <c>fontMetrics</c>: of the default font, fetched when attached.</summary>
+    /// <summary>Of the default font, fetched when attached.</summary>
     private FontMetrics? _fontMetrics;
 
     public YahooHeader(YahooListBox list)

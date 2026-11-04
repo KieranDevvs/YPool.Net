@@ -8,58 +8,58 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.English</c>: the spin control, a big cue ball on which the player drags the cue-tip mark (within
+/// The spin control, a big cue ball on which the player drags the cue-tip mark (within
 /// 3/5 of the radius from the centre). Sent to watchers as the offset (16.16).
 /// </summary>
 public class English : YahooControl, IWireSerializable
 {
-    // Java e_a, e_b, e_c (white, red, red) and e_p were never used and are left out.
+    // The original's three unused colours (white, red, red) and one other unused field are left out.
 
-    /// <summary>Java <c>e_d</c>: the ball's radius.</summary>
+    /// <summary>The ball's radius.</summary>
     private readonly int _radius;
 
-    /// <summary>Java <c>e</c>: how far from the centre the mark may go.</summary>
+    /// <summary>How far from the centre the mark may go.</summary>
     private readonly int _reach;
 
-    /// <summary>Java <c>e_f</c>: the ball.</summary>
+    /// <summary>The ball.</summary>
     private readonly PixelImage _ballImage;
 
-    /// <summary>Java <c>e_g</c>: the centre mark.</summary>
+    /// <summary>The centre mark.</summary>
     private readonly PixelImage _centerMark;
 
-    /// <summary>Java <c>h</c>: the cue-tip mark.</summary>
+    /// <summary>The cue-tip mark.</summary>
     private readonly PixelImage _aimMark;
 
-    /// <summary>Java <c>i</c> / <c>j</c>: where the ball is drawn.</summary>
+    /// <summary>Where the ball is drawn.</summary>
     private readonly int _ballX;
     private readonly int _ballY;
 
-    /// <summary>Java <c>k</c>: half the size of a mark.</summary>
+    /// <summary>Half the size of a mark.</summary>
     private readonly int _markHalf;
 
-    /// <summary>Java <c>l</c>: the centre (ball coordinates).</summary>
+    /// <summary>The centre (ball coordinates).</summary>
     private readonly YPoint _center;
 
-    /// <summary>Java <c>m</c>: the cue tip (ball coordinates).</summary>
+    /// <summary>The cue tip (ball coordinates).</summary>
     private YPoint _tipPosition;
 
-    /// <summary>Java <c>e_n</c>: the cue tip received from the shooter (<see cref="Read"/>; shown by <see cref="Update"/>).</summary>
+    /// <summary>The cue tip received from the shooter (<see cref="Read"/>; shown by <see cref="Update"/>).</summary>
     public YPoint Remote;
 
-    /// <summary>Java <c>e_visible</c>: painted at all.</summary>
+    /// <summary>Painted at all.</summary>
     private bool _shown;
 
-    /// <summary>Java <c>e_q</c>: the pool area (set by <see cref="SetArea"/>, otherwise unused).</summary>
+    /// <summary>The pool area (set by <see cref="SetArea"/>, otherwise unused).</summary>
     private YahooComponent? _area;
 
     private bool _active;
     private string _caption;
     private bool _changed;
 
-    /// <summary>Java <c>e_u</c>: the reach circle's colour.</summary>
+    /// <summary>The reach circle's colour.</summary>
     private readonly RgbColor _circleColor;
 
-    /// <summary>Java <c>e_v</c>: scratch point.</summary>
+    /// <summary>Scratch point.</summary>
     private readonly YPoint _scratch;
 
     public English()
@@ -86,7 +86,7 @@ public class English : YahooControl, IWireSerializable
         _aimMark = YahooPoolImageList.LoadImages().EnglishAimMark;
     }
 
-    /// <summary>Java <c>Db</c>: the offset of the cue tip from the centre, halved (truncated to whole numbers).</summary>
+    /// <summary>The offset of the cue tip from the centre, halved (truncated to whole numbers).</summary>
     public YPoint GetOffset()
     {
         var offset = new YPoint(_tipPosition.X - _center.X, _tipPosition.Y - _center.Y);
@@ -150,7 +150,7 @@ public class English : YahooControl, IWireSerializable
         return true;
     }
 
-    /// <summary>Java <c>getPos</c>: <see cref="GetOffset"/>.</summary>
+    /// <summary>The same as <see cref="GetOffset"/>.</summary>
     public YPoint GetPosition() => GetOffset();
 
     /// <summary>The cue tip in ball coordinates (for tests).</summary>
@@ -160,7 +160,6 @@ public class English : YahooControl, IWireSerializable
 
     public bool IsChanged => _changed;
 
-    /// <summary>Java <c>Ob</c>.</summary>
     public void SetArea(YahooComponent area) => _area = area;
 
     /// <summary>What <see cref="SetArea"/> set.</summary>
@@ -200,7 +199,7 @@ public class English : YahooControl, IWireSerializable
 
     public void SetChanged(bool changed) => _changed = changed;
 
-    /// <summary>Shows a strike's contact point: (<paramref name="x"/>, <paramref name="y"/>) as <see cref="GetOffset"/> returns it (not in Java).</summary>
+    /// <summary>Shows a strike's contact point: (<paramref name="x"/>, <paramref name="y"/>) as <see cref="GetOffset"/> returns it (not in the original).</summary>
     public void ShowOffset(float x, float y)
     {
         _tipPosition.SetCoordinates(_center.X + x * 2, _center.Y + y * 2);
@@ -213,10 +212,9 @@ public class English : YahooControl, IWireSerializable
         _changed = true;
     }
 
-    /// <summary>Java <c>setVisible</c>.</summary>
     public void SetVisible(bool visible) => _shown = visible;
 
-    /// <summary>Java <c>update</c>: shows the received cue tip (the point object itself, as in Java).</summary>
+    /// <summary>Shows the received cue tip (the point object itself, as the original did).</summary>
     public void Update()
     {
         _tipPosition = Remote;

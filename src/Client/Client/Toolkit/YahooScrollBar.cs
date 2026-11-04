@@ -5,7 +5,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// Java <c>_cls1</c>: the toolkit's scroll bar: two 15-pixel arrow buttons and a hatched track with a thumb.
+/// The toolkit's scroll bar: two 15-pixel arrow buttons and a hatched track with a thumb.
 /// Clicking an arrow moves by the line increment, clicking the track by a page, and dragging the thumb moves
 /// proportionally. Every change sends a <see cref="Input.ScrollEvent"/> with the new value up the tree.
 /// </summary>
@@ -13,46 +13,45 @@ public class YahooScrollBar : YahooComponent
 {
 
 
-    /// <summary>Java <c>e</c>: the value, relative to the minimum.</summary>
+    /// <summary>The value, relative to the minimum.</summary>
     private int _value;
 
-    /// <summary>Java <c>f1</c>: the thumb position when the drag started.</summary>
+    /// <summary>The thumb position when the drag started.</summary>
     private int _dragStartThumb;
 
-    /// <summary>Java <c>g1</c>: the visible amount (a page).</summary>
+    /// <summary>The visible amount (a page).</summary>
     private int _visible;
 
-    /// <summary>Java <c>h</c>.</summary>
     private int _minimum;
 
-    /// <summary>Java <c>i</c>: maximum − minimum.</summary>
+    /// <summary>Maximum − minimum.</summary>
     private int _range;
 
-    /// <summary>Java <c>j</c>: <see cref="ScrollBarOrientation"/>.</summary>
+    /// <summary>Horizontal or vertical (<see cref="ScrollBarOrientation"/>).</summary>
     private readonly ScrollBarOrientation _orientation;
 
-    /// <summary>Java <c>k</c>: the length along the bar.</summary>
+    /// <summary>The length along the bar.</summary>
     private int _length;
 
-    /// <summary>Java <c>l</c>: the track length (the length less both arrows).</summary>
+    /// <summary>The track length (the length less both arrows).</summary>
     private int _trackLength;
 
-    /// <summary>Java <c>m</c>: the thumb length.</summary>
+    /// <summary>The thumb length.</summary>
     private int _thumbSize;
 
-    /// <summary>Java <c>n1</c>: the thumb position along the track.</summary>
+    /// <summary>The thumb position along the track.</summary>
     private int _thumbPosition;
 
-    /// <summary>Java <c>o1</c>: how far the thumb has been dragged.</summary>
+    /// <summary>How far the thumb has been dragged.</summary>
     private int _dragDelta;
 
-    /// <summary>Java <c>p1</c>: what an arrow click scrolls by.</summary>
+    /// <summary>What an arrow click scrolls by.</summary>
     private int _lineIncrement = 1;
 
-    /// <summary>Java <c>q1</c>: the arrow held down (0 the first, 1 the second, -1 none).</summary>
+    /// <summary>The arrow held down (0 the first, 1 the second, -1 none).</summary>
     private int _pressedArrow = -1;
 
-    /// <summary>Java <c>r1</c>: where the thumb drag started on the track (-1: not dragging).</summary>
+    /// <summary>Where the thumb drag started on the track (-1: not dragging).</summary>
     private int _dragStart = -1;
 
     public YahooScrollBar(ScrollBarOrientation orientation)
@@ -63,7 +62,7 @@ public class YahooScrollBar : YahooComponent
 
     public ScrollBarOrientation Orientation => _orientation;
 
-    /// <summary>Java <c>a</c>: keeps the value within 0 … range − visible.</summary>
+    /// <summary>Keeps the value within 0 … range − visible.</summary>
     private void Clamp()
     {
         if (_value > _range - _visible)
@@ -77,10 +76,9 @@ public class YahooScrollBar : YahooComponent
         }
     }
 
-    /// <summary>Java <c>b</c>.</summary>
     private ScrollEvent CreateScrollEvent() => new(this, _value);
 
-    /// <summary>Java <c>c</c>: both arrow buttons and their black triangles.</summary>
+    /// <summary>Both arrow buttons and their black triangles.</summary>
     private void PaintArrows(YahooGraphics graphics)
     {
         PaintButton(graphics, 0, 15, _pressedArrow == 0);
@@ -98,7 +96,7 @@ public class YahooScrollBar : YahooComponent
         }
     }
 
-    /// <summary>Java <c>d</c>: a black-outlined box with a one-pixel bevel (sunken when <paramref name="pressed"/>).</summary>
+    /// <summary>A black-outlined box with a one-pixel bevel (sunken when <paramref name="pressed"/>).</summary>
     public void DrawBox(YahooGraphics graphics, int x, int y, int width, int height, bool pressed)
     {
         graphics.SetColor(RgbColor.Black);
@@ -112,7 +110,7 @@ public class YahooScrollBar : YahooComponent
         }
     }
 
-    /// <summary>Java <c>e</c>: a button face (arrow or thumb) at <paramref name="position"/> along the bar.</summary>
+    /// <summary>A button face (arrow or thumb) at <paramref name="position"/> along the bar.</summary>
     private void PaintButton(YahooGraphics graphics, int position, int length, bool pressed)
     {
         graphics.SetColor(GetFaceColor());
@@ -149,7 +147,7 @@ public class YahooScrollBar : YahooComponent
         return true;
     }
 
-    /// <summary>Java <c>f</c>: the hatched track and the thumb.</summary>
+    /// <summary>The hatched track and the thumb.</summary>
     private void PaintTrack(YahooGraphics graphics)
     {
         graphics.SetColor(GetForeColor());
@@ -221,7 +219,7 @@ public class YahooScrollBar : YahooComponent
         }
     }
 
-    /// <summary>Java <c>g</c>: the value (minimum-based).</summary>
+    /// <summary>The value (minimum-based).</summary>
     public int Value => _value + _minimum;
 
     public override int GetPreferredHeight() => _orientation != 0 ? 38 : 15;
@@ -229,7 +227,7 @@ public class YahooScrollBar : YahooComponent
     public override int GetPreferredWidth() => _orientation != ScrollBarOrientation.Vertical ? 38 : 15;
 
     /// <summary>
-    /// Java <c>h</c>: a press at <paramref name="position"/> along the track (negative: on the first arrow). Starts a
+    /// A press at <paramref name="position"/> along the track (negative: on the first arrow). Starts a
     /// thumb drag, or scrolls by a line or a page.
     /// </summary>
     public bool PressAt(int position)
@@ -277,7 +275,7 @@ public class YahooScrollBar : YahooComponent
         return true;
     }
 
-    /// <summary>Java <c>j</c>: the pointer moved to <paramref name="position"/> during a press: drags the thumb.</summary>
+    /// <summary>The pointer moved to <paramref name="position"/> during a press: drags the thumb.</summary>
     public bool DragTo(int position)
     {
         UiEvent? uiEvent = null;
@@ -313,10 +311,9 @@ public class YahooScrollBar : YahooComponent
         PaintArrows(g);
     }
 
-    /// <summary>Java <c>q</c>.</summary>
     public void SetLineIncrement(int increment) => _lineIncrement = increment;
 
-    /// <summary>Java <c>r</c>: sets the value, the visible amount and the range.</summary>
+    /// <summary>Sets the value, the visible amount and the range.</summary>
     public void SetValues(int value, int visible, int minimum, int maximum)
     {
         _value = value + minimum;

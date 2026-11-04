@@ -4,18 +4,17 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>y.ydialogs.InvitedFrame</c>: "X has invited you to table #n": Accept joins the table; closing the frame
+/// "X has invited you to table #n": Accept joins the table; closing the frame
 /// (Decline, or the window's close button) declines with the optional reason; a check box declines all invitations.
 /// </summary>
 public class InvitedFrame : YahooFrame
 {
-    /// <summary>Java <c>d</c>.</summary>
     private readonly RoomApplet _applet;
 
-    /// <summary>Java <c>e</c>: the table number.</summary>
+    /// <summary>The table number.</summary>
     private readonly int _table;
 
-    /// <summary>Java <c>f</c>: who invited us.</summary>
+    /// <summary>Who invited us.</summary>
     private readonly string _inviter;
 
     public InvitedFrame(RoomTable table, Id id, RoomApplet applet)
@@ -53,13 +52,11 @@ public class InvitedFrame : YahooFrame
         SetVisible(true);
     }
 
-    /// <summary>Java <c>a</c>.</summary>
     public YahooButton AcceptButton { get; }
 
-    /// <summary>Java <c>b</c>.</summary>
     public YahooCheckBox DeclineAllCheckBox { get; }
 
-    /// <summary>Java <c>c</c>: the decline reason.</summary>
+    /// <summary>The decline reason.</summary>
     public YahooTextBox ReasonTextBox { get; }
 
     public override bool Action(ActionEvent e)
@@ -83,7 +80,7 @@ public class InvitedFrame : YahooFrame
         return false;
     }
 
-    /// <summary>Java <c>close</c>: declining (Decline button or the window's close button).</summary>
+    /// <summary>Declining (Decline button or the window's close button).</summary>
     protected override void Close()
     {
         var reason = TextTrimming.Trim(ReasonTextBox.GetText());

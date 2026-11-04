@@ -5,14 +5,14 @@ using SkiaSharp;
 namespace YPool.Client.Drawing;
 
 /// <summary>
-/// <c>java.awt.Graphics</c> on a Skia canvas. Coordinates are logical applet pixels. Every primitive covers the
-/// pixels AWT's non-antialiased loops covered (a <c>drawRect(x, y, w, h)</c> outline is w+1 by h+1, lines include
+/// The applet's drawing surface on a Skia canvas. Coordinates are logical applet pixels. Every primitive covers the
+/// pixels the original's non-antialiased loops covered (a <c>drawRect(x, y, w, h)</c> outline is w+1 by h+1, lines include
 /// both end points, fills cover pixel centres), scaled by <see cref="RenderSettings.Scale"/> with every edge
 /// snapped to device pixels, so 1× matches the applet and larger scales stay sharp.
 /// </summary>
 /// <remarks>
 /// Each instance keeps its own translation and clip and applies them per call, so graphics created with
-/// <see cref="Create(int, int, int, int)"/> can be used and disposed in any order, as in Java.
+/// <see cref="Create(int, int, int, int)"/> can be used and disposed in any order, as in the original.
 /// </remarks>
 public sealed class Graphics : IDisposable
 {
@@ -290,7 +290,7 @@ public sealed class Graphics : IDisposable
 
         if (_scale == 1)
         {
-            // AWT's line loop: step along the major axis; the minor offset is i·minor/major rounded half up
+            // The original's line loop: step along the major axis; the minor offset is i·minor/major rounded half up
             // (ties move away from the start), in every octant. Both ends included.
             DrawRasterLine(Fill(), x1, y1, x2, y2);
         }
@@ -304,7 +304,7 @@ public sealed class Graphics : IDisposable
         End();
     }
 
-    /// <summary>AWT's line loop at 1× (relative coordinates, both ends included).</summary>
+    /// <summary>The original's line loop at 1× (relative coordinates, both ends included).</summary>
     private void DrawRasterLine(SKPaint paint, int x1, int y1, int x2, int y2)
     {
         int deltaX = Math.Abs(x2 - x1), deltaY = Math.Abs(y2 - y1);
@@ -394,7 +394,7 @@ public sealed class Graphics : IDisposable
     }
 
     /// <summary>
-    /// A <c>java.awt.geom</c> path filled the way Java's non-antialiased pipeline fills it: with the default
+    /// A path filled the way the original's non-antialiased pipeline fills it: with the default
     /// stroke-normalisation hint every end point moves to <c>floor(c + 0.25) + 0.25</c> (control points move with
     /// their end points), and pixels whose centres are inside are set. Scaled up, the same path is drawn smoothly.
     /// </summary>
@@ -420,7 +420,7 @@ public sealed class Graphics : IDisposable
 
             if (curved)
             {
-                return (x + 0.5, y + 0.5, 0.5, 0.5); // fits Java 21's oval and round-rect fills (see SpanFiller)
+                return (x + 0.5, y + 0.5, 0.5, 0.5); // fits the original runtime's oval and round-rect fills (see SpanFiller)
             }
 
             double snappedX = Math.Floor(x + 0.25) + 0.25, snappedY = Math.Floor(y + 0.25) + 0.25;
@@ -484,7 +484,7 @@ public sealed class Graphics : IDisposable
         void ISpanSink.Span(int y, int x0, int x1) => graphics._canvas.DrawRect(new SKRect(x0, y, x1, y + 1), _spanPaint!);
     }
 
-    // java.awt.geom.Ellipse2D's Bézier approximation.
+    // The original runtime's Bézier approximation of an ellipse.
     private const double ControlValue = 0.5522847498307933;
     private const double Pcv = 0.5 + ControlValue * 0.5;
     private const double Ncv = 0.5 - ControlValue * 0.5;
@@ -509,7 +509,7 @@ public sealed class Graphics : IDisposable
         path.Close();
     }
 
-    // java.awt.geom.RoundRectangle2D's path.
+    // The original runtime's round-rectangle path.
     private static readonly double RrA = 1.0 - Math.Cos(Math.PI / 4.0);
     private static readonly double RrB = Math.Tan(Math.PI / 4.0);
     private static readonly double RrC = Math.Sqrt(1.0 + RrB * RrB) - 1 + RrA;
@@ -581,8 +581,8 @@ public sealed class Graphics : IDisposable
 
         if (_scale == 1)
         {
-            // Java: LoopPipe.drawOval → draw(new Ellipse2D.Float(x, y, w, h)) → the native outline renderer
-            // (ProcessPath in draw mode), whose segments are drawLine loops. As in Java the translation is added to
+            // The original draws an oval outline as an ellipse path through the native outline renderer
+            // (ProcessPath in draw mode), whose segments are drawLine loops. As in the original the translation is added to
             // the float coordinates inside the renderer, and the clip and the output are absolute.
             var paint = Fill();
             var (coordinates, types) = PathRenderer.EllipsePath(x, y, width, height);
@@ -630,7 +630,7 @@ public sealed class Graphics : IDisposable
 
     // ---- text ----
 
-    /// <summary>Draws <paramref name="text"/> with its baseline at y, glyphs at Java's integer advances.</summary>
+    /// <summary>Draws <paramref name="text"/> with its baseline at y, glyphs at the original's integer advances.</summary>
     public void DrawString(string? text, int x, int y) => DrawString(text.AsSpan(), x, y);
 
     /// <summary>As <see cref="DrawString(string, int, int)"/>, for part of a string or array.</summary>
@@ -749,7 +749,7 @@ public sealed class Graphics : IDisposable
             return true;
         }
 
-        // Java scaled images by pixel replication; whole-number scales keep that, others may smooth.
+        // The original scaled images by pixel replication; whole-number scales keep that, others may smooth.
         var sampling = Smooth && _settings.SmoothImages
             // No mipmaps: images are only ever scaled up, and Skia rebuilds the mip chain on every draw (25× slower).
             ? new SKSamplingOptions(SKFilterMode.Linear)

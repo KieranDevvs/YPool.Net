@@ -2,19 +2,16 @@ using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
-/// <summary>Java <c>y.po.ColoredBallProducer</c>: a ball of another colour, from the red one, by rotating the hue of its opaque pixels.</summary>
+/// <summary>A ball of another colour, from the red one, by rotating the hue of its opaque pixels.</summary>
 public class ColoredBallProducer : IBallProducer
 {
-    /// <summary>Java <c>a</c>: the hue shift (in turns).</summary>
+    /// <summary>The hue shift (in turns).</summary>
     private readonly float _hueShift;
 
-    /// <summary>Java <c>b</c>.</summary>
     private PixelImage? _source;
 
-    /// <summary>Java <c>d</c>.</summary>
     private readonly int[] _grabbed = new int[400];
 
-    /// <summary>Java <c>f</c>.</summary>
     private float[] _hsb = new float[3];
 
     public ColoredBallProducer(float hueShift)

@@ -172,7 +172,7 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
         TickUntil(context, () => WindowOf(bob) is not null, "bob's table window");
         var bobWindow = WindowOf(bob)!;
 
-        // Options sits above Help and Quit; a client without a recorder has none (and the Java layout).
+        // Options sits above Help and Quit; a client without a recorder has none (and the original layout).
         Assert.NotNull(aliceWindow.OptionsButton);
         Assert.Null(bobWindow.OptionsButton);
         Assert.True(Top(aliceWindow.OptionsButton!) < Top(aliceWindow.HelpButton));

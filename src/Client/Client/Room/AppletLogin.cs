@@ -7,7 +7,7 @@ using YPool.Common.Protocol;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// The applet's sign-in (Java <c>AbstractYahooGamesApplet</c>'s login): the login dialog, and its sign-in, registration
+/// The applet's sign-in: the login dialog, and its sign-in, registration
 /// and password change requests to the account endpoints (<c>login_url</c>, <c>register_url</c>,
 /// <c>change_password_url</c>, or under <c>web_base</c>). One request at a time; replies are handled on the UI
 /// thread. A successful sign-in or registration hands the credentials to the applet, which enters the room.
@@ -59,7 +59,7 @@ internal sealed class AppletLogin(IAppletLoginHost host, HttpClient http)
         _dialog.Open();
     }
 
-    /// <summary>The game server refused the credentials (Java's <c>AuthenticationFailed</c>): prompt again.</summary>
+    /// <summary>The game server refused the credentials: prompt again.</summary>
     public void OnAuthenticationFailed(string message)
     {
         _errorMessage = message;
@@ -169,7 +169,7 @@ internal sealed class AppletLogin(IAppletLoginHost host, HttpClient http)
         _ = RunRequest(Accounts.ChangePasswordAsync(username, current, newPassword, confirm), response => ProcessCredentialResponse(response, false));
     }
 
-    /// <summary>Runs an account request and handles the reply on the UI thread (Java's UrlProcessQueue → process(5)).</summary>
+    /// <summary>Runs an account request and handles the reply on the UI thread.</summary>
     private async Task RunRequest(Task<AccountResponse> request, Action<AccountResponse> handle)
     {
         AccountResponse response;
@@ -187,7 +187,6 @@ internal sealed class AppletLogin(IAppletLoginHost host, HttpClient http)
         handle(response);
     }
 
-    /// <summary>Java <c>processSuccessfulCredentialResponse</c>.</summary>
     private void ProcessCredentialResponse(AccountResponse response, bool connectOnSuccess)
     {
         if (response.Success)

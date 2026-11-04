@@ -3,7 +3,7 @@ using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.Obstacle</c>: a cushion segment (or, unused in practice, a fixed ball).
+/// A cushion segment (or, unused in practice, a fixed ball).
 /// Row format: <c>{kind, x1, y1, x2, y2, nx, ny, corner}</c>; the normal is the segment rotated by π/2,
 /// flipped to face <c>(nx, ny)</c>.
 /// </summary>
@@ -41,10 +41,9 @@ public sealed class Obstacle
         Number = context.NextObstacleNumber++;
     }
 
-    /// <summary>Java <c>pocket</c>.</summary>
     public LineSegment? Segment { get; }
 
-    /// <summary>Java <c>c</c>: unit normal of the cushion.</summary>
+    /// <summary>Unit normal of the cushion.</summary>
     public YIVector? Normal { get; }
 
     public bool IsBall { get; }
@@ -55,13 +54,12 @@ public sealed class Obstacle
 
     public int[] Row { get; }
 
-    /// <summary>Java <c>Rl</c>: the bounce normal for <paramref name="ball"/>.</summary>
+    /// <summary>The bounce normal for <paramref name="ball"/>.</summary>
     public YIVector NormalFor(PoolBall ball) => IsBall ? new YIVector(Ball!, ball) : Normal!;
 
-    /// <summary>Java <c>Ul</c>: time (fraction of a tick, 16.16) until <paramref name="ball"/> hits this obstacle.</summary>
+    /// <summary>Time (fraction of a tick, 16.16) until <paramref name="ball"/> hits this obstacle.</summary>
     public Fixed TimeToHit(PoolBall ball) => IsBall ? ball.TimeToBall(Ball!) : TimeToSegment(ball);
 
-    /// <summary>Java <c>Wl</c>.</summary>
     private Fixed TimeToSegment(PoolBall ball)
     {
         var time = _far;

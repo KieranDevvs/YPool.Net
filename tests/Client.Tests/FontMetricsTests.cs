@@ -6,11 +6,14 @@ using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
-/// <summary>Font metrics against AWT's for the logical fonts (Java 21, the same fonts, fontconfig mapping).</summary>
+/// <summary>
+/// Font metrics against those recorded from the original toolkit for the logical fonts (the same fonts, fontconfig
+/// mapping).
+/// </summary>
 public class FontMetricsTests
 {
     [Fact]
-    public void AscentDescentLeadingAndEveryLatinWidthMatchJava()
+    public void AscentDescentLeadingAndEveryLatinWidthMatchBaseline()
     {
         int lines = 0, widths = 0;
 
@@ -41,10 +44,10 @@ public class FontMetricsTests
 
                 if (Fonts.Get(header[0], (FontStyle)int.Parse(header[1])).GetGlyph(character) == 0)
                 {
-                    continue; // not in the font: Java and we both fall back, to different fonts
+                    continue; // not in the font: the original and we both fall back, to different fonts
                 }
 
-                Assert.True(expected[i] == metrics.CharWidth(character), $"{parts[0]}: width of U+{(int)character:X4}: Java {expected[i]}, C# {metrics.CharWidth(character)}");
+                Assert.True(expected[i] == metrics.CharWidth(character), $"{parts[0]}: width of U+{(int)character:X4}: baseline {expected[i]}, C# {metrics.CharWidth(character)}");
                 widths++;
             }
 

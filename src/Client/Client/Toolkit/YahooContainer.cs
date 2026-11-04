@@ -5,7 +5,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooContainer</c>: the root of a window's component tree. Dispatches the canvas's events to
+/// The root of a window's component tree. Dispatches the canvas's events to
 /// components (mouse to the component under the pointer, or the one pressed; keys to the focused one), tracks the
 /// area to repaint, and schedules repaints on a timer whose interval adapts to how long painting takes.
 /// </summary>
@@ -17,34 +17,32 @@ public class YahooContainer : YahooControl, ITimerHandler
     private int _dirtyTop = -1;
     private int _dirtyBottom = -1;
 
-    /// <summary>Java <c>yc_a</c>: target share (%) of time spent painting.</summary>
+    /// <summary>Target share (%) of time spent painting.</summary>
     public int PaintBudgetPercent = 50;
 
-    /// <summary>Java <c>e</c>: the component the mouse was pressed on (gets drags and the release).</summary>
+    /// <summary>The component the mouse was pressed on (gets drags and the release).</summary>
     public YahooComponent? PressedComponent;
 
-    /// <summary>Java <c>yc_f</c>: the component with the keyboard focus.</summary>
+    /// <summary>The component with the keyboard focus.</summary>
     public YahooComponent? FocusedComponent;
 
-    /// <summary>Java <c>yc_g</c>: the canvas has the focus.</summary>
+    /// <summary>The canvas has the focus.</summary>
     public bool HasFocus;
 
-    /// <summary>Java <c>h</c>: the focused component loses the focus when another component is clicked.</summary>
+    /// <summary>The focused component loses the focus when another component is clicked.</summary>
     public bool FocusLostOnClickElsewhere;
 
-    /// <summary>Java <c>j</c>.</summary>
     public bool Closed;
 
-    /// <summary>Java <c>invalidateOn</c>.</summary>
     public bool RepaintPending;
 
-    /// <summary>Java <c>yc_n</c>: when the canvas isn't focused, don't paint changes (show the last frame).</summary>
+    /// <summary>When the canvas isn't focused, don't paint changes (show the last frame).</summary>
     public bool PaintOnlyWhenFocused;
 
-    /// <summary>Java <c>yc_t</c>: repaint even though nothing is dirty (to run queued work).</summary>
+    /// <summary>Repaint even though nothing is dirty (to run queued work).</summary>
     public bool ForceRepaint;
 
-    /// <summary>Java <c>yc_u</c> / <c>yc_v</c> / <c>yc_w</c>: the component under the pointer, and where.</summary>
+    /// <summary>The component under the pointer, and where.</summary>
     public YahooComponent? HoverComponent;
     public int HoverX;
     public int HoverY;
@@ -71,7 +69,7 @@ public class YahooContainer : YahooControl, ITimerHandler
 
     public TimerEntry? Timer { get; private set; }
 
-    /// <summary>Java <c>Bb</c>: make sure a repaint (and so the queued work) happens soon.</summary>
+    /// <summary>Make sure a repaint (and so the queued work) happens soon.</summary>
     public void WakeUp()
     {
         if (_dirtyLeft == -1)
@@ -84,7 +82,7 @@ public class YahooContainer : YahooControl, ITimerHandler
 
     public override YahooControl GetContainer() => this;
 
-    /// <summary>Java <c>getDimension</c>: the preferred size of the window's canvas.</summary>
+    /// <summary>The preferred size of the window's canvas.</summary>
     public (int Width, int Height) GetPreferredSize() => (GetPreferredWidth(), GetPreferredHeight());
 
     public void HandleTimer(long elapsedMs)
@@ -96,7 +94,6 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>jb</c>.</summary>
     internal void ScheduleRepaint()
     {
         RepaintPending = true;
@@ -107,7 +104,7 @@ public class YahooContainer : YahooControl, ITimerHandler
             return;
         }
 
-        // Java: the next repaint waits long enough that painting takes at most PaintBudgetPercent of the time. A
+        // As in the original, the next repaint waits long enough that painting takes at most PaintBudgetPercent of the time. A
         // host that repaints on display frames turns this off (the display paces repaints, and a slow paint
         // shouldn't halve the frame rate).
         var average = AdaptiveRepaint ? _paintTimes.Average : 0;
@@ -115,7 +112,7 @@ public class YahooContainer : YahooControl, ITimerHandler
     }
 
     /// <summary>
-    /// Java's adaptive repaint interval (on by default, as in the applet). The desktop host turns it off and calls
+    /// The adaptive repaint interval (on by default, as in the original applet). The desktop host turns it off and calls
     /// <see cref="FlushPendingRepaint"/> once per display frame.
     /// </summary>
     public static bool AdaptiveRepaint { get; set; } = true;
@@ -251,7 +248,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>nb</c>: the window closed.</summary>
+    /// <summary>The window closed.</summary>
     public void Close()
     {
         Closed = true;
@@ -297,7 +294,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>ob</c>: asks the canvas to repaint the dirty area.</summary>
+    /// <summary>Asks the canvas to repaint the dirty area.</summary>
     internal void FlushRepaint()
     {
         if (Closed)
@@ -340,7 +337,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         Host?.InvalidateLayout();
     }
 
-    /// <summary>Java <c>setGraphics</c>: the incremental paint of everything dirty, onto the persistent buffer.</summary>
+    /// <summary>The incremental paint of everything dirty, onto the persistent buffer.</summary>
     public void PaintAll(YahooGraphics graphics)
     {
         graphics.Left = 0;
@@ -348,7 +345,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         Paint(graphics);
     }
 
-    /// <summary>Java <c>tb</c>: the overlay pass for the area (left, top)–(right, bottom).</summary>
+    /// <summary>The overlay pass for the area (left, top)–(right, bottom).</summary>
     public void PaintOverlayArea(YahooGraphics graphics, int left, int top, int right, int bottom)
     {
         graphics.Left = -left;
@@ -382,7 +379,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>yb</c>: the canvas was resized.</summary>
+    /// <summary>The canvas was resized.</summary>
     public void Resize(int width, int height)
     {
         Width = width;
@@ -390,7 +387,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         Layout();
     }
 
-    /// <summary>Java <c>_cls67</c>: a running average of the last N values.</summary>
+    /// <summary>A running average of the last N values.</summary>
     private sealed class RunningAverage(int size)
     {
         private readonly int[] _values = new int[size];

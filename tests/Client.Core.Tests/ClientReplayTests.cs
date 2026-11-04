@@ -9,8 +9,8 @@ using YPool.Server.Tests;
 namespace YPool.Client.Core.Tests;
 
 /// <summary>
-/// The C# client, given what the server sent a recorded Java client and that player's actions, must send what
-/// the Java client sent.
+/// The C# client, given what the server sent a client recorded from the original applet and that player's actions,
+/// must send what the original client sent.
 /// </summary>
 public class ClientReplayTests(ITestOutputHelper output)
 {
@@ -26,7 +26,7 @@ public class ClientReplayTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Sessions))]
-    public void ClientSendsWhatTheJavaClientSent(string session, int connection)
+    public void ClientSendsWhatTheOriginalClientSent(string session, int connection)
     {
         var replay = ClientReplay.Run(session, connection);
         var sent = replay.Actual.Select(item => item.Message).Where(message => !ClientReplay.IsShotReport(message)).ToList();

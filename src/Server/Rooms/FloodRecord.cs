@@ -1,7 +1,7 @@
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.yutils.FloodRecord</c>: a ring of the last <c>count</c> request times; a flood is
+/// A ring of the last <c>count</c> request times; a flood is
 /// <c>count</c> requests within <c>interval</c>.
 /// </summary>
 public sealed class FloodRecord(int count, long intervalMilliseconds)

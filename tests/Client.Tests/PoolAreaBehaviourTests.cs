@@ -10,7 +10,7 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
 
-/// <summary>Input on the pool table (y.po) and what reaches the table window (<see cref="IPoolAreaHandler"/>).</summary>
+/// <summary>Input on the pool table and what reaches the table window (<see cref="IPoolAreaHandler"/>).</summary>
 public class PoolAreaBehaviourTests
 {
     private const ModifierKeys Right = ModifierKeys.Meta;
@@ -184,7 +184,7 @@ public class PoolAreaBehaviourTests
 
             headless.Send(MouseEventKind.Drag, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
             Assert.Equal(cue.RestTip.X, cue.Tip.X);
-            // CueSprite sends "releasePowerBar", PoolArea waits for "releasePowerbar": the bar stays (Java quirk)
+            // CueSprite sends "releasePowerBar", PoolArea waits for "releasePowerbar": the bar stays (kept from the original)
             Assert.Equal(level, table.Area.PowerBar.Level);
             // released near the ball: no strike
             headless.Send(MouseEventKind.Up, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
@@ -468,7 +468,7 @@ public class PoolAreaBehaviourTests
             var white = table.Pool.GetBall(0);
             Assert.Equal(30, cue.PullPower);
             Assert.Equal(white.FloatX, cue.Tip.X, 1);
-            // Java quirk: update() places the received tip with the previous pull (0), then takes the new one
+            // Kept from the original: the update places the received tip with the previous pull (0), then takes the new one
             Assert.Equal(white.FloatY + 10, cue.Tip.Y, 1);
             Assert.True(cue.Cue.Y > 149F);
             cue.ApplyRemoteState();

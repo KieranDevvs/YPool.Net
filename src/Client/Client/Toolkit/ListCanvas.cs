@@ -3,12 +3,11 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// Java <c>_cls103</c>: the clipped viewport of a <see cref="YahooList"/>. Paints the list's content shifted by
+/// The clipped viewport of a <see cref="YahooList"/>. Paints the list's content shifted by
 /// the scroll position and passes presses on in content coordinates.
 /// </summary>
 public class ListCanvas : YahooComponent
 {
-    /// <summary>Java <c>a103</c>.</summary>
     public readonly YahooList List;
 
     public ListCanvas(YahooList list)

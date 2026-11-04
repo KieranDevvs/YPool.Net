@@ -3,14 +3,14 @@ using System.Collections.Generic;
 namespace YPool.Client.Drawing;
 
 /// <summary>
-/// Java2D's non-antialiased shape filler: curves are subdivided until flat (at most 10 levels), and on each scanline the pixels whose centres lie in
+/// The original's non-antialiased shape filler: curves are subdivided until flat (at most 10 levels), and on each scanline the pixels whose centres lie in
 /// <c>[ceil(xl - 0.5), ceil(xr - 0.5))</c> are filled, sampling at the pixel centre <c>y + 0.5</c>.
 /// </summary>
 internal sealed class SpanFiller
 {
     private const int SubdivideMax = 10;
 
-    // Java's polygons are exact with any flattening; 0.02 (squared distance) best fits its curve flattening.
+    // The original's polygons are exact with any flattening; 0.02 (squared distance) best fits its curve flattening.
     private const double MaxFlatnessSquared = 0.02;
 
     private readonly List<(double X0, double Y0, double X1, double Y1)> _edges = [];

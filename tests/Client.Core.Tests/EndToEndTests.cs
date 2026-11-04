@@ -111,7 +111,7 @@ public class EndToEndTests
         _server.RunUntil(() => over == 2, 5_000);
         Assert.False(game.AliceTable.IsRunning);
         Assert.False(game.BobTable.IsRunning);
-        Assert.Equal(games + 1, game.AliceTable.FinishedGameCount); // the server counts from 1, as in Java
+        Assert.Equal(games + 1, game.AliceTable.FinishedGameCount); // the server counts from 1, as the original did
     }
 
     [Fact]

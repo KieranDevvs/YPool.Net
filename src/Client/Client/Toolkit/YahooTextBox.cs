@@ -6,7 +6,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooTextBox</c>: a single-line text field drawn by the toolkit: a sunken frame, a caret that
+/// A single-line text field drawn by the toolkit: a sunken frame, a caret that
 /// blinks on a 300 ms timer while the box has the focus, a selection (shift + arrows/Home/End or a mouse drag),
 /// keyboard editing, dead-key accents (<c>~ ^ ´ ` ¨</c> then a letter) and Ctrl+C/V/X through
 /// <see cref="ClipboardGet"/> / <see cref="ClipboardSet"/>. ENTER fires an <see cref="ActionEvent"/> with the
@@ -14,11 +14,11 @@ namespace YPool.Client.Toolkit;
 /// </summary>
 public class YahooTextBox : YahooComponent, ITimerHandler
 {
-    /// <summary>Java <c>acents</c>: the dead keys.</summary>
+    /// <summary>The dead keys.</summary>
     internal static readonly char[] Accents = ['~', '^', '´', '`', '¨'];
 
     /// <summary>
-    /// Java <c>acentueds</c>: per base letter (column 0), the letter with each accent of <see cref="Accents"/>
+    /// Per base letter (column 0), the letter with each accent of <see cref="Accents"/>
     /// (columns 1–5; 0 where there is none).
     /// </summary>
     internal static readonly char[][] AccentedCharacters =
@@ -34,60 +34,59 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         ['y', '\0', '\0', 'ý', '\0', 'ÿ'],
     ];
 
-    /// <summary>Java <c>acceptAcent</c>: for chars below 256, the row of <see cref="AccentedCharacters"/> (or -1).</summary>
+    /// <summary>For chars below 256, the row of <see cref="AccentedCharacters"/> (or -1).</summary>
     internal static readonly int[] AccentRow = CreateAccentRows();
 
     /// <summary>
-    /// Platform clipboard read for Ctrl+V (Java <c>Toolkit.getSystemClipboard().getData(stringFlavor)</c>);
+    /// Platform clipboard read for Ctrl+V;
     /// null or unset means the clipboard has no text, and nothing is pasted.
     /// </summary>
     public static Func<string?>? ClipboardGet;
 
     /// <summary>
-    /// Platform clipboard write for Ctrl+C / Ctrl+X (Java <c>Clipboard.setContents</c>). The argument is null
-    /// when nothing is selected (Java put a <c>StringSelection(null)</c>).
+    /// Platform clipboard write for Ctrl+C / Ctrl+X. The argument is null
+    /// when nothing is selected (the original put a null selection on the clipboard).
     /// </summary>
     public static Action<string?>? ClipboardSet;
 
     private FontMetrics? _metrics;
 
-    /// <summary>Java <c>textBuf</c>: the text, at most 1024 chars.</summary>
+    /// <summary>The text, at most 1024 chars.</summary>
     internal char[] TextBuffer = new char[1024];
 
-    /// <summary>Java <c>selStart</c>: the caret position.</summary>
+    /// <summary>The caret position.</summary>
     internal int Caret;
 
-    /// <summary>Java <c>selEnd</c>: the other end of the selection, or -1 for no selection.</summary>
+    /// <summary>The other end of the selection, or -1 for no selection.</summary>
     internal int SelectionAnchor = -1;
 
-    /// <summary>Java <c>textLen</c>.</summary>
     internal int TextLength;
 
-    /// <summary>Java <c>selEnd1</c>: the first visible char (horizontal scroll).</summary>
+    /// <summary>The first visible char (horizontal scroll).</summary>
     internal int ScrollStart;
 
-    /// <summary>Java <c>ytb_left</c>: the preferred width of the text area (the box is 6 wider).</summary>
+    /// <summary>The preferred width of the text area (the box is 6 wider).</summary>
     internal int TextWidth;
 
-    /// <summary>Java <c>focused</c>: has the keyboard focus (set by GOT_FOCUS, cleared by LOST_FOCUS).</summary>
+    /// <summary>Has the keyboard focus (set by GOT_FOCUS, cleared by LOST_FOCUS).</summary>
     internal bool Focused;
 
-    /// <summary>Java <c>enabled</c>: false draws no frame and ignores input.</summary>
+    /// <summary>False draws no frame and ignores input.</summary>
     internal bool Enabled = true;
 
-    /// <summary>Java <c>cursorOn</c>: the caret's blink phase.</summary>
+    /// <summary>The caret's blink phase.</summary>
     internal bool CursorOn;
 
-    /// <summary>Java <c>currAcentIndex</c>: the dead key typed last (index into <see cref="Accents"/>), or -1.</summary>
+    /// <summary>The dead key typed last (index into <see cref="Accents"/>), or -1.</summary>
     internal int PendingAccent = -1;
 
     /// <summary>
-    /// AWT <c>TextField.setEchoChar</c>: when set (not <c>'\0'</c>), every character is shown as this one (a
+    /// The echo character: when set (not <c>'\0'</c>), every character is shown as this one (a
     /// password field), and the text can't be copied or cut.
     /// </summary>
     public char EchoChar { get; set; }
 
-    /// <summary>Java <c>selfTimer</c>: the 300 ms blink timer (it runs, and repaints, whether or not focused).</summary>
+    /// <summary>The 300 ms blink timer (it runs, and repaints, whether or not focused).</summary>
     public TimerEntry BlinkTimer;
 
     public YahooTextBox(TimerEngine timers)
@@ -122,7 +121,6 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         return rows;
     }
 
-    /// <summary>Java <c>indexOfAcent</c>.</summary>
     internal static int IndexOfAccent(char character)
     {
         for (var i = 0; i < Accents.Length; i++)
@@ -136,11 +134,10 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         return -1;
     }
 
-    /// <summary>Java <c>Character.isDefined</c>.</summary>
     private static bool IsDefined(char character) => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.OtherNotAssigned;
 
     /// <summary>
-    /// Java <c>fontMetrics</c>: the default font's metrics. Java fetched them when the box was realised; here they
+    /// The default font's metrics. The original fetched them when the box was realised; here they
     /// are also available before that (they are always the default font's).
     /// </summary>
     protected FontMetrics Metrics => _metrics ??= GetFontMetrics(DefaultFont);
@@ -371,11 +368,11 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                     }
                     else if (press.Key == 4 || press.Key == Keys.Delete)
                     {
-                        // Java compared the key with Event.META_MASK (4, Ctrl+D) as well as DELETE.
+                        // The original compared the key with the Meta modifier mask (4, so Ctrl+D) as well as DELETE.
                         if (Caret < TextLength)
                         {
-                            // Java copies one char too many (textLen - selStart + 1): harmless, except that with
-                            // 1023 or 1024 chars it runs off the buffer and throws (as Java did).
+                            // Kept from the original: this copies one char too many (TextLength - Caret + 1): harmless,
+                            // except that with 1023 or 1024 chars it runs off the buffer and throws (as the original did).
                             Array.Copy(TextBuffer, Caret + 1, TextBuffer, Caret, TextLength - Caret + 1);
                             TextLength--;
                         }
@@ -557,7 +554,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         Invalidate();
     }
 
-    /// <summary>Java <c>Vw</c>: drops the selection.</summary>
+    /// <summary>Drops the selection.</summary>
     internal void ClearSelection()
     {
         if (SelectionAnchor >= 0)
@@ -567,7 +564,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>Xw</c>: puts the caret at the char under x (with the scroll).</summary>
+    /// <summary>Puts the caret at the char under x (with the scroll).</summary>
     internal void MoveCaretTo(MouseEvent uiEvent, int x, int y)
     {
         var metrics = Metrics;
@@ -587,7 +584,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         Invalidate();
     }
 
-    /// <summary>Java <c>Yw</c>: scrolls so the caret is visible and as much text as fits is shown.</summary>
+    /// <summary>Scrolls so the caret is visible and as much text as fits is shown.</summary>
     internal void ScrollToCaret()
     {
         var metrics = Metrics;

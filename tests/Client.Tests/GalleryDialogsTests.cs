@@ -14,8 +14,8 @@ namespace YPool.Client.Tests;
 
 /// <summary>
 /// The room's dialogs and frames (options, information + admin panel + avatar picture, private chat, invitation,
-/// All-Star) against the same scenes built with the Java classes (tools/ui-reference/GalleryDialogs.java), pixel
-/// for pixel, and their behaviour.
+/// All-Star) against the same scenes recorded from the original applet (tools/ui-reference/GalleryDialogs.java),
+/// pixel for pixel, and their behaviour.
 /// </summary>
 [Collection("windows")] // YahooFrame.WindowSystem and ClientPlatform are global
 public class GalleryDialogsTests(ITestOutputHelper output)
@@ -61,7 +61,9 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
     private static Id Player(string name, string text) => new(name, name) { RatingText = text };
 
-    /// <summary>The information frame for minnesota_fats after a ping answer (delays fixed, as in the Java scene).</summary>
+    /// <summary>
+    /// The information frame for minnesota_fats after a ping answer (delays fixed, as in the recorded scene).
+    /// </summary>
     private static InformationFrame Information(RoomApplet applet)
     {
         var id = Player(Other, "2210");
@@ -180,16 +182,16 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
         using var actual = Snapshot(scene);
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java scene is blank: nothing to compare");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline scene is blank: nothing to compare");
         Assert.Empty(differences);
     }
 
     [Fact]
-    public void EveryAvatarImageDecodesToJavasPixels()
+    public void EveryAvatarImageDecodesToTheBaselinePixels()
     {
         // GalleryDialogs.java --avatars: one line per image: width height pixels (ARGB hex), from PixelGrabber.
         var lines = TestData.ReadLines(TestData.PathOf("ui", "avatar_images.txt.gz")).Where(line => line.Length > 0).ToArray();

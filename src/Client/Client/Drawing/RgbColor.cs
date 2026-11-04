@@ -3,7 +3,7 @@ using SkiaSharp;
 
 namespace YPool.Client.Drawing;
 
-/// <summary><c>java.awt.Color</c>: an immutable sRGB colour with Java's constants and arithmetic.</summary>
+/// <summary>An immutable sRGB colour with the original's named colours and arithmetic.</summary>
 public sealed class RgbColor : IEquatable<RgbColor>
 {
     private const double Factor = 0.7;
@@ -207,5 +207,5 @@ public sealed class RgbColor : IEquatable<RgbColor>
 
     public override int GetHashCode() => Value;
 
-    public override string ToString() => $"java.awt.Color[r={RedChannel},g={GreenChannel},b={BlueChannel}]";
+    public override string ToString() => $"RgbColor(R={RedChannel}, G={GreenChannel}, B={BlueChannel})";
 }

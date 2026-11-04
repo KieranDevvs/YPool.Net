@@ -5,7 +5,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>y.ydialogs.InformationFrame</c>: a player's information window: avatar picture (when the room has an
+/// A player's information window: avatar picture (when the room has an
 /// avatar host), profile text, idle time, ping, an instant message box, ignore / profile / watch / close, and for
 /// administrators the <see cref="YahooAdmPannel"/>.
 /// </summary>
@@ -78,7 +78,7 @@ public class InformationFrame : YahooFrame
         {
             var url = $"http://{applet.GetParameter("host")}/yai{id.Caption}_180x180.gif";
             var frame = new YahooControl(101, 181);
-            // Java: getImage(url) (loads asynchronously; the image observer repaints when it arrives).
+            // Loads asynchronously; the image is shown when it arrives (the original's image observer repainted).
             PixelImage? image = null;
             AvatarImage? avatar = null;
             ClientPlatform.LoadImage?.Invoke(url, loaded =>
@@ -110,16 +110,12 @@ public class InformationFrame : YahooFrame
 
     public RoomApplet Applet { get; }
 
-    /// <summary>Java <c>idName</c>.</summary>
     public string IdName { get; }
 
-    /// <summary>Java <c>lblProfile</c>.</summary>
     public YahooLabel ProfileLabel { get; }
 
-    /// <summary>Java <c>lblPing</c>.</summary>
     public YahooLabel PingLabel { get; }
 
-    /// <summary>Java <c>btnPing</c>.</summary>
     public YahooButton PingButton { get; }
 
     public YahooButton ProfileButton { get; }
@@ -137,7 +133,7 @@ public class InformationFrame : YahooFrame
 
     public AvatarImage? AvatarImage { get; }
 
-    /// <summary>The admin panel (not a Java field; the Java code kept it in a local).</summary>
+    /// <summary>The admin panel (the original kept it in a local variable).</summary>
     public YahooAdmPannel? AdminPanel { get; }
 
     public long PingStartTime { get; set; }
@@ -189,7 +185,7 @@ public class InformationFrame : YahooFrame
 
     protected override void Close() => Applet.CloseInformationFrame(IdName);
 
-    /// <summary>Java <c>setIdle</c>: the idle time in milliseconds, as "[m minute(s). ]s.sss seconds.".</summary>
+    /// <summary>The idle time in milliseconds, as "[m minute(s). ]s.sss seconds.".</summary>
     public virtual void SetIdle(int value)
     {
         var milliseconds = value % 60000;

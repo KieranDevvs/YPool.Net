@@ -5,7 +5,7 @@ using System.IO;
 namespace YPool.Client.Audio;
 
 /// <summary>
-/// Java <c>y.ycontrols.Sound</c>: plays the applet's sounds by their applet path
+/// Plays the applet's sounds by their applet path
 /// (<c>"yog/resource/pool/cue.au"</c>…), from the clips bundled with the client. Unknown sounds are ignored (two
 /// break sounds the applet referred to never shipped).
 /// </summary>

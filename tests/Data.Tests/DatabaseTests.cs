@@ -70,7 +70,7 @@ public abstract class DatabaseTests<TFixture>(TFixture database) : IClassFixture
     public async Task LegacyPasswordsVerifyAndPlaintextIsUpgraded()
     {
         RequireDatabase();
-        // Produced by the Java Login.hashPassword algorithm (PBKDF2WithHmacSHA256) for "s3cret!".
+        // Produced by the original server's password hashing (PBKDF2WithHmacSHA256) for "s3cret!".
         const string javaHash = "pbkdf2$120000$031425364758697A8B9CADBECFE0F102$6978C49D7DC2A18406C3ADF0C32CED59BF9C530E5EFF8C6EB9CBA29496451D07";
         Assert.True(AccountService.VerifyPassword("s3cret!", javaHash));
         Assert.False(AccountService.VerifyPassword("s3cret", javaHash));

@@ -5,7 +5,7 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.io.YahooConnectionId</c>: one client in one room — login details, the tables they're at,
+/// One client in one room — login details, the tables they're at,
 /// friends/ignore lists, flood records, and the link messages are sent on. Game-loop only.
 /// </summary>
 public sealed class ClientSession
@@ -81,7 +81,7 @@ public sealed class ClientSession
 
     public BanEntry? Ban => Profile?.GetBan();
 
-    // Flood records (Java constants: chat 60 in 3 s, bursts 150 in 2 s, id properties 300 in 3 s).
+    // Flood records (the original's limits: chat 60 in 3 s, bursts 150 in 2 s, id properties 300 in 3 s).
     public FloodRecord ChatFlood { get; } = FloodRecord.Chat();
     public FloodRecord PrivateChatFlood { get; } = FloodRecord.Chat();
     public FloodRecord PingFlood { get; } = FloodRecord.Burst();
@@ -146,7 +146,7 @@ public sealed class ClientSession
         }
         catch (Exception exception)
         {
-            // Java caught every Throwable from a command and closed the connection id.
+            // The original caught every error from a command and closed the connection.
             _lobby.LogCommandError(this, exception);
             Close();
         }
@@ -164,8 +164,8 @@ public sealed class ClientSession
     }
 
     /// <summary>
-    /// Legacy <c>close()</c>: leave the room (and its tables), close the room channel, release the profile.
-    /// Messages to this session stop as soon as closing starts, as in Java.
+    /// Leave the room (and its tables), close the room channel, release the profile.
+    /// Messages to this session stop as soon as closing starts, as in the original.
     /// </summary>
     public void Close()
     {
@@ -243,7 +243,7 @@ public sealed class ClientSession
         }
     }
 
-    // Java: (time == -1 ? "forever" : " for " + time + " minute(s)"), giving a double space before "for".
+    // As in the original: "forever" or " for n minute(s)", giving a double space before "for".
     private static string DescribeDuration(int minutes) =>
         minutes == -1 ? "forever" : $" for {minutes} minute{(minutes == 1 ? "" : "s")}";
 

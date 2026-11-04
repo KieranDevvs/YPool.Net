@@ -8,7 +8,7 @@ using YPool.Data;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.yutils.YahooTable</c>: a table's watchers, seats, host, invitations and the game, plus the
+/// A table's watchers, seats, host, invitations and the game, plus the
 /// generic table commands (sit, stand, start, chat, boot, …) and rating updates when a game ends.
 /// </summary>
 public abstract class Table : IGameHandler
@@ -28,7 +28,7 @@ public abstract class Table : IGameHandler
         Room = room;
         Number = number;
         _isStale = IsStale;
-        // Java sized this in the constructor, before any properties existed, so it is always 2.
+        // The original sized this in the constructor, before any properties existed, so it is always 2.
         StartedPlayers = new ClientSession?[GetSitCount()];
     }
 
@@ -82,7 +82,7 @@ public abstract class Table : IGameHandler
 
     // ---- lifecycle ----
 
-    /// <summary>Legacy <c>open</c>: claim this free table, create the game and seat the host as the first watcher.</summary>
+    /// <summary>Claim this free table, create the game and seat the host as the first watcher.</summary>
     internal bool Open(ClientSession? host, Dictionary<string, string> properties)
     {
         if (!IsFree || host is { IsClosed: true })
@@ -127,7 +127,7 @@ public abstract class Table : IGameHandler
         }
     }
 
-    /// <summary>Legacy <c>release</c>: the last watcher left.</summary>
+    /// <summary>The last watcher left.</summary>
     internal void Release()
     {
         if (IsFree)
@@ -179,7 +179,7 @@ public abstract class Table : IGameHandler
 
     private bool IsStale(ClientSession id) => id.IsClosed || id.Room != Room || !id.Tables.Contains(this);
 
-    /// <summary>Legacy <c>pruneStaleState</c>: drop watchers and seats whose session left the room.</summary>
+    /// <summary>Drop watchers and seats whose session left the room.</summary>
     internal void PruneStaleState()
     {
         if (IsFree)
@@ -227,7 +227,7 @@ public abstract class Table : IGameHandler
         }
     }
 
-    /// <summary>Legacy <c>joinId</c>: a player starts watching.</summary>
+    /// <summary>A player starts watching.</summary>
     internal bool JoinId(ClientSession id)
     {
         if (_ids.Count != 0)
@@ -286,7 +286,6 @@ public abstract class Table : IGameHandler
         return true;
     }
 
-    /// <summary>Legacy <c>leaveId</c>.</summary>
     internal bool LeaveId(ClientSession id)
     {
         PruneStaleState();
@@ -334,7 +333,7 @@ public abstract class Table : IGameHandler
 
     internal void DoChangeAvatar(int seat, byte avatar) => BroadcastTable(Header('8').Byte(seat).Byte(avatar).ToArray());
 
-    /// <summary>Legacy <c>updateGame</c>: the full game state for a new watcher.</summary>
+    /// <summary>The full game state for a new watcher.</summary>
     protected void SendGameState(ClientSession id, Game game)
     {
         var message = Header('a').Data(game).Int(_finishedGameCount);
@@ -364,7 +363,7 @@ public abstract class Table : IGameHandler
 
     // ---- commands ----
 
-    /// <summary>Legacy <c>parseData</c>: a table command (<paramref name="command"/> is the signed command byte).</summary>
+    /// <summary>A table command (<paramref name="command"/> is the signed command byte).</summary>
     internal virtual void ParseData(ClientSession id, int command, WireReader input)
     {
         switch (command)
@@ -490,7 +489,7 @@ public abstract class Table : IGameHandler
         return true;
     }
 
-    /// <summary>Legacy <c>doSit</c>. (Java's bounds check let the seat count through and then failed.)</summary>
+    /// <summary>A player takes a seat. (The original's bounds check let the seat count through and then failed.)</summary>
     internal bool DoSit(ClientSession id, int seat)
     {
         if (seat < 0 || seat >= Sits.Length)
@@ -634,7 +633,7 @@ public abstract class Table : IGameHandler
             return;
         }
 
-        // Java never implemented refusing a cancel request.
+        // The original never implemented refusing a cancel request.
         if (accept)
         {
             BroadcastTable(Header('x').Bool(save).Text(name).ToArray());
@@ -712,7 +711,7 @@ public abstract class Table : IGameHandler
     {
     }
 
-    /// <summary>Legacy <c>handleStop</c>: a game ended; for rated games, update ratings and record it.</summary>
+    /// <summary>A game ended; for rated games, update ratings and record it.</summary>
     public virtual void HandleStop(IWireSerializable? data)
     {
         _finishedGameCount++;
@@ -812,7 +811,7 @@ public abstract class Table : IGameHandler
     {
     }
 
-    /// <summary>Pool rated games had no minimum length (other Java games required 30 s).</summary>
+    /// <summary>Pool rated games had no minimum length (the original's other games required 30 s).</summary>
     protected virtual long MinimumRatedGameDurationMilliseconds => 30_000;
 
     private static byte[] Blob(Action<WireWriter> write)

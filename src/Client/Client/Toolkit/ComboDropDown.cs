@@ -5,7 +5,7 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// Java <c>_cls92</c>: the open list of a <see cref="YahooComboBox"/>, an overlay in the container. It has the
+/// The open list of a <see cref="YahooComboBox"/>, an overlay in the container. It has the
 /// focus while open and closes when it loses it (a click elsewhere). A scroll bar on the right, when there are
 /// more than 14 items, scrolls by dragging.
 /// </summary>
@@ -13,19 +13,16 @@ public class ComboDropDown : YahooComponent
 {
     private const int ScrollBarWidth = 12;
 
-    /// <summary>Java <c>b92</c>.</summary>
     public YahooComboBox Combo;
 
-    /// <summary>Java <c>c92</c>: the width, scroll bar included.</summary>
+    /// <summary>The width, scroll bar included.</summary>
     public int ListWidth;
 
-    /// <summary>Java <c>d92</c>.</summary>
     public int ListHeight;
 
-    /// <summary>Java <c>e92</c>.</summary>
     private FontMetrics? _metrics;
 
-    /// <summary>Java <c>f92</c>: the scroll bar is being dragged.</summary>
+    /// <summary>The scroll bar is being dragged.</summary>
     private bool _draggingScrollBar;
 
     public ComboDropDown(YahooComboBox combo, int width, int height)
@@ -38,7 +35,7 @@ public class ComboDropDown : YahooComponent
 
     private FontMetrics Metrics => _metrics ??= GetFontMetrics(DefaultFont);
 
-    /// <summary>Java <c>cp</c>: highlights the item at <paramref name="y"/>.</summary>
+    /// <summary>Highlights the item at <paramref name="y"/>.</summary>
     internal void HighlightAt(int y)
     {
         Combo.HighlightIndex = -1;

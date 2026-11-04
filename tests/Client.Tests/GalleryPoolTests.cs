@@ -12,7 +12,7 @@ using YPool.Server.Tests;
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// The pool table drawing (y.po) against the Java classes (tools/ui-reference/GalleryPool.java): the generated
+/// The pool table drawing against the original applet's (tools/ui-reference/GalleryPool.java): the generated
 /// images pixel for pixel, and the scenes (racks, table colours, the aimed cue and ghost ball styles, english, power,
 /// ball in hand, called pocket, the editors and the select-type dialog) pixel for pixel. Both sides drive the same
 /// game (<see cref="PoolTestTable"/>) with the same calls and the same input.
@@ -252,9 +252,9 @@ public class GalleryPoolTests(ITestOutputHelper output)
         Act(scene, headless, layout);
         headless.Container.Invalidate();
         headless.Container.RequestRepaint();
-        // the repaint timer's interval grows with the paint time (Java YahooContainer): give it time to fire
+        // the repaint timer's interval grows with the paint time (as in YahooContainer): give it time to fire
         using var actual = headless.Snapshot(1000);
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}{(layout.Table is null ? "" : $" {string.Join(";", layout.Table.Log)}")}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}{(layout.Table is null ? "" : $" {string.Join(";", layout.Table.Log)}")}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 
@@ -264,14 +264,14 @@ public class GalleryPoolTests(ITestOutputHelper output)
         }
 
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java scene is blank: nothing to compare");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline scene is blank: nothing to compare");
         // Every pixel matches, drawOval outlines (the English reach circle, the outlined ghost balls) included.
         Assert.Empty(differences);
     }
 
     /// <summary>Every image of the image list, the ball bases, tinted cushions/pockets and cloths: exact pixels.</summary>
     [Fact]
-    public void GeneratedImagesMatchJava()
+    public void GeneratedImagesMatchBaseline()
     {
         var java = new Dictionary<string, (int W, int H, int[] Px)>();
 

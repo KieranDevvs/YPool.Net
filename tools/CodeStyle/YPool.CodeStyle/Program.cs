@@ -25,6 +25,8 @@ public static class Program
           rename [file]         Apply the renames in tools/CodeStyle/renames.tsv (or [file]).
           properties [file]     Turn accessor methods (GetX/SetX, IsX, HasX) into properties where that can't
                                 change what any code means; lists what was converted and what was refused.
+          tokens [file]         Write every file's tokens without comments or spacing (compare two dumps to
+                                check that an edit changed only comments).
           usings                Remove the using directives a file doesn't need, and sort the rest.
                                 --from-implicit: first write the SDK's implicit usings into every file
                                 (to switch ImplicitUsings off; build first).

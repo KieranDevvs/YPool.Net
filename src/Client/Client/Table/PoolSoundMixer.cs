@@ -2,7 +2,7 @@ using YPool.Common.Pool;
 namespace YPool.Client.Table;
 
 /// <summary>
-/// The table's collision sounds (Java <c>handleColl</c> and <c>playPoolSound</c>): the hits during one 15 ms tick are
+/// The table's collision sounds: the hits during one 15 ms tick are
 /// counted, and at the end of the tick one sound is chosen for them, by priority: pocket, ball, cue, soft ball,
 /// cushion.
 /// </summary>
@@ -14,8 +14,8 @@ internal sealed class PoolSoundMixer
     public const string CushionSound = "yog/resource/pool/cushion.au";
     public const string BallSoftSound = "yog/resource/pool/ball-soft.au";
 
-    private bool _collided;                 // Java ypt_q
-    private int _hardHits, _softHits, _cushionHits, _cueHits, _pocketed; // Java ypt_r, ypt_s, t, v, u
+    private bool _collided;
+    private int _hardHits, _softHits, _cushionHits, _cueHits, _pocketed;
 
     /// <summary>
     /// Counts one collision. Other kinds count as a collision without a sound.

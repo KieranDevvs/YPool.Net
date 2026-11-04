@@ -7,127 +7,86 @@ namespace YPool.Common.Pool;
 
 public static class PoolLayout
 {
-    /// <summary>Java <c>PoolConsts.initPoint</c>.</summary>
     public static readonly int[] InitPoint = [35, 35];
 
-    /// <summary>Java <c>PoolConsts.aimBallInitial</c>.</summary>
     public static readonly int[] AimBallInitial = [154, 149];
 
-    /// <summary>Java <c>PoolConsts.T</c>.</summary>
     public static readonly int[] T = [46, 149];
 
-    /// <summary>Java <c>PoolConsts.aimBallInitPoint</c>.</summary>
     public static readonly int[] AimBallInitPoint = [154, 46];
 
-    /// <summary>Java <c>PoolConsts.aimBallFinalPoint</c>.</summary>
     public static readonly int[] AimBallFinalPoint = [154, 252];
 
-    /// <summary>Java <c>PoolConsts.Ta</c>.</summary>
     public static readonly int[] Ta = [-1, -1, 0, 103, 27, 15, 53, 156, 136];
 
-    /// <summary>Java <c>PoolConsts.obstacle1</c>.</summary>
     public static readonly int[] Obstacle1 = [1, 45, 52, 45, 246, 1, 0, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle2</c>.</summary>
     public static readonly int[] Obstacle2 = [1, 52, 253, 252, 253, 0, -1, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle3</c>.</summary>
     public static readonly int[] Obstacle3 = [1, 291, 253, 496, 253, 0, -1, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle4</c>.</summary>
     public static readonly int[] Obstacle4 = [1, 503, 52, 503, 246, -1, 0, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle5</c>.</summary>
     public static readonly int[] Obstacle5 = [1, 291, 45, 496, 45, 0, 1, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle6</c>.</summary>
     public static readonly int[] Obstacle6 = [1, 52, 45, 252, 45, 0, 1, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle7</c>.</summary>
     public static readonly int[] Obstacle7 = [1, 35, 43, 45, 53, 1, 0, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle8</c>.</summary>
     public static readonly int[] Obstacle8 = [1, 43, 35, 53, 45, 0, 1, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle9</c>.</summary>
     public static readonly int[] Obstacle9 = [1, 35, 255, 45, 245, 1, 0, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle10</c>.</summary>
     public static readonly int[] Obstacle10 = [1, 43, 263, 53, 253, 0, -1, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle11</c>.</summary>
     public static readonly int[] Obstacle11 = [1, 263, 261, 265, 274, 0, -1, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle12</c>.</summary>
     public static readonly int[] Obstacle12 = [1, 280, 261, 278, 274, 0, -1, 0];
 
-    /// <summary>Java <c>PoolConsts.obstacle13</c>.</summary>
     public static readonly int[] Obstacle13 = [1, 495, 253, 505, 263, 0, -1, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle14</c>.</summary>
     public static readonly int[] Obstacle14 = [1, 503, 245, 513, 255, -1, 0, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle15</c>.</summary>
     public static readonly int[] Obstacle15 = [1, 503, 53, 513, 43, -1, 0, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle16</c>.</summary>
     public static readonly int[] Obstacle16 = [1, 495, 45, 505, 35, 0, 1, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle17</c>.</summary>
     public static readonly int[] Obstacle17 = [1, 280, 37, 278, 24, 0, 1, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle18</c>.</summary>
     public static readonly int[] Obstacle18 = [1, 263, 37, 265, 24, 0, 1, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle19</c>.</summary>
     public static readonly int[] Obstacle19 = [1, 263, 261, 252, 253, 1, -1, -1];
 
-    /// <summary>Java <c>PoolConsts.obstacle20</c>.</summary>
     public static readonly int[] Obstacle20 = [1, 280, 261, 291, 253, -1, -1, -1];
 
-    /// <summary>Java <c>PoolConsts.obstacle21</c>.</summary>
     public static readonly int[] Obstacle21 = [1, 280, 37, 291, 45, -1, 1, 1];
 
-    /// <summary>Java <c>PoolConsts.obstacle22</c>.</summary>
     public static readonly int[] Obstacle22 = [1, 263, 37, 252, 45, 1, 1, 1];
 
-    /// <summary>Java <c>PoolConsts.slot1</c>.</summary>
     public static readonly int[] Slot1 = [33, 33, 14];
 
-    /// <summary>Java <c>PoolConsts.slot2</c>.</summary>
     public static readonly int[] Slot2 = [272, 20, 14];
 
-    /// <summary>Java <c>PoolConsts.slot3</c>.</summary>
     public static readonly int[] Slot3 = [515, 33, 14];
 
-    /// <summary>Java <c>PoolConsts.slot4</c>.</summary>
     public static readonly int[] Slot4 = [515, 265, 14];
 
-    /// <summary>Java <c>PoolConsts.slot5</c>.</summary>
     public static readonly int[] Slot5 = [272, 278, 14];
 
-    /// <summary>Java <c>PoolConsts.slot6</c>.</summary>
     public static readonly int[] Slot6 = [33, 265, 14];
 
-    /// <summary>Java <c>PoolConsts.Lb</c>.</summary>
     public static readonly int[] Lb = [30, 30, 23, 23];
 
-    /// <summary>Java <c>PoolConsts.Mb</c>.</summary>
     public static readonly int[] Mb = [30, 247, 23, 23];
 
-    /// <summary>Java <c>PoolConsts.Nb</c>.</summary>
     public static readonly int[] Nb = [495, 246, 23, 23];
 
-    /// <summary>Java <c>PoolConsts.Ob</c>.</summary>
     public static readonly int[] Ob = [495, 30, 23, 23];
 
-    /// <summary>Java <c>PoolConsts.Pb</c>.</summary>
     public static readonly int[] Pb = [253, 22, 38, 23];
 
-    /// <summary>Java <c>PoolConsts.Qb</c>.</summary>
     public static readonly int[] Qb = [253, 253, 38, 23];
 
-    /// <summary>Java <c>PoolConsts.color</c>.</summary>
     public static readonly string[] Color = ["white", "black", "red", "blue", "yellow", "orange", "green", "brown", "purple"];
 
     public static readonly int[][] Obstacles =
@@ -138,6 +97,6 @@ public static class PoolLayout
 
     public static readonly int[][] Slots = [Slot1, Slot2, Slot3, Slot4, Slot5, Slot6];
 
-    /// <summary>Pocket bounding boxes in the order PoolBall uses them (Java <c>PoolBall.slot[]</c>).</summary>
+    /// <summary>Pocket bounding boxes in the order PoolBall uses them.</summary>
     public static readonly int[][] PocketBoxes = [Lb, Mb, Nb, Ob, Pb, Qb];
 }

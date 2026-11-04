@@ -5,9 +5,9 @@ using SkiaSharp;
 namespace YPool.Client.Drawing;
 
 /// <summary>
-/// <c>java.awt.FontMetrics</c> as an applet canvas returned it: Java's <c>FontDesignMetrics</c> rounding of the
-/// font's ascent, descent and leading, and integer hinted advances with fractional metrics off. These match the
-/// Java runtime exactly for the bundled fonts (see the font metrics tests).
+/// A font's metrics as the original applet's canvas returned them: its rounding of the font's design ascent,
+/// descent and leading, and integer hinted advances with fractional metrics off. These match the original
+/// runtime exactly for the bundled fonts (see the font metrics tests).
 /// </summary>
 public sealed class FontMetrics
 {
@@ -32,7 +32,7 @@ public sealed class FontMetrics
     /// <summary>Metrics for <paramref name="font"/> (shared, thread-safe).</summary>
     public static FontMetrics For(Font font) => Cache.GetOrAdd(font, key => new FontMetrics(key));
 
-    /// <summary>A Skia font set up like Java's text rendering: hinted, integer advances, no subpixel positioning.</summary>
+    /// <summary>A Skia font set up like the original's text rendering: hinted, integer advances, no subpixel positioning.</summary>
     internal static SKFont CreateSkiaFont(SKTypeface typeface, float size) => new(typeface, size)
     {
         Hinting = SKFontHinting.Full,
@@ -80,7 +80,7 @@ public sealed class FontMetrics
     {
         if (character < 32)
         {
-            character = ' '; // Java shows control characters as missing glyphs; they don't occur in practice.
+            character = ' '; // The original shows control characters as missing glyphs; they don't occur in practice.
         }
 
         var glyph = Font.Typeface.GetGlyph(character);

@@ -5,7 +5,7 @@ using YPool.Common.Pool;
 
 namespace YPool.Client.Tests;
 
-/// <summary>Motion smoothing (not in Java): balls drawn between their last two engine positions.</summary>
+/// <summary>Motion smoothing (not in the original): balls drawn between their last two engine positions.</summary>
 public class SmoothMotionTests
 {
     private static Fixed ToFixed(float value) => Fixed.FromFloat(value);
@@ -39,7 +39,7 @@ public class SmoothMotionTests
         var ball = table.Area.BallSprites[3];
         Move(table, 3, 100, 100, step: 10);
         Move(table, 3, 120, 110, step: 11);
-        // Without smoothing (alpha 1) the ball is where Java draws it: the latest position.
+        // Without smoothing (alpha 1) the ball is where the original draws it: the latest position.
         table.Area.SmoothBalls(11, 1);
         Assert.Equal((120, 110), Centre(ball));
         // A quarter and three quarters into the next step.
