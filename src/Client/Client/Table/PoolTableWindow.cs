@@ -357,10 +357,10 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _unsubscribe.Add(() => client.StateUpdated -= updated);
 
         // PoolHandler (YahooPoolTable)
-        Action<int, int, Fixed, Fixed, YIVector?, Vel?> setPosition = HandleSetPosition;
+        Action<int, BallPositionKind, Fixed, Fixed, YIVector?, Vel?> setPosition = HandleSetPosition;
         client.BallSetPosition += setPosition;
         _unsubscribe.Add(() => client.BallSetPosition -= setPosition);
-        On<int>(HandleCollision, handler => client.Collision += handler, handler => client.Collision -= handler);
+        On<CollisionKind>(HandleCollision, handler => client.Collision += handler, handler => client.Collision -= handler);
 
         Action iterate = HandleIterate;
         client.Iterated += iterate;
@@ -370,7 +370,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         On<int>(HandleUpdateEnglish, handler => client.EnglishChanged += handler, handler => client.EnglishChanged -= handler);
 
         On<int>(OnChooseGroup, handler => client.ChooseGroup += handler, handler => client.ChooseGroup -= handler);
-        On<int>(groups => _poolArea.ShowGroups(groups), handler => client.GroupsAssigned += handler, handler => client.GroupsAssigned -= handler);
+        On<BallGroup>(groups => _poolArea.ShowGroups(groups), handler => client.GroupsAssigned += handler, handler => client.GroupsAssigned -= handler);
         On<int>(pocket => _poolArea.SelectSlot(pocket), handler => client.PocketCalled += handler, handler => client.PocketCalled -= handler);
         On<PoolBall>(ball => _poolArea.BallPlaced(ball), handler => client.BallPlaced += handler, handler => client.BallPlaced -= handler);
 
@@ -490,7 +490,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>doUpdate</c> (after the client read the state; YahooPoolTable's snapshot flags).</summary>
     private void DoUpdate()
     {
-        if (Pool.Running && Pool.CurrentState == 0)
+        if (Pool.Running && Pool.Phase == GamePhase.Aiming)
         {
             _pendingCueSnapshotRestore = true;
             _pendingEnglishSnapshotRestore = true;
@@ -584,12 +584,12 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         _poolArea.SwapArrow(Pool.Turn);
-        _poolArea.ShowGroups(Pool.Type0);
+        _poolArea.ShowGroups(Pool.Group0);
         int target;
 
         if ((target = Pool.Rules.GetTargetBall()) != -1)
         {
-            _poolArea.ShowGroups(-1);
+            _poolArea.ShowGroups(BallGroup.None);
             _poolArea.ShowTargetBall(Pool.Turn, target);
         }
     }
@@ -639,7 +639,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         // The 'ﾑ' at 0 is sent by the client.
-        if (milliseconds >= 0 && Pool.CurrentState == 0 && Pool.UseInitialTimePerMove())
+        if (milliseconds >= 0 && Pool.Phase == GamePhase.Aiming && Pool.UseInitialTimePerMove())
         {
             _poolArea.TimeLabel.SetCaption(Formater.FormatTimer(milliseconds + 999));
         }
@@ -1596,13 +1596,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     public Pocket[]? Slots => Pool.Context.Geometry.Pockets;
 
     /// <summary>Java <c>handleColl</c>: counts the collision for this tick's sound.</summary>
-    private void HandleCollision(int kind) => _sounds.Count(kind);
+    private void HandleCollision(CollisionKind kind) => _sounds.Count(kind);
 
-    void IPoolAreaHandler.HandleCollision(int kind) => HandleCollision(kind);
+    void IPoolAreaHandler.HandleCollision(CollisionKind kind) => HandleCollision(kind);
 
     private void HandleIterate() => _poolAimer?.RequestUpdate();
 
-    private void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
+    private void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
     {
         // Reused (this runs for every moving ball on every engine step): the sprite copies what it needs.
         var rollVector = _rollVector;
@@ -1620,7 +1620,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (index < _poolArea.BallSprites.Length)
         {
-            _poolArea.BallSprites[index].TrackStep(_client.EngineStep, kind != 1);
+            _poolArea.BallSprites[index].TrackStep(_client.EngineStep, kind != BallPositionKind.Moved);
         }
     }
 
@@ -1741,7 +1741,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         // Our aim goes to the client, which relays it to the watchers at most every `update` seconds.
-        if (IsMyTurn() && Pool.CurrentState == 0)
+        if (IsMyTurn() && Pool.Phase == GamePhase.Aiming)
         {
             var cue = _poolArea.CueSprite;
 
@@ -1778,7 +1778,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         sprite.RemoteCue.SetCoordinates(Fixed.FromRaw(remote.OffsetX).ToFloat(), Fixed.FromRaw(remote.OffsetY).ToFloat());
         sprite.RemotePower = remote.Power;
 
-        if (!Pool.Running || Pool.CurrentState != 0 || Pool.Turn != turn)
+        if (!Pool.Running || Pool.Phase != GamePhase.Aiming || Pool.Turn != turn)
         {
             _pendingCueSnapshotRestore = false;
             _preserveCueSnapshotOnRestore = false;
@@ -1817,7 +1817,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         english.Remote.X = Fixed.FromRaw(_client.RemoteEnglish.X).ToFloat();
         english.Remote.Y = Fixed.FromRaw(_client.RemoteEnglish.Y).ToFloat();
 
-        if (!Pool.Running || Pool.CurrentState != 0 || Pool.Turn != turn)
+        if (!Pool.Running || Pool.Phase != GamePhase.Aiming || Pool.Turn != turn)
         {
             _pendingEnglishSnapshotRestore = false;
             return;
@@ -1889,7 +1889,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     {
         _poolArea.Deactivate();
 
-        if (!Pool.Running || Pool.CurrentState != 0)
+        if (!Pool.Running || Pool.Phase != GamePhase.Aiming)
         {
             _poolArea.HideCue();
         }
@@ -1971,7 +1971,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (!Pool.Training)
         {
-            winnerName = result.ByteAt(0) != 1 ? GetSitIdCaption(1) : GetSitIdCaption(0);
+            winnerName = result.ByteAt(0) != (int)SeatResult.Won ? GetSitIdCaption(1) : GetSitIdCaption(0);
         }
 
         if (!Pool.Automatic)
@@ -2011,7 +2011,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _poolArea.ShowCue();
         _poolArea.Activate();
         _poolArea.SwapArrow(Pool.Turn);
-        _poolArea.ShowGroups(Pool.Type0);
+        _poolArea.ShowGroups(Pool.Group0);
 
         if (Pool.Rules.IsNineBall)
         {
@@ -2022,7 +2022,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if ((target = Pool.Rules.GetTargetBall()) != -1)
         {
-            _poolArea.ShowGroups(-1);
+            _poolArea.ShowGroups(BallGroup.None);
             _poolArea.ShowTargetBall(Pool.Turn, target);
         }
 
@@ -2048,7 +2048,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     public IStringLookup GetApplet() => Applet;
 
     /// <summary>Java <c>selectMyType</c> (the client swaps the type for seat 1).</summary>
-    public void SelectMyType(int type) => _client.ChooseMyGroup(type);
+    public void SelectMyGroup(BallGroup group) => _client.ChooseMyGroup(group);
 
     /// <summary>Java <c>setSlot</c>: call a pocket.</summary>
     public void SetSlot(int slot) => _client.CallPocket(slot);
@@ -2056,7 +2056,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>Java <c>strike()</c>: shoot as aimed (the client applies the contact snap and the break adjustments).</summary>
     public void Strike()
     {
-        if (!IsMyTurn() || !Pool.Running || Pool.CurrentState != 0)
+        if (!IsMyTurn() || !Pool.Running || Pool.Phase != GamePhase.Aiming)
         {
             return;
         }
@@ -2102,7 +2102,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if ((target = Pool.Rules.GetTargetBall()) != -1)
         {
-            _poolArea.ShowGroups(-1);
+            _poolArea.ShowGroups(BallGroup.None);
             _poolArea.ShowTargetBall(turn, target);
         }
 

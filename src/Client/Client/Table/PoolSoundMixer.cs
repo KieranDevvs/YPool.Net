@@ -1,3 +1,4 @@
+using YPool.Common.Pool;
 namespace YPool.Client.Table;
 
 /// <summary>
@@ -17,28 +18,27 @@ internal sealed class PoolSoundMixer
     private int _hardHits, _softHits, _cushionHits, _cueHits, _pocketed; // Java ypt_r, ypt_s, t, v, u
 
     /// <summary>
-    /// Counts one collision: 0 ball, 1 soft ball, 2 cushion, 3 cue, 4 pocket. Other kinds count as a collision
-    /// without a sound.
+    /// Counts one collision. Other kinds count as a collision without a sound.
     /// </summary>
-    public void Count(int kind)
+    public void Count(CollisionKind kind)
     {
         _collided = true;
 
         switch (kind)
         {
-            case 0:
+            case CollisionKind.Ball:
                 _hardHits++;
                 break;
-            case 1:
+            case CollisionKind.SoftBall:
                 _softHits++;
                 break;
-            case 2:
+            case CollisionKind.Cushion:
                 _cushionHits++;
                 break;
-            case 3:
+            case CollisionKind.Cue:
                 _cueHits++;
                 break;
-            case 4:
+            case CollisionKind.Pocket:
                 _pocketed++;
                 break;
         }

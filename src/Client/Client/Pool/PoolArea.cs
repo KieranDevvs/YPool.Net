@@ -173,7 +173,7 @@ public class PoolArea : YahooControl
     /// </summary>
     public bool HandleMouseDown(MouseEvent uiEvent, int x, int y)
     {
-        if (_handler.GetPool().CurrentState != 0)
+        if (_handler.GetPool().Phase != GamePhase.Aiming)
         {
             return true;
         }
@@ -342,24 +342,24 @@ public class PoolArea : YahooControl
     /// Java <c>fc</c>: the game moved ball <paramref name="index"/>: <paramref name="command"/> 1 moved, 0 back on the
     /// table, 2 pocketed (16.16 coordinates).
     /// </summary>
-    public void SetBallPosition(int index, int command, Fixed x, Fixed y, YVector? roll, Vel? spin)
+    public void SetBallPosition(int index, BallPositionKind command, Fixed x, Fixed y, YVector? roll, Vel? spin)
     {
         var sprite = BallSprites[index];
 
         switch (command)
         {
-            case 1:
+            case BallPositionKind.Moved:
                 sprite.SetActive(true);
                 sprite.MoveTo(x, y, roll, spin);
                 break;
 
-            case 0:
+            case BallPositionKind.Placed:
                 sprite.PlaceAt(x, y, roll, spin);
                 break;
 
-            case 2:
+            case BallPositionKind.Pocketed:
                 sprite.DropInto(x, y);
-                _handler.HandleCollision(4);
+                _handler.HandleCollision(CollisionKind.Pocket);
                 break;
         }
     }
@@ -387,9 +387,9 @@ public class PoolArea : YahooControl
             PoolAimer.SetCueSprite(CueSprite);
         }
 
-        if (_handler.GetPool().Type0 != 0)
+        if (_handler.GetPool().Group0 != BallGroup.None)
         {
-            ShowGroups(_handler.GetPool().Type0);
+            ShowGroups(_handler.GetPool().Group0);
         }
 
         var slot = _handler.GetPool().SelectedSlot;
@@ -406,7 +406,7 @@ public class PoolArea : YahooControl
     /// <summary>Java <c>hc</c>: a ball was placed (ball in hand); if it's my shot, the cue comes back.</summary>
     public void BallPlaced(PoolBall ball)
     {
-        SetBallPosition(ball.Index, 0, ball.X, ball.Y, null, null);
+        SetBallPosition(ball.Index, BallPositionKind.Placed, ball.X, ball.Y, null, null);
 
         if (_handler.IsMyTurn() && CueSprite.GetSelectedBall() is not null)
         {
@@ -651,14 +651,14 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>Java <c>vc</c>: the groups: 1024 seat 0 solids, 2048 seat 0 stripes, else none.</summary>
-    public void ShowGroups(int type0)
+    public void ShowGroups(BallGroup group0)
     {
-        if (type0 == 1024)
+        if (group0 == BallGroup.Solids)
         {
             _groupImage0.SetImage(YahooPoolImageList.LoadImages().SolidsIcon);
             _groupImage1.SetImage(YahooPoolImageList.LoadImages().StripesIcon);
         }
-        else if (type0 == 2048)
+        else if (group0 == BallGroup.Stripes)
         {
             _groupImage0.SetImage(YahooPoolImageList.LoadImages().StripesIcon);
             _groupImage1.SetImage(YahooPoolImageList.LoadImages().SolidsIcon);

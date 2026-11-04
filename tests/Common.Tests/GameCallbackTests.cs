@@ -88,9 +88,9 @@ public class GameCallbackTests
 
             var writer = new WireWriter(4096);
             pool.Write(writer);
-            var balls = string.Join(",", pool.Balls.Select(ball => ((int)ball.Type).ToString(CultureInfo.InvariantCulture)));
+            var balls = string.Join(",", pool.Balls.Select(ball => ((int)ball.Group).ToString(CultureInfo.InvariantCulture)));
             Add(string.Create(CultureInfo.InvariantCulture,
-                $"state@{when} phase={(int)pool.CurrentState} groups={(int)pool.Type0}/{(int)pool.Type1} balls={balls} wire={Convert.ToHexString(SHA256.HashData(writer.WrittenMemory.Span))}"));
+                $"state@{when} phase={(int)pool.Phase} groups={(int)pool.Group0}/{(int)pool.Group1} balls={balls} wire={Convert.ToHexString(SHA256.HashData(writer.WrittenMemory.Span))}"));
         }
 
         public override void HandleStart() => Add("start");
@@ -105,15 +105,15 @@ public class GameCallbackTests
 
         public override void OnTurnTimeElapsed() => Add("timeElapsed");
 
-        public override void OnGroupsAssigned(int type0) => Add($"groups {(int)type0}");
+        public override void OnGroupsAssigned(BallGroup type0) => Add($"groups {(int)type0}");
 
-        public override void HandleCollision(int kind) => Add($"collision {(int)kind}");
+        public override void HandleCollision(CollisionKind kind) => Add($"collision {(int)kind}");
 
         public override void HandleFirstContact(PoolBall ball) => Add($"firstContact {ball.Index}");
 
         public override void HandleIterate() => Add("iterate");
 
-        public override void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) =>
+        public override void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) =>
             Add($"position {index} {(int)kind} {Number(x)} {Number(y)} {(roll is null ? "-" : $"{Number(roll.X)},{Number(roll.Y)}")} {(spin is null ? "-" : Number(spin.Spin))}");
 
         public override void HandleShiftFromIntersect()

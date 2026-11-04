@@ -14,11 +14,11 @@ public interface IPoolHandler : IGameHandler
     /// <summary>Java <c>Ad</c>: the shooter ran out of time.</summary>
     void OnTurnTimeElapsed();
 
-    /// <summary>Java <c>Bd</c>: groups were assigned; <paramref name="type0"/> is seat 0's group.</summary>
-    void OnGroupsAssigned(int type0);
+    /// <summary>Java <c>Bd</c>: groups were assigned; <paramref name="group0"/> is seat 0's group.</summary>
+    void OnGroupsAssigned(BallGroup group0);
 
     /// <summary>Java <c>handleColl</c>: 0 hard ball hit, 1 soft ball hit, 2 cushion, 3 cue strike (sounds).</summary>
-    void HandleCollision(int kind);
+    void HandleCollision(CollisionKind kind);
 
     /// <summary>Java <c>handleFirtsColl</c>.</summary>
     void HandleFirstContact(PoolBall ball);
@@ -26,7 +26,7 @@ public interface IPoolHandler : IGameHandler
     void HandleIterate();
 
     /// <summary>Java <c>handleSetPos</c>: ball moved; <paramref name="kind"/> 0 reset, 1 moved, 2 pocketed, 3 stopped.</summary>
-    void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin);
+    void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin);
 
     void HandleShiftFromIntersect();
 

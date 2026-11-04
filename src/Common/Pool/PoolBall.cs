@@ -23,7 +23,8 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     public int BitMask;
 
     /// <summary>Java <c>type</c>: group (0 cue/8, 0x400 solids, 0x800 stripes) or 0x800 for the 9-ball.</summary>
-    public int Type;
+    [SnapshotFormerName("Type")]
+    public BallGroup Group;
 
     /// <summary>Java <c>wX</c>.</summary>
     [SnapshotFormerName("WX")]
@@ -97,7 +98,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         : base(Fixed.Zero, Fixed.Zero)
     {
         Velocity = new YIVector();
-        Type = 0;
+        Group = BallGroup.None;
         Roll = new YIVector();
         SpinState = new Vel();
         Sliding = true;
@@ -127,7 +128,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         : base(Fixed.FromInt(x), Fixed.FromInt(y))
     {
         Velocity = new YIVector();
-        Type = 0;
+        Group = BallGroup.None;
         Roll = new YIVector();
         SpinState = new Vel();
         Sliding = true;
@@ -177,7 +178,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         PocketIndex = ball.PocketIndex;
         Radius = ball.Radius;
         BitMask = ball.BitMask;
-        Type = ball.Type;
+        Group = ball.Group;
 
         Reset();
     }
@@ -234,7 +235,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         result.Y0 = Y0;
         result.PocketIndex = PocketIndex;
         result.BitMask = BitMask;
-        result.Type = Type;
+        result.Group = Group;
 
         return result;
     }
@@ -256,7 +257,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     public bool IsMoving => Velocity.X != Fixed.Zero || Velocity.Y != Fixed.Zero;
 
     /// <summary>Java <c>Jv</c>.</summary>
-    public bool IsStripe => Type == 2048;
+    public bool IsStripe => Group == BallGroup.Stripes;
 
     /// <summary>
     /// Java <c>Kv(int)</c>: move by <paramref name="ticks"/> ticks of velocity. If the ball ends up outside the
@@ -322,7 +323,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
         if (IsMoving || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
         {
-            Handler?.HandleSetPosition(Index, 1, X, Y, Roll, SpinState);
+            Handler?.HandleSetPosition(Index, BallPositionKind.Moved, X, Y, Roll, SpinState);
             return true;
         }
 
@@ -338,7 +339,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         X = pocket.X;
         Y = pocket.Y;
         PocketIndex = pocket.IndexByte;
-        Handler?.HandleSetPosition(Index, 2, X, Y, null, null);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Pocketed, X, Y, null, null);
     }
 
     /// <summary>Apply friction for the rest of the tick (Java <c>nextPosition</c>).</summary>
@@ -425,7 +426,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
         if (Velocity.Norm() > Fixed.Four && Handler is not null)
         {
-            Handler.HandleCollision(2);
+            Handler.HandleCollision(CollisionKind.Cushion);
         }
 
         var normal = Obstacle.NormalFor(this);
@@ -482,7 +483,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         PocketIndex = input.ReadByte();
         Radius = Fixed.FromRaw(input.ReadInt());
         BitMask = input.ReadInt();
-        Type = input.ReadInt();
+        Group = (BallGroup)input.ReadInt();
 
         Reset();
     }
@@ -504,7 +505,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         SpinState.SetSpin(Fixed.Zero);
         PocketIndex = -1;
         SetCoordinates(X0, Y0);
-        Handler?.HandleSetPosition(Index, 0, X, Y, Roll, SpinState);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Placed, X, Y, Roll, SpinState);
     }
 
     public void SetHandler(IPoolHandler? handler) => Handler = handler;
@@ -533,7 +534,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     public void SetPosition(Fixed x, Fixed y)
     {
         SetCoordinates(x, y);
-        Handler?.HandleSetPosition(Index, 1, x, y, Roll, SpinState);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Moved, x, y, Roll, SpinState);
     }
 
     /// <summary>Java <c>setRadius</c> (pixels).</summary>
@@ -624,7 +625,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             context.BreakBoostPending = false;
         }
 
-        Handler?.HandleCollision(3);
+        Handler?.HandleCollision(CollisionKind.Cue);
     }
 
     public void Stop()
@@ -632,7 +633,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         Velocity.Set(Fixed.Zero, Fixed.Zero);
         Roll.Set(Fixed.Zero, Fixed.Zero);
         SpinState.SetSpin(Fixed.Zero);
-        Handler?.HandleSetPosition(Index, 3, X, Y, Roll, SpinState);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Stopped, X, Y, Roll, SpinState);
     }
 
     /// <summary>Java <c>timeToBall</c>: time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>.</summary>
@@ -966,7 +967,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         output.WriteByte(PocketIndex);
         output.WriteInt(Radius.Raw);
         output.WriteInt(BitMask);
-        output.WriteInt(Type);
+        output.WriteInt((int)Group);
     }
 
     /// <summary>Java <c>zz</c>: after a ball-ball collision, bleed roll and side spin and damp the velocity.</summary>

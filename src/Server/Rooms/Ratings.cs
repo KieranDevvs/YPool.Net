@@ -1,4 +1,5 @@
 using System;
+using YPool.Common.Games;
 namespace YPool.Server.Rooms;
 
 /// <summary>Port of <c>YahooTable.computeRating</c> and the rating constants.</summary>
@@ -18,12 +19,12 @@ public static class Ratings
 
         for (var i = 0; i < turnResult.Length; i++)
         {
-            if (turnResult[i] == 1)
+            if (turnResult[i] == (int)SeatResult.Won)
             {
                 winnerSum += oldRating[i];
                 winnerCount++;
             }
-            else if (turnResult[i] == 2)
+            else if (turnResult[i] == (int)SeatResult.Lost)
             {
                 loserSum += oldRating[i];
                 loserCount++;
@@ -48,7 +49,7 @@ public static class Ratings
 
         for (var i = 0; i < turnResult.Length; i++)
         {
-            if (turnResult[i] == 1 || turnResult[i] == 2)
+            if (turnResult[i] == (int)SeatResult.Won || turnResult[i] == (int)SeatResult.Lost)
             {
                 var delta = oldRating[i] - noDrawAverage;
                 noDrawSd += delta * delta; // int multiply, as in Java
@@ -78,11 +79,11 @@ public static class Ratings
 
         for (var i = 0; i < oldRating.Length; i++)
         {
-            if (turnResult[i] == 1)
+            if (turnResult[i] == (int)SeatResult.Won)
             {
                 newRating[i] += delta1;
             }
-            else if (turnResult[i] == 2)
+            else if (turnResult[i] == (int)SeatResult.Lost)
             {
                 newRating[i] -= delta1;
             }

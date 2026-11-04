@@ -83,8 +83,8 @@ public class EndToEndTests
         var turn = table.Pool.TurnNumber;
 
         Assert.True(table.Strike(ShotAtOneBall(table)));
-        _server.RunUntil(() => other.Received(game.Number, 0x9b).Any() && otherTable.Pool.CurrentState == 0
-            && table.Pool.CurrentState == 0 && table.Pool.TurnNumber > turn, 60_000);
+        _server.RunUntil(() => other.Received(game.Number, 0x9b).Any() && otherTable.Pool.Phase == GamePhase.Aiming
+            && table.Pool.Phase == GamePhase.Aiming && table.Pool.TurnNumber > turn, 60_000);
 
         // The shooter's balls stopped a network hop before the server's, where the server took its result.
         var server = Convert.ToHexStringLower(shooter.Received(game.Number, 0x9b).Single().AsSpan(3));
@@ -178,7 +178,7 @@ public class EndToEndTests
         var turn = table.Pool.TurnNumber;
         Assert.True(table.Strike(ShotAtOneBall(table)));
         _server.RunUntil(() => game.AliceTable.Pool.TurnNumber > turn && game.BobTable.Pool.TurnNumber > turn
-            && game.AliceTable.Pool.CurrentState == 0 && game.BobTable.Pool.CurrentState == 0, 60_000);
+            && game.AliceTable.Pool.Phase == GamePhase.Aiming && game.BobTable.Pool.Phase == GamePhase.Aiming, 60_000);
     }
 
     [Fact]

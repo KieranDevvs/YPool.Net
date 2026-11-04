@@ -1,4 +1,5 @@
 using YPool.Client.Toolkit;
+using YPool.Common.Pool;
 
 namespace YPool.Client.Pool;
 
@@ -8,6 +9,6 @@ public interface ISelectTypeDialogOwner
     /// <summary>Java <c>getApplet</c> (only its <c>lookupString</c> is used).</summary>
     IStringLookup GetApplet();
 
-    /// <summary>Java <c>selectMyType</c>: 1024 solids, 2048 stripes (from the chooser's point of view).</summary>
-    void SelectMyType(int type);
+    /// <summary>Java <c>selectMyType</c>: the chooser's group, from the chooser's point of view.</summary>
+    void SelectMyGroup(BallGroup group);
 }

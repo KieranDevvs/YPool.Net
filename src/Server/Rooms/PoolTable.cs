@@ -102,7 +102,7 @@ public sealed class PoolTable : Table, IPoolHandler
     {
         base.DoUpdateGame(id);
 
-        if (Pool is { Running: true, CurrentState: 0 } pool && pool.Turn >= 0 && pool.Turn < Sits.Length)
+        if (Pool is { Running: true, Phase: GamePhase.Aiming } pool && pool.Turn >= 0 && pool.Turn < Sits.Length)
         {
             id.Send(CueMessage(pool.Turn));
             id.Send(EnglishMessage(pool.Turn));
@@ -198,7 +198,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
                 if (pool is not null && IsShooter(id, pool))
                 {
-                    pool.SelectType(pool.Turn, type);
+                    pool.SelectGroup(pool.Turn, (BallGroup)type);
                     BroadcastTable(Header(SelectTypeCommand).Int(type).ToArray());
                 }
 
@@ -266,15 +266,15 @@ public sealed class PoolTable : Table, IPoolHandler
 
     public void OnTurnTimeElapsed() { }
 
-    public void OnGroupsAssigned(int type0) { }
+    public void OnGroupsAssigned(BallGroup type0) { }
 
-    public void HandleCollision(int kind) { }
+    public void HandleCollision(CollisionKind kind) { }
 
     public void HandleFirstContact(PoolBall ball) { }
 
     public void HandleIterate() { }
 
-    public void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) { }
+    public void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) { }
 
     public void HandleShiftFromIntersect() { }
 

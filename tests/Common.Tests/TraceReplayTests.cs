@@ -76,7 +76,7 @@ public class TraceReplayTests
                     sim.NewGame(game!);
                     break;
                 case "select":
-                    sim.Pool.SelectType(sim.Pool.Turn, 1024);
+                    sim.Pool.SelectGroup(sim.Pool.Turn, BallGroup.Solids);
                     break;
                 case "place":
                 {
@@ -197,7 +197,7 @@ public class TraceReplayTests
                     break;
                 case "select":
                 {
-                    var ok = sim.Pool.SelectType(sim.Pool.Turn, 1024);
+                    var ok = sim.Pool.SelectGroup(sim.Pool.Turn, BallGroup.Solids);
                     Assert.Equal(rest.EndsWith("ok=true", StringComparison.Ordinal), ok);
 
                     break;

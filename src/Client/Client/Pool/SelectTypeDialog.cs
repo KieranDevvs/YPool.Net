@@ -2,6 +2,7 @@ using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
+using YPool.Common.Pool;
 
 namespace YPool.Client.Pool;
 
@@ -84,7 +85,7 @@ public class SelectTypeDialog : YahooDialog
     {
         if (e.Target == _solidsButton)
         {
-            _table!.SelectMyType(1024);
+            _table!.SelectMyGroup(BallGroup.Solids);
             Close();
 
             return true;
@@ -92,7 +93,7 @@ public class SelectTypeDialog : YahooDialog
 
         if (e.Target == _stripesButton)
         {
-            _table!.SelectMyType(2048);
+            _table!.SelectMyGroup(BallGroup.Stripes);
             Close();
 
             return true;

@@ -173,13 +173,13 @@ public sealed class PoolTableClient : IPoolHandler
     public event Action<int>? ShotStarted;
 
     /// <summary>A ball moved: index, kind (0 reset, 1 moved, 2 pocketed, 3 stopped), x, y (16.16).</summary>
-    public event Action<int, int, Fixed, Fixed>? BallMoved;
+    public event Action<int, BallPositionKind, Fixed, Fixed>? BallMoved;
 
     // Fine-grained events for the table window, one per Java YahooTable / YahooGamesTable handler (raised after
     // the state here is updated).
 
     /// <summary>Java <c>handleSetPos</c> with everything: index, kind, x, y, roll and spin (the sprites draw the rotation).</summary>
-    public event Action<int, int, Fixed, Fixed, YIVector?, Vel?>? BallSetPosition;
+    public event Action<int, BallPositionKind, Fixed, Fixed, YIVector?, Vel?>? BallSetPosition;
 
     /// <summary>Java <c>handleStart</c>: the game began running.</summary>
     public event Action? Started;
@@ -215,7 +215,7 @@ public sealed class PoolTableClient : IPoolHandler
     public event Action? Begun;
 
     /// <summary>A collision for sound effects: 0 hard ball hit, 1 soft, 2 cushion, 3 cue strike, 4 pocket.</summary>
-    public event Action<int>? Collision;
+    public event Action<CollisionKind>? Collision;
 
     /// <summary>The balls stopped; the local view of the shot (the server's arrives as the authoritative result).</summary>
     public event Action<ShotResult>? BallsStopped;
@@ -229,8 +229,8 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>The seat must pick solids or stripes.</summary>
     public event Action<int>? ChooseGroup;
 
-    /// <summary>Groups were assigned; seat 0's group (0x400 solids, 0x800 stripes).</summary>
-    public event Action<int>? GroupsAssigned;
+    /// <summary>Groups were assigned; seat 0's group.</summary>
+    public event Action<BallGroup>? GroupsAssigned;
 
     public event Action<int>? PocketCalled;
     public event Action<PoolBall>? BallPlaced;
@@ -319,7 +319,7 @@ public sealed class PoolTableClient : IPoolHandler
                 _room.Options.ShotRecorder?.OnBallPlaced(this, -1);
                 break;
             case SelectTypeEcho:
-                Pool.SelectType(Pool.Turn, input.ReadInt());
+                Pool.SelectGroup(Pool.Turn, (BallGroup)input.ReadInt());
                 break;
             case SetSlotEcho:
                 Pool.DoSetSlot(Pool.Turn, input.ReadInt());
@@ -641,7 +641,7 @@ public sealed class PoolTableClient : IPoolHandler
         // YahooPoolTable.handleTimer: relay our aim at most once per AimUpdateSeconds.
         var elapsed = nowMilliseconds - _createdMilliseconds;
 
-        if (IsMyTurn && Pool.CurrentState == 0 && elapsed - _lastAimUpdateMilliseconds >= _room.Options.AimUpdateSeconds * 1000L)
+        if (IsMyTurn && Pool.Phase == GamePhase.Aiming && elapsed - _lastAimUpdateMilliseconds >= _room.Options.AimUpdateSeconds * 1000L)
         {
             FlushAim();
             _lastAimUpdateMilliseconds = elapsed;
@@ -672,7 +672,7 @@ public sealed class PoolTableClient : IPoolHandler
     /// </summary>
     internal void FlushAimNow()
     {
-        if (IsMyTurn && Pool.CurrentState == 0)
+        if (IsMyTurn && Pool.Phase == GamePhase.Aiming)
         {
             FlushAim();
         }
@@ -698,7 +698,7 @@ public sealed class PoolTableClient : IPoolHandler
     {
         ClockTick?.Invoke(remainingMilliseconds);
 
-        if (remainingMilliseconds == 0 && Pool.CurrentState == 0 && Pool.UseInitialTimePerMove() && IsMyTurn)
+        if (remainingMilliseconds == 0 && Pool.Phase == GamePhase.Aiming && Pool.UseInitialTimePerMove() && IsMyTurn)
         {
             Send(message => message.Byte(TimeEmptyRequest).Int(Pool.TurnNumber));
         }
@@ -796,7 +796,7 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>Ball in hand: move <paramref name="ball"/> to (x, y) (16.16).</summary>
     public void PlaceBall(int ball, int x, int y)
     {
-        if (IsMyTurn && Pool.Running && Pool.CurrentState == 0)
+        if (IsMyTurn && Pool.Running && Pool.Phase == GamePhase.Aiming)
         {
             Send(message => message.Byte(PlaceBallCommand).Int(ball).Int(x).Int(y));
         }
@@ -805,29 +805,29 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>Call the pocket for the 8 (Java <c>setSlot</c>).</summary>
     public void CallPocket(int pocket)
     {
-        if (IsMyTurn && Pool.Running && Pool.CurrentState == 0 && Pool.SelectedSlotIndex != -1)
+        if (IsMyTurn && Pool.Running && Pool.Phase == GamePhase.Aiming && Pool.SelectedSlotIndex != -1)
         {
             Send(message => message.Byte(SetSlotRequest).Int(pocket));
         }
     }
 
     /// <summary>
-    /// Pick our group after an open-table pot: 0x400 solids or 0x800 stripes, as we see it (Java
-    /// <c>selectMyType</c> swaps it for seat 1, because the server's type is seat 0's).
+    /// Pick our group after an open-table pot, as we see it (Java <c>selectMyType</c> swaps it for seat 1,
+    /// because the server's group is seat 0's).
     /// </summary>
-    public void ChooseMyGroup(int type)
+    public void ChooseMyGroup(BallGroup group)
     {
-        if (!IsMyTurn || Pool.CurrentState != 3)
+        if (!IsMyTurn || Pool.Phase != GamePhase.ChoosingGroup)
         {
             return;
         }
 
         if (MySeat == 1)
         {
-            type = type == 1024 ? 2048 : 1024;
+            group = group == BallGroup.Solids ? BallGroup.Stripes : BallGroup.Solids;
         }
 
-        Send(message => message.Byte(SelectTypeRequest).Int(type));
+        Send(message => message.Byte(SelectTypeRequest).Int((int)group));
     }
 
     /// <summary>
@@ -836,7 +836,7 @@ public sealed class PoolTableClient : IPoolHandler
     /// </summary>
     public bool Strike(ShotRequest shot)
     {
-        if (!IsMyTurn || !Pool.Running || Pool.CurrentState != 0)
+        if (!IsMyTurn || !Pool.Running || Pool.Phase != GamePhase.Aiming)
         {
             return false;
         }
@@ -968,9 +968,9 @@ public sealed class PoolTableClient : IPoolHandler
 
     public void OnTurnTimeElapsed() => TurnTimeElapsed?.Invoke();
 
-    public void OnGroupsAssigned(int type0) => GroupsAssigned?.Invoke(type0);
+    public void OnGroupsAssigned(BallGroup group0) => GroupsAssigned?.Invoke(group0);
 
-    public void HandleCollision(int kind) => Collision?.Invoke(kind);
+    public void HandleCollision(CollisionKind kind) => Collision?.Invoke(kind);
 
     public void HandleFirstContact(PoolBall ball)
     {
@@ -978,7 +978,7 @@ public sealed class PoolTableClient : IPoolHandler
 
     public void HandleIterate() => Iterated?.Invoke();
 
-    public void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
+    public void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
     {
         BallMoved?.Invoke(index, kind, x, y);
         BallSetPosition?.Invoke(index, kind, x, y, roll, spin);

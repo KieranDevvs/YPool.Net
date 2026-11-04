@@ -85,7 +85,7 @@ internal sealed class PoolSim
         Pool.Setup();
         Pool.Running = true;
         Pool.Turn = 0;
-        Pool.CurrentState = 0;
+        Pool.Phase = GamePhase.Aiming;
         Pool.Engine.LogMessages = false;
     }
 
@@ -161,7 +161,7 @@ internal sealed class PoolSim
         var game = Pool;
         var builder = new StringBuilder();
         builder.Append(CultureInfo.InvariantCulture,
-            $"running={FormatBoolean(game.Running)} turn={game.Turn} turnNum={game.TurnNumber} state={game.CurrentState} type0={game.Type0} type1={game.Type1} aimInit={FormatBoolean(game.InitialAimState)} slot={game.SelectedSlotIndex} turnChanged={FormatBoolean(game.Rules.IsTurnChanged)} firstColl={(game.FirstCollidedBall is null ? -1 : game.FirstCollidedBall.Index)} sideColl={FormatBoolean(game.SideCollided)} pocketed=[");
+            $"running={FormatBoolean(game.Running)} turn={game.Turn} turnNum={game.TurnNumber} state={(int)game.Phase} type0={(int)game.Group0} type1={(int)game.Group1} aimInit={FormatBoolean(game.InitialAimState)} slot={game.SelectedSlotIndex} turnChanged={FormatBoolean(game.Rules.IsTurnChanged)} firstColl={(game.FirstCollidedBall is null ? -1 : game.FirstCollidedBall.Index)} sideColl={FormatBoolean(game.SideCollided)} pocketed=[");
         builder.Append(string.Join(',', game.TurnPocketed.Select(ball => ball.Index)));
         builder.Append(']');
 

@@ -65,7 +65,7 @@ public interface IPoolAreaHandler
     Pocket[]? Slots { get; }
 
     /// <summary>Java <c>handleColl</c>: counts a collision for the sounds (4: a ball was pocketed).</summary>
-    void HandleCollision(int kind);
+    void HandleCollision(CollisionKind kind);
 
     /// <summary>Java <c>haveInitTimePorMove</c>: the table has a shot clock.</summary>
     bool HaveInitialTimePerMove();

@@ -194,7 +194,7 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
         cue.Tip.SetCoordinates(cue.Tip.X - 70, cue.Tip.Y + 4);
         shooter.Strike();
         TickUntil(context, () => aliceWindow.Client.Pool.TurnNumber > turnNumber && bobWindow.Client.Pool.TurnNumber > turnNumber
-            && aliceWindow.Client.Pool.CurrentState == 0 && bobWindow.Client.Pool.CurrentState == 0
+            && aliceWindow.Client.Pool.Phase == GamePhase.Aiming && bobWindow.Client.Pool.Phase == GamePhase.Aiming
             && aliceShots.Captures.Count == 1 && aliceShots.Captures[0].Server is not null, "shot settled", 30_000);
 
         var capture = aliceShots.Captures[0];
@@ -321,7 +321,7 @@ public sealed class ShotRecorderWindowTests(ITestOutputHelper output) : IAsyncLi
 
         Assert.True(window.Client.Strike(new ShotRequest(0, cuePoint, new YIPoint(), new YIPoint(), -1, 90)));
         TickUntil(context, () => shots.Captures.Count == before + 1 && shots.Captures[^1].Server is not null
-            && window.Client.Pool.CurrentState == 0, "shot settled", 30_000);
+            && window.Client.Pool.Phase == GamePhase.Aiming, "shot settled", 30_000);
 
         return window;
     }

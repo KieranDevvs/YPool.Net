@@ -21,7 +21,7 @@ public interface ISetup : IWireSerializable
     /// Java <c>getState</c>: apply the rules after a shot. 0 = play on, 1 = game over, 2 = shooter must choose a group.
     /// <b>Has side effects</b> (re-spots balls, sets <see cref="IsTurnChanged"/> and ball-in-hand).
     /// </summary>
-    int GetState();
+    RulesVerdict JudgeShot();
 
     PoolBall? WhiteBall { get; }
 

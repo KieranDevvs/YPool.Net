@@ -84,7 +84,7 @@ public class RulesFuzzTests
         var sim = new PoolSim();
         sim.NewGame(game);
 
-        Assert.Equal(groups, string.Join(":", sim.Pool.Balls.Select(ball => ((int)ball.Type).ToString(CultureInfo.InvariantCulture))));
+        Assert.Equal(groups, string.Join(":", sim.Pool.Balls.Select(ball => ((int)ball.Group).ToString(CultureInfo.InvariantCulture))));
         Assert.Equal(stripes, string.Concat(sim.Pool.Balls.Select(ball => ball.IsStripe ? '1' : '0')));
     }
 
@@ -114,14 +114,14 @@ public class RulesFuzzTests
             if (action < 55)
             {
                 // A shot: the balls were moving, now the server reports how it ended.
-                pool.CurrentState = random.NextInt(8) == 0 ? pool.CurrentState : 1;
+                pool.Phase = random.NextInt(8) == 0 ? pool.Phase : GamePhase.Moving;
                 var result = MadeUpResult(pool, random);
                 log.Add($"notify {pool.DoNotifyTStat(result)}");
             }
             else if (action < 70)
             {
                 int[] choices = [1024, 2048, 1024, 2048, 0, 3];
-                log.Add($"select {pool.SelectType(turn, choices[random.NextInt(choices.Length)])}");
+                log.Add($"select {pool.SelectGroup(turn, (BallGroup)choices[random.NextInt(choices.Length)])}");
             }
             else if (action < 78)
             {
@@ -135,7 +135,7 @@ public class RulesFuzzTests
             }
             else if (action < 92)
             {
-                pool.CurrentState = 1;
+                pool.Phase = GamePhase.Moving;
                 log.Add($"timeElapsed {pool.DoNotifyTimeElapsed(random.NextBoolean() ? MadeUpResult(pool, random) : null)}");
             }
             else if (action < 96)
@@ -201,19 +201,19 @@ public class RulesFuzzTests
 
         var writer = new WireWriter(4096);
         pool.Write(writer);
-        var balls = string.Join(",", pool.Balls.Select(ball => string.Create(CultureInfo.InvariantCulture, $"{(int)ball.Type}:{ball.X.Raw}:{ball.Y.Raw}:{ball.PocketIndex}")));
+        var balls = string.Join(",", pool.Balls.Select(ball => string.Create(CultureInfo.InvariantCulture, $"{(int)ball.Group}:{ball.X.Raw}:{ball.Y.Raw}:{ball.PocketIndex}")));
 
         return string.Create(CultureInfo.InvariantCulture,
-            $"state turn={pool.Turn} phase={(int)pool.CurrentState} groups={(int)pool.Type0}/{(int)pool.Type1} inHand={pool.InitialAimState} running={pool.Running} balls={balls} wire={Convert.ToHexString(SHA256.HashData(writer.WrittenMemory.Span))}");
+            $"state turn={pool.Turn} phase={(int)pool.Phase} groups={(int)pool.Group0}/{(int)pool.Group1} inHand={pool.InitialAimState} running={pool.Running} balls={balls} wire={Convert.ToHexString(SHA256.HashData(writer.WrittenMemory.Span))}");
     }
 
     private sealed class Recorder(List<string> log, Func<PoolGame> game) : NullPoolHandler
     {
-        public override void OnGroupsAssigned(int type0) => log.Add($"groups {(int)type0}");
+        public override void OnGroupsAssigned(BallGroup type0) => log.Add($"groups {(int)type0}");
 
-        public override void HandleCollision(int kind) => log.Add($"collision {(int)kind}");
+        public override void HandleCollision(CollisionKind kind) => log.Add($"collision {(int)kind}");
 
-        public override void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) =>
+        public override void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) =>
             log.Add(string.Create(CultureInfo.InvariantCulture, $"position {index} {(int)kind} {x.Raw} {y.Raw}"));
 
         public override void OnChooseGroup(int turn) => log.Add($"chooseGroup {turn}");

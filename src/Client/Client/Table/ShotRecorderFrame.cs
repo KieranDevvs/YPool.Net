@@ -703,7 +703,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
             Struck = false;
             _stopped = false;
             ShowBalls();
-            Area.ShowGroups(Game.Type0);
+            Area.ShowGroups(Game.Group0);
 
             if (Game.Rules.IsNineBall)
             {
@@ -721,7 +721,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
             {
                 var roll = new YVector();
                 roll.SetCoordinates(ball.Roll.X.ToFloat(), ball.Roll.Y.ToFloat());
-                Area.SetBallPosition(ball.Index, ball.InSlot ? 2 : 0, ball.X, ball.Y, roll, ball.SpinState);
+                Area.SetBallPosition(ball.Index, ball.InSlot ? BallPositionKind.Pocketed : BallPositionKind.Placed, ball.X, ball.Y, roll, ball.SpinState);
             }
         }
 
@@ -760,7 +760,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         }
 
         // ---- IPoolHandler: the game drives the drawing, as in the table window ----
-        public override void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
+        public override void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
         {
             if (!_ready)
             {

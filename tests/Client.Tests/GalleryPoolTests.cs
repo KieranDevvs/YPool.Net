@@ -6,6 +6,7 @@ using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
+using YPool.Common.Pool;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -32,7 +33,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
         public IStringLookup GetApplet() => Strings;
 
-        public void SelectMyType(int type) => Selected.Add(type);
+        public void SelectMyGroup(BallGroup group) => Selected.Add((int)group);
     }
 
     private static Scene Build(string scene, YahooContainer container)
@@ -222,9 +223,9 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
         if (scene == "pool_called")
         {
-            table.Pool.Type0 = 1024;
-            table.Pool.Type1 = 2048;
-            table.OnGroupsAssigned(1024);
+            table.Pool.Group0 = BallGroup.Solids;
+            table.Pool.Group1 = BallGroup.Stripes;
+            table.OnGroupsAssigned(BallGroup.Solids);
             table.Pool.SelectedSlotIndex = 2;
             table.OnPocketSelected(2);
         }

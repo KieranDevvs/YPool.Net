@@ -316,8 +316,8 @@ internal sealed class ClientReplay
                 table.CallPocket(reader.ReadInt());
                 return;
             case 0x95:
-                var type = reader.ReadInt();
-                table.ChooseMyGroup(table.MySeat == 1 ? (type == 1024 ? 2048 : 1024) : type);
+                var group = (BallGroup)reader.ReadInt();
+                table.ChooseMyGroup(table.MySeat == 1 ? (group == BallGroup.Solids ? BallGroup.Stripes : BallGroup.Solids) : group);
                 return;
             case 0x9a:
                 table.PlaceBall(reader.ReadInt(), reader.ReadInt(), reader.ReadInt());

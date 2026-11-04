@@ -55,7 +55,7 @@ public sealed partial class NineBallSetup : PoolSetup
 
     public override int GetSlotIndex() => -1;
 
-    public override int GetState()
+    public override RulesVerdict JudgeShot()
     {
         var gameOver = false;
         var foul = false;
@@ -117,7 +117,7 @@ public sealed partial class NineBallSetup : PoolSetup
 
         if (gameOver)
         {
-            return 1;
+            return RulesVerdict.GameOver;
         }
 
         if (foul)
@@ -139,7 +139,7 @@ public sealed partial class NineBallSetup : PoolSetup
             Pool.SetInitialAimState(false);
         }
 
-        return 0;
+        return RulesVerdict.Continue;
     }
 
     public override PoolBall? WhiteBall => _whiteBall;

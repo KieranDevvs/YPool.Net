@@ -382,7 +382,7 @@ public class PoolAreaBehaviourTests
         Assert.DoesNotContain(table.Log, entry => entry.StartsWith("setSlot", StringComparison.Ordinal));
 
         table.Start();
-        table.Pool.CurrentState = 1;
+        table.Pool.Phase = GamePhase.Moving;
         headless.Send(MouseEventKind.Down, aimerX + 33, aimerY + 33);
         Assert.DoesNotContain(table.Log, entry => entry.StartsWith("setSlot", StringComparison.Ordinal));
     }

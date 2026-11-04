@@ -18,15 +18,15 @@ public class NullPoolHandler : IPoolHandler
 
     public virtual void OnTurnTimeElapsed() { }
 
-    public virtual void OnGroupsAssigned(int type0) { }
+    public virtual void OnGroupsAssigned(BallGroup group0) { }
 
-    public virtual void HandleCollision(int kind) { }
+    public virtual void HandleCollision(CollisionKind kind) { }
 
     public virtual void HandleFirstContact(PoolBall ball) { }
 
     public virtual void HandleIterate() { }
 
-    public virtual void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) { }
+    public virtual void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) { }
 
     public virtual void HandleShiftFromIntersect() { }
 

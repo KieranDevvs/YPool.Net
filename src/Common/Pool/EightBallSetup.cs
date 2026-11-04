@@ -23,7 +23,7 @@ public sealed partial class EightBallSetup : PoolSetup
 
     public override int GetSlotIndex()
     {
-        var group = Pool.Turn != 0 ? Pool.Type1 : Pool.Type0;
+        var group = Pool.Turn != 0 ? Pool.Group1 : Pool.Group0;
 
         if (group == 0)
         {
@@ -39,7 +39,7 @@ public sealed partial class EightBallSetup : PoolSetup
 
         for (var j = 0; j < onTable.Count; j++)
         {
-            if (onTable[j].Type == group)
+            if (onTable[j].Group == group)
             {
                 return -1;
             }
@@ -48,7 +48,7 @@ public sealed partial class EightBallSetup : PoolSetup
         return 1;
     }
 
-    public override int GetState()
+    public override RulesVerdict JudgeShot()
     {
         var winFlag = true;
         var turnChanged = true;
@@ -60,7 +60,7 @@ public sealed partial class EightBallSetup : PoolSetup
             foul = true;
         }
 
-        var group = Pool.Turn != 0 ? Pool.Type1 : Pool.Type0;
+        var group = Pool.Turn != 0 ? Pool.Group1 : Pool.Group0;
 
         if (Pool.Pocketed)
         {
@@ -72,7 +72,7 @@ public sealed partial class EightBallSetup : PoolSetup
                     Pool.PlaceBallAvoidingOverlap(Pool.GetBall(0), InitialPositions[0].X, InitialPositions[0].Y);
                     Pool.SetInitialAimState(true);
 
-                    return 0;
+                    return RulesVerdict.Continue;
                 }
             }
             else if (_whiteBall.InSlot)
@@ -83,17 +83,17 @@ public sealed partial class EightBallSetup : PoolSetup
 
         if (Pool.Pocketed)
         {
-            if (Pool.Type0 != 0)
+            if (Pool.Group0 != BallGroup.None)
             {
                 if (Pool.TurnPocketed.Contains(_blackBall))
                 {
-                    if (!TypeOnTable(group) && Pool.TurnCollided && Pool.FirstCollidedBall!.Type == 0)
+                    if (!GroupOnTable(group) && Pool.TurnCollided && Pool.FirstCollidedBall!.Group == BallGroup.None)
                     {
                         var ownBallPocketed = false;
 
                         for (var j = 0; j < Pool.TurnPocketed.Count; j++)
                         {
-                            if (Pool.TurnPocketed[j].Type != group)
+                            if (Pool.TurnPocketed[j].Group != group)
                             {
                                 continue;
                             }
@@ -118,13 +118,13 @@ public sealed partial class EightBallSetup : PoolSetup
                         winFlag = Pool.FirstStrike;
                     }
                 }
-                else if (Pool.TurnCollided && Pool.FirstCollidedBall!.Type == group)
+                else if (Pool.TurnCollided && Pool.FirstCollidedBall!.Group == group)
                 {
                     var ownBallPocketed = false;
 
                     for (var k = 0; k < Pool.TurnPocketed.Count; k++)
                     {
-                        if (Pool.TurnPocketed[k].Type != group)
+                        if (Pool.TurnPocketed[k].Group != group)
                         {
                             continue;
                         }
@@ -148,13 +148,13 @@ public sealed partial class EightBallSetup : PoolSetup
             else
             {
                 var sameGroup = true;
-                var firstType = Pool.TurnPocketed[0].Type;
+                var firstType = Pool.TurnPocketed[0].Group;
 
                 for (var pocketedIndex = 0; pocketedIndex < Pool.TurnPocketed.Count; pocketedIndex++)
                 {
-                    var ballType = Pool.TurnPocketed[pocketedIndex].Type;
+                    var ballType = Pool.TurnPocketed[pocketedIndex].Group;
 
-                    if (ballType == 0 || ballType == firstType)
+                    if (ballType == BallGroup.None || ballType == firstType)
                     {
                         continue;
                     }
@@ -166,7 +166,7 @@ public sealed partial class EightBallSetup : PoolSetup
 
                 if (sameGroup)
                 {
-                    var other = firstType != 1024 ? 0x400 : 0x800;
+                    var other = firstType != BallGroup.Solids ? BallGroup.Solids : BallGroup.Stripes;
 
                     if (!Pool.FirstStrike && Pool.FirstCollidedBall is not null && !ReferenceEquals(Pool.FirstCollidedBall, _blackBall))
                     {
@@ -192,7 +192,7 @@ public sealed partial class EightBallSetup : PoolSetup
                         Pool.SetInitialAimState(false);
                     }
 
-                    return 2;
+                    return RulesVerdict.ChooseGroup;
                 }
 
                 turnChanged = !Pool.IsOnTable(_whiteBall) || ReferenceEquals(Pool.FirstCollidedBall, _blackBall);
@@ -204,7 +204,7 @@ public sealed partial class EightBallSetup : PoolSetup
 
         if (gameOver)
         {
-            return 1;
+            return RulesVerdict.GameOver;
         }
 
         if (foul)
@@ -221,7 +221,7 @@ public sealed partial class EightBallSetup : PoolSetup
             Pool.SetInitialAimState(false);
         }
 
-        return 0;
+        return RulesVerdict.Continue;
     }
 
     public override PoolBall? WhiteBall => _whiteBall;
@@ -239,11 +239,11 @@ public sealed partial class EightBallSetup : PoolSetup
             return true;
         }
 
-        var group = Pool.Turn != 0 ? Pool.Type1 : Pool.Type0;
+        var group = Pool.Turn != 0 ? Pool.Group1 : Pool.Group0;
 
         if (ReferenceEquals(Pool.FirstCollidedBall, _blackBall))
         {
-            return TypeOnTable(group);
+            return GroupOnTable(group);
         }
 
         if (group == 0 || Pool.GroupsJustAssigned)
@@ -251,7 +251,7 @@ public sealed partial class EightBallSetup : PoolSetup
             return false;
         }
 
-        return Pool.FirstCollidedBall!.Type != group;
+        return Pool.FirstCollidedBall!.Group != group;
     }
 
     public override bool IsWhiteBall(PoolBall ball) => ReferenceEquals(ball, _whiteBall);
@@ -260,14 +260,14 @@ public sealed partial class EightBallSetup : PoolSetup
 
     public override bool CanPlaceBall(PoolBall ball) => IsWhiteBall(ball) && Pool.GetInitialAimState();
 
-    /// <summary>Java <c>typePocketed</c> (misnamed): some ball of <paramref name="type"/> is still on the table.</summary>
-    private bool TypeOnTable(int type)
+    /// <summary>Java <c>typePocketed</c> (misnamed): some ball of <paramref name="group"/> is still on the table.</summary>
+    private bool GroupOnTable(BallGroup group)
     {
         var balls = Pool.Balls;
 
         for (var j = 0; j < balls.Length; j++)
         {
-            if (!balls[j].InSlot && balls[j].Type == type)
+            if (!balls[j].InSlot && balls[j].Group == group)
             {
                 return true;
             }

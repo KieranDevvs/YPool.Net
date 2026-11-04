@@ -4,6 +4,7 @@ using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
+using YPool.Common.Pool;
 
 namespace YPool.Client.Tests;
 
@@ -27,7 +28,7 @@ public class PoolEditorBehaviourTests
 
         public IStringLookup GetApplet() => new ClientStringLookup(YPool.Client.Core.Text.ClientStrings.Load("us"));
 
-        public void SelectMyType(int type) => Log.Add($"type:{type}");
+        public void SelectMyGroup(BallGroup group) => Log.Add($"type:{(int)group}");
     }
 
     private static (Headless H, T Panel) Show<T>(T panel)

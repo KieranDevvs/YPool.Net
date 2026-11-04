@@ -751,7 +751,7 @@ public abstract class Table : IGameHandler
         for (var i = 0; i < StartedPlayers.Length; i++)
         {
             var player = players[i];
-            var outcome = wonTurn[i] == 1 ? GameOutcome.Win : wonTurn[i] == 2 ? GameOutcome.Loss : GameOutcome.Draw;
+            var outcome = wonTurn[i] == (int)SeatResult.Won ? GameOutcome.Win : wonTurn[i] == (int)SeatResult.Lost ? GameOutcome.Loss : GameOutcome.Draw;
             player?.Profile?.RecordResult(outcome, newRating[i]);
             var delta = newRating[i] - oldRating[i];
             entry.OldRatings[i] = oldRating[i];

@@ -35,6 +35,11 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `Font.PLAIN`/`BOLD`/`ITALIC` | `Drawing.FontStyle` (flags) | |
 | the label's alignment and the scroll bar's orientation ints | `Toolkit.TextAlignment`, `Toolkit.ScrollBarOrientation` | |
 | the aim's marker style ints | `Pool.AimMarkerStyle` | |
+| `PoolBall.type`, `Pool.m_type0`/`m_type1` (0, 0x400, 0x800) | `PoolBall.Group`, `PoolGame.Group0`/`Group1`: `Pool.BallGroup` (`None`, `Solids`, `Stripes`) | `selectType` is `SelectGroup`, `selectMyType` `SelectMyGroup` |
+| `Pool.m_currentState` (0, 1, 2, 3) | `PoolGame.Phase`: `Pool.GamePhase` (`Aiming`, `Moving`, `Reserved`, `ChoosingGroup`) | |
+| `Setup.getState()` (0, 1, 2) | `ISetup.JudgeShot()`: `Pool.RulesVerdict` (`Continue`, `GameOver`, `ChooseGroup`) | |
+| the handler's position kinds (0–3) and collision kinds (0–4) | `Pool.BallPositionKind`, `Pool.CollisionKind` | |
+| the game-over bytes (1 win, 2 loss) | `Games.SeatResult` | the wire and the game log keep the numbers |
 | `getX()`/`setX(…)`, `isX()` accessor methods | properties `X`, `IsX` | the converted ones are listed in `tools/CodeStyle/properties.tsv`; accessors that compute stay methods |
 | `PoolSetup.getProperty("SLOTS")` and the other string keys | `PoolContext.Geometry` members (`Pockets`, `Obstacles`, `PlayArea`…); `INIT_TIME_PER_MOVE` is `PoolGame.InitialTimePerMove` | |
 | `String.trim` (Java's) | `Room.TextTrimming.Trim` | trims everything up to U+0020 |

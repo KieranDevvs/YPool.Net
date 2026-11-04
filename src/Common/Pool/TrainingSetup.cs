@@ -27,7 +27,7 @@ public sealed partial class TrainingSetup : PoolSetup
     /// </summary>
     internal static int TrainingSlotIndex(PoolGame pool)
     {
-        var group = pool.Turn != 0 ? pool.Type1 : pool.Type0;
+        var group = pool.Turn != 0 ? pool.Group1 : pool.Group0;
 
         if (group == 0)
         {
@@ -38,7 +38,7 @@ public sealed partial class TrainingSetup : PoolSetup
 
         for (var j = 0; j < onTable.Count; j++)
         {
-            if (onTable[j].Type == group)
+            if (onTable[j].Group == group)
             {
                 return -1;
             }
@@ -47,10 +47,10 @@ public sealed partial class TrainingSetup : PoolSetup
         return (int)pool.Context.MathRandom() * 6 + 1;
     }
 
-    public override int GetState()
+    public override RulesVerdict JudgeShot()
     {
         TurnChanged = false;
-        return 0;
+        return RulesVerdict.Continue;
     }
 
     public override PoolBall? WhiteBall => null;
@@ -64,14 +64,14 @@ public sealed partial class TrainingSetup : PoolSetup
             return true;
         }
 
-        var group = pool.Turn != 0 ? pool.Type1 : pool.Type0;
+        var group = pool.Turn != 0 ? pool.Group1 : pool.Group0;
 
         if (group == 0)
         {
             return false;
         }
 
-        return pool.FirstCollidedBall.Type != group;
+        return pool.FirstCollidedBall.Group != group;
     }
 
     public override bool IsWhiteBall(PoolBall ball) => true;

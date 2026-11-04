@@ -19,10 +19,10 @@ public sealed partial class NineBallTrainingSetup : PoolSetup
 
     public override int GetSlotIndex() => TrainingSetup.TrainingSlotIndex(Pool);
 
-    public override int GetState()
+    public override RulesVerdict JudgeShot()
     {
         TurnChanged = false;
-        return 0;
+        return RulesVerdict.Continue;
     }
 
     public override PoolBall? WhiteBall => null;

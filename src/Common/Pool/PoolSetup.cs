@@ -27,7 +27,7 @@ public abstract partial class PoolSetup : ISetup
 
     public virtual int GetSlotIndex() => -1;
 
-    public virtual int GetState() => 0;
+    public virtual RulesVerdict JudgeShot() => RulesVerdict.Continue;
 
     public virtual PoolBall? WhiteBall => null;
 

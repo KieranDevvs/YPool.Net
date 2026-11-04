@@ -136,19 +136,19 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
 
         Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.Type0);
+        Area.ShowGroups(Pool.Group0);
         int targetBall;
 
         if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
         {
-            Area.ShowGroups(-1);
+            Area.ShowGroups(BallGroup.None);
             Area.ShowTargetBall(Pool.Turn, targetBall);
         }
     }
 
-    public override void OnGroupsAssigned(int type0) => Area.ShowGroups(type0);
+    public override void OnGroupsAssigned(BallGroup type0) => Area.ShowGroups(type0);
 
-    public override void HandleSetPosition(int index, int kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
+    public override void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
     {
         var rollVector = new YVector();
 
@@ -174,7 +174,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         Area.ShowCue();
         Area.Activate();
         Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.Type0);
+        Area.ShowGroups(Pool.Group0);
 
         if (Pool.Rules.IsNineBall)
         {
@@ -185,7 +185,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
         if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
         {
-            Area.ShowGroups(-1);
+            Area.ShowGroups(BallGroup.None);
             Area.ShowTargetBall(Pool.Turn, targetBall);
         }
 
@@ -221,7 +221,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
         if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
         {
-            Area.ShowGroups(-1);
+            Area.ShowGroups(BallGroup.None);
             Area.ShowTargetBall(turn, targetBall);
         }
 
@@ -278,7 +278,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
     {
         Area.Deactivate();
 
-        if (!Pool.Running || Pool.CurrentState != 0)
+        if (!Pool.Running || Pool.Phase != GamePhase.Aiming)
         {
             Area.HideCue();
         }

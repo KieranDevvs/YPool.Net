@@ -5,6 +5,7 @@ using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
+using YPool.Common.Pool;
 
 namespace YPool.Client.Tests;
 
@@ -58,7 +59,7 @@ public sealed class PoolSoundTests : IAsyncLifetime
     {
         foreach (var kind in kinds)
         {
-            ((IPoolAreaHandler)window).HandleCollision(kind);
+            ((IPoolAreaHandler)window).HandleCollision((CollisionKind)kind);
         }
 
         window.HandleTimer(ClientTime.NowMilliseconds);

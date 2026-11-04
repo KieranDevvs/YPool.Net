@@ -60,7 +60,7 @@ public class ShotRecorderTests
         var turnNumber = table.Pool.TurnNumber;
         Assert.True(table.Strike(new ShotRequest(0, cueTip, new YIPoint(), new YIPoint(), -1, power)));
         _server.RunUntil(() => players.AliceTable.Pool.TurnNumber > turnNumber && players.BobTable.Pool.TurnNumber > turnNumber
-            && players.AliceTable.Pool.CurrentState == 0 && players.BobTable.Pool.CurrentState == 0
+            && players.AliceTable.Pool.Phase == GamePhase.Aiming && players.BobTable.Pool.Phase == GamePhase.Aiming
             && (players.AliceShots.Captures.Count == 0 || players.AliceShots.Captures[^1].Server is not null)
             && players.BobShots.Captures[^1].Server is not null, 60_000);
     }

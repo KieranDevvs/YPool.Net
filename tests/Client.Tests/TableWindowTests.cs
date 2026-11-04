@@ -14,6 +14,7 @@ using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
+using YPool.Common.Pool;
 using YPool.Server;
 using YPool.Server.Rooms;
 using YPool.Server.Tests;
@@ -189,7 +190,7 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
 
         shooter.Strike();
         TickUntil(context, () => shooter.Client.Pool.TurnNumber > turnNumber && watcher.Client.Pool.TurnNumber > turnNumber
-            && shooter.Client.Pool.CurrentState == 0 && watcher.Client.Pool.CurrentState == 0, "shot settled", 30_000);
+            && shooter.Client.Pool.Phase == GamePhase.Aiming && watcher.Client.Pool.Phase == GamePhase.Aiming, "shot settled", 30_000);
 
         TickFor(context, 300);
         Save(title.Frame, "table_live_after_shot");
@@ -257,7 +258,7 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
 
             shooter.Strike();
             TickUntil(context, () => shooter.Client.Pool.TurnNumber > turnNumber && watcher.Client.Pool.TurnNumber > turnNumber
-                && shooter.Client.Pool.CurrentState == 0 && watcher.Client.Pool.CurrentState == 0, "shot settled", 30_000);
+                && shooter.Client.Pool.Phase == GamePhase.Aiming && watcher.Client.Pool.Phase == GamePhase.Aiming, "shot settled", 30_000);
             TickFor(context, 300);
 
             _onFrame = null;
