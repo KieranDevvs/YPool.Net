@@ -21,7 +21,6 @@
     <EmbeddedResource Include="Assets\Images\Pool\*.png" LogicalName="YPool.Client.Assets.Images.Pool.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\Images\Avatars\*.png" LogicalName="YPool.Client.Assets.Images.Avatars.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\Images\Room\*.png" LogicalName="YPool.Client.Assets.Images.Room.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Assets\Images\Toolkit\*.png" LogicalName="YPool.Client.Assets.Images.Toolkit.%(Filename)%(Extension)" />
     <!-- Avalonia text (the browser's window title bars) uses the same sans font, as an Avalonia resource. -->
     <AvaloniaResource Include="Assets\Fonts\LiberationSans-Regular.ttf;Assets\Fonts\LiberationSans-Bold.ttf" />
     <InternalsVisibleTo Include="YPool.Client.Tests" />

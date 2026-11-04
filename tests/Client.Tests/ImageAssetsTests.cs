@@ -5,44 +5,9 @@ using YPool.Client.Toolkit;
 
 namespace YPool.Client.Tests;
 
-/// <summary>
-/// The bundled images (<see cref="ImageAssets"/>): they load exactly, and the radio button gives the pixels the
-/// original's checkbox image had (grabbed from the original), transparent white included.
-/// </summary>
+/// <summary>The bundled images (<see cref="ImageAssets"/>): they load.</summary>
 public class ImageAssetsTests
 {
-    /// <summary>The original's 12x12 pixels for the radio button (<c>Toolkit/radio.png</c>).</summary>
-    private static readonly int[] ExpectedPixels =
-    [
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F),
-        unchecked((int)0xFF000000), unchecked((int)0xFF000000), unchecked((int)0xFF000000), unchecked((int)0xFF000000), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF000000), unchecked((int)0xFF000000), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0xFF000000), unchecked((int)0xFF000000), unchecked((int)0xFFFFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF000000), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFFFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0xFF7F7F7F), unchecked((int)0xFF000000), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFFFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF000000), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFFFFFFF),
-        unchecked((int)0xFF7F7F7F), unchecked((int)0xFF000000), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFFFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF000000), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFFFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF000000), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFFFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFDFDFDF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFFFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFFFFFFFF), unchecked((int)0xFFFFFFFF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFDFDFDF), unchecked((int)0xFFDFDFDF),
-        unchecked((int)0xFFFFFFFF), unchecked((int)0xFFFFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-        unchecked((int)0xFFFFFFFF), unchecked((int)0xFFFFFFFF), unchecked((int)0xFFFFFFFF), unchecked((int)0xFFFFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF),
-    ];
-
-    [Fact]
-    public void TheRadioButtonLoadsToTheBaselinePixels()
-    {
-        var image = ImageAssets.Load("Toolkit/radio");
-
-        Assert.Equal((12, 12), (image.Width, image.Height));
-        Assert.Equal(ExpectedPixels, image.Pixels);
-    }
-
     [Fact]
     public void EveryImageListLoads()
     {

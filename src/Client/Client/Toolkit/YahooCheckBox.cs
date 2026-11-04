@@ -1,4 +1,3 @@
-using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -29,9 +28,6 @@ public class YahooCheckBox : YahooControl
 
     internal bool Enabled = true;
 
-    /// <summary>The radio-button image (decoded for every box, as in the original).</summary>
-    internal PixelImage RadioImage;
-
     public YahooCheckBox(string caption)
         : this(caption, null, false)
     {
@@ -47,7 +43,6 @@ public class YahooCheckBox : YahooControl
     {
         NextInGroup = this;
         PreviousInGroup = this;
-        RadioImage = ImageAssets.Load("Toolkit/radio");
 
         if (previous is not null)
         {
