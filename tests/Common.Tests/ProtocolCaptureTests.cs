@@ -136,4 +136,64 @@ public class ProtocolCaptureTests
         Assert.Equal("open 'beginner_lounge'", all[0].ToString());
         Assert.Equal([1, 2, 3, 4], all[1].Payload.ToArray());
     }
+
+    [Fact]
+    public void FramesSplitAcrossBuffersParseAsInOne()
+    {
+        var random = new Random(1234);
+
+        foreach (var (_, (up, down)) in LoadCapture().OrderBy(pair => pair.Key))
+        {
+            byte[] s2c = [.. down];
+            byte[] c2s = [.. up];
+            var clientKey = BinaryPrimitives.ReadInt32BigEndian(s2c.AsSpan(6));
+            var serverKey = BinaryPrimitives.ReadInt32BigEndian(s2c.AsSpan(10));
+
+            foreach (var (dir, data, key) in new[] { (FrameDirection.ClientToServer, c2s[1..], clientKey), (FrameDirection.ServerToClient, s2c[14..], serverKey) })
+            {
+                new Keystream(key).Apply(data);
+                var whole = new List<YahooFrame>();
+                Assert.Equal(data.Length, YahooFrameCodec.Parse(data, dir, whole));
+
+                // Buffers of 1 to 40 bytes, so fields straddle them; and every prefix, so partial frames are left.
+                var cuts = new List<int>();
+
+                for (var at = random.Next(1, 40); at < data.Length; at += random.Next(1, 40))
+                {
+                    cuts.Add(at);
+                }
+
+                var split = new List<YahooFrame>();
+                Assert.Equal(data.Length, YahooFrameCodec.Parse(BufferChain.Split(data, cuts), dir, split));
+                Assert.Equal(Describe(whole), Describe(split));
+
+                foreach (var end in cuts.Where((_, index) => index % 7 == 0))
+                {
+                    var prefix = data[..end];
+                    var expected = new List<YahooFrame>();
+                    var actual = new List<YahooFrame>();
+                    Assert.Equal(YahooFrameCodec.Parse(prefix, dir, expected), YahooFrameCodec.Parse(BufferChain.Split(prefix, cuts.Where(cut => cut < end)), dir, actual));
+                    Assert.Equal(Describe(expected), Describe(actual));
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("63000400000021", 33)]
+    [InlineData("6300000021", 33)]
+    public void ServerCloseFrameIsReadInBothFormsAcrossBuffers(string hex, int port)
+    {
+        var data = Convert.FromHexString(hex);
+
+        for (var cut = 1; cut < data.Length; cut++)
+        {
+            var frames = new List<YahooFrame>();
+            Assert.Equal(data.Length, YahooFrameCodec.Parse(BufferChain.Split(data, [cut]), FrameDirection.ServerToClient, frames));
+            Assert.Equal((FrameKind.Close, port), (frames.Single().Kind, frames.Single().Port));
+        }
+    }
+
+    private static string[] Describe(List<YahooFrame> frames) =>
+        [.. frames.Select(frame => $"{frame} {Convert.ToHexStringLower(frame.Payload.Span)}")];
 }

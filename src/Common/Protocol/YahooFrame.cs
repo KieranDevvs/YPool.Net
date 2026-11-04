@@ -7,7 +7,7 @@ namespace YPool.Common.Protocol;
 /// <param name="Name">yport name for <see cref="FrameKind.Open"/>, reason for <see cref="FrameKind.Fail"/>.</param>
 /// <param name="Port">Port index for open replies, close and data frames; -1 otherwise.</param>
 /// <param name="Payload">
-/// The frame's data (data frames; empty otherwise). <see cref="YahooFrameCodec.Parse"/> gives each frame its own
+/// The frame's data (data frames; empty otherwise). <see cref="YahooFrameCodec"/> gives each frame its own
 /// array, so it stays valid after the receive buffer is reused.
 /// </param>
 public readonly record struct YahooFrame(FrameKind Kind, string? Name, int Port, ReadOnlyMemory<byte> Payload)

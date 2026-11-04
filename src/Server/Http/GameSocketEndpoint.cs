@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 using YPool.Common.Protocol;
+using YPool.Server.Net;
 
 namespace YPool.Server.Http;
 
@@ -39,7 +40,7 @@ public static class GameSocketEndpoint
         await using var stream = WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: false);
         var remote = http.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
 
-        await game.RunConnectionAsync(stream, remote, http.RequestAborted);
+        await game.RunConnectionAsync(new StreamTransport(stream), socket.Abort, remote, http.RequestAborted);
 
         if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
         {

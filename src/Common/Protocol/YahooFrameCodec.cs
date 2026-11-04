@@ -1,5 +1,5 @@
 using System;
-using System.Buffers.Binary;
+using System.Buffers;
 using System.Collections.Generic;
 using YPool.Common.Protocol.Wire;
 
@@ -24,18 +24,37 @@ public static class YahooFrameCodec
     /// </summary>
     public static int Parse(ReadOnlySpan<byte> data, FrameDirection direction, List<YahooFrame> frames)
     {
-        var position = 0;
+        var cursor = new SpanCursor(data);
 
-        while (position < data.Length)
+        return (int)Parse(ref cursor, direction, frames);
+    }
+
+    /// <summary>As <see cref="Parse(ReadOnlySpan{byte}, FrameDirection, List{YahooFrame})"/>, over bytes in several buffers (a pipe's).</summary>
+    public static long Parse(ReadOnlySequence<byte> data, FrameDirection direction, List<YahooFrame> frames)
+    {
+        if (data.IsSingleSegment)
         {
-            var start = position;
-            var kind = (FrameKind)data[position++];
+            return Parse(data.FirstSpan, direction, frames);
+        }
+
+        var cursor = new SequenceCursor(data);
+
+        return Parse(ref cursor, direction, frames);
+    }
+
+    private static long Parse<TCursor>(ref TCursor data, FrameDirection direction, List<YahooFrame> frames)
+        where TCursor : IFrameCursor, allows ref struct
+    {
+        while (data.Remaining > 0)
+        {
+            var start = data.Consumed;
+            var kind = (FrameKind)data.ReadByte();
             YahooFrame frame;
 
             switch (kind)
             {
                 case FrameKind.Open:
-                    if (!TryUtf(data, ref position, out var name))
+                    if (!TryUtf(ref data, out var name))
                     {
                         return start;
                     }
@@ -44,7 +63,7 @@ public static class YahooFrameCodec
 
                     if (direction == FrameDirection.ServerToClient)
                     {
-                        if (!TryInt(data, ref position, out port))
+                        if (!data.TryReadInt(out port))
                         {
                             return start;
                         }
@@ -53,7 +72,7 @@ public static class YahooFrameCodec
                     frame = new YahooFrame(kind, name, port, default);
                     break;
                 case FrameKind.Fail:
-                    if (!TryUtf(data, ref position, out var reason))
+                    if (!TryUtf(ref data, out var reason))
                     {
                         return start;
                     }
@@ -65,18 +84,18 @@ public static class YahooFrameCodec
                     {
                         // The original server wrote a stray short 4 before the port;
                         // the C# server doesn't. Port indices are small, so a real index never starts 00 04.
-                        if (data.Length - position < 2)
+                        if (!data.TryPeekShort(out var first))
                         {
                             return start;
                         }
 
-                        if (data[position] == 0 && data[position + 1] == 4)
+                        if (first == 4)
                         {
-                            position += 2;
+                            data.Skip(2);
                         }
                     }
 
-                    if (!TryInt(data, ref position, out var closed))
+                    if (!data.TryReadInt(out var closed))
                     {
                         return start;
                     }
@@ -85,7 +104,7 @@ public static class YahooFrameCodec
                     break;
                 case FrameKind.Data:
                 case FrameKind.LargeData:
-                    if (!TryInt(data, ref position, out var dataPort))
+                    if (!data.TryReadInt(out var dataPort))
                     {
                         return start;
                     }
@@ -94,17 +113,14 @@ public static class YahooFrameCodec
 
                     if (kind == FrameKind.Data)
                     {
-                        if (data.Length - position < 2)
+                        if (!data.TryReadShort(out length))
                         {
                             return start;
                         }
-
-                        length = BinaryPrimitives.ReadUInt16BigEndian(data[position..]);
-                        position += 2;
                     }
                     else
                     {
-                        if (!TryInt(data, ref position, out length))
+                        if (!data.TryReadInt(out length))
                         {
                             return start;
                         }
@@ -115,13 +131,12 @@ public static class YahooFrameCodec
                         }
                     }
 
-                    if (data.Length - position < length)
+                    if (data.Remaining < length)
                     {
                         return start;
                     }
 
-                    frame = new YahooFrame(kind, null, dataPort, data.Slice(position, length).ToArray());
-                    position += length;
+                    frame = new YahooFrame(kind, null, dataPort, data.ReadBytes(length));
                     break;
                 case FrameKind.Exit:
                     frame = new YahooFrame(kind, null, -1, default);
@@ -133,7 +148,7 @@ public static class YahooFrameCodec
             frames.Add(frame);
         }
 
-        return position;
+        return data.Consumed;
     }
 
     public static void WriteOpen(WireWriter writer, string yport)
@@ -160,38 +175,17 @@ public static class YahooFrameCodec
         writer.Write(payload);
     }
 
-    private static bool TryInt(ReadOnlySpan<byte> data, ref int position, out int value)
-    {
-        if (data.Length - position < 4)
-        {
-            value = 0;
-            return false;
-        }
-
-        value = BinaryPrimitives.ReadInt32BigEndian(data[position..]);
-        position += 4;
-
-        return true;
-    }
-
-    private static bool TryUtf(ReadOnlySpan<byte> data, ref int position, out string? value)
+    private static bool TryUtf<TCursor>(ref TCursor data, out string? value)
+        where TCursor : IFrameCursor, allows ref struct
     {
         value = null;
 
-        if (data.Length - position < 2)
+        if (!data.TryReadShort(out var length) || data.Remaining < length)
         {
             return false;
         }
 
-        int length = BinaryPrimitives.ReadUInt16BigEndian(data[position..]);
-
-        if (data.Length - position - 2 < length)
-        {
-            return false;
-        }
-
-        value = WireText.Decode(data.Slice(position + 2, length));
-        position += 2 + length;
+        value = data.ReadText(length);
 
         return true;
     }

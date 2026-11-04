@@ -1,10 +1,13 @@
 using System;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Pipelines;
 using System.Linq;
 using System.Net.Sockets;
 using System.Net.WebSockets;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Channels;
@@ -20,13 +23,18 @@ namespace YPool.Server.Net;
 /// One connection (TCP, or the browser client's WebSocket) speaking the legacy Yahoo games protocol:
 /// the handshake, the XOR keystreams, and multiplexed room channels ("ports").
 /// Reading and writing run on their own tasks; every frame is handed to the game loop in arrival order.
-/// <para>Outgoing frames are encoded straight into a buffer (so a broadcast costs no allocation per recipient)
-/// that the write loop swaps out, encrypts and writes in one go. The byte stream is the same as writing each frame
-/// on its own: the keystream runs over the stream in order, and clients read a stream.</para>
+/// <para>Frames are parsed where they arrive, in the transport's buffers. Outgoing frames are encoded straight into a
+/// buffer (so a broadcast costs no allocation per recipient) that the write loop swaps out, encrypts and writes in one
+/// go. The byte stream is the same as writing each frame on its own: the keystream runs over the stream in order, and
+/// clients read a stream.</para>
 /// </summary>
 public sealed class LegacyConnection
 {
-    private readonly Stream _stream;
+    /// <summary>The longest frame a client may send, its type byte and header included.</summary>
+    public const int MaxFrameLength = 16 * 1024 * 1024;
+
+    private readonly IDuplexPipe _transport;
+    private readonly Action _abort;
     private readonly Lobby _lobby;
     private readonly IGameScheduler _loop;
     private readonly ILogger _log;
@@ -44,9 +52,16 @@ public sealed class LegacyConnection
     private readonly CancellationTokenSource _cancellation = new();
     private int _closed;
 
-    public LegacyConnection(Stream stream, string remoteAddress, Lobby lobby, IGameScheduler loop, ILogger log)
+    /// <param name="transport">The connection's bytes.</param>
+    /// <param name="abort">Closes the connection at once, discarding what hasn't been sent (after a write that stalled).</param>
+    /// <param name="remoteAddress">The client's address.</param>
+    /// <param name="lobby">The rooms.</param>
+    /// <param name="loop">The game loop.</param>
+    /// <param name="log">Where problems are logged.</param>
+    public LegacyConnection(IDuplexPipe transport, Action abort, string remoteAddress, Lobby lobby, IGameScheduler loop, ILogger log)
     {
-        _stream = stream;
+        _transport = transport;
+        _abort = abort;
         RemoteAddress = remoteAddress;
         _lobby = lobby;
         _loop = loop;
@@ -66,12 +81,10 @@ public sealed class LegacyConnection
         {
             // Handshake (in the original's order): "YAHOO!", wait for 'Y', then the two keys. The first key is the one the
             // client encrypts with (the server's decode key), the second the one the server encrypts with.
-            await _stream.WriteAsync(YahooFrameCodec.ServerHello, cancellationToken);
-            await _stream.FlushAsync(cancellationToken);
-            var hello = new byte[1];
-            await _stream.ReadExactlyAsync(hello, cancellationToken);
+            await _transport.Output.WriteAsync(YahooFrameCodec.ServerHello, cancellationToken);
+            var hello = await ReadHelloAsync(cancellationToken);
 
-            if (hello[0] != YahooFrameCodec.ClientHello)
+            if (hello != YahooFrameCodec.ClientHello)
             {
                 throw new InvalidDataException("Illegal connection proxy header");
             }
@@ -81,8 +94,7 @@ public sealed class LegacyConnection
             var keys = new byte[8];
             BinaryPrimitives.WriteInt32BigEndian(keys, decodeKey);
             BinaryPrimitives.WriteInt32BigEndian(keys.AsSpan(4), encodeKey);
-            await _stream.WriteAsync(keys, cancellationToken);
-            await _stream.FlushAsync(cancellationToken);
+            await _transport.Output.WriteAsync(keys, cancellationToken);
 
             writer = WriteLoopAsync(new Keystream(encodeKey), cancellationToken);
             await ReadLoopAsync(new Keystream(decodeKey), cancellationToken);
@@ -112,56 +124,91 @@ public sealed class LegacyConnection
                 }
             }
 
-            await _stream.DisposeAsync();
+            await _transport.Input.CompleteAsync();
+            await _transport.Output.CompleteAsync();
         }
+    }
+
+    /// <summary>The client's one-byte reply to the hello; anything after it is left for the read loop.</summary>
+    private async Task<byte> ReadHelloAsync(CancellationToken cancellationToken)
+    {
+        var result = await _transport.Input.ReadAtLeastAsync(1, cancellationToken);
+
+        if (result.Buffer.IsEmpty)
+        {
+            throw new EndOfStreamException();
+        }
+
+        var hello = result.Buffer.FirstSpan[0];
+        _transport.Input.AdvanceTo(result.Buffer.GetPosition(1));
+
+        return hello;
     }
 
     private async Task ReadLoopAsync(Keystream decoder, CancellationToken cancellationToken)
     {
-        var buffer = new byte[64 * 1024];
-        var filled = 0;
+        var input = _transport.Input;
         var frames = new List<YahooFrame>();
+        // How much of the start of the buffer is already decrypted: the partial frame the last read left.
+        long decrypted = 0;
 
         while (true)
         {
-            if (filled == buffer.Length)
+            var result = await input.ReadAsync(cancellationToken);
+            var buffer = result.Buffer;
+            Decrypt(decoder, buffer.Slice(decrypted));
+            var unparsed = buffer;
+
+            // Parsed at most MaxFrameLength bytes at a time: a longer frame is refused once that much of it has come.
+            while (true)
             {
-                if (buffer.Length >= 16 * 1024 * 1024)
+                var window = unparsed.Length > MaxFrameLength ? unparsed.Slice(0, MaxFrameLength) : unparsed;
+                frames.Clear();
+                var used = YahooFrameCodec.Parse(window, FrameDirection.ClientToServer, frames);
+
+                foreach (var frame in frames)
+                {
+                    if (frame.Kind == FrameKind.Exit)
+                    {
+                        return;
+                    }
+
+                    var postedFrame = frame;
+                    _loop.Post(() => Handle(postedFrame));
+                }
+
+                unparsed = unparsed.Slice(used);
+
+                if (window.Length < MaxFrameLength)
+                {
+                    break;
+                }
+
+                if (used == 0)
                 {
                     throw new InvalidDataException("Frame too large");
                 }
-
-                Array.Resize(ref buffer, buffer.Length * 2);
             }
 
-            var bytesRead = await _stream.ReadAsync(buffer.AsMemory(filled), cancellationToken);
+            input.AdvanceTo(unparsed.Start, buffer.End);
+            decrypted = unparsed.Length;
 
-            if (bytesRead == 0)
+            if (result.IsCompleted)
             {
                 return;
             }
+        }
+    }
 
-            decoder.Apply(buffer.AsSpan(filled, bytesRead));
-            filled += bytesRead;
-            frames.Clear();
-            var used = YahooFrameCodec.Parse(buffer.AsSpan(0, filled), FrameDirection.ClientToServer, frames);
-
-            if (used > 0)
-            {
-                Buffer.BlockCopy(buffer, used, buffer, 0, filled - used);
-                filled -= used;
-            }
-
-            foreach (var frame in frames)
-            {
-                if (frame.Kind == FrameKind.Exit)
-                {
-                    return;
-                }
-
-                var postedFrame = frame;
-                _loop.Post(() => Handle(postedFrame));
-            }
+    /// <summary>
+    /// Decrypts received bytes where they are. A pipe hands its buffers over read-only, but these are the
+    /// connection's own (the transport's, read by this connection alone), so writing to them is safe.
+    /// </summary>
+    private static void Decrypt(Keystream decoder, ReadOnlySequence<byte> bytes)
+    {
+        foreach (var segment in bytes)
+        {
+            decoder.Apply(MemoryMarshal.AsMemory(segment).Span);
         }
     }
 
@@ -197,10 +244,27 @@ public sealed class LegacyConnection
                 var bytes = batch.WrittenMemory;
                 encoder.Apply(bytes.Span);
                 stall.CancelAfter(WriteTimeout);
-                await _stream.WriteAsync(bytes, stall.Token);
-                await _stream.FlushAsync(stall.Token);
+                FlushResult flushed;
+
+                try
+                {
+                    flushed = await _transport.Output.WriteAsync(bytes, stall.Token);
+                }
+                catch
+                {
+                    // A write that stalled or failed: what is still waiting to go would never get out.
+                    _abort();
+                    throw;
+                }
+
                 stall.CancelAfter(Timeout.InfiniteTimeSpan);
                 batch.Clear();
+
+                if (flushed.IsCompleted)
+                {
+                    // The client is gone.
+                    return;
+                }
             }
         }
         finally
