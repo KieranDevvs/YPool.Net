@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using YPool.Client.Room;
 
 namespace YPool.Client.Tests;
@@ -14,31 +15,42 @@ internal sealed class FakeLoginView : ILoginView
 
     public bool Open { get; private set; }
 
+    public bool Busy { get; private set; }
+
+    /// <summary>Every call the room made, in order (e.g. <c>SetMessage Signing in...</c>, <c>ShowSignIn</c>).</summary>
+    public List<string> Calls { get; } = [];
+
     public void SetBusy(bool busy)
     {
+        Busy = busy;
+        Calls.Add($"SetBusy {busy}");
     }
 
-    public void SetMessage(string? message) => Message = message;
-
-    public void SetUsername(string? name)
+    public void SetMessage(string? message)
     {
+        Message = message;
+        Calls.Add($"SetMessage {message}");
     }
 
-    public void ShowSignIn()
+    public void SetUsername(string? name) => Calls.Add($"SetUsername {name}");
+
+    public void ShowSignIn() => Calls.Add("ShowSignIn");
+
+    public void ShowRegister() => Calls.Add("ShowRegister");
+
+    public void ShowChangePassword() => Calls.Add("ShowChangePassword");
+
+    void ILoginView.Open()
     {
+        Open = true;
+        Calls.Add("Open");
     }
 
-    public void ShowRegister()
+    public void HideDialog()
     {
+        Open = false;
+        Calls.Add("HideDialog");
     }
-
-    public void ShowChangePassword()
-    {
-    }
-
-    void ILoginView.Open() => Open = true;
-
-    public void HideDialog() => Open = false;
 
     public void Submit(LoginMode mode, params string[] fields) => Submitted?.Invoke(mode, fields);
 
