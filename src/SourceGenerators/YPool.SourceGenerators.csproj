@@ -10,8 +10,6 @@
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);RS2008</NoWarn>
-    <!-- netstandard2.0 has no nullable annotations on the BCL. -->
-    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
