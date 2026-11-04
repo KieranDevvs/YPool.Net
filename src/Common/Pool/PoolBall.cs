@@ -399,11 +399,11 @@ public sealed class PoolBall : YIPoint, IWireSerializable
         var normal = Obstacle.NormalFor(this);
         var spinLoss = Fixed.Zero;
         var normalSpeed = Velocity.Projection(normal).Abs();
-        var speedLoss = Fixed.Multiply(normalSpeed, context.Quarter);
+        var speedLoss = normalSpeed * context.Quarter;
 
         if (Roll.IsNonZero())
         {
-            var amount = Fixed.Multiply(normalSpeed, context.CushionRollLossFactor);
+            var amount = normalSpeed * context.CushionRollLossFactor;
             normal.CopyTo(_direction);
             _direction.Normalize();
             _direction.Multiply(amount);
@@ -411,13 +411,13 @@ public sealed class PoolBall : YIPoint, IWireSerializable
         }
 
         var angle = Velocity.AngleFrom(normal);
-        Velocity.Rotate(Fixed.Multiply(angle, Fixed.Two));
+        Velocity.Rotate(angle * Fixed.Two);
         Velocity.Negate2();
         Velocity.Shorten(speedLoss);
 
         if (SpinState.AbsSpin > Fixed.Zero)
         {
-            var spinChange = Fixed.Multiply(context.CushionSpinFactor, normalSpeed);
+            var spinChange = context.CushionSpinFactor * normalSpeed;
             spinChange = SpinState.Spin <= Fixed.Zero ? -spinChange : spinChange;
             var appliedSpin = SpinState.AbsSpin <= spinChange.Abs() ? SpinState.Spin : spinChange;
             normal.CopyTo(_direction);
@@ -525,18 +525,18 @@ public sealed class PoolBall : YIPoint, IWireSerializable
         }
 
         var englishLength = englishOffset.Abs();
-        var english = Fixed.Divide(englishLength, Radius);
+        var english = englishLength / Radius;
         Fixed speed;
 
         if (englishLength != Fixed.Zero)
         {
-            speed = Fixed.Divide(Fixed.Multiply(Fixed.Multiply(Fixed.FromFloat(30F), power), Fixed.FromFloat(0.001F)), Fixed.FromFloat(0.157F));
-            var offCentre = (Fixed.FromInt(1) - Fixed.Multiply(english, english)).Sqrt();
-            speed = Fixed.Multiply(speed, offCentre);
+            speed = Fixed.FromFloat(30F) * power * Fixed.FromFloat(0.001F) / Fixed.FromFloat(0.157F);
+            var offCentre = (Fixed.One - english * english).Sqrt();
+            speed *= offCentre;
         }
         else
         {
-            speed = Fixed.Divide(Fixed.Multiply(Fixed.Multiply(Fixed.FromFloat(30F), power), Fixed.FromFloat(0.001F)), Fixed.FromFloat(0.157F));
+            speed = Fixed.FromFloat(30F) * power * Fixed.FromFloat(0.001F) / Fixed.FromFloat(0.157F);
         }
 
         var direction = new YIVector(X - cueTip.X, Y - cueTip.Y);
@@ -548,9 +548,7 @@ public sealed class PoolBall : YIPoint, IWireSerializable
 
         if (englishLength != Fixed.Zero)
         {
-            var spin = Fixed.Divide(
-                Fixed.Multiply(Fixed.FromFloat(30F), Fixed.Multiply(power, Fixed.Multiply(Fixed.FromFloat(0.001F), Fixed.Multiply(Fixed.FromFloat(2.5F), english)))),
-                Fixed.Multiply(Fixed.FromFloat(0.157F), Radius));
+            var spin = (Fixed.FromFloat(30F) * (power * (Fixed.FromFloat(0.001F) * (Fixed.FromFloat(2.5F) * english)))) / (Fixed.FromFloat(0.157F) * Radius);
 
             var spinDir = new YIVector(englishOffset.X, -1 * englishOffset.Y);
             spinDir.Normalize();
@@ -558,9 +556,9 @@ public sealed class PoolBall : YIPoint, IWireSerializable
 
             var roll = Velocity.Copy();
             roll.Normalize();
-            roll.Multiply(Fixed.Multiply(spinDir.Y, Radius));
+            roll.Multiply(spinDir.Y * Radius);
             Roll.SetFrom(roll);
-            SpinState.SetSpin(Fixed.Multiply(spinDir.X, Fixed.Two));
+            SpinState.SetSpin(spinDir.X * Fixed.Two);
         }
 
         Sliding = true;
@@ -632,16 +630,16 @@ public sealed class PoolBall : YIPoint, IWireSerializable
         Fixed64 wideVelocityDeltaY = dvy;
         Fixed64 wideDeltaX = deltaX;
         Fixed64 wideDeltaY = deltaY;
-        var quadratic = Fixed64.Multiply(wideVelocityDeltaX, wideVelocityDeltaX) + Fixed64.Multiply(wideVelocityDeltaY, wideVelocityDeltaY);
+        var quadratic = wideVelocityDeltaX * wideVelocityDeltaX + wideVelocityDeltaY * wideVelocityDeltaY;
 
         if (quadratic == Fixed64.Zero)
         {
             return NearFirstCollisionWithinTick(other, Fixed.Two);
         }
 
-        var linear = Fixed64.Multiply(Fixed64.Two, Fixed64.Multiply(wideDeltaX, wideVelocityDeltaX) + Fixed64.Multiply(wideDeltaY, wideVelocityDeltaY));
-        var constant = Fixed64.Multiply(wideDeltaX, wideDeltaX) + Fixed64.Multiply(wideDeltaY, wideDeltaY) - Fixed64.Multiply(wideContactDistance, wideContactDistance);
-        var delta = Fixed64.Multiply(linear, linear) - Fixed64.Multiply(Fixed64.Four, Fixed64.Multiply(quadratic, constant));
+        var linear = Fixed64.Two * (wideDeltaX * wideVelocityDeltaX + wideDeltaY * wideVelocityDeltaY);
+        var constant = wideDeltaX * wideDeltaX + wideDeltaY * wideDeltaY - wideContactDistance * wideContactDistance;
+        var delta = linear * linear - Fixed64.Four * (quadratic * constant);
 
         if (delta < Fixed64.Zero)
         {
@@ -649,7 +647,7 @@ public sealed class PoolBall : YIPoint, IWireSerializable
         }
 
         var sqrtDelta = delta.Sqrt();
-        var x2 = Fixed64.Divide(-linear - sqrtDelta, Fixed64.Multiply(Fixed64.Two, quadratic));
+        var x2 = (-linear - sqrtDelta) / (Fixed64.Two * quadratic);
 
         return NearFirstCollisionWithinTick(other, (Fixed)x2);
     }
@@ -745,11 +743,11 @@ public sealed class PoolBall : YIPoint, IWireSerializable
             return NoGuidedTime;
         }
 
-        var guidedTime = Fixed.Divide(distanceToFirstCollision, speed);
+        var guidedTime = distanceToFirstCollision / speed;
 
         if (guidedTime <= Fixed.Zero)
         {
-            guidedTime = Fixed.Divide(Fixed.One, Fixed.FromInt(16));
+            guidedTime = Fixed.One / Fixed.FromInt(16);
         }
 
         if (guidedTime <= Fixed.Zero || guidedTime > Fixed.One)
@@ -853,7 +851,7 @@ public sealed class PoolBall : YIPoint, IWireSerializable
         var speed = Velocity.Abs();
         var roll = Roll.Abs();
         var rollExcess = roll - speed;
-        var reducedFriction = Fixed.Multiply(linearFriction, context.SlideFrictionFactor);
+        var reducedFriction = linearFriction * context.SlideFrictionFactor;
 
         if (Velocity.IsSameDirection(Roll) || direction == -1 || roll == Fixed.Zero)
         {
@@ -948,7 +946,7 @@ public sealed class PoolBall : YIPoint, IWireSerializable
     public void ApplyCollisionSpin(Fixed impulse, YIVector normal)
     {
         var context = GameContext;
-        var halfImpulse = Fixed.Multiply(impulse, context.Half);
+        var halfImpulse = impulse * context.Half;
         normal.CopyTo(_workVector);
         _workVector.Normalize();
         _workVector.Multiply(halfImpulse);
@@ -961,7 +959,7 @@ public sealed class PoolBall : YIPoint, IWireSerializable
 
         if (SpinState.AbsSpin > Fixed.Zero)
         {
-            var spinChange = Fixed.Multiply(context.Tenth, impulse);
+            var spinChange = context.Tenth * impulse;
             spinChange = SpinState.Spin <= Fixed.Zero ? -spinChange : spinChange;
             var appliedSpin = SpinState.AbsSpin <= spinChange.Abs() ? SpinState.Spin : spinChange;
             SpinState.ReduceSpin(appliedSpin);

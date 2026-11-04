@@ -381,7 +381,7 @@ public sealed class PoolEngine
     {
         foreach (var ball in Balls)
         {
-            if (index != ball.Index && ball.Distance(x, y) < Fixed.Multiply(ball.Radius, Fixed.Two))
+            if (index != ball.Index && ball.Distance(x, y) < ball.Radius * Fixed.Two)
             {
                 return false;
             }

@@ -368,7 +368,7 @@ public class PoolAimer : YahooControl, ITimerHandler
                 continue;
             }
 
-            guideTimeToRail = Fixed.Divide(probe.Abs(), cueBall.Velocity.Abs());
+            guideTimeToRail = probe.Abs() / cueBall.Velocity.Abs();
 
             break;
         }
@@ -460,7 +460,7 @@ public class PoolAimer : YahooControl, ITimerHandler
 
             if (shotDistance > Fixed.FromInt(40))
             {
-                previewLength -= Fixed.Divide(shotDistance - Fixed.FromInt(40), Fixed.FromInt(4));
+                previewLength -= (shotDistance - Fixed.FromInt(40)) / Fixed.FromInt(4);
                 var minPreviewLength = Fixed.FromInt(12);
 
                 if (previewLength < minPreviewLength)

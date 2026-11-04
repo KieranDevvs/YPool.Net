@@ -81,11 +81,6 @@ public readonly struct Fixed64 : IEquatable<Fixed64>, IComparable<Fixed64>, IFor
         return new Fixed64(WrappingMath.Abs(WrappingMath.Divide(left << Fixed.FractionBits, right)) * sign);
     }
 
-    // Temporary, while the physics moves onto Fixed64 (see Fixed.Multiply).
-    public static Fixed64 Multiply(Fixed64 left, Fixed64 right) => left * right;
-
-    public static Fixed64 Divide(Fixed64 dividend, Fixed64 divisor) => dividend / divisor;
-
     public static bool operator ==(Fixed64 left, Fixed64 right) => left.Raw == right.Raw;
 
     public static bool operator !=(Fixed64 left, Fixed64 right) => left.Raw != right.Raw;

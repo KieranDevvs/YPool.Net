@@ -1,6 +1,6 @@
-using YPool.Common.Numerics;
 using Xunit;
 using YPool.Client.Pool;
+using YPool.Common.Numerics;
 
 namespace YPool.Client.Tests;
 

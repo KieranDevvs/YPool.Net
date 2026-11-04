@@ -115,12 +115,6 @@ public readonly struct Fixed : IEquatable<Fixed>, IComparable<Fixed>, IFormattab
     /// <summary>Truncates a 64-bit value to 32 bits (keeps the low 32 bits of the raw value).</summary>
     public static explicit operator Fixed(Fixed64 value) => new((int)value.Raw);
 
-    // Temporary, while the physics moves onto Fixed: only Fixed arguments are accepted, so every call site is
-    // checked by the compiler before it becomes an operator.
-    public static Fixed Multiply(Fixed left, Fixed right) => left * right;
-
-    public static Fixed Divide(Fixed dividend, Fixed divisor) => dividend / divisor;
-
     public static Fixed Min(Fixed left, Fixed right) => left.Raw <= right.Raw ? left : right;
 
     public static Fixed Max(Fixed left, Fixed right) => left.Raw >= right.Raw ? left : right;

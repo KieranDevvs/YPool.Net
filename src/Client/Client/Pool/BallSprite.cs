@@ -1,7 +1,7 @@
-using YPool.Common.Numerics;
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Pool;
