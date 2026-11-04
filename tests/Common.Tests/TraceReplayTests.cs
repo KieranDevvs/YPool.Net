@@ -145,9 +145,9 @@ public class TraceReplayTests
         Assert.True(jumps.Count == 0, string.Join("\n", jumps.Take(10)));
     }
 
-    private static void Replay(string file, bool restore)
+    internal static void Replay(string file, bool restore, PoolSim? simulation = null)
     {
-        var sim = new PoolSim();
+        var sim = simulation ?? new PoolSim();
         var restores = 0;
 
         void Restore()

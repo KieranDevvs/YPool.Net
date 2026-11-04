@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -20,6 +21,9 @@ internal sealed class PoolSim
     private Dictionary<string, string> _props = [];
 
     public PoolGame Pool { get; private set; } = null!;
+
+    /// <summary>The handler each new game gets (by default one that does nothing).</summary>
+    public Func<IPoolHandler> Handlers { get; init; } = () => new NullPoolHandler();
 
     public static Dictionary<string, string> Properties(string game)
     {
@@ -47,7 +51,7 @@ internal sealed class PoolSim
         var random = _context.MathRandom;
         var context = new PoolContext(() => 0.0) { LegacySettleTiming = true };
         var pool = new PoolGame(context);
-        pool.Initialize(_props, new NullPoolHandler(), 2);
+        pool.Initialize(_props, Handlers(), 2);
         pool.Setup();
         pool.Engine.LogMessages = false;
 
@@ -77,7 +81,7 @@ internal sealed class PoolSim
         // The Java harness replaces the 9-ball shuffle with java.util.Random(0x9BA11), fresh per game.
         _context.MathRandom = new Lcg48Random(0x9BA11L).NextDouble;
         Pool = new PoolGame(_context);
-        Pool.Initialize(props, new NullPoolHandler(), 2);
+        Pool.Initialize(props, Handlers(), 2);
         Pool.Setup();
         Pool.Running = true;
         Pool.Turn = 0;
