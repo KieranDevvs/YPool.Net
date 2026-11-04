@@ -25,8 +25,8 @@ public static class ServerHosting
     /// </summary>
     public static IServiceCollection AddYPoolServer(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ServerOptions>(configuration.GetSection(ServerOptions.Section));
-        services.Configure<WebClientOptions>(configuration.GetSection(WebClientOptions.Section));
+        services.ConfigureFrom<ServerOptions>(configuration.GetSection(ServerOptions.Section), ServerOptions.Bind);
+        services.ConfigureFrom<WebClientOptions>(configuration.GetSection(WebClientOptions.Section), WebClientOptions.Bind);
 
         // Browser pages on other sites (a separately hosted web client) may call the account endpoints.
         services.AddCors();
@@ -40,7 +40,7 @@ public static class ServerHosting
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<GameServerService>());
 
         // Port forwarding on the router (off unless Upnp:Enabled): once everything is listening.
-        services.Configure<UpnpOptions>(configuration.GetSection(UpnpOptions.Section));
+        services.ConfigureFrom<UpnpOptions>(configuration.GetSection(UpnpOptions.Section), UpnpOptions.Bind);
         services.AddSingleton<UpnpPortForwarding>();
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<UpnpPortForwarding>());
 

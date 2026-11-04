@@ -2,7 +2,8 @@ using System;
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.YPoint</c>: float point (used by the client for drawing and aiming).</summary>
-public sealed class YPoint
+[SnapshotState(Kind = 7)]
+public sealed partial class YPoint
 {
     public float X;
     public float Y;

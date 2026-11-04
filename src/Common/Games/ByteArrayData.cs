@@ -1,10 +1,12 @@
 using System;
+using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
 /// <summary>Port of <c>common.utils.ByteArrayData</c>: a small signed-byte array (e.g. per-seat game results).</summary>
-public sealed class ByteArrayData : IWireSerializable
+[SnapshotState(Kind = 9)]
+public sealed partial class ByteArrayData : IWireSerializable
 {
     private sbyte[] _items;
 

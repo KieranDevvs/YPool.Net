@@ -1,7 +1,8 @@
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.EightBallSetup</c>.</summary>
-public sealed class EightBallSetup : PoolSetup
+[SnapshotState]
+public sealed partial class EightBallSetup : PoolSetup
 {
     internal static readonly YIPoint[] InitialPositions = SixteenBallRack();
 

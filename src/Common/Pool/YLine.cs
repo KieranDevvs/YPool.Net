@@ -2,7 +2,8 @@ using System;
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.YLine</c>: integer (pixel) line, normalised so that X1 &lt;= X2.</summary>
-public sealed class YLine
+[SnapshotState(Kind = 6)]
+public sealed partial class YLine
 {
     public int X1;
     public int Y1;

@@ -161,7 +161,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     private readonly YahooControl _rightPanel = new();
     private readonly YahooComponent _emptyComponent = new();
     private YahooComponent? _component;
-    protected TableList TableList { get; private set; } = null!;
+    protected internal TableList TableList { get; private set; } = null!;
 
     /// <summary>Java <c>m</c>: the left column (buttons and ratings legend).</summary>
     protected YahooControl LeftColumn { get; private set; } = null!;

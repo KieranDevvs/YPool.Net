@@ -7,7 +7,8 @@ namespace YPool.Common.Pool;
 /// A fixed-point line segment, normalised so that X1 &lt;= X2. (The original called it a pocket, which it is not:
 /// the cushions are made of these.)
 /// </summary>
-public sealed class LineSegment
+[SnapshotState(Kind = 4)]
+public sealed partial class LineSegment
 {
     public Fixed X1;
     public Fixed Y1;

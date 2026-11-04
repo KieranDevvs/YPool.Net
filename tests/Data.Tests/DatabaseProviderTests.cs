@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -77,10 +76,13 @@ public sealed class DatabaseProviderTests
         var options = new DbContextOptionsBuilder<YPoolDbContext>();
         DataServiceCollectionExtensions.Configure(options, new DatabaseSettings(provider, DatabaseSettings.DefaultConnectionString(provider)));
         using var database = new YPoolDbContext(options.Options);
-        var migrations = Assembly.Load(DatabaseSettings.MigrationsAssembly(provider));
+        var assembly = DatabaseSettings.MigrationsAssembly(provider);
         Assert.Contains(database.Database.GetMigrations(), migration => migration.EndsWith("_InitialCreate", StringComparison.Ordinal));
-        Assert.All(migrations.GetTypes().Where(type => type.IsSubclassOf(typeof(Microsoft.EntityFrameworkCore.Migrations.Migration))),
-            type => Assert.Equal($"{DatabaseSettings.MigrationsAssembly(provider)}.Migrations", type.Namespace));
+
+        // Every migration (and the model snapshot) is in the provider's Migrations namespace, where EF looks.
+        var directory = Path.Combine(RepositoryRoot(), "src", assembly["YPool.".Length..], "Migrations");
+        Assert.NotEmpty(Directory.GetFiles(directory, "*.cs"));
+        Assert.All(Directory.GetFiles(directory, "*.cs"), file => Assert.Contains($"namespace {assembly}.Migrations", File.ReadAllText(file), StringComparison.Ordinal));
         Assert.False(database.Database.HasPendingModelChanges(), $"{provider}: run dotnet ef migrations add for every provider (see README).");
     }
 
@@ -128,6 +130,19 @@ public sealed class DatabaseProviderTests
 
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         Directory.Delete(Path.GetDirectoryName(folder)!, recursive: true);
+    }
+
+    private static string RepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "YPool.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("The repository root (YPool.slnx) is not above the test output.");
     }
 
     private static IConfiguration BuildConfiguration(params (string Key, string Value)[] values) =>

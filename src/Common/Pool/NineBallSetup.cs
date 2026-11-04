@@ -4,7 +4,8 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.NineBallSetup</c>.</summary>
-public sealed class NineBallSetup : PoolSetup
+[SnapshotState]
+public sealed partial class NineBallSetup : PoolSetup
 {
     internal static readonly YIPoint[] InitialPositions =
     [
@@ -26,8 +27,8 @@ public sealed class NineBallSetup : PoolSetup
     }
 
     private PoolBall _whiteBall = null!;
-    private readonly int _whiteBallIndex;
-    private readonly YIPoint[] _rackPositions;
+    private int _whiteBallIndex;
+    private YIPoint[] _rackPositions;
 
     /// <summary>Java <c>e</c>: the lowest ball on the table, which must be hit first.</summary>
     public int TargetBall = 1;

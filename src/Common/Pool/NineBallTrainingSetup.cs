@@ -1,9 +1,10 @@
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.NineBallTrainingSetup</c> (9-ball practice; same quirks as <see cref="TrainingSetup"/>).</summary>
-public sealed class NineBallTrainingSetup : PoolSetup
+[SnapshotState]
+public sealed partial class NineBallTrainingSetup : PoolSetup
 {
-    private readonly YIPoint[] _rackPositions;
+    private YIPoint[] _rackPositions;
 
     public NineBallTrainingSetup(PoolGame pool) : base(pool) =>
         _rackPositions = NineBallSetup.CreateRackPositions(pool.Context.MathRandom);

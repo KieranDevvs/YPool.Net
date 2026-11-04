@@ -731,7 +731,7 @@ public class PoolAimer : YahooControl, ITimerHandler
     /// <summary>The cloth colour as drawn (for tests).</summary>
     public JColor ClothColor => _clothColor;
 
-    private static JColor AdjustClothColor(JColor color)
+    internal static JColor AdjustClothColor(JColor color)
     {
         if (SameColor(color, DefaultTableColor))
         {

@@ -4,7 +4,8 @@ using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>A rectangle in fixed point (table areas the physics tests ball centres against).</summary>
-public sealed class FixedRectangle
+[SnapshotState(Kind = 11)]
+public sealed partial class FixedRectangle
 {
     public Fixed Left;
     public Fixed Top;

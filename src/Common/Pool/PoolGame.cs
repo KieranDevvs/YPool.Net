@@ -11,7 +11,8 @@ namespace YPool.Common.Pool;
 /// <see cref="PoolEngine"/>. Both the client and the server run one of these per table and feed it the same
 /// strikes; the server's <see cref="BuildShotResult"/> + <see cref="DoNotifyTStat"/> decide the outcome.
 /// </summary>
-public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
+[SnapshotState]
+public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 {
     public static bool LogStateMessages;
 
@@ -21,7 +22,10 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     private static readonly int[] NineBallBits = [0x0001, 0x0010, 0x0008, 0x0004, 0x0100, 0x0020, 0x0040, 0x0080, 0x0002, 0x0010];
     private static readonly int[] NineBallTypes = [0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0800];
 
+    [SnapshotIgnore]
     private IPoolHandler _handler = null!;
+
+    [SnapshotIgnore]
     private Dictionary<string, int> _properties = [];
 
     /// <summary>Java <c>i</c>: the table timestamp seed for <see cref="TurnRandom"/>.</summary>
@@ -32,11 +36,21 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     /// <summary>Java <c>q</c>: who broke last game (-1 before the first game).</summary>
     private int _lastBreaker;
 
+    [SnapshotIgnore]
     private ShotResult _result = null!;
+
     private int _index;
+
+    [SnapshotFormerName("_cueDist")]
     private YIPoint? _cueTip;
+
+    [SnapshotFormerName("_englishDist")]
     private YIPoint? _englishOffset;
+
+    [SnapshotFormerName("_firstColl")]
     private YIPoint? _firstContact;
+
+    [SnapshotFormerName("_collBall")]
     private int _hintBall;
 
     public PoolGame(PoolContext context)
@@ -60,29 +74,36 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
         SelectedSlotIndex = -1;
     }
 
+    [SnapshotIgnore]
     public PoolContext Context { get; }
 
     /// <summary>
     /// Called for every accepted strike before anything changes (no effect on the game): the shot recorder
     /// captures the state here.
     /// </summary>
+
+    [SnapshotIgnore]
     public Action<StrikeInfo>? BeforeStrike { get; set; }
 
     public PoolBall[] Balls { get; private set; } = [];
 
+    [SnapshotIgnore]
     public ISetup Rules { get; private set; } = null!;
 
+    [SnapshotIgnore]
     public PoolEngine Engine { get; private set; } = null!;
 
     public bool Training;
 
     /// <summary>Java <c>g</c>: automat (bot practice) table.</summary>
+    [SnapshotFormerName("Automat")]
     public bool Automatic;
 
     /// <summary>Java <c>m_turn</c>: seat to shoot.</summary>
     public int Turn;
 
     /// <summary>Java <c>m_turnNum</c>.</summary>
+    [SnapshotFormerName("TurnNum")]
     public int TurnNumber;
 
     /// <summary>Group of seat 0 (0 none, 0x400 solids, 0x800 stripes).</summary>
@@ -101,6 +122,7 @@ public sealed class PoolGame : Game, IPoolEngineHandler, IPoolParams
     public bool GroupsJustAssigned;
 
     /// <summary>Java <c>m_aimStateInit</c>: the shooter has ball in hand.</summary>
+    [SnapshotFormerName("AimStateInit")]
     public bool InitialAimState;
 
     public int SelectedSlotIndex;

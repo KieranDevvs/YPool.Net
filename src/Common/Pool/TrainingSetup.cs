@@ -4,7 +4,8 @@ namespace YPool.Common.Pool;
 /// Port of <c>common.po.TrainingSetup</c> (8-ball practice). Its white ball is never assigned in Java,
 /// so <see cref="GetWhiteBall"/> is always null and any ball may be struck or placed.
 /// </summary>
-public sealed class TrainingSetup : PoolSetup
+[SnapshotState]
+public sealed partial class TrainingSetup : PoolSetup
 {
     internal static readonly YIPoint[] InitialPositions = SixteenBallRack();
 

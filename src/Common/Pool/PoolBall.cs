@@ -11,9 +11,12 @@ namespace YPool.Common.Pool;
 /// velocity converges to while sliding), <see cref="SpinState"/> (side spin) and <see cref="Sliding"/>.</para>
 /// <para>Every method mirrors the Java line by line; renamed methods list the original name.</para>
 /// </summary>
-public sealed class PoolBall : YIPoint, IWireSerializable
+[SnapshotState]
+public sealed partial class PoolBall : YIPoint, IWireSerializable
 {
     public Fixed Radius;
+
+    [SnapshotFormerName("Vel")]
     public YIVector Velocity;
 
     /// <summary>Java <c>d</c>: per-ball bit flag (from <c>Pool._d</c>/<c>nineBallD</c>).</summary>
@@ -23,39 +26,62 @@ public sealed class PoolBall : YIPoint, IWireSerializable
     public int Type;
 
     /// <summary>Java <c>wX</c>.</summary>
+    [SnapshotFormerName("WX")]
     public YIVector Roll;
 
     /// <summary>Java <c>h</c>: side spin.</summary>
+    [SnapshotFormerName("H")]
     public Vel SpinState;
 
     public bool Sliding;
     public int Index;
     public Fixed X0;
     public Fixed Y0;
+
+    [SnapshotIgnore]
     public IPoolHandler? Handler;
 
     /// <summary>Java <c>obstacle</c>: the cushion found by the last <see cref="TimeToObstacle"/>.</summary>
     public Obstacle? Obstacle;
 
     /// <summary>Java <c>o</c> (unused).</summary>
+    [SnapshotFormerName("O")]
     public int Unused;
 
     /// <summary>Java <c>m_inSlot</c>: pocket index, or -1 while on the table.</summary>
     public sbyte PocketIndex;
 
     // Java scratch vectors u, v, w, x, A, C and point D.
+    [SnapshotFormerName("_u")]
     private YIVector _rollTransfer;
+
+    [SnapshotFormerName("_v")]
     private YIVector _velocityTransfer;
+
+    [SnapshotFormerName("_w")]
     private YIVector _workVector;
+
     private YIVector _x;
+
+    [SnapshotFormerName("_a")]
     private YIVector _velocityBeforeCollision;
+
+    [SnapshotFormerName("_c")]
     private YIVector _direction;
+
+    [SnapshotFormerName("_d")]
     private YIPoint _contactPoint;
 
     /// <summary>Java <c>ballColided</c>: the aimer supplied a first-contact hint for this shot.</summary>
     public bool BallCollided;
+
+    [SnapshotFormerName("_firstColl")]
     private YIPoint? _firstContact;
+
+    [SnapshotFormerName("_collBall")]
     private int _hintBall;
+
+    [SnapshotFormerName("_h2")]
     private YIVector _unusedVector;
 
     /// <summary>Java <c>K</c>: the ball may leave the bounce-free zone this tick (checked for out-of-bounds).</summary>
@@ -64,6 +90,7 @@ public sealed class PoolBall : YIPoint, IWireSerializable
     /// <summary>Java <c>L</c>: this strike is an opening break.</summary>
     public bool OpeningBreak;
 
+    [SnapshotIgnore]
     public IPoolParams? Pool;
 
     public PoolBall()
@@ -123,6 +150,7 @@ public sealed class PoolBall : YIPoint, IWireSerializable
     /// <summary>No time from the aimer's hint (as raw -1, which the comparisons rely on).</summary>
     private static readonly Fixed NoGuidedTime = Fixed.FromRaw(-1);
 
+    [SnapshotFormerName("Ctx")]
     private PoolContext GameContext => Pool!.Context;
 
     /// <summary>Java static <c>Az</c>: set the opening-break boost from the cue ball's speed.</summary>

@@ -1,16 +1,19 @@
 using System.Collections.Generic;
+using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
 /// <summary>Port of <c>common.yutils.Game</c>: seat bookkeeping shared by the board games.</summary>
-public abstract class Game : IWireSerializable
+[SnapshotState]
+public abstract partial class Game : IWireSerializable
 {
     protected bool[] SeatStarted = [];
     protected int SeatsStartedCount;
 
     public bool Running { get; set; }
 
+    [SnapshotIgnore]
     protected IGameHandler GameHandler { get; private set; } = null!;
 
     public static bool CanForceForfeit(IReadOnlyDictionary<string, string> properties) => !properties.ContainsKey("ff");

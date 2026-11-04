@@ -392,7 +392,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     {
         using var host = StartedHost();
         var applet = host.Applet;
-        var list = (TableList)typeof(RoomApplet).GetProperty("TableList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(applet)!;
+        var list = applet.TableList;
         var table = new RoomTable(applet, 4, Props("eightBallGame", ""), -1);
         var action = new TableListAction(table, 0);
         // Not connected, so joining and sitting send nothing; the room only has to take the events.
@@ -428,17 +428,17 @@ public class GalleryRoomTests(ITestOutputHelper output)
     // ---------------------------------------------------------------- Game Options
 
     /// <summary>The combinations of GalleryRoom.java's room_properties: clicks, timer text, description.</summary>
-    private static readonly Dictionary<string, (string[] Clicks, string? Timer, string? Description)> Combos = new()
+    private static readonly Dictionary<string, (Func<PoolTableCreatorDialog, YahooComponent>[] Clicks, string? Timer, string? Description)> Combos = new()
     {
         ["default"] = ([], null, null),
-        ["nineball_timer"] = ([nameof(PoolTableCreatorDialog.NineBallGameCheckBox), nameof(PoolTableCreatorDialog.TimerCheckBox)], null, null),
-        ["eightball_timer45"] = ([nameof(PoolTableCreatorDialog.TimerCheckBox)], "45", null),
-        ["eightball_training"] = ([nameof(PoolTableCreatorDialog.TrainingCheckBox)], null, null),
-        ["nineball_training"] = ([nameof(PoolTableCreatorDialog.NineBallTrainingCheckBox)], null, null),
-        ["eightball_unrated_noff_desc"] = ([nameof(PoolTableCreatorDialog.RatedCheckBox), nameof(PoolTableCreatorDialog.ForceForfeitCheckBox)], null, "  friendly game  "),
-        ["nineball_all"] = ([nameof(PoolTableCreatorDialog.NineBallGameCheckBox), nameof(PoolTableCreatorDialog.TimerCheckBox), nameof(PoolTableCreatorDialog.ForceForfeitCheckBox)], "15", "Good players only"),
-        ["training_then_eightball"] = ([nameof(PoolTableCreatorDialog.TrainingCheckBox), nameof(PoolTableCreatorDialog.EightBallGameCheckBox), nameof(PoolTableCreatorDialog.TimerCheckBox)], "7", null),
-        ["timer_text_empty"] = ([nameof(PoolTableCreatorDialog.TimerCheckBox)], "", null),
+        ["nineball_timer"] = ([dialog => dialog.NineBallGameCheckBox, dialog => dialog.TimerCheckBox], null, null),
+        ["eightball_timer45"] = ([dialog => dialog.TimerCheckBox], "45", null),
+        ["eightball_training"] = ([dialog => dialog.TrainingCheckBox], null, null),
+        ["nineball_training"] = ([dialog => dialog.NineBallTrainingCheckBox], null, null),
+        ["eightball_unrated_noff_desc"] = ([dialog => dialog.RatedCheckBox, dialog => dialog.ForceForfeitCheckBox], null, "  friendly game  "),
+        ["nineball_all"] = ([dialog => dialog.NineBallGameCheckBox, dialog => dialog.TimerCheckBox, dialog => dialog.ForceForfeitCheckBox], "15", "Good players only"),
+        ["training_then_eightball"] = ([dialog => dialog.TrainingCheckBox, dialog => dialog.EightBallGameCheckBox, dialog => dialog.TimerCheckBox], "7", null),
+        ["timer_text_empty"] = ([dialog => dialog.TimerCheckBox], "", null),
     };
 
     /// <summary>Java's Hashtable for each combination, in its enumeration order (from GalleryRoom.java).</summary>
@@ -470,9 +470,9 @@ public class GalleryRoomTests(ITestOutputHelper output)
         var dialog = creator.Dialog!;
         var (clicks, timer, description) = Combos[combo];
 
-        foreach (var name in clicks)
+        foreach (var control in clicks)
         {
-            input.Click((YahooComponent)typeof(PoolTableCreatorDialog).GetProperty(name)!.GetValue(dialog)!);
+            input.Click(control(dialog));
         }
 
         if (timer is not null)

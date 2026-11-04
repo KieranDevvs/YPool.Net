@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using Xunit;
 using YPool.Client.Awt;
@@ -52,8 +51,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
     private static int IndexOf(string name) => Array.IndexOf(PoolTableWindow.TableColorNames, name);
 
     /// <summary>The cloth colour the aimer draws for a table colour (its own adjustment of it).</summary>
-    private static JColor ClothFor(JColor color) =>
-        (JColor)typeof(PoolAimer).GetMethod("AdjustClothColor", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [color])!;
+    private static JColor ClothFor(JColor color) => PoolAimer.AdjustClothColor(color);
 
     private static TableColorEditor ColorEditor(PoolTableWindow window) => (TableColorEditor)window.TableColorEditor;
 

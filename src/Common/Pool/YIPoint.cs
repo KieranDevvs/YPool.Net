@@ -5,7 +5,8 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Pool;
 
 /// <summary>A mutable fixed-point point.</summary>
-public class YIPoint : IWireSerializable
+[SnapshotState(Kind = 2)]
+public partial class YIPoint : IWireSerializable
 {
     public Fixed X;
     public Fixed Y;

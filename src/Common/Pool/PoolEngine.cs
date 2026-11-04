@@ -10,22 +10,32 @@ namespace YPool.Common.Pool;
 /// <para>List handling matches the Java <c>Vector</c> code exactly, including removing elements while
 /// iterating by index (which skips the next element) — changing that would change outcomes.</para>
 /// </summary>
-public sealed class PoolEngine
+[SnapshotState]
+public sealed partial class PoolEngine
 {
     private static readonly Fixed RailY = Fixed.FromInt(317);
     private static readonly Fixed RailStartX = Fixed.FromInt(60);
     private static readonly Fixed RailEndX = Fixed.FromInt(470);
     private static readonly Fixed RailRollSpeed = Fixed.FromInt(5);
 
+    [SnapshotIgnore]
     private readonly PoolContext _context;
+
+    [SnapshotIgnore]
     private readonly object _sync = new();
+
     private bool _currentlyMoving;
     private int _railTick;
-    private readonly int _railInterval = 40;
+    private int _railInterval = 40;
     private FixedRectangle? _playArea;
+
+    [SnapshotFormerName("_v2")]
     private YIVector _collidedBVelocity = new();
+
+    [SnapshotFormerName("_v1")]
     private YIVector _collidedAVelocity = new();
-    private readonly YIVector _down = new(Fixed.Zero, Fixed.Five);
+
+    private YIVector _down = new(Fixed.Zero, Fixed.Five);
 
     public PoolEngine(PoolContext context, IPoolEngineHandler handler)
     {
@@ -34,6 +44,7 @@ public sealed class PoolEngine
         ResetLog();
     }
 
+    [SnapshotIgnore]
     public IPoolEngineHandler? Handler { get; private set; }
 
     public PoolBall[] Balls { get; private set; } = [];
@@ -42,6 +53,7 @@ public sealed class PoolEngine
 
     public List<PoolBall> BallsInSlot { get; private set; } = [];
 
+    [SnapshotIgnore]
     public Pocket[]? Slots { get; private set; }
 
     public bool Active { get; set; }
@@ -55,6 +67,7 @@ public sealed class PoolEngine
     /// <summary>Java <c>s</c>: balls rolling along the rail.</summary>
     public List<PoolBall> RollingRailBalls { get; private set; } = [];
 
+    [SnapshotIgnore]
     public List<string> PhysicsLog { get; } = [];
 
     /// <summary>

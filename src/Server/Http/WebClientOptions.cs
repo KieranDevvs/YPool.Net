@@ -1,4 +1,5 @@
 using System;
+using Microsoft.Extensions.Configuration;
 
 namespace YPool.Server.Http;
 
@@ -26,6 +27,14 @@ public sealed class WebClientOptions
     /// carry no cookies, so another site can't act as a signed-in player).
     /// </summary>
     public string[]? AllowedOrigins { get; set; }
+
+    internal static void Bind(WebClientOptions options, IConfiguration section)
+    {
+        options.Enabled = SettingsBinding.Switch(section, nameof(Enabled), options.Enabled);
+        options.Path = SettingsBinding.Text(section, nameof(Path), options.Path);
+        options.Folder = SettingsBinding.Text(section, nameof(Folder), options.Folder);
+        options.AllowedOrigins = SettingsBinding.TextList(section, nameof(AllowedOrigins), options.AllowedOrigins);
+    }
 
     /// <summary>Whether a page at <paramref name="origin"/> may call the server.</summary>
     public bool AllowsOrigin(string origin) =>

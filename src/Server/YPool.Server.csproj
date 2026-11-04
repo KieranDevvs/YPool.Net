@@ -3,6 +3,8 @@
   <PropertyGroup>
     <RootNamespace>YPool.Server</RootNamespace>
     <UserSecretsId>ypool-server</UserSecretsId>
+    <!-- The HTTP endpoints' request handling is generated at compile time, not reflected on. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
 
   <ItemGroup>

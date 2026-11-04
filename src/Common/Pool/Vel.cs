@@ -7,7 +7,8 @@ namespace YPool.Common.Pool;
 /// A <see cref="YIVector"/> plus a scalar side spin ("english"). <see cref="Add(Fixed)"/> is overridden to change
 /// the spin instead of the length.
 /// </summary>
-public sealed class Vel : YIVector
+[SnapshotState(Kind = 1)]
+public sealed partial class Vel : YIVector
 {
     private Fixed _spin;
 

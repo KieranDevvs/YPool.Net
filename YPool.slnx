@@ -13,6 +13,7 @@
     <Project Path="src/Data.Sqlite/YPool.Data.Sqlite.csproj" />
     <Project Path="src/Data.SqlServer/YPool.Data.SqlServer.csproj" />
     <Project Path="src/Server/YPool.Server.csproj" />
+    <Project Path="src/SourceGenerators/YPool.SourceGenerators.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/CodeStyle/YPool.CodeStyle.Analyzers/YPool.CodeStyle.Analyzers.csproj" />

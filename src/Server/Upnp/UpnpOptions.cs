@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+
 namespace YPool.Server.Upnp;
 
 /// <summary>Automatic port forwarding on the router (section <c>Upnp</c> in appsettings.json).</summary>
@@ -28,4 +30,15 @@ public sealed class UpnpOptions
 
     /// <summary>The forwardings' description on the router (followed by "game" or "web").</summary>
     public string Description { get; set; } = "YPool";
+
+    internal static void Bind(UpnpOptions options, IConfiguration section)
+    {
+        options.Enabled = SettingsBinding.Switch(section, nameof(Enabled), options.Enabled);
+        options.ForwardWebPort = SettingsBinding.Switch(section, nameof(ForwardWebPort), options.ForwardWebPort);
+        options.LeaseMinutes = SettingsBinding.Integer(section, nameof(LeaseMinutes), options.LeaseMinutes);
+        options.DiscoverySeconds = SettingsBinding.Integer(section, nameof(DiscoverySeconds), options.DiscoverySeconds);
+        options.SearchAddress = SettingsBinding.Text(section, nameof(SearchAddress), options.SearchAddress);
+        options.DescriptionAddress = SettingsBinding.Text(section, nameof(DescriptionAddress), options.DescriptionAddress);
+        options.Description = SettingsBinding.Text(section, nameof(Description), options.Description);
+    }
 }

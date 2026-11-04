@@ -3,12 +3,19 @@ using YPool.Common.Numerics;
 namespace YPool.Common.Pool;
 
 /// <summary>A fixed-point line between two points.</summary>
-public sealed class YILine
+[SnapshotState(Kind = 5)]
+public sealed partial class YILine
 {
     public YIPoint From = new();
     public YIPoint To = new();
+
+    [SnapshotFormerName("_a")]
     private Fixed _lineLength;
+
+    [SnapshotFormerName("_b")]
     private Fixed _distanceToEnd;
+
+    [SnapshotFormerName("_c")]
     private Fixed _distanceToStart;
 
     public YILine() => SetCoordinates(Fixed.Zero, Fixed.Zero, Fixed.Zero, Fixed.Zero);

@@ -10,7 +10,8 @@ namespace YPool.Common.Pool;
 /// here each table owns one. A context lives as long as a JVM would have: several consecutive
 /// games on one table share it, exactly as consecutive games shared the Java statics.
 /// </summary>
-public sealed class PoolContext
+[SnapshotState]
+public sealed partial class PoolContext
 {
     /// <summary>Default context factory: a fresh context per table.</summary>
     public PoolContext(Func<double>? mathRandom = null)
@@ -21,6 +22,8 @@ public sealed class PoolContext
     }
 
     /// <summary>Replacement for Java <c>Math.random()</c> (9-ball rack shuffle and training pocket choice).</summary>
+
+    [SnapshotIgnore]
     public Func<double> MathRandom { get; set; }
 
     /// <summary>
@@ -30,6 +33,8 @@ public sealed class PoolContext
     /// and placement clear of other balls (<c>"placed clear of overlap"</c>); also collisions, cushions and pockets.
     /// Arguments: the ball, what happened, and where the ball was before (16.16).
     /// </summary>
+
+    [SnapshotIgnore]
     public Action<PoolBall, string, Fixed, Fixed>? Diagnostic { get; set; }
 
     /// <summary>
@@ -46,12 +51,15 @@ public sealed class PoolContext
     /// </summary>
     public bool LegacySettleTiming { get; set; }
 
+    [SnapshotIgnore]
     public TableGeometry Geometry { get; }
 
     /// <summary>Java <c>Obstacle.m</c>: running obstacle number (debug only).</summary>
     internal int NextObstacleNumber = 1;
 
     /// <summary>Java <c>PoolEngine.obstacles</c> (static, set by <c>initialize</c>).</summary>
+
+    [SnapshotIgnore]
     internal Obstacle[]? EngineObstacles;
 
     // ---- Java PoolBall statics ----
@@ -72,16 +80,27 @@ public sealed class PoolContext
     internal FixedRectangle[] PocketBoxes;
 
     /// <summary>Java <c>PoolBall.aa</c>: the parameters below have been loaded from the first pool.</summary>
+    [SnapshotFormerName("BallParamsLoaded")]
     internal bool BallParametersLoaded;
 
     internal FixedRectangle InArea = null!;
     internal Fixed LinearFriction;
+
+    [SnapshotFormerName("N04")]
     internal Fixed SlideFrictionFactor;
+
+    [SnapshotFormerName("N03")]
     internal Fixed SpinTransferFactor;
+
     internal Fixed RotationFriction;
     internal Fixed SideRotationFriction;
+
+    [SnapshotFormerName("N6")]
     internal Fixed CushionRollLossFactor;
+
+    [SnapshotFormerName("N8")]
     internal Fixed CushionSpinFactor;
+
     internal Fixed Half;
     internal Fixed Tenth;
     internal Fixed Quarter;

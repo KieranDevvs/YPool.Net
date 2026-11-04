@@ -10,7 +10,8 @@ namespace YPool.Common.Pool;
 /// length dirty and <see cref="Negate2"/> keeps the length), and later steps read those stale values.
 /// The golden traces check the cache after every tick, so it must stay exactly as it is.</para>
 /// </summary>
-public class YIVector
+[SnapshotState(Kind = 0)]
+public partial class YIVector
 {
     public Fixed X;
     public Fixed Y;

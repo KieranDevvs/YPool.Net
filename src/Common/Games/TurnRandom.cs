@@ -1,3 +1,4 @@
+using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
@@ -6,7 +7,8 @@ namespace YPool.Common.Games;
 /// Port of <c>common.yutils._cls159</c>: a hand-rolled copy of the <c>java.util.Random</c> LCG that the
 /// game uses (seeded from the table timestamp) to pick who breaks first.
 /// </summary>
-public sealed class TurnRandom : IWireSerializable
+[SnapshotState(Kind = 10)]
+public sealed partial class TurnRandom : IWireSerializable
 {
     private const long Multiplier = 0x5DEECE66DL;
     private const long Mask = 0xFFFFFFFFFFFFL;

@@ -4,8 +4,10 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Common.Pool;
 
 /// <summary>Port of <c>common.po.PoolSetup</c>: defaults shared by the setups.</summary>
-public abstract class PoolSetup : ISetup
+[SnapshotState]
+public abstract partial class PoolSetup : ISetup
 {
+    [SnapshotIgnore]
     protected readonly PoolGame Pool;
 
     /// <summary>Java <c>b</c>.</summary>
