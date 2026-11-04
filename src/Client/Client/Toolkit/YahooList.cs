@@ -1,6 +1,6 @@
 using System;
 using System.Text;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -17,7 +17,7 @@ public abstract class YahooList : YahooControl
     /// Java <c>getText</c>: <paramref name="text"/>, or as much of it as fits in <paramref name="width"/> − 2
     /// pixels followed by "..".
     /// </summary>
-    public static string FitText(string text, JFontMetrics? metrics, int width)
+    public static string FitText(string text, FontMetrics? metrics, int width)
     {
         ArgumentNullException.ThrowIfNull(text);
 

@@ -41,7 +41,7 @@ public class LobbyTests
     }
 
     [Fact]
-    public void RoomIndexesFollowNameOrderLikeTheJavaServer()
+    public void RoomIndexesFollowNameOrderLikeTheOriginalServer()
     {
         Assert.Equal(RoomSeed.Count, _lobby.Rooms.Count);
         Assert.Equal(33, _lobby.FindRoom("beginner_lounge")!.Index);
@@ -93,7 +93,7 @@ public class LobbyTests
     }
 
     [Fact]
-    public void LoginReplyThenRoomStateInJavaOrder()
+    public void LoginReplyThenRoomStateInTheOriginalOrder()
     {
         var client = Connect();
         client.Drain();
@@ -386,7 +386,7 @@ public class LobbyTests
     [InlineData("training", "training")]
     [InlineData("a,b,c,d,e,f,g,h,i,j,k,l,m,n", "n,m,l,k,j,i,h,g,f,e,d,c,b,a")]
     [InlineData("rd,eightBallGame,ff,pl,timer,INIT_TIME_PER_MOVE,x1,x2", "eightBallGame,x2,rd,x1,pl,timer,INIT_TIME_PER_MOVE,ff")]
-    public void TablePropertiesKeepJavaHashtableOrder(string sent, string javaOrder)
+    public void TablePropertiesKeepWirePropertyOrder(string sent, string javaOrder)
     {
         // Expected orders come from java.util.Hashtable (new Hashtable(n), then put each key) on Java 21.
         var keys = sent.Split(',');

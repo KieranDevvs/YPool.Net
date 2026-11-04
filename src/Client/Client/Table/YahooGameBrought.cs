@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -17,7 +17,7 @@ public class YahooGameBrought : YahooControl
     /// <summary>Java <c>ygb_c</c>: the logo.</summary>
     private readonly YahooImage _logo;
 
-    public YahooGameBrought(RoomApplet applet, JImage? image, string? url)
+    public YahooGameBrought(RoomApplet applet, PixelImage? image, string? url)
     {
         _logo = new YahooImage(image, 88, 31);
         Add(_logo, 1, 1, 1, 0, 4, 4, 4, 4);

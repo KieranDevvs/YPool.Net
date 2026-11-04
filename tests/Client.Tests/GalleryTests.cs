@@ -1,6 +1,6 @@
 using System;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -30,8 +30,8 @@ public class GalleryTests(ITestOutputHelper output)
                 container.Add(big, 1, 1, 0, 4);
 
                 var blue = new YahooLabel("Blue on yellow");
-                blue.SetForeColor(JColor.Blue);
-                blue.SetBackColor(new JColor(0xffffcc));
+                blue.SetForeColor(RgbColor.Blue);
+                blue.SetBackColor(new RgbColor(0xffffcc));
                 container.Add(blue, 1, 1, 0, 5);
 
                 break;
@@ -44,7 +44,7 @@ public class GalleryTests(ITestOutputHelper output)
                 off.SetEnabled(false);
                 container.Add(off, 0, 2, 2);
                 var colored = new YahooButton("Exit Games");
-                colored.SetColors(JColor.Black, new JColor(0x999966), new JColor(0xcccc99), JColor.Black, JColor.White, JColor.DarkGray);
+                colored.SetColors(RgbColor.Black, new RgbColor(0x999966), new RgbColor(0xcccc99), RgbColor.Black, RgbColor.White, RgbColor.DarkGray);
                 container.Add(colored, 0, 3, 2);
                 container.Add(new YahooButton("Pressed"), 0, 4, 2);
 
@@ -52,14 +52,14 @@ public class GalleryTests(ITestOutputHelper output)
             }
             case "dialog_ok":
             case "dialog_yesno":
-                container.SetBackColor(new JColor(0x999966));
+                container.SetBackColor(new RgbColor(0x999966));
                 container.Add(new YahooComponent(300, 200), 1, 1, 0, 0);
                 break;
 
             case "panels":
-                container.SetBackColor(new JColor(0x88aeb2));
-                container.Add(new YahooPannel("Table Type", new YahooButton("Public"), new JColor(0x336699), JColor.White), 0, 0, 4);
-                container.Add(new YahooPannel("Options", new YahooLabel("8-ball."), new JColor(0x336699), JColor.White), 0, 1, 4);
+                container.SetBackColor(new RgbColor(0x88aeb2));
+                container.Add(new YahooPannel("Table Type", new YahooButton("Public"), new RgbColor(0x336699), RgbColor.White), 0, 0, 4);
+                container.Add(new YahooPannel("Options", new YahooLabel("8-ball."), new RgbColor(0x336699), RgbColor.White), 0, 1, 4);
                 break;
         }
     }
@@ -118,7 +118,7 @@ public class GalleryTests(ITestOutputHelper output)
     [InlineData("panels")]
     [InlineData("dialog_ok")]
     [InlineData("dialog_yesno")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
 

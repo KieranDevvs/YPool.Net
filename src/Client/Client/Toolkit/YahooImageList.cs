@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -6,11 +6,11 @@ namespace YPool.Client.Toolkit;
 public class YahooImageList
 {
     /// <summary>Java <c>image</c>.</summary>
-    public JImage[] Image;
+    public PixelImage[] Image;
 
     public YahooImageList(string[] data)
     {
-        Image = new JImage[data.Length];
+        Image = new PixelImage[data.Length];
 
         for (var i = 0; i < data.Length; i++)
         {

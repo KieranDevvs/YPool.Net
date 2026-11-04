@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -83,7 +83,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         chatFrame.MessageTextBox.SetText("sure, table 7 is free");
         chatFrame.HandleEvent(new ActionEvent(chatFrame.MessageTextBox));
         applet.DoPrivateChat("cue_ball_kate", "great, see you there. I will sit on the left side of the table so you can break");
-        chatFrame.AppendMessage("***cue_ball_kate has left of the room", JColor.Blue);
+        chatFrame.AppendMessage("***cue_ball_kate has left of the room", RgbColor.Blue);
 
         return chatFrame;
     }
@@ -103,7 +103,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         {
             using var host = StartHost();
             using var headless = new Headless();
-            headless.Container.SetBackColor(new JColor(0x999966));
+            headless.Container.SetBackColor(new RgbColor(0x999966));
             headless.Container.Add(scene == "dialogs_options" ? new YahooComponent(560, 400) : new YahooComponent(420, 160), 1, 1, 0, 0);
             headless.Show();
             var applet = host.Applet;
@@ -125,7 +125,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         }
 
         string[] parameters = scene == "dialogs_info_avatar" ? ["avatar_host", "avatars.example.com"] : [];
-        ClientPlatform.LoadImage = (_, loaded) => loaded(JImage.FromPixels(180, 180, AvatarPicture()));
+        ClientPlatform.LoadImage = (_, loaded) => loaded(PixelImage.FromPixels(180, 180, AvatarPicture()));
 
         try
         {
@@ -176,7 +176,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     [InlineData("dialogs_info_avatar")]
     [InlineData("dialogs_privatechat")]
     [InlineData("dialogs_invited")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
         using var actual = Snapshot(scene);
@@ -257,7 +257,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void IdleTimeIsFormattedAsInJava()
+    public void IdleTimeIsFormattedAsTheOriginal()
     {
         using var host = StartHost();
         var applet = host.Applet;
@@ -401,7 +401,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     public void AvatarPictureLoadsFromTheHostAndLinksToTheAvatarSite()
     {
         var urls = new List<string>();
-        Action<JImage>? later = null;
+        Action<PixelImage>? later = null;
         ClientPlatform.LoadImage = (url, loaded) => { urls.Add(url); later = loaded; };
         var opened = new List<string>();
         ClientPlatform.OpenUrl = opened.Add;
@@ -417,7 +417,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
             using (var before = host.Paint(frame))
             {
-                later!(JImage.FromPixels(180, 180, AvatarPicture()));
+                later!(PixelImage.FromPixels(180, 180, AvatarPicture()));
                 using var after = host.Paint(frame);
                 int x = avatarImage.GetWorldLeft(frame.Container!) + 50, y = avatarImage.GetWorldTop(frame.Container!) + 50;
                 Assert.NotEqual(before.GetPixel(x, y), after.GetPixel(x, y));
@@ -481,10 +481,10 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void JavaDateFormat()
+    public void TimestampFormat()
     {
         var time = new DateTimeOffset(2026, 3, 7, 9, 5, 2, TimeSpan.FromHours(-5));
-        Assert.Equal("Sat Mar 07 09:05:02 GMT-05:00 2026", PrivateChatFrame.JavaDateString(time));
+        Assert.Equal("Sat Mar 07 09:05:02 GMT-05:00 2026", PrivateChatFrame.FormatTimestamp(time));
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -6,15 +6,15 @@ namespace YPool.Client.Toolkit;
 public class YahooPannel : YahooControl
 {
     /// <summary>Java <c>yp_a</c>: tab colour.</summary>
-    public JColor TabColor;
+    public RgbColor TabColor;
 
     /// <summary>Java <c>yp_b</c>: title colour.</summary>
-    public JColor TitleColor;
+    public RgbColor TitleColor;
 
     /// <summary>Java <c>yp_c</c>.</summary>
     public string Title;
 
-    public YahooPannel(string title, YahooComponent content, JColor tabColor, JColor titleColor)
+    public YahooPannel(string title, YahooComponent content, RgbColor tabColor, RgbColor titleColor)
     {
         Title = title;
         TabColor = tabColor;

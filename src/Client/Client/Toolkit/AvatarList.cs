@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -30,9 +30,9 @@ public class AvatarList : YahooControl
         var left = new YahooComponent(1, 1);
         var bottom = new YahooComponent(1, 1);
 
-        top.SetBackColor(JColor.Black);
-        left.SetBackColor(JColor.Black);
-        bottom.SetBackColor(JColor.Black);
+        top.SetBackColor(RgbColor.Black);
+        left.SetBackColor(RgbColor.Black);
+        bottom.SetBackColor(RgbColor.Black);
 
         Add(top, 2, 1, 0, 0, false);
         Add(left, 1, 1, 0, 1, false);

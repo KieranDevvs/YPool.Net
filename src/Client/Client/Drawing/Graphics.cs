@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using SkiaSharp;
 
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>
 /// <c>java.awt.Graphics</c> on a Skia canvas. Coordinates are logical applet pixels. Every primitive covers the
@@ -14,12 +14,12 @@ namespace YPool.Client.Awt;
 /// Each instance keeps its own translation and clip and applies them per call, so graphics created with
 /// <see cref="Create(int, int, int, int)"/> can be used and disposed in any order, as in Java.
 /// </remarks>
-public sealed class JGraphics : IDisposable
+public sealed class Graphics : IDisposable
 {
     private readonly SKCanvas _canvas;
     private readonly RenderSettings _settings;
     private readonly float _scale;
-    private static readonly JFont DefaultFont = new("Dialog", JFont.Plain, 12);
+    private static readonly Font DefaultFont = new("Dialog", Font.Plain, 12);
 
     // The paints are created by the root graphics and shared by every graphics created from it (each call sets
     // every property it depends on), so painting a component tree doesn't create two native paints per child.
@@ -27,22 +27,22 @@ public sealed class JGraphics : IDisposable
     private readonly SKPaint _stroke;
     private readonly bool _ownsPaints;
     private int _translateX, _translateY;          // logical translation (absolute)
-    private JRectangle _clip;      // logical clip, absolute coordinates
+    private PixelRectangle _clip;      // logical clip, absolute coordinates
 
-    public JGraphics(SKCanvas canvas, RenderSettings settings, int width, int height)
+    public Graphics(SKCanvas canvas, RenderSettings settings, int width, int height)
     {
         _canvas = canvas;
         _settings = settings;
         _scale = settings.Scale;
-        _clip = new JRectangle(0, 0, width, height);
-        Color = JColor.Black;
+        _clip = new PixelRectangle(0, 0, width, height);
+        Color = RgbColor.Black;
         Font = DefaultFont;
         _fill = new SKPaint { Style = SKPaintStyle.Fill, IsAntialias = false };
         _stroke = new SKPaint { Style = SKPaintStyle.Stroke };
         _ownsPaints = true;
     }
 
-    private JGraphics(JGraphics parent)
+    private Graphics(Graphics parent)
     {
         _canvas = parent._canvas;
         _settings = parent._settings;
@@ -58,11 +58,11 @@ public sealed class JGraphics : IDisposable
 
     public RenderSettings Settings => _settings;
 
-    public JColor Color { get; private set; }
+    public RgbColor Color { get; private set; }
 
-    public JFont Font { get; private set; }
+    public Font Font { get; private set; }
 
-    public void SetColor(JColor? color)
+    public void SetColor(RgbColor? color)
     {
         if (color is not null)
         {
@@ -70,7 +70,7 @@ public sealed class JGraphics : IDisposable
         }
     }
 
-    public void SetFont(JFont? font)
+    public void SetFont(Font? font)
     {
         if (font is not null)
         {
@@ -78,22 +78,22 @@ public sealed class JGraphics : IDisposable
         }
     }
 
-    public JFontMetrics GetFontMetrics() => JFontMetrics.For(Font);
+    public FontMetrics GetFontMetrics() => FontMetrics.For(Font);
 
-    public JFontMetrics GetFontMetrics(JFont font) => JFontMetrics.For(font);
+    public FontMetrics GetFontMetrics(Font font) => FontMetrics.For(font);
 
     /// <summary><c>Graphics.create(x, y, w, h)</c>: translated to (x, y) and clipped to the w×h area.</summary>
-    public JGraphics Create(int x, int y, int width, int height)
+    public Graphics Create(int x, int y, int width, int height)
     {
-        var graphics = new JGraphics(this);
+        var graphics = new Graphics(this);
         graphics._translateX += x;
         graphics._translateY += y;
-        graphics._clip = _clip.Intersect(new JRectangle(graphics._translateX, graphics._translateY, width, height));
+        graphics._clip = _clip.Intersect(new PixelRectangle(graphics._translateX, graphics._translateY, width, height));
 
         return graphics;
     }
 
-    public JGraphics Create() => new(this);
+    public Graphics Create() => new(this);
 
     public void Translate(int x, int y)
     {
@@ -103,10 +103,10 @@ public sealed class JGraphics : IDisposable
 
     /// <summary><c>clipRect</c>: intersects the clip.</summary>
     public void ClipRectangle(int x, int y, int width, int height) =>
-        _clip = _clip.Intersect(new JRectangle(_translateX + x, _translateY + y, width, height));
+        _clip = _clip.Intersect(new PixelRectangle(_translateX + x, _translateY + y, width, height));
 
     /// <summary><c>getClipBounds()</c>, relative to the current translation.</summary>
-    public JRectangle GetClipBounds() => new(_clip.X - _translateX, _clip.Y - _translateY, _clip.Width, _clip.Height);
+    public PixelRectangle GetClipBounds() => new(_clip.X - _translateX, _clip.Y - _translateY, _clip.Width, _clip.Height);
 
     /// <summary>Releases the paints (only the root graphics owns them).</summary>
     public void Dispose()
@@ -209,7 +209,7 @@ public sealed class JGraphics : IDisposable
     /// <summary><c>Graphics.fill3DRect</c>.</summary>
     public void Fill3DRectangle(int x, int y, int width, int height, bool raised)
     {
-        JColor color = Color, brighter = color.Brighter(), darker = color.Darker();
+        RgbColor color = Color, brighter = color.Brighter(), darker = color.Darker();
 
         if (!raised)
         {
@@ -229,7 +229,7 @@ public sealed class JGraphics : IDisposable
     /// <summary><c>Graphics.draw3DRect</c>.</summary>
     public void Draw3DRectangle(int x, int y, int width, int height, bool raised)
     {
-        JColor color = Color, brighter = color.Brighter(), darker = color.Darker();
+        RgbColor color = Color, brighter = color.Brighter(), darker = color.Darker();
         SetColor(raised ? brighter : darker);
         DrawLine(x, y, x, y + height);
         DrawLine(x + 1, y, x + width - 1, y);
@@ -246,7 +246,7 @@ public sealed class JGraphics : IDisposable
             return;
         }
 
-        var path = new JavaPath(this, curved: true);
+        var path = new SpanPath(this, curved: true);
         RoundRectanglePath(path, x, y, width, height, arcWidth, arcHeight);
         path.Fill(SKPathFillType.Winding);
         End();
@@ -292,7 +292,7 @@ public sealed class JGraphics : IDisposable
         {
             // AWT's line loop: step along the major axis; the minor offset is i·minor/major rounded half up
             // (ties move away from the start), in every octant. Both ends included.
-            JavaLine(Fill(), x1, y1, x2, y2);
+            DrawRasterLine(Fill(), x1, y1, x2, y2);
         }
         else
         {
@@ -305,7 +305,7 @@ public sealed class JGraphics : IDisposable
     }
 
     /// <summary>AWT's line loop at 1× (relative coordinates, both ends included).</summary>
-    private void JavaLine(SKPaint paint, int x1, int y1, int x2, int y2)
+    private void DrawRasterLine(SKPaint paint, int x1, int y1, int x2, int y2)
     {
         int deltaX = Math.Abs(x2 - x1), deltaY = Math.Abs(y2 - y1);
         int stepX = x1 < x2 ? 1 : -1, stepY = y1 < y2 ? 1 : -1;
@@ -359,7 +359,7 @@ public sealed class JGraphics : IDisposable
         }
     }
 
-    public void DrawPolygon(JPolygon polygon) => DrawPolygon(polygon.XPoints, polygon.YPoints, polygon.NPoints);
+    public void DrawPolygon(Polygon polygon) => DrawPolygon(polygon.XPoints, polygon.YPoints, polygon.NPoints);
 
     public void DrawPolygon(int[] xPoints, int[] yPoints, int pointCount)
     {
@@ -372,7 +372,7 @@ public sealed class JGraphics : IDisposable
         DrawLine(xPoints[pointCount - 1], yPoints[pointCount - 1], xPoints[0], yPoints[0]);
     }
 
-    public void FillPolygon(JPolygon polygon) => FillPolygon(polygon.XPoints, polygon.YPoints, polygon.NPoints);
+    public void FillPolygon(Polygon polygon) => FillPolygon(polygon.XPoints, polygon.YPoints, polygon.NPoints);
 
     public void FillPolygon(int[] xPoints, int[] yPoints, int pointCount)
     {
@@ -381,7 +381,7 @@ public sealed class JGraphics : IDisposable
             return;
         }
 
-        var path = new JavaPath(this);
+        var path = new SpanPath(this);
         path.MoveTo(xPoints[0], yPoints[0]);
 
         for (var i = 1; i < pointCount; i++)
@@ -398,7 +398,7 @@ public sealed class JGraphics : IDisposable
     /// stroke-normalisation hint every end point moves to <c>floor(c + 0.25) + 0.25</c> (control points move with
     /// their end points), and pixels whose centres are inside are set. Scaled up, the same path is drawn smoothly.
     /// </summary>
-    private sealed class JavaPath(JGraphics graphics, bool curved = false) : ISpanSink
+    private sealed class SpanPath(Graphics graphics, bool curved = false) : ISpanSink
     {
         // At 1x the path is filled from its spans; scaled, Skia fills it. Only the one used is built.
         private readonly SKPath? _path = graphics._scale == 1 ? null : new SKPath();
@@ -497,7 +497,7 @@ public sealed class JGraphics : IDisposable
         [Pcv, 0.0, 1.0, Ncv, 1.0, 0.5],
     ];
 
-    private void EllipsePath(JavaPath path, double x, double y, double width, double height)
+    private void EllipsePath(SpanPath path, double x, double y, double width, double height)
     {
         path.MoveTo(x + width, y + height / 2);
 
@@ -531,7 +531,7 @@ public sealed class JGraphics : IDisposable
         [0.0, RrAcv, 0.0, 0.0, 0.0, 0.0, 0.0, RrAcv, 0.0, 0.0, 0.0, 0.5],
     ];
 
-    private void RoundRectanglePath(JavaPath path, double x, double y, double width, double height, double arcWidth, double arcHeight)
+    private void RoundRectanglePath(SpanPath path, double x, double y, double width, double height, double arcWidth, double arcHeight)
     {
         arcWidth = Math.Min(width, Math.Abs(arcWidth));
         arcHeight = Math.Min(height, Math.Abs(arcHeight));
@@ -566,7 +566,7 @@ public sealed class JGraphics : IDisposable
             return;
         }
 
-        var path = new JavaPath(this, curved: true);
+        var path = new SpanPath(this, curved: true);
         EllipsePath(path, x, y, width, height);
         path.Fill(SKPathFillType.Winding);
         End();
@@ -585,10 +585,10 @@ public sealed class JGraphics : IDisposable
             // (ProcessPath in draw mode), whose segments are drawLine loops. As in Java the translation is added to
             // the float coordinates inside the renderer, and the clip and the output are absolute.
             var paint = Fill();
-            var (coordinates, types) = JavaPathRenderer.EllipsePath(x, y, width, height);
-            JavaPathRenderer.DrawPath(coordinates, types, types.Length, _translateX, _translateY,
+            var (coordinates, types) = PathRenderer.EllipsePath(x, y, width, height);
+            PathRenderer.DrawPath(coordinates, types, types.Length, _translateX, _translateY,
                 _clip.X, _clip.Y, _clip.X + _clip.Width, _clip.Y + _clip.Height,
-                (x0, y0, x1, y1) => JavaLine(paint, x0 - _translateX, y0 - _translateY, x1 - _translateX, y1 - _translateY),
+                (x0, y0, x1, y1) => DrawRasterLine(paint, x0 - _translateX, y0 - _translateY, x1 - _translateX, y1 - _translateY),
                 (pixelX, pixelY) => _canvas.DrawRect(DeviceRectangle(pixelX - _translateX, pixelY - _translateY, 1, 1), paint));
         }
         else
@@ -641,7 +641,7 @@ public sealed class JGraphics : IDisposable
             return;
         }
 
-        var metrics = JFontMetrics.For(Font);
+        var metrics = FontMetrics.For(Font);
         var primary = Font.Typeface;
         var edging = _settings.TextAntialias ? SKFontEdging.Antialias : SKFontEdging.Alias;
         var font = SkiaFont(primary, Font.Size * _scale, edging);
@@ -699,7 +699,7 @@ public sealed class JGraphics : IDisposable
 
         if (!fonts.TryGetValue((typeface, size, edging), out var font))
         {
-            font = JFontMetrics.CreateSkiaFont(typeface, size);
+            font = FontMetrics.CreateSkiaFont(typeface, size);
             font.Edging = edging;
             fonts[(typeface, size, edging)] = font;
         }
@@ -707,7 +707,7 @@ public sealed class JGraphics : IDisposable
         return font;
     }
 
-    private int DrawRun(ReadOnlySpan<char> text, int start, int end, int pen, float baseline, SKTypeface typeface, SKFont font, JFontMetrics metrics, SKPaint paint)
+    private int DrawRun(ReadOnlySpan<char> text, int start, int end, int pen, float baseline, SKTypeface typeface, SKFont font, FontMetrics metrics, SKPaint paint)
     {
         var count = end - start;
         // Building a blob resets the builder, so one is reused.
@@ -739,10 +739,10 @@ public sealed class JGraphics : IDisposable
 
     // ---- images ----
 
-    public bool DrawImage(JImage? image, int x, int y) =>
+    public bool DrawImage(PixelImage? image, int x, int y) =>
         image is not null && DrawImage(image, x, y, image.Width, image.Height);
 
-    public bool DrawImage(JImage? image, int x, int y, int width, int height)
+    public bool DrawImage(PixelImage? image, int x, int y, int width, int height)
     {
         if (image is null || width <= 0 || height <= 0 || !Begin())
         {

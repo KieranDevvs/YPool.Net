@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -16,10 +16,10 @@ namespace YPool.Client.Room;
 public class TableList : YahooList
 {
     /// <summary>Java <c>tlh_n</c>: the cells' grey.</summary>
-    private static readonly JColor CellColor = new(0xdcdcdc);
+    private static readonly RgbColor CellColor = new(0xdcdcdc);
 
     /// <summary>Java <c>tlh_o</c>: the lines between cells.</summary>
-    private static readonly JColor LineColor = new(0x999999);
+    private static readonly RgbColor LineColor = new(0x999999);
 
     /// <summary>Java <c>tlh_a</c>.</summary>
     private readonly PoolTableOptions _tableSettings;
@@ -33,7 +33,7 @@ public class TableList : YahooList
     /// <summary>Java <c>tlh_d</c>: the seat captions of the header.</summary>
     private readonly YahooLabel?[] _seatLabels;
 
-    /// <summary>Java <c>e</c>: the Watch button's face, a caption (<see cref="string"/>) or a <see cref="JImage"/>.</summary>
+    /// <summary>Java <c>e</c>: the Watch button's face, a caption (<see cref="string"/>) or a <see cref="PixelImage"/>.</summary>
     private readonly object _watchFace;
 
     /// <summary>Java <c>tlh_r</c>: the row of the table the mouse went down on, or -1.</summary>
@@ -49,21 +49,21 @@ public class TableList : YahooList
     private int _rowHeight;
 
     /// <summary>Java <c>tlh_v</c>: the options line's font (8 point).</summary>
-    private JFont _optionsFont = DefaultFont;
+    private Font _optionsFont = DefaultFont;
 
     /// <summary>Java <c>tlh_w</c>.</summary>
-    private JFontMetrics _metrics = null!;
+    private FontMetrics _metrics = null!;
 
     /// <summary>Java <c>tlh_x</c>.</summary>
-    private JFontMetrics _optionsMetrics = null!;
+    private FontMetrics _optionsMetrics = null!;
 
     /// <param name="applet">The room.</param>
-    /// <param name="watchFace">The Watch button's caption (<see cref="string"/>) or image (<see cref="JImage"/>).</param>
+    /// <param name="watchFace">The Watch button's caption (<see cref="string"/>) or image (<see cref="PixelImage"/>).</param>
     /// <param name="watchersCaption">The header over the watchers column.</param>
     public TableList(RoomApplet applet, object watchFace, string watchersCaption)
     {
         _pressedRow = -1;
-        SetBackColor(JColor.White);
+        SetBackColor(RgbColor.White);
         _watchFace = watchFace;
         _tableSettings = applet.TableSettings;
         _applet = applet;
@@ -176,14 +176,14 @@ public class TableList : YahooList
         {
             graphics.SetColor(CellColor);
             graphics.FillRectangle(33, top, 39, seatsHeight - 1);
-            graphics.SetColor(JColor.LightGray);
+            graphics.SetColor(RgbColor.LightGray);
 
             if (table.Privacy != 2)
             {
                 graphics.Fill3DRectangle(33, top, 39, seatsHeight - 1, !(_pressedRow == row && _pressedSeat == -1));
-                graphics.SetColor(JColor.Black);
+                graphics.SetColor(RgbColor.Black);
 
-                if (_watchFace is JImage image)
+                if (_watchFace is PixelImage image)
                 {
                     graphics.DrawImage(image, 32 + (40 - image.Width) / 2, top + (seatsHeight - image.Height) / 2);
                 }
@@ -211,7 +211,7 @@ public class TableList : YahooList
                     {
                         var square = id.Color is null ? 0 : 12;
                         var textX = DrawSeatText(graphics, top, seatRow, seatColumn, FitText(id.Caption, _metrics, 78 - square), square,
-                            _pressedRow != row || _pressedSeat != seat ? JColor.Black : JColor.Red);
+                            _pressedRow != row || _pressedSeat != seat ? RgbColor.Black : RgbColor.Red);
 
                         if (id.Color is not null)
                         {
@@ -222,9 +222,9 @@ public class TableList : YahooList
                 }
                 else
                 {
-                    graphics.SetColor(JColor.LightGray);
+                    graphics.SetColor(RgbColor.LightGray);
                     graphics.Fill3DRectangle(72 + seatColumn * 78 + 1, top + seatRow * _rowHeight, 77, _rowHeight - 1, !(_pressedRow == row && _pressedSeat == seat));
-                    DrawSeatText(graphics, top, seatRow, seatColumn, _applet.LookupString(0x665000e4), 0, JColor.Black);
+                    DrawSeatText(graphics, top, seatRow, seatColumn, _applet.LookupString(0x665000e4), 0, RgbColor.Black);
                 }
             }
             else
@@ -239,7 +239,7 @@ public class TableList : YahooList
     /// Java <c>gx</c>: draws <paramref name="text"/> centred in seat cell (<paramref name="seatRow"/>,
     /// <paramref name="seatColumn"/>) after <paramref name="indent"/> pixels; returns the text's x.
     /// </summary>
-    private int DrawSeatText(YahooGraphics graphics, int top, int seatRow, int seatColumn, string text, int indent, JColor color)
+    private int DrawSeatText(YahooGraphics graphics, int top, int seatRow, int seatColumn, string text, int indent, RgbColor color)
     {
         graphics.SetColor(color);
         var textX = indent + 32 + 40 + 78 * seatColumn + (78 - _metrics.StringWidth(text) - indent) / 2;
@@ -440,7 +440,7 @@ public class TableList : YahooList
 
             var seatsHeight = table.ListRows * _rowHeight;
 
-            g.SetColor(JColor.Black);
+            g.SetColor(RgbColor.Black);
             g.DrawLine(0, tableTop - 1, right - 1, tableTop - 1);
             g.DrawLine(0, tableTop, 0, tableTop + table.ListHeight - 2);
             g.DrawLine(right - 1, tableTop, right - 1, tableTop + table.ListHeight - 2);
@@ -450,7 +450,7 @@ public class TableList : YahooList
             g.SetColor(CellColor);
             g.FillRectangle(1, tableTop, 31, table.ListHeight - 2);
 
-            g.SetColor(JColor.Black);
+            g.SetColor(RgbColor.Black);
             var numberText = $"#{table.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
             g.DrawString(numberText, (32 - _metrics.StringWidth(numberText)) / 2, tableTop + (table.ListHeight - 1 + _metrics.Ascent) / 2);
 
@@ -497,7 +497,7 @@ public class TableList : YahooList
                 }
             }
 
-            g.SetColor(JColor.Black);
+            g.SetColor(RgbColor.Black);
 
             for (var watcherRow = 0; watcherRow < table.ListRows; watcherRow++)
             {
@@ -515,7 +515,7 @@ public class TableList : YahooList
                 g.DrawLine(33, tableTop + seatsHeight - 1, right - 2, tableTop + seatsHeight - 1);
 
                 g.SetFont(_optionsFont);
-                g.SetColor(JColor.Black);
+                g.SetColor(RgbColor.Black);
                 g.DrawString($"{_applet.LookupString(0x665000e3)}{table.PropertiesText}", 36, tableTop + seatsHeight + (_optionsHeight + _optionsMetrics.Ascent) / 2);
                 g.SetFont(DefaultFont);
             }
@@ -551,7 +551,7 @@ public class TableList : YahooList
         base.Attach();
         ClearContent();
         _metrics = GetFontMetrics(DefaultFont);
-        _optionsFont = new JFont(DefaultFont.Name, 0, 8);
+        _optionsFont = new Font(DefaultFont.Name, 0, 8);
         _optionsMetrics = GetFontMetrics(_optionsFont);
         _optionsHeight = _optionsMetrics.Height + 2;
         _rowHeight = 4 + _metrics.Height;
@@ -569,7 +569,7 @@ public class TableList : YahooList
     public virtual void Refresh(RoomTable table) => InvalidateRange(table.ListTop, table.ListHeight);
 
     /// <summary>Java <c>rx</c>: a player's rating colour changed.</summary>
-    public virtual void NotifyRatingColor(Id id, JColor color)
+    public virtual void NotifyRatingColor(Id id, RgbColor color)
     {
         id.Color = color;
 

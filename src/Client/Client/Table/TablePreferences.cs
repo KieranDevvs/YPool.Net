@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 
@@ -30,7 +30,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
     ];
 
     /// <summary>Java <c>TABLE_COLOR_VALUES</c> (the last, Custom, is null).</summary>
-    public static readonly JColor?[] ColorValues =
+    public static readonly RgbColor?[] ColorValues =
     [
         new(45, 109, 43), new(0, 168, 168), new(238, 176, 112), new(96, 168, 224), new(130, 52, 108), new(18, 18, 18),
         new(224, 170, 196), new(140, 104, 46), new(214, 56, 118), new(54, 59, 64), new(168, 36, 48), new(150, 86, 48),
@@ -45,7 +45,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
     ];
 
     private readonly PoolTableWindow _window;
-    private JColor? _currentTableColor = ColorValues[0];
+    private RgbColor? _currentTableColor = ColorValues[0];
     private int _cueTapUnits = PoolTableDefaults.CueTapUnits;
     private int _cueMaxUnits = PoolTableDefaults.CueMaxUnits;
     private int _cueAccelerationDelayMilliseconds = PoolTableDefaults.CueAccelerationDelayMilliseconds;
@@ -150,7 +150,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
         CueEditor?.SetValues(_cueTapUnits, _cueMaxUnits, _cueAccelerationDelayMilliseconds, _cueAccelerationRampMilliseconds);
     }
 
-    public void HandleCustomTableColorChange(JColor color)
+    public void HandleCustomTableColorChange(RgbColor color)
     {
         if (_window.TableColorComboBox is null)
         {
@@ -191,7 +191,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
                 return;
         }
 
-        HandleCustomTableColorChange(new JColor(red, green, blue));
+        HandleCustomTableColorChange(new RgbColor(red, green, blue));
     }
 
     public void HandleCueControlChange(int tapUnits, int maxUnits, int accelerationDelayMilliseconds, int accelerationRampMilliseconds)
@@ -328,12 +328,12 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
         _currentTableColor = ColorValues[0];
     }
 
-    private static JColor? ParseColorPreference(string value)
+    private static RgbColor? ParseColorPreference(string value)
     {
         if (value.Length == 7 && value[0] == '#'
             && int.TryParse(value.AsSpan(1), System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var rgb))
         {
-            return new JColor(rgb);
+            return new RgbColor(rgb);
         }
 
         return null;

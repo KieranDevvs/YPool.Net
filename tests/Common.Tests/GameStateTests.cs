@@ -33,7 +33,7 @@ public class GameStateTests
 
     [Theory]
     [MemberData(nameof(Games))]
-    public void SerialisedStateMatchesJava(string game)
+    public void SerialisedStateMatchesBaseline(string game)
     {
         var sim = new PoolSim();
         sim.NewGame(game);

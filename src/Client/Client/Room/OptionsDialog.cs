@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -23,7 +23,7 @@ public class OptionsDialog : YahooDialog
         Add(applet.ShowLinkToYahooMessengerCheckBox, 17, 0, 0, 1, 1, 0, 1, 0, 10, 0, 0);
         Add(applet.HelpButton, 17, 0, 0, 1, 1, 1, 1);
         var separator = new YahooComponent(1, 1);
-        separator.SetBackColor(new JColor(0x666666));
+        separator.SetBackColor(new RgbColor(0x666666));
         Add(separator, 2, 1, 0, 2, false, 3, 10, 3, 10);
         var row = 2;
 

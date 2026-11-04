@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -75,19 +75,19 @@ public class TableControlContainer : YahooControl
         var chatPanel = new YahooControl();
         table.LayoutChatPanel(this, chatPanel);
 
-        IdList.SetBackColor(JColor.White);
-        ChatList.SetBackColor(JColor.White);
-        StatusLabel.SetBackColor(new JColor(0x999966));
-        StatusLabel.SetForeColor(JColor.White);
+        IdList.SetBackColor(RgbColor.White);
+        ChatList.SetBackColor(RgbColor.White);
+        StatusLabel.SetBackColor(new RgbColor(0x999966));
+        StatusLabel.SetForeColor(RgbColor.White);
         StatusLabel.SetFont(0, 1, 12);
 
         YahooComponent component;
 
         if ((applet.IsKids() && !table.AllowsKidsChat()) || !applet.NoPopupTables)
         {
-            var color = new JColor(0xffcc66);
+            var color = new RgbColor(0xffcc66);
             StatusLabel.SetBackColor(color);
-            StatusLabel.SetForeColor(JColor.Black);
+            StatusLabel.SetForeColor(RgbColor.Black);
             component = new YahooComponent();
             component.SetBackColor(color);
         }
@@ -156,7 +156,7 @@ public class TableControlContainer : YahooControl
         if (table.ShowsStartButton() && !flag1)
         {
             component = new YahooImage(null, 1, 1);
-            component.SetBackColor(JColor.White);
+            component.SetBackColor(RgbColor.White);
             container.Add(component, 10, 2, 0, 1, 1, 0, ++counter[0], flag ? 2 : 4, 8, flag ? 2 : 4, 8);
         }
 
@@ -174,7 +174,7 @@ public class TableControlContainer : YahooControl
         if (table.YahooObjects.Count > 0 && !flag1)
         {
             component = new YahooComponent(1, 1);
-            component.SetBackColor(JColor.White);
+            component.SetBackColor(RgbColor.White);
             container.Add(component, 10, 2, 0, 1, 1, 0, ++counter[0], flag ? 2 : 4, 8, flag ? 2 : 4, 8);
         }
 

@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -14,12 +14,12 @@ public class YahooLabel : YahooComponent
     /// <summary>Java <c>yl_d</c>: padding on every side.</summary>
     public const int Padding = 2;
 
-    private JFontMetrics? _fontMetrics;
+    private FontMetrics? _fontMetrics;
     protected string[] Lines = [""];
     private string? _caption;
     private readonly int _fixedWidth;
     private readonly int _textAlign;
-    protected JFont LabelFont = DefaultFont;
+    protected Font LabelFont = DefaultFont;
 
     /// <summary>Java <c>k</c>: false draws the label greyed (hatched over).</summary>
     protected bool LabelEnabled = true;
@@ -34,7 +34,7 @@ public class YahooLabel : YahooComponent
     {
     }
 
-    public YahooLabel(string caption, JFontMetrics? fontMetrics)
+    public YahooLabel(string caption, FontMetrics? fontMetrics)
         : this(caption, AlignLeft, fontMetrics)
     {
     }
@@ -44,7 +44,7 @@ public class YahooLabel : YahooComponent
     {
     }
 
-    public YahooLabel(string caption, int textAlign, JFontMetrics? fontMetrics)
+    public YahooLabel(string caption, int textAlign, FontMetrics? fontMetrics)
         : this(caption, textAlign, -1, fontMetrics)
     {
     }
@@ -54,7 +54,7 @@ public class YahooLabel : YahooComponent
     {
     }
 
-    public YahooLabel(string caption, int textAlign, int fixedWidth, JFontMetrics? fontMetrics)
+    public YahooLabel(string caption, int textAlign, int fixedWidth, FontMetrics? fontMetrics)
         : base(true)
     {
         _textAlign = textAlign;
@@ -67,7 +67,7 @@ public class YahooLabel : YahooComponent
     /// The metrics used for the preferred size. As in Java they are the label's font's, or those passed to the
     /// constructor until the first paint (Java only fetched them once the label was realised).
     /// </summary>
-    protected JFontMetrics FontMetrics => _fontMetrics ??= GetFontMetrics(LabelFont);
+    protected FontMetrics FontMetrics => _fontMetrics ??= GetFontMetrics(LabelFont);
 
     public string Caption => _caption ?? "";
 
@@ -97,7 +97,7 @@ public class YahooLabel : YahooComponent
     /// <summary>Java <c>Oo</c>: font by index into the font list.</summary>
     public void SetFont(int fontListIndex, int style, int size)
     {
-        LabelFont = new JFont(JFont.FontList[fontListIndex], style, size);
+        LabelFont = new Font(Font.FontList[fontListIndex], style, size);
         Invalidate();
     }
 

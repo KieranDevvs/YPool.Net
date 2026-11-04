@@ -1,5 +1,5 @@
 using System;
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>
 /// The outline renderer of Java's non-antialiased pipeline: OpenJDK's <c>ProcessPath.c</c> in draw mode
@@ -9,7 +9,7 @@ namespace YPool.Client.Awt;
 /// positions chosen with sub-pixel precision. A line-for-line port: names, constants, float/double evaluation
 /// order and integer truncation follow the C source.
 /// </summary>
-internal sealed class JavaPathRenderer
+internal sealed class PathRenderer
 {
     public const byte SegmentMoveTo = 0;
     public const byte SegmentLineTo = 1;
@@ -57,7 +57,7 @@ internal sealed class JavaPathRenderer
     private int _xMin, _yMin, _xMax, _yMax;
     private float _xMinimum, _yMinimum, _xMaximum, _yMaximum;
 
-    private JavaPathRenderer(Action<int, int, int, int> drawLine, Action<int, int> drawPixel, int xMin, int yMin, int xMax, int yMax)
+    private PathRenderer(Action<int, int, int, int> drawLine, Action<int, int> drawPixel, int xMin, int yMin, int xMax, int yMax)
     {
         _drawLine = drawLine;
         _drawPixel = drawPixel;
@@ -76,7 +76,7 @@ internal sealed class JavaPathRenderer
     public static void DrawPath(float[] coordinates, byte[] types, int typeCount, int transX, int transY,
         int xMin, int yMin, int xMax, int yMax, Action<int, int, int, int> drawLine, Action<int, int> drawPixel)
     {
-        new JavaPathRenderer(drawLine, drawPixel, xMin, yMin, xMax, yMax).ProcessPath(transX, transY, coordinates, coordinates.Length, types, typeCount);
+        new PathRenderer(drawLine, drawPixel, xMin, yMin, xMax, yMax).ProcessPath(transX, transY, coordinates, coordinates.Length, types, typeCount);
     }
 
     /// <summary>

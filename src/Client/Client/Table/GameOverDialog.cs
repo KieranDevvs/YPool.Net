@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -18,7 +18,7 @@ public class GameOverDialog : YahooDialog
     /// <summary>Java <c>god_b</c>.</summary>
     private readonly RoomApplet _applet;
 
-    public GameOverDialog(YahooControl owner, RoomApplet applet, YahooComponent result, JImage? image, string? url)
+    public GameOverDialog(YahooControl owner, RoomApplet applet, YahooComponent result, PixelImage? image, string? url)
         : base(owner, applet.LookupString(0x66500032))
     {
         _okButton = new YahooButton(applet.LookupString(0x66500140));

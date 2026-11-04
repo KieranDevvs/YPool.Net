@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
@@ -27,9 +27,9 @@ public class YahooDialog : YahooCustomDialog
         AddChild(TitleLabel = new YahooLabel(title), 10, 1, 0, 1, 1, 0, 0, 4, 4, 0, 4, false, false);
         TitleLabel.SetBackColor(DefaultColor);
         TitleLabel.SetFont(0, 1, 12);
-        TitleLabel.SetForeColor(JColor.White);
+        TitleLabel.SetForeColor(RgbColor.White);
         AddChild(Content, 10, 0, 1, 1, 1, 0, 1, 4, 4, 4, 4, false, false);
-        SetColors(JColor.Black, JColor.LightGray, JColor.LightGray, JColor.Black, JColor.White, JColor.DarkGray);
+        SetColors(RgbColor.Black, RgbColor.LightGray, RgbColor.LightGray, RgbColor.Black, RgbColor.White, RgbColor.DarkGray);
     }
 
     /// <summary>Everything added to the dialog goes into its inner area.</summary>

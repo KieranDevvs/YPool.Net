@@ -2,21 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SkiaSharp;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Tests;
 
 /// <summary>Renders into a CPU bitmap with the drawing layer, and compares bitmaps.</summary>
 internal static class Rendering
 {
-    public static SKBitmap Render(int width, int height, Action<JGraphics> draw, RenderSettings? settings = null)
+    public static SKBitmap Render(int width, int height, Action<Graphics> draw, RenderSettings? settings = null)
     {
         settings ??= RenderSettings.Exact;
         int deviceWidth = (int)MathF.Round(width * settings.Scale), deviceHeight = (int)MathF.Round(height * settings.Scale);
         var bitmap = new SKBitmap(new SKImageInfo(deviceWidth, deviceHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.White);
-        using var graphics = new JGraphics(canvas, settings, width, height);
+        using var graphics = new Graphics(canvas, settings, width, height);
         draw(graphics);
         canvas.Flush();
 

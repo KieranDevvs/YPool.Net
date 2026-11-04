@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
@@ -9,7 +9,7 @@ public class ColoredBallProducer : IBallProducer
     private readonly float _hueShift;
 
     /// <summary>Java <c>b</c>.</summary>
-    private JImage? _source;
+    private PixelImage? _source;
 
     /// <summary>Java <c>d</c>.</summary>
     private readonly int[] _grabbed = new int[400];
@@ -22,7 +22,7 @@ public class ColoredBallProducer : IBallProducer
         _hueShift = hueShift;
     }
 
-    public JImage Produce()
+    public PixelImage Produce()
     {
         var pixels = new int[400];
         BallPixels.Grab(_source!, 20, 20, _grabbed);
@@ -38,16 +38,16 @@ public class ColoredBallProducer : IBallProducer
 
             if (alpha != 0)
             {
-                _hsb = JColor.RgbToHsb(red, green, blue, _hsb);
+                _hsb = RgbColor.RgbToHsb(red, green, blue, _hsb);
                 _hsb[0] += _hueShift;
-                converted = JColor.HsbToRgb(_hsb[0], _hsb[1], _hsb[2]);
+                converted = RgbColor.HsbToRgb(_hsb[0], _hsb[1], _hsb[2]);
             }
 
             pixels[i] = converted;
         }
 
-        return JImage.FromPixels(20, 20, pixels, 0, 20);
+        return PixelImage.FromPixels(20, 20, pixels, 0, 20);
     }
 
-    public void SetSource(JImage image) => _source = image;
+    public void SetSource(PixelImage image) => _source = image;
 }

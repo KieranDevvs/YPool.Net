@@ -1,6 +1,6 @@
 using System;
 using System.Threading.Tasks;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Room;
 
@@ -26,7 +26,7 @@ public static class ClientPlatform
     /// Java <c>getImage(url)</c>: starts loading an image and calls the callback with it once loaded (at once, if
     /// the platform has it already; never, if it fails). Unset: images never load.
     /// </summary>
-    public static Action<string, Action<JImage>>? LoadImage { get; set; }
+    public static Action<string, Action<PixelImage>>? LoadImage { get; set; }
 
     /// <summary>
     /// Offers to save a file (the shot recorder's exports): a suggested name and the contents; returns where it was

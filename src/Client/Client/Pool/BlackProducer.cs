@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
@@ -6,12 +6,12 @@ namespace YPool.Client.Pool;
 public class BlackProducer : IBallProducer
 {
     /// <summary>Java <c>a</c>.</summary>
-    private JImage? _source;
+    private PixelImage? _source;
 
     /// <summary>Java <c>b</c>.</summary>
     private readonly int[] _grabbed = new int[400];
 
-    public JImage Produce()
+    public PixelImage Produce()
     {
         BallPixels.Grab(_source!, 20, 20, _grabbed);
         var pixels = new int[400];
@@ -36,8 +36,8 @@ public class BlackProducer : IBallProducer
             }
         }
 
-        return JImage.FromPixels(20, 20, pixels, 0, 20);
+        return PixelImage.FromPixels(20, 20, pixels, 0, 20);
     }
 
-    public void SetSource(JImage image) => _source = image;
+    public void SetSource(PixelImage image) => _source = image;
 }

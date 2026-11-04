@@ -1,4 +1,4 @@
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>How a canvas is drawn on screen.</summary>
 public sealed record RenderSettings

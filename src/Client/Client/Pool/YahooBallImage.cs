@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 
 namespace YPool.Client.Pool;
@@ -10,7 +10,7 @@ public class YahooBallImage : YahooImage
     private readonly BallSprite _sprite;
 
     /// <summary>Java <c>ybi_c</c>.</summary>
-    private readonly JImage _shadow;
+    private readonly PixelImage _shadow;
 
     public YahooBallImage(BallSprite sprite)
         : base(null, 20, 21)

@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
@@ -423,18 +423,18 @@ public class PoolAreaBehaviourTests
 
         using (headless)
         {
-            table.Area.SetTableColor(new JColor(0, 168, 168));
-            Assert.Equal(new JColor(0, 75, 75), table.Area.GetBackColor());
-            Assert.Equal(new JColor(71, 192, 192), table.Area.Seat0Bar.BackColor);
-            Assert.Equal(new JColor(107, 204, 204), table.Area.SideBar.BackColor);
+            table.Area.SetTableColor(new RgbColor(0, 168, 168));
+            Assert.Equal(new RgbColor(0, 75, 75), table.Area.GetBackColor());
+            Assert.Equal(new RgbColor(71, 192, 192), table.Area.Seat0Bar.BackColor);
+            Assert.Equal(new RgbColor(107, 204, 204), table.Area.SideBar.BackColor);
 
-            table.Area.PoolAimer.SetTableColor(new JColor(45, 109, 43));
-            Assert.Equal(new JColor(45, 109, 43), table.Area.PoolAimer.ClothColor);
-            table.Area.PoolAimer.SetTableColor(new JColor(0, 168, 168));
-            Assert.NotEqual(new JColor(0, 168, 168), table.Area.PoolAimer.ClothColor); // darkened for the cloth
+            table.Area.PoolAimer.SetTableColor(new RgbColor(45, 109, 43));
+            Assert.Equal(new RgbColor(45, 109, 43), table.Area.PoolAimer.ClothColor);
+            table.Area.PoolAimer.SetTableColor(new RgbColor(0, 168, 168));
+            Assert.NotEqual(new RgbColor(0, 168, 168), table.Area.PoolAimer.ClothColor); // darkened for the cloth
 
             table.Area.SetTableColor(null);
-            Assert.Equal(new JColor(0, 75, 75), table.Area.GetBackColor());
+            Assert.Equal(new RgbColor(0, 75, 75), table.Area.GetBackColor());
         }
     }
 

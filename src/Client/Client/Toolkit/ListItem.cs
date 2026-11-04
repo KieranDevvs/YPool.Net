@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -11,7 +11,7 @@ namespace YPool.Client.Toolkit;
 public class ListItem
 {
     /// <summary>The text colour (null: the list box's foreground).</summary>
-    public JColor? Color;
+    public RgbColor? Color;
 
     /// <summary>Java <c>componentTable</c>: [column][slot], six slots per column.</summary>
     public readonly YahooComponent?[][] Components;
@@ -29,7 +29,7 @@ public class ListItem
     /// (start, end, background colour). Nothing in the applet ever adds one.</summary>
     internal readonly List<int> HighlightStarts = [];
     internal readonly List<int> HighlightEnds = [];
-    internal readonly List<JColor> HighlightColors = [];
+    internal readonly List<RgbColor> HighlightColors = [];
 
     /// <summary>Creation order in the list box (breaks ties when sorting).</summary>
     public int Index;

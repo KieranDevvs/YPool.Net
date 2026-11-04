@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -20,8 +20,8 @@ namespace YPool.Client.Tests;
 [Collection("windows")] // RoomTestHost sets YahooFrame.WindowSystem
 public class GalleryRoomTests(ITestOutputHelper output)
 {
-    private static readonly JColor RatingRed = new(200, 48, 48);
-    private static readonly JColor RatingPurple = new(152, 100, 200);
+    private static readonly RgbColor RatingRed = new(200, 48, 48);
+    private static readonly RgbColor RatingPurple = new(152, 100, 200);
 
     /// <summary>The tables of the table-list scenes (as GalleryRoom.java builds them).</summary>
     private sealed class TableScene
@@ -259,7 +259,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     [InlineData("room_options")]
     [InlineData("room_options_9ball_timer")]
     [InlineData("room_options_training")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var host = StartedHost();
         using var headless = new Headless();
@@ -288,7 +288,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     [Theory]
     [InlineData("room_idframe")]
     [InlineData("room_idframe_selected")]
-    public void IdFrameMatchesJava(string scene)
+    public void IdFrameMatchesBaseline(string scene)
     {
         using var host = StartedHost();
         var frame = BuildIdFrame(host.Applet);
@@ -442,7 +442,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     };
 
     /// <summary>Java's Hashtable for each combination, in its enumeration order (from GalleryRoom.java).</summary>
-    private static Dictionary<string, List<KeyValuePair<string, string>>> JavaProperties()
+    private static Dictionary<string, List<KeyValuePair<string, string>>> ExpectedProperties()
     {
         var result = new Dictionary<string, List<KeyValuePair<string, string>>>();
 
@@ -459,9 +459,9 @@ public class GalleryRoomTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(ComboNames))]
-    public void GameOptionsGiveJavasPropertiesInJavasOrder(string combo)
+    public void GameOptionsGiveTheOriginalPropertiesInTheOriginalOrder(string combo)
     {
-        var java = JavaProperties()[combo];
+        var java = ExpectedProperties()[combo];
         using var host = StartedHost();
         using var headless = new Headless();
         var creator = BuildOptions(host.Applet, headless.Container);

@@ -7,7 +7,7 @@ namespace YPool.Client.Toolkit;
 /// <c>y.controls.YahooFrame</c>: a top-level window whose content is one toolkit container. Closing it (the window's
 /// close button, or the <see cref="SetDefaultAction">default action</see> button) calls <see cref="Close"/>.
 /// </summary>
-public class YahooFrame : AwtComponent
+public class YahooFrame : EventOwner
 {
     /// <summary>Set once at startup by the platform.</summary>
     public static IWindowSystem? WindowSystem { get; set; }

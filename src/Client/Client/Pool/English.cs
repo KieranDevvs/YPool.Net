@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
@@ -22,13 +22,13 @@ public class English : YahooControl, IWireSerializable
     private readonly int _reach;
 
     /// <summary>Java <c>e_f</c>: the ball.</summary>
-    private readonly JImage _ballImage;
+    private readonly PixelImage _ballImage;
 
     /// <summary>Java <c>e_g</c>: the centre mark.</summary>
-    private readonly JImage _centerMark;
+    private readonly PixelImage _centerMark;
 
     /// <summary>Java <c>h</c>: the cue-tip mark.</summary>
-    private readonly JImage _aimMark;
+    private readonly PixelImage _aimMark;
 
     /// <summary>Java <c>i</c> / <c>j</c>: where the ball is drawn.</summary>
     private readonly int _ballX;
@@ -57,7 +57,7 @@ public class English : YahooControl, IWireSerializable
     private bool _changed;
 
     /// <summary>Java <c>e_u</c>: the reach circle's colour.</summary>
-    private readonly JColor _circleColor;
+    private readonly RgbColor _circleColor;
 
     /// <summary>Java <c>e_v</c>: scratch point.</summary>
     private readonly YPoint _scratch;
@@ -72,7 +72,7 @@ public class English : YahooControl, IWireSerializable
         _caption = "";
         _changed = false;
 
-        _circleColor = new JColor(97, 141, 38);
+        _circleColor = new RgbColor(97, 141, 38);
         _scratch = new YPoint();
 
         _radius = 23;
@@ -176,7 +176,7 @@ public class English : YahooControl, IWireSerializable
             g.SetColor(_circleColor);
             g.DrawOval(_ballX + _radius - _reach, _ballY + _radius - _reach, _reach * 2, _reach * 2);
             g.DrawImage(_aimMark, (int)_tipPosition.X + _ballX - _markHalf, (int)_tipPosition.Y + _ballY - _markHalf);
-            g.SetColor(JColor.Black);
+            g.SetColor(RgbColor.Black);
             g.DrawString(_caption, 5, 80);
         }
     }

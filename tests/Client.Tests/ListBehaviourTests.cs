@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -16,7 +16,7 @@ public class ListBehaviourTests
     }
 
     [Fact]
-    public void QuickSortLeavesTiesInJavasOrder()
+    public void QuickSortLeavesTiesInTheOriginalOrder()
     {
         int[] keys = [3, 1, 2, 3, 1, 2, 0, 3, 1, 2, 2, 0, 1, 3, 0];
         List<int[]> items = [.. keys.Select((key, index) => new[] { key, index })];
@@ -189,7 +189,7 @@ public class ListBehaviourTests
     [Fact]
     public void FitTextAddsDots()
     {
-        var metrics = JFontMetrics.For(YahooComponent.DefaultFont);
+        var metrics = FontMetrics.For(YahooComponent.DefaultFont);
         Assert.Equal("hello", YahooList.FitText("hello", metrics, 100));
         var fitted = YahooList.FitText("eightball_eddie", metrics, 40);
         Assert.EndsWith("..", fitted);

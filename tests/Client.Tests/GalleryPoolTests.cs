@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -42,7 +42,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
         if (scene.StartsWith("pool_editor", StringComparison.Ordinal) || scene.StartsWith("pool_cuecontrol", StringComparison.Ordinal)
             || scene.StartsWith("pool_selecttype", StringComparison.Ordinal))
         {
-            container.SetBackColor(new JColor(0x88aeb2));
+            container.SetBackColor(new RgbColor(0x88aeb2));
 
             if (scene.StartsWith("pool_editor", StringComparison.Ordinal))
             {
@@ -107,7 +107,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
             if (scene == "pool_editor_color")
             {
-                ((TableColorEditor)layout.Panel).SetColor(new JColor(200, 40, 60));
+                ((TableColorEditor)layout.Panel).SetColor(new RgbColor(200, 40, 60));
             }
 
             if (scene == "pool_cuecontrol_drag")
@@ -127,9 +127,9 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
         if (scene.StartsWith("pool_color_", StringComparison.Ordinal))
         {
-            var color = scene == "pool_color_aqua" ? new JColor(0, 168, 168)
-                : scene == "pool_color_black" ? new JColor(18, 18, 18)
-                : scene == "pool_color_ivory" ? new JColor(214, 214, 194) : new JColor(200, 40, 60);
+            var color = scene == "pool_color_aqua" ? new RgbColor(0, 168, 168)
+                : scene == "pool_color_black" ? new RgbColor(18, 18, 18)
+                : scene == "pool_color_ivory" ? new RgbColor(214, 214, 194) : new RgbColor(200, 40, 60);
             area.PoolAimer.SetTableColor(color);
             area.SetTableColor(color);
         }
@@ -242,7 +242,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Scenes))]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
         using var headless = new Headless();
@@ -282,7 +282,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
         }
 
         var imageList = YahooPoolImageList.LoadImages();
-        var mine = new Dictionary<string, JImage>();
+        var mine = new Dictionary<string, PixelImage>();
 
         for (var i = 0; i < imageList.Image.Length; i++)
         {
@@ -294,8 +294,8 @@ public class GalleryPoolTests(ITestOutputHelper output)
             mine[$"base{i}"] = imageList.BallBases[i];
         }
 
-        JColor[] colors = [new(0, 168, 168), new(18, 18, 18), new(214, 214, 194), new(200, 40, 60)];
-        JImage[] bases = [imageList.CushionTop, imageList.CushionBottom, imageList.CushionLeft, imageList.CushionRight, imageList.PocketTopLeft, imageList.PocketBottomLeft, imageList.PocketTopMiddle, imageList.PocketBottomMiddle, imageList.PocketTopRight, imageList.PocketBottomRight];
+        RgbColor[] colors = [new(0, 168, 168), new(18, 18, 18), new(214, 214, 194), new(200, 40, 60)];
+        PixelImage[] bases = [imageList.CushionTop, imageList.CushionBottom, imageList.CushionLeft, imageList.CushionRight, imageList.PocketTopLeft, imageList.PocketBottomLeft, imageList.PocketTopMiddle, imageList.PocketBottomMiddle, imageList.PocketTopRight, imageList.PocketBottomRight];
 
         for (var k = 0; k < colors.Length; k++)
         {
@@ -307,7 +307,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
             mine[$"cloth{k}"] = PoolAimer.CreateTableBackground(colors[k]);
         }
 
-        mine["cloth_default"] = PoolAimer.CreateTableBackground(new JColor(45, 109, 43));
+        mine["cloth_default"] = PoolAimer.CreateTableBackground(new RgbColor(45, 109, 43));
         Assert.Equal(java.Keys.Order(), mine.Keys.Order());
         var bad = new List<string>();
 

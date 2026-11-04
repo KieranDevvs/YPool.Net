@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -63,7 +63,7 @@ public class YahooScrollBar : YahooComponent
     public YahooScrollBar(int orientation)
     {
         _orientation = orientation;
-        SetForeColor(JColor.LightGray);
+        SetForeColor(RgbColor.LightGray);
     }
 
     public int Orientation => _orientation;
@@ -93,7 +93,7 @@ public class YahooScrollBar : YahooComponent
 
         for (var i = 0; i < 2; i++)
         {
-            graphics.SetColor(JColor.Black);
+            graphics.SetColor(RgbColor.Black);
 
             for (var j = 0; j < 4; j++)
             {
@@ -106,12 +106,12 @@ public class YahooScrollBar : YahooComponent
     /// <summary>Java <c>d</c>: a black-outlined box with a one-pixel bevel (sunken when <paramref name="pressed"/>).</summary>
     public void DrawBox(YahooGraphics graphics, int x, int y, int width, int height, bool pressed)
     {
-        graphics.SetColor(JColor.Black);
+        graphics.SetColor(RgbColor.Black);
         graphics.DrawRectangle(x, y, width - 1, height - 1);
 
         for (var i = 0; i < 2; i++)
         {
-            graphics.SetColor(pressed ^ i % 2 == 0 ? JColor.White : GetShadowColor());
+            graphics.SetColor(pressed ^ i % 2 == 0 ? RgbColor.White : GetShadowColor());
             graphics.MirrorLine(x, y, 1, 1, width - 2, 1, width, height, i * 2);
             graphics.MirrorLine(x, y, 1, 1, 1, height - 2, width, height, i * 2);
         }
@@ -162,13 +162,13 @@ public class YahooScrollBar : YahooComponent
         if (_orientation == Vertical)
         {
             YahooButton.DrawHatch(graphics, 0, 14, 14, _trackLength + 1);
-            graphics.SetColor(JColor.Black);
+            graphics.SetColor(RgbColor.Black);
             graphics.DrawRectangle(0, 14, 14, _trackLength + 1);
         }
         else
         {
             YahooButton.DrawHatch(graphics, 14, 0, _trackLength + 1, 14);
-            graphics.SetColor(JColor.Black);
+            graphics.SetColor(RgbColor.Black);
             graphics.DrawRectangle(14, 0, _trackLength + 1, 14);
         }
 
@@ -313,7 +313,7 @@ public class YahooScrollBar : YahooComponent
     public override void Paint(YahooGraphics g)
     {
         PaintBackground(g);
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         PaintTrack(g);
         PaintArrows(g);
     }

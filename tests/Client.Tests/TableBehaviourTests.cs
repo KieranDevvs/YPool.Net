@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -17,9 +17,9 @@ public class TableBehaviourTests
     private static FakeGamesTable NewTable(RoomTestHost host, Dictionary<string, string>? props = null)
     {
         PoolTopMessageOverlay.NextMessageIndex = 0;
-        var background = new JColor(0x679566);
+        var background = new RgbColor(0x679566);
         FakeGamesTable.SeatPlace[] seats = [new(169, 69, background), new(449, 69, background)];
-        var table = new FakeGamesTable(host.Applet, 1, props ?? GalleryTableTests.Props("table"), (603, 359, new JColor(0x143113)), (90, 68), seats);
+        var table = new FakeGamesTable(host.Applet, 1, props ?? GalleryTableTests.Props("table"), (603, 359, new RgbColor(0x143113)), (90, 68), seats);
         host.Paint(table.Listener<TableTitle>()!.Frame!);
         Assert.Equal(["ApplyTableColorSelection 0"], table.Calls);
         table.Sent.Clear();

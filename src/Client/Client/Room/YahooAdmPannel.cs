@@ -64,17 +64,17 @@ public class YahooAdmPannel : YahooControl
 
         if (e.Target == BanButton)
         {
-            reason = JavaText.Trim(ReasonTextBox.GetText());
+            reason = TextTrimming.Trim(ReasonTextBox.GetText());
             _applet.Ban(_informationFrame.IdName, Time[TimeComboBox.GetItemIndex()], reason != "" ? reason : "none");
         }
         else if (e.Target == MuteButton)
         {
-            reason = JavaText.Trim(ReasonTextBox.GetText());
+            reason = TextTrimming.Trim(ReasonTextBox.GetText());
             _applet.Mute(_informationFrame.IdName, Time[TimeComboBox.GetItemIndex()], reason != "" ? reason : "none");
         }
         else if (e.Target == KickButton)
         {
-            reason = JavaText.Trim(ReasonTextBox.GetText());
+            reason = TextTrimming.Trim(ReasonTextBox.GetText());
             _applet.Ban(_informationFrame.IdName, 10, reason != "" ? reason : "kick!");
         }
         else

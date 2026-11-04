@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
@@ -16,12 +16,12 @@ namespace YPool.Client.Tests;
 /// </summary>
 public class GalleryListsTests(ITestOutputHelper output)
 {
-    private static readonly JColor RatingRed = new(200, 48, 48);
-    private static readonly JColor RatingOrange = new(248, 162, 96);
-    private static readonly JColor RatingPurple = new(152, 100, 200);
-    private static readonly JColor RatingBlue = new(96, 152, 200);
-    private static readonly JColor RatingGray = new(160, 160, 160);
-    private static readonly JColor RatingGreen = new(96, 152, 96);
+    private static readonly RgbColor RatingRed = new(200, 48, 48);
+    private static readonly RgbColor RatingOrange = new(248, 162, 96);
+    private static readonly RgbColor RatingPurple = new(152, 100, 200);
+    private static readonly RgbColor RatingBlue = new(96, 152, 200);
+    private static readonly RgbColor RatingGray = new(160, 160, 160);
+    private static readonly RgbColor RatingGreen = new(96, 152, 96);
 
     /// <summary>Name, rating, table ("" none), avatar, friend, admin flags (as in GalleryLists.java).</summary>
     internal static readonly (string Name, int Rating, string Table, int Avatar, bool Friend, int Admin)[] Players =
@@ -90,11 +90,11 @@ public class GalleryListsTests(ITestOutputHelper output)
         return pixels;
     }
 
-    internal static JImage Avatar(int index) => JImage.FromPixels(16, 16, AvatarPixels(index));
+    internal static PixelImage Avatar(int index) => PixelImage.FromPixels(16, 16, AvatarPixels(index));
 
-    internal static JImage[] Avatars() => [.. Enumerable.Range(0, 8).Select(Avatar)];
+    internal static PixelImage[] Avatars() => [.. Enumerable.Range(0, 8).Select(Avatar)];
 
-    private static JColor RatingColor(int rating) =>
+    private static RgbColor RatingColor(int rating) =>
         rating == Id.Provisional ? RatingGray
         : rating >= 2100 ? RatingRed
         : rating >= 1800 ? RatingOrange
@@ -117,7 +117,7 @@ public class GalleryListsTests(ITestOutputHelper output)
             {
                 if (a.Color != b.Color)
                 {
-                    result = a.Color != JColor.Blue ? 1 : -1;
+                    result = a.Color != RgbColor.Blue ? 1 : -1;
                 }
                 else if (a.Rating != b.Rating)
                 {
@@ -166,9 +166,9 @@ public class GalleryListsTests(ITestOutputHelper output)
         result.SetCell(1, "Rtng");
         result.SetColumnProportion(2, 0.34999999999999998);
         result.SetCell(2, "Tbl");
-        result.SetBackColor(JColor.White);
-        result.SetForeColor(JColor.Black);
-        result.Header.SetForeColor(JColor.Black);
+        result.SetBackColor(RgbColor.White);
+        result.SetForeColor(RgbColor.Black);
+        result.Header.SetForeColor(RgbColor.Black);
 
         for (var k = 1; k < 3; k++)
         {
@@ -187,7 +187,7 @@ public class GalleryListsTests(ITestOutputHelper output)
 
             if (player.Friend)
             {
-                list.SetColor(JColor.Blue, id.IdListItem);
+                list.SetColor(RgbColor.Blue, id.IdListItem);
             }
 
             id.Rating = player.Rating;
@@ -215,10 +215,10 @@ public class GalleryListsTests(ITestOutputHelper output)
             var line = Chat[i];
             var colon = line.IndexOf(':');
             var id = new Id(line[..colon], line[..colon]) { Avatar = i };
-            list.Append(id, line[(colon + 2)..], i == 2 ? JColor.Blue : list.GetForeColor());
+            list.Append(id, line[(colon + 2)..], i == 2 ? RgbColor.Blue : list.GetForeColor());
         }
 
-        list.Append("*** kitchen_rail joined the room", new JColor(0x808080));
+        list.Append("*** kitchen_rail joined the room", new RgbColor(0x808080));
     }
 
     private static void Build(string scene, YahooContainer container)
@@ -313,7 +313,7 @@ public class GalleryListsTests(ITestOutputHelper output)
                     break;
                 case "lists_chat_more":
                 {
-                    list.Append("*** Sharpshooter joined the room", new JColor(0x808080));
+                    list.Append("*** Sharpshooter joined the room", new RgbColor(0x808080));
                     var id = new Id("Sharpshooter", "Sharpshooter") { Avatar = 7 };
                     list.Append(id, "hello everyone, who wants to play a rated game of nine-ball with me tonight?");
 
@@ -394,7 +394,7 @@ public class GalleryListsTests(ITestOutputHelper output)
     [InlineData("lists_plain_selected")]
     [InlineData("lists_avatars")]
     [InlineData("lists_avatars_selected")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
         Assert.True(ColourCount(expected) > 3, "the Java baseline is (nearly) blank");

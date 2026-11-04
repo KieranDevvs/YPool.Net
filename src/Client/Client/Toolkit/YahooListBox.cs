@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -62,9 +62,9 @@ public class YahooListBox : YahooControl
 
     public readonly YahooHeader Header;
 
-    public JFontMetrics? FontMetrics;
+    public FontMetrics? FontMetrics;
 
-    public JFont ListBoxFont = DefaultFont;
+    public Font ListBoxFont = DefaultFont;
 
     public ListItemSort? Sorter;
 
@@ -78,7 +78,7 @@ public class YahooListBox : YahooControl
     public int WrapWidth;
 
     /// <summary>Java <c>color</c>: column separators and the line under the header.</summary>
-    public JColor GridColor = JColor.LightGray;
+    public RgbColor GridColor = RgbColor.LightGray;
 
     /// <summary>Java <c>ylb_D</c>.</summary>
     public readonly ListBoxView View;
@@ -90,7 +90,7 @@ public class YahooListBox : YahooControl
     public bool ScrollLocked;
 
     private int _imageHeight;
-    private readonly JImage[]? _avatarImages;
+    private readonly PixelImage[]? _avatarImages;
 
     public YahooListBox()
         : this(4, 50, 1, -1, null, false, true, true, null)
@@ -107,7 +107,7 @@ public class YahooListBox : YahooControl
     /// <param name="verticalScrollBar">Java <c>flag2</c>.</param>
     /// <param name="avatarImages">For <see cref="PutAvatarSquare"/>.</param>
     public YahooListBox(int visibleRows, int width, int columnCount, int sortColumn, ListItemSort? sorter, bool hasHeader,
-        bool selectable, bool verticalScrollBar, JImage[]? avatarImages)
+        bool selectable, bool verticalScrollBar, PixelImage[]? avatarImages)
     {
         View = new ListBoxView(this, verticalScrollBar);
         HeaderCells = new string[columnCount];
@@ -159,7 +159,7 @@ public class YahooListBox : YahooControl
 
         Add(control, 10, 2, 2, 1, 1, 1, 1);
         Add(View, 1, 1, 1, 2, true);
-        SetBackColor(JColor.White);
+        SetBackColor(RgbColor.White);
     }
 
     /// <summary>Java <c>add(ListItem)</c>: inserts in sort order (or at the end).</summary>
@@ -179,11 +179,11 @@ public class YahooListBox : YahooControl
     /// <summary>Java <c>append(Id, String)</c>: a chat line "caption: message" with the player's avatar.</summary>
     public ListItem Append(Id id, string message) => Append(id, message, GetForeColor());
 
-    public ListItem Append(Id id, string message, JColor? color) => Insert(id, message, Items.Count, color);
+    public ListItem Append(Id id, string message, RgbColor? color) => Insert(id, message, Items.Count, color);
 
     public void Append(string text) => Append(text, GetForeColor());
 
-    public void Append(string text, JColor? color) => Insert(text, Items.Count, color);
+    public void Append(string text, RgbColor? color) => Insert(text, Items.Count, color);
 
     /// <summary>Java <c>canvasMouseDown</c>: selects the row under (x, y) (content coordinates).</summary>
     public void CanvasMouseDown(MouseEvent uiEvent, int x, int y)
@@ -315,7 +315,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>Java <c>insert(Id, String, int, Color)</c>.</summary>
-    public ListItem Insert(Id id, string message, int index, JColor? color)
+    public ListItem Insert(Id id, string message, int index, RgbColor? color)
     {
         var result = Insert($"{id.Caption}: {message}", index, color)!;
         PutAvatarSquare(id.Avatar, result, 0);
@@ -351,7 +351,7 @@ public class YahooListBox : YahooControl
     /// rows indented by two spaces when the list is wider than 50), the list is capped at 256 rows, and it scrolls
     /// to the end unless the user scrolled up. Returns the first row.
     /// </summary>
-    public ListItem? Insert(string text, int index, JColor? color)
+    public ListItem? Insert(string text, int index, RgbColor? color)
     {
         color ??= GetForeColor();
         ListItem? result = null;
@@ -636,7 +636,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>Java <c>putRatingSquare</c>: the rating square in slot 4 (null removes it).</summary>
-    public void PutRatingSquare(JColor? color, ListItem item, int column)
+    public void PutRatingSquare(RgbColor? color, ListItem item, int column)
     {
         if (item.Components[column][4] is not null)
         {
@@ -723,7 +723,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>Java <c>setColor</c>: an item's text colour.</summary>
-    public void SetColor(JColor? color, ListItem item)
+    public void SetColor(RgbColor? color, ListItem item)
     {
         var index = IndexOf(item);
         item.Color = color;
@@ -744,7 +744,7 @@ public class YahooListBox : YahooControl
     public ListItem InsertLine(string text, int index) => InsertLine(text, index, null);
 
     /// <summary>Java <c>um</c>.</summary>
-    public void PutRatingSquare(JColor? color, int row, int column) => PutRatingSquare(color, Items[row], column);
+    public void PutRatingSquare(RgbColor? color, int row, int column) => PutRatingSquare(color, Items[row], column);
 
     /// <summary>Java <c>update(ListItem, int)</c>: moves an item that was at <paramref name="index"/> to its sorted place.</summary>
     internal void Reposition(ListItem item, int index)
@@ -817,6 +817,6 @@ public class YahooListBox : YahooControl
     /// <summary>Java <c>Vs</c>: the user scrolled: stop following new text unless at the end.</summary>
     public void OnScrolled(int top) => ScrollLocked = View.GetContentHeight() > top + View.GetViewHeight();
 
-    /// <summary>Java <c>ys</c>: <see cref="Insert(string, int, JColor?)"/> in the foreground colour.</summary>
+    /// <summary>Java <c>ys</c>: <see cref="Insert(string, int, RgbColor?)"/> in the foreground colour.</summary>
     public void InsertWrapped(string text, int index) => Insert(text, index, GetForeColor());
 }

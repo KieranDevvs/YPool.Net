@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -10,16 +10,16 @@ namespace YPool.Client.Toolkit;
 public class YahooHeader : YahooComponent
 {
     /// <summary>Java <c>defaultHeaderColor</c>.</summary>
-    public static readonly JColor DefaultHeaderColor = new(0xffffcc);
+    public static readonly RgbColor DefaultHeaderColor = new(0xffffcc);
 
     /// <summary>Java <c>defaultDarkerHeaderColor</c>.</summary>
-    public static readonly JColor DefaultDarkerHeaderColor = DefaultHeaderColor.Darker();
+    public static readonly RgbColor DefaultDarkerHeaderColor = DefaultHeaderColor.Darker();
 
     /// <summary>Java <c>list</c>.</summary>
     private readonly YahooListBox _list;
 
     /// <summary>Java <c>fontMetrics</c>: of the default font, fetched when attached.</summary>
-    private JFontMetrics? _fontMetrics;
+    private FontMetrics? _fontMetrics;
 
     public YahooHeader(YahooListBox list)
     {
@@ -76,7 +76,7 @@ public class YahooHeader : YahooComponent
                 g.DrawLine(x + 1, y + 2, x + 3, y + 7);
                 g.DrawLine(x + 2, y + 2, x + 3, y + 5);
 
-                g.SetColor(JColor.White);
+                g.SetColor(RgbColor.White);
                 g.DrawLine(x + 5, y + 7, x + 7, y + 2);
                 g.DrawLine(x + 5, y + 5, x + 4, y + 2);
                 g.DrawLine(x + 7, y + 1, x + 8, y + 1);

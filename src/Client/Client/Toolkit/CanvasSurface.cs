@@ -1,6 +1,6 @@
 using System;
 using SkiaSharp;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -125,7 +125,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
 
         if (Container.HasFocus || !Container.PaintOnlyWhenFocused)
         {
-            var primary = new JGraphics(_primary.Canvas, _settings, Width, Height);
+            var primary = new Graphics(_primary.Canvas, _settings, Width, Height);
             Container.PaintAll(new YahooGraphics { Graphics = primary });
             primary.Dispose();
             var area = _hasPending ? _pending : new SKRectI(0, 0, 1, 1);
@@ -145,7 +145,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
                 }
 
                 canvas.Restore();
-                var overlay = new JGraphics(canvas, _settings, Width, Height);
+                var overlay = new Graphics(canvas, _settings, Width, Height);
                 var overlayGraphics = new YahooGraphics { Graphics = overlay.Create(area.Left, area.Top, area.Width, area.Height) };
                 Container.PaintOverlayArea(overlayGraphics, area.Left, area.Top, area.Right - 1, area.Bottom - 1);
                 overlay.Dispose();

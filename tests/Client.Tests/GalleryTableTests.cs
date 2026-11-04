@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -24,7 +24,7 @@ namespace YPool.Client.Tests;
 [Collection("windows")]
 public class GalleryTableTests(ITestOutputHelper output)
 {
-    private sealed record Rect(int X, int Y, int Width, int Height, int PreferredWidth, int PreferredHeight, JColor Background)
+    private sealed record Rect(int X, int Y, int Width, int Height, int PreferredWidth, int PreferredHeight, RgbColor Background)
     {
         public bool Contains(int x, int y) => x >= X && y >= Y && x < X + Width && y < Y + Height;
     }
@@ -43,7 +43,7 @@ public class GalleryTableTests(ITestOutputHelper output)
             }
 
             int ParseField(int index) => int.Parse(fields[index], CultureInfo.InvariantCulture);
-            var rectangle = new Rect(ParseField(1), ParseField(2), ParseField(3), ParseField(4), ParseField(6), ParseField(7), new JColor(int.Parse(fields[9], NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
+            var rectangle = new Rect(ParseField(1), ParseField(2), ParseField(3), ParseField(4), ParseField(6), ParseField(7), new RgbColor(int.Parse(fields[9], NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
 
             if (!result.TryGetValue(fields[0], out var list))
             {
@@ -57,7 +57,7 @@ public class GalleryTableTests(ITestOutputHelper output)
     }
 
     /// <summary>The 23x34 stand-in for avatar n (as GalleryTable.java's).</summary>
-    internal static JImage Avatar(int index)
+    internal static PixelImage Avatar(int index)
     {
         const int width = 23, height = 34;
         var pixels = new int[width * height];
@@ -71,10 +71,10 @@ public class GalleryTableTests(ITestOutputHelper output)
             }
         }
 
-        return JImage.FromPixels(width, height, pixels);
+        return PixelImage.FromPixels(width, height, pixels);
     }
 
-    private static JImage Logo()
+    private static PixelImage Logo()
     {
         const int width = 88, height = 31;
         var pixels = new int[width * height];
@@ -88,7 +88,7 @@ public class GalleryTableTests(ITestOutputHelper output)
             }
         }
 
-        return JImage.FromPixels(width, height, pixels);
+        return PixelImage.FromPixels(width, height, pixels);
     }
 
     /// <summary>A started room applet with the scene's players and the stand-in avatars.</summary>
@@ -133,9 +133,9 @@ public class GalleryTableTests(ITestOutputHelper output)
 
     private static void Chat(FakeGamesTable table, RoomTestHost host)
     {
-        table.LogMessage("*** minnesota_fats joined the table.", JColor.Blue);
+        table.LogMessage("*** minnesota_fats joined the table.", RgbColor.Blue);
         table.LogMessage("minnesota_fats: anyone for a quick game of 8-ball?", null);
-        table.LogMessage("*** Sharpshooter joined the table.", JColor.Blue);
+        table.LogMessage("*** Sharpshooter joined the table.", RgbColor.Blue);
 
         foreach (var name in new[] { "minnesota_fats", "Sharpshooter", "me" })
         {
@@ -230,7 +230,7 @@ public class GalleryTableTests(ITestOutputHelper output)
     [InlineData("table_cancelreq")]
     [InlineData("table_savereq")]
     [InlineData("table_resign")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
         Assert.True(Rendering.ColourCount(expected) > 3, "the Java baseline is (nearly) blank");
@@ -277,14 +277,14 @@ public class GalleryTableTests(ITestOutputHelper output)
         for (var k = 0; k < 4; k++)
         {
             var area = new YahooControl(260, 90);
-            area.SetBackColor(k % 2 == 0 ? new JColor(0x2d6d2b) : new JColor(0x669999));
+            area.SetBackColor(k % 2 == 0 ? new RgbColor(0x2d6d2b) : new RgbColor(0x669999));
             headless.Container.Add(area, 1, 1, k % 2, k / 2);
             var bubble = new StatusBubble(k >= 2);
 
             if (k < 2)
             {
-                bubble.SetBackColor(JColor.White);
-                bubble.SetForeColor(JColor.Black);
+                bubble.SetBackColor(RgbColor.White);
+                bubble.SetForeColor(RgbColor.Black);
             }
 
             bubble.SetText(texts[k % 2]);

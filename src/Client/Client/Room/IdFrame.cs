@@ -71,7 +71,7 @@ public class IdFrame : YahooFrame
     {
         if (e.Target == _okButton)
         {
-            var name = TableDescription.JavaTrim(NameBox.GetText());
+            var name = TextTrimming.Trim(NameBox.GetText());
             _handler.HandleIdClick(name, _table);
             SetVisible(false);
 

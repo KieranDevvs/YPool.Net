@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
@@ -15,7 +15,7 @@ namespace YPool.Client.Pool;
 public class BallSprite : YahooImage
 {
     /// <summary>The cue ball's spot.</summary>
-    private static readonly JColor SpotColor = new(110, 156, 233);
+    private static readonly RgbColor SpotColor = new(110, 156, 233);
 
     /// <summary>Java static <c>C</c>: pocketed balls are hidden (set from <see cref="IPoolAreaHandler.IsSmallWindows"/>).</summary>
     public static bool HideInSlot;
@@ -39,10 +39,10 @@ public class BallSprite : YahooImage
     public YPoint RollOffset;
 
     /// <summary>Java <c>bs_f</c>: the highlight drawn last.</summary>
-    private JImage? _highlight;
+    private PixelImage? _highlight;
 
     /// <summary>Java <c>bs_g</c>: the coloured base.</summary>
-    public JImage? BaseImage;
+    public PixelImage? BaseImage;
 
     /// <summary>Java <c>inSlot</c>.</summary>
     public bool InSlot;
@@ -54,7 +54,7 @@ public class BallSprite : YahooImage
     public bool IsBlack;
 
     /// <summary>Java <c>image</c>.</summary>
-    public JImage? WhiteImage;
+    public PixelImage? WhiteImage;
 
     /// <summary>Java <c>bs_o</c>: the shadow.</summary>
     private readonly YahooComponent _shadow;
@@ -77,13 +77,13 @@ public class BallSprite : YahooImage
     public string Text;
 
     /// <summary>Java <c>bs_x</c>: the highlights for this kind of ball (<see cref="YahooPoolImageList.SolidRoll"/> or <see cref="YahooPoolImageList.StripeRoll"/>).</summary>
-    private readonly JImage?[] _rollImages;
+    private readonly PixelImage?[] _rollImages;
 
     /// <summary>Java <c>bs_y</c>: the number.</summary>
-    private readonly JImage? _numberImage;
+    private readonly PixelImage? _numberImage;
 
     /// <summary>Java <c>bs_y</c>.</summary>
-    public JImage? NumberImage => _numberImage;
+    public PixelImage? NumberImage => _numberImage;
 
     /// <summary>Java <c>bs_A</c>: pixels of offset per highlight step.</summary>
     private readonly int _rollStep;
@@ -302,7 +302,7 @@ public class BallSprite : YahooImage
 
                 if (!Solid)
                 {
-                    g.SetColor(JColor.White);
+                    g.SetColor(RgbColor.White);
                     g.DrawLine(0, Radius, Radius * 2, Radius);
                 }
             }

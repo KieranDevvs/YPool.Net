@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 
 namespace YPool.Client.Pool;
@@ -10,7 +10,7 @@ namespace YPool.Client.Pool;
 public class BallImage : YahooImage
 {
     /// <summary>Java <c>bi_a</c>.</summary>
-    private JImage? _overlayImage;
+    private PixelImage? _overlayImage;
 
     /// <summary>Java <c>bi_b</c> / <c>bi_c</c>.</summary>
     private int _overlayX;
@@ -22,7 +22,7 @@ public class BallImage : YahooImage
     {
     }
 
-    public BallImage(JImage? image, int width, int height)
+    public BallImage(PixelImage? image, int width, int height)
         : base(image, width, height)
     {
     }
@@ -37,14 +37,14 @@ public class BallImage : YahooImage
         }
     }
 
-    public override void SetImage(JImage? image)
+    public override void SetImage(PixelImage? image)
     {
         _overlayImage = null;
         base.SetImage(image);
     }
 
     /// <summary>Java <c>xl</c>: draws <paramref name="image"/> at (x, y) over the image.</summary>
-    public void SetOverlayImage(JImage? image, int x, int y)
+    public void SetOverlayImage(PixelImage? image, int x, int y)
     {
         _overlayImage = image;
         _overlayX = x;

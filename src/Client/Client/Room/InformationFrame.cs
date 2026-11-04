@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -68,7 +68,7 @@ public class InformationFrame : YahooFrame
         if (applet.CurrentId is not null && applet.CurrentId.AdminFlags == 1)
         {
             var line = new YahooComponent(1, 1);
-            line.SetBackColor(JColor.DarkGray);
+            line.SetBackColor(RgbColor.DarkGray);
             container.Add(line, 1, 7, 2, 0, true, 8, 8, 8, 8);
             AdminPanel = new YahooAdmPannel(applet, this);
             container.Add(AdminPanel, 1, 7, 3, 0, false, 0, 8, 0, 8);
@@ -79,7 +79,7 @@ public class InformationFrame : YahooFrame
             var url = $"http://{applet.GetParameter("host")}/yai{id.Caption}_180x180.gif";
             var frame = new YahooControl(101, 181);
             // Java: getImage(url) (loads asynchronously; the image observer repaints when it arrives).
-            JImage? image = null;
+            PixelImage? image = null;
             AvatarImage? avatar = null;
             ClientPlatform.LoadImage?.Invoke(url, loaded =>
             {

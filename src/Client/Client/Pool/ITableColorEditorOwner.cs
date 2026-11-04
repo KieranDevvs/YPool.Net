@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
@@ -9,5 +9,5 @@ public interface ITableColorEditorOwner
     void SetCustomTableColorPanelVisible(bool visible);
 
     /// <summary>Java <c>handleCustomTableColorChange</c>: a slider changed the colour.</summary>
-    void HandleCustomTableColorChange(JColor color);
+    void HandleCustomTableColorChange(RgbColor color);
 }

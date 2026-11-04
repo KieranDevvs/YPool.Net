@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>
 /// Java2D's non-antialiased shape filler: curves are subdivided until flat (at most 10 levels), and on each scanline the pixels whose centres lie in

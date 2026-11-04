@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -51,12 +51,12 @@ public class YahooContainer : YahooControl, ITimerHandler
 
     public YahooContainer(IEventOwner owner, Processor processor)
     {
-        BackColor = JColor.LightGray;
-        ForeColor = JColor.Black;
-        FaceColor = JColor.LightGray;
-        ShadowColor = JColor.DarkGray;
-        LightColor = JColor.White;
-        DarkColor = JColor.Black;
+        BackColor = RgbColor.LightGray;
+        ForeColor = RgbColor.Black;
+        FaceColor = RgbColor.LightGray;
+        ShadowColor = RgbColor.DarkGray;
+        LightColor = RgbColor.White;
+        DarkColor = RgbColor.Black;
         Owner = owner;
         Processor = processor;
         Timer = processor.Timers.Add(this);

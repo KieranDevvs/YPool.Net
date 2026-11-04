@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -23,7 +23,7 @@ public class ComboDropDown : YahooComponent
     public int ListHeight;
 
     /// <summary>Java <c>e92</c>.</summary>
-    private JFontMetrics? _metrics;
+    private FontMetrics? _metrics;
 
     /// <summary>Java <c>f92</c>: the scroll bar is being dragged.</summary>
     private bool _draggingScrollBar;
@@ -36,7 +36,7 @@ public class ComboDropDown : YahooComponent
         SetBackColor(combo.BackColor);
     }
 
-    private JFontMetrics Metrics => _metrics ??= GetFontMetrics(DefaultFont);
+    private FontMetrics Metrics => _metrics ??= GetFontMetrics(DefaultFont);
 
     /// <summary>Java <c>cp</c>: highlights the item at <paramref name="y"/>.</summary>
     internal void HighlightAt(int y)
@@ -174,7 +174,7 @@ public class ComboDropDown : YahooComponent
     public override void Paint(YahooGraphics g)
     {
         PaintBackground(g);
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         g.DrawRectangle(0, 0, ListWidth, ListHeight);
         g.SetFont(DefaultFont);
         var itemHeight = Combo.ItemMetrics.Height;
@@ -191,13 +191,13 @@ public class ComboDropDown : YahooComponent
             }
 
             var itemTop = j * itemHeight;
-            g.SetColor(JColor.Black);
+            g.SetColor(RgbColor.Black);
 
             if (index == Combo.HighlightIndex)
             {
                 g.SetColor(DefaultColor);
                 g.FillRectangle(0, itemTop, itemsWidth, itemHeight + 2);
-                g.SetColor(JColor.White);
+                g.SetColor(RgbColor.White);
             }
 
             g.DrawString(Combo.Items[index], 2, itemTop + Combo.ItemMetrics.Ascent + 2);
@@ -206,9 +206,9 @@ public class ComboDropDown : YahooComponent
         if (Combo.HasPopupScrollBar())
         {
             var barLeft = itemsWidth;
-            g.SetColor(new JColor(230, 230, 230));
+            g.SetColor(new RgbColor(230, 230, 230));
             g.FillRectangle(barLeft, 1, ScrollBarWidth - 1, ListHeight - 1);
-            g.SetColor(JColor.Gray);
+            g.SetColor(RgbColor.Gray);
             g.DrawLine(barLeft, 0, barLeft, ListHeight);
 
             var thumbHeight = Math.Max(16, ListHeight * visibleCount / Combo.Items.Count);
@@ -216,9 +216,9 @@ public class ComboDropDown : YahooComponent
             var trackHeight = ListHeight - thumbHeight;
             var thumbTop = maxOffset <= 0 ? 0 : Combo.TopIndex * trackHeight / maxOffset;
 
-            g.SetColor(new JColor(140, 140, 140));
+            g.SetColor(new RgbColor(140, 140, 140));
             g.FillRectangle(barLeft + 2, thumbTop + 2, ScrollBarWidth - 5, thumbHeight - 4);
-            g.SetColor(JColor.DarkGray);
+            g.SetColor(RgbColor.DarkGray);
             g.DrawRectangle(barLeft + 1, thumbTop + 1, ScrollBarWidth - 4, thumbHeight - 2);
         }
     }

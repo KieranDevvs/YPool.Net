@@ -2,22 +2,22 @@ using System;
 using System.Collections.Concurrent;
 using SkiaSharp;
 
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>
 /// <c>java.awt.FontMetrics</c> as an applet canvas returned it: Java's <c>FontDesignMetrics</c> rounding of the
 /// font's ascent, descent and leading, and integer hinted advances with fractional metrics off. These match the
 /// Java runtime exactly for the bundled fonts (see the font metrics tests).
 /// </summary>
-public sealed class JFontMetrics
+public sealed class FontMetrics
 {
-    private static readonly ConcurrentDictionary<JFont, JFontMetrics> Cache = new();
+    private static readonly ConcurrentDictionary<Font, FontMetrics> Cache = new();
 
     private readonly SKFont _font;
     private readonly short[] _latin = new short[0x250];
     private readonly ConcurrentDictionary<char, int> _other = new();
 
-    private JFontMetrics(JFont font)
+    private FontMetrics(Font font)
     {
         Font = font;
         _font = CreateSkiaFont(font.Typeface, font.Size);
@@ -30,7 +30,7 @@ public sealed class JFontMetrics
     }
 
     /// <summary>Metrics for <paramref name="font"/> (shared, thread-safe).</summary>
-    public static JFontMetrics For(JFont font) => Cache.GetOrAdd(font, key => new JFontMetrics(key));
+    public static FontMetrics For(Font font) => Cache.GetOrAdd(font, key => new FontMetrics(key));
 
     /// <summary>A Skia font set up like Java's text rendering: hinted, integer advances, no subpixel positioning.</summary>
     internal static SKFont CreateSkiaFont(SKTypeface typeface, float size) => new(typeface, size)
@@ -41,7 +41,7 @@ public sealed class JFontMetrics
         Edging = SKFontEdging.Alias,
     };
 
-    public JFont Font { get; }
+    public Font Font { get; }
 
     public int Ascent { get; }
 

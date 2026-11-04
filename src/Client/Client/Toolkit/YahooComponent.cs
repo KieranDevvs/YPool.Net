@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -12,10 +12,10 @@ namespace YPool.Client.Toolkit;
 public class YahooComponent
 {
     /// <summary><c>new Color(128)</c> (navy).</summary>
-    public static readonly JColor DefaultColor = new(128);
+    public static readonly RgbColor DefaultColor = new(128);
 
     /// <summary>Dialog, plain, 13.</summary>
-    public static readonly JFont DefaultFont = new(JFont.FontList[0], JFont.Plain, 13);
+    public static readonly Font DefaultFont = new(Font.FontList[0], Font.Plain, 13);
 
     /// <summary>Java <c>a</c>: paints no background of its own (see <see cref="PaintBackground"/>).</summary>
     public bool Transparent;
@@ -68,20 +68,20 @@ public class YahooComponent
     /// <summary>Java <c>A</c>: painting enabled.</summary>
     public bool PaintEnabled = true;
 
-    public JColor? ForeColor;
-    public JColor? BackColor;
+    public RgbColor? ForeColor;
+    public RgbColor? BackColor;
 
     /// <summary>Java <c>ante_bbbackground</c>: button face.</summary>
-    public JColor? FaceColor;
+    public RgbColor? FaceColor;
 
     /// <summary>Java <c>ante_bbshadow</c>.</summary>
-    public JColor? ShadowColor;
+    public RgbColor? ShadowColor;
 
     /// <summary>Java <c>ante_bboutlinelight</c>.</summary>
-    public JColor? LightColor;
+    public RgbColor? LightColor;
 
     /// <summary>Java <c>ante_bboutlinedark</c>.</summary>
-    public JColor? DarkColor;
+    public RgbColor? DarkColor;
 
     /// <summary>Java <c>H</c>: the layout is measured and valid.</summary>
     public bool LayoutValid;
@@ -179,13 +179,13 @@ public class YahooComponent
     /// <summary>Java <c>wn</c>: something dragged with <see cref="StartDrag"/> was dropped here.</summary>
     public virtual bool OnDragDrop(DragDropEvent uiEvent) => false;
 
-    public virtual JColor? GetBackColor() => BackColor ?? Parent?.GetBackColor();
+    public virtual RgbColor? GetBackColor() => BackColor ?? Parent?.GetBackColor();
 
     public virtual YahooControl? GetContainer() => Parent?.GetContainer();
 
-    public virtual JFontMetrics GetFontMetrics(JFont font) => JFontMetrics.For(font);
+    public virtual FontMetrics GetFontMetrics(Font font) => FontMetrics.For(font);
 
-    public virtual JColor? GetForeColor() => ForeColor ?? Parent?.GetForeColor();
+    public virtual RgbColor? GetForeColor() => ForeColor ?? Parent?.GetForeColor();
 
     public int GetHeight() => Height;
 
@@ -215,16 +215,16 @@ public class YahooComponent
     public void SetOverlay(bool overlay) => Overlay = overlay;
 
     /// <summary>Java <c>in</c>.</summary>
-    public JColor? GetFaceColor() => FaceColor ?? Parent?.GetFaceColor();
+    public RgbColor? GetFaceColor() => FaceColor ?? Parent?.GetFaceColor();
 
     /// <summary>Java <c>jn</c>.</summary>
-    public JColor? GetDarkColor() => DarkColor ?? Parent?.GetDarkColor();
+    public RgbColor? GetDarkColor() => DarkColor ?? Parent?.GetDarkColor();
 
     /// <summary>Java <c>kn</c>.</summary>
-    public JColor? GetLightColor() => LightColor ?? Parent?.GetLightColor();
+    public RgbColor? GetLightColor() => LightColor ?? Parent?.GetLightColor();
 
     /// <summary>Java <c>ln</c>.</summary>
-    public JColor? GetShadowColor() => ShadowColor ?? Parent?.GetShadowColor();
+    public RgbColor? GetShadowColor() => ShadowColor ?? Parent?.GetShadowColor();
 
     /// <summary>Java <c>invalidate</c>: repaint this component (if it is attached).</summary>
     public virtual void Invalidate()
@@ -248,7 +248,7 @@ public class YahooComponent
     }
 
     /// <summary>Java <c>nc</c>.</summary>
-    public void SetColors(JColor? fore, JColor? back, JColor? face, JColor? dark, JColor? light, JColor? shadow)
+    public void SetColors(RgbColor? fore, RgbColor? back, RgbColor? face, RgbColor? dark, RgbColor? light, RgbColor? shadow)
     {
         ForeColor = fore;
         BackColor = back;
@@ -350,7 +350,7 @@ public class YahooComponent
     /// <summary>Java <c>realingChilds</c>: added to a realised tree.</summary>
     public virtual void Attach() => Attached = true;
 
-    public void SetBackColor(JColor? color)
+    public void SetBackColor(RgbColor? color)
     {
         BackColor = color;
         Invalidate();
@@ -386,7 +386,7 @@ public class YahooComponent
         AddDirtyArea(0, 0, Width, Height);
     }
 
-    public void SetForeColor(JColor? color)
+    public void SetForeColor(RgbColor? color)
     {
         ForeColor = color;
         Invalidate();

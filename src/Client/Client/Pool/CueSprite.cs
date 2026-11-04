@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
@@ -66,8 +66,8 @@ public class CueSprite : YahooComponent, IWireSerializable
     public int RemotePower;
 
     /// <summary>Java <c>cs_o</c> / <c>cs_p</c>: the cue's colour, and its highlighted colour.</summary>
-    private readonly JColor _color;
-    private readonly JColor _highlightColor;
+    private readonly RgbColor _color;
+    private readonly RgbColor _highlightColor;
 
     /// <summary>Java <c>m_cue</c>: from the tip to the butt (length 150 once aimed).</summary>
     public YVector Cue;
@@ -83,13 +83,13 @@ public class CueSprite : YahooComponent, IWireSerializable
     private int _positionY;
 
     /// <summary>Java <c>cs_v</c>: the cue's body as last painted.</summary>
-    private JPolygon _body;
+    private Polygon _body;
 
     /// <summary>Java <c>cs_w</c>: the (wider) area that grabs the cue.</summary>
-    private JPolygon _hitArea;
+    private Polygon _hitArea;
 
     /// <summary>The tip, as last painted.</summary>
-    private readonly JPolygon _tip = new();
+    private readonly Polygon _tip = new();
 
     /// <summary>Java <c>cs_x</c>: a pull (right-button drag) is in progress.</summary>
     private bool _pullDrag;
@@ -143,7 +143,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     private readonly YVector _x;
 
     /// <summary>Java <c>rectangle</c>.</summary>
-    private JRect _rectangle;
+    private IntBounds _rectangle;
 
     /// <summary>Java <c>poolArea</c>.</summary>
     private readonly PoolArea? _poolArea;
@@ -181,8 +181,8 @@ public class CueSprite : YahooComponent, IWireSerializable
         _defaultFrom = new YPoint();
         _positionX = 0;
         _positionY = 0;
-        _body = new JPolygon();
-        _hitArea = new JPolygon();
+        _body = new Polygon();
+        _hitArea = new Polygon();
         _pullDrag = false;
         _changed = true;
         RemoteTip = new YPoint();
@@ -217,15 +217,15 @@ public class CueSprite : YahooComponent, IWireSerializable
 
         _aimer = (PoolAimer)aimer;
         SetTransparent(true);
-        _color = new JColor(125, 63, 0);
-        _highlightColor = new JColor(168, 84, 0);
+        _color = new RgbColor(125, 63, 0);
+        _highlightColor = new RgbColor(168, 84, 0);
         _defaultFrom.SetCoordinates(275F, 148F);
 
         ResetPosition();
     }
 
     /// <summary>Java's <c>java.awt.Rectangle</c> as <c>hk</c> fills it (mutable fields, <c>contains</c> with overflow rules).</summary>
-    private struct JRect
+    private struct IntBounds
     {
         public int X;
         public int Y;
@@ -599,7 +599,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>hk</c>: the bounds of the first <paramref name="count"/> points (into the reused rectangle).</summary>
-    private JRect BoundsOf(int[] xPoints, int[] yPoints, int count)
+    private IntBounds BoundsOf(int[] xPoints, int[] yPoints, int count)
     {
         var minimumX = int.MaxValue;
         var minimumY = int.MaxValue;
@@ -700,7 +700,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>mk</c>: the white tip.</summary>
-    private JPolygon TipPolygon()
+    private Polygon TipPolygon()
     {
         Cue.CopyTo(_scratchVector);
         _scratchVector.Rotate(1.571D);
@@ -727,7 +727,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>nk</c>: the body (and, as a side effect, the hit area).</summary>
-    private JPolygon BodyPolygon()
+    private Polygon BodyPolygon()
     {
         Cue.CopyTo(_scratchVector);
         _scratchVector.Rotate(1.571D);
@@ -774,7 +774,7 @@ public class CueSprite : YahooComponent, IWireSerializable
 
             g.FillPolygon(_body);
             var polygon = TipPolygon();
-            g.SetColor(JColor.White);
+            g.SetColor(RgbColor.White);
 
             if (_highlighted)
             {

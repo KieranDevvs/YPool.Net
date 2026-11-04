@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -21,11 +21,11 @@ public class YahooRadioGroup : YahooComponent
     {
         if (CheckBox.NextInGroup != CheckBox)
         {
-            var color = JColor.White;
+            var color = RgbColor.White;
 
             if (CheckBox.Pressed || !CheckBox.IsEnabled())
             {
-                color = JColor.LightGray;
+                color = RgbColor.LightGray;
             }
 
             g.SetColor(color);
@@ -41,7 +41,7 @@ public class YahooRadioGroup : YahooComponent
 
         if (CheckBox.Checked)
         {
-            g.SetColor(JColor.Black);
+            g.SetColor(RgbColor.Black);
 
             if (CheckBox.NextInGroup == CheckBox)
             {

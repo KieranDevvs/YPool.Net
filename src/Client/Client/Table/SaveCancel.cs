@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -110,7 +110,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     /// </summary>
     public void HandleCancelRequest(int sitIndex, bool save)
     {
-        _table!.LogMessage(save ? _table.Applet.LookupString(0x6650008f) : _table.Applet.LookupString(0x665000ab), JColor.Blue);
+        _table!.LogMessage(save ? _table.Applet.LookupString(0x6650008f) : _table.Applet.LookupString(0x665000ab), RgbColor.Blue);
 
         if (_table.GetMySitIndex() >= 0 && sitIndex != _table.GetMySitIndex())
         {

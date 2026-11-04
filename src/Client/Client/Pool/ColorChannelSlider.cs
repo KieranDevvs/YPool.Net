@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -15,10 +15,10 @@ public class ColorChannelSlider : YahooComponent
 
     private readonly IColorChannelSliderOwner? _owner;
     private readonly char _channel;
-    private readonly JColor _accent;
+    private readonly RgbColor _accent;
     private int _value;
 
-    public ColorChannelSlider(IColorChannelSliderOwner? owner, char channel, JColor accent)
+    public ColorChannelSlider(IColorChannelSliderOwner? owner, char channel, RgbColor accent)
         : base(true, 150, 24)
     {
         _owner = owner;
@@ -49,9 +49,9 @@ public class ColorChannelSlider : YahooComponent
     public override void Paint(YahooGraphics g)
     {
         base.Paint(g);
-        g.SetColor(new JColor(45, 45, 45));
+        g.SetColor(new RgbColor(45, 45, 45));
         g.FillRectangle(TrackLeft, TrackTop, TrackWidth, TrackHeight);
-        g.SetColor(new JColor(210, 210, 210));
+        g.SetColor(new RgbColor(210, 210, 210));
         g.DrawRectangle(TrackLeft, TrackTop, TrackWidth, TrackHeight);
         var fillWidth = ValueToOffset(_value);
 
@@ -73,9 +73,9 @@ public class ColorChannelSlider : YahooComponent
             knobLeft = TrackLeft + TrackWidth - KnobWidth;
         }
 
-        g.SetColor(JColor.White);
+        g.SetColor(RgbColor.White);
         g.FillRectangle(knobLeft, TrackTop - 3, KnobWidth, TrackHeight + 6);
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         g.DrawRectangle(knobLeft, TrackTop - 3, KnobWidth, TrackHeight + 6);
     }
 

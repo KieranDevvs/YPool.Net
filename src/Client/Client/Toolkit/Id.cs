@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -29,7 +29,7 @@ public class Id
     /// <summary>Java <c>str</c>: the rating as shown (a number or the "provisional" text).</summary>
     public string RatingText = "";
 
-    public JColor? Color;
+    public RgbColor? Color;
 
     /// <summary>Java <c>idListItem</c>: the player's row in the room's player list.</summary>
     public ListItem? IdListItem;

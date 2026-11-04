@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -16,12 +16,12 @@ namespace YPool.Client.Room;
 public class AvatarImage : YahooImage
 {
     /// <summary>Java <c>ai_a</c>: the image (drawn 40 pixels to the left).</summary>
-    private JImage? _image;
+    private PixelImage? _image;
 
     /// <summary>Java <c>ai_b</c>.</summary>
     private readonly RoomApplet _applet;
 
-    public AvatarImage(JImage? image, RoomApplet applet)
+    public AvatarImage(PixelImage? image, RoomApplet applet)
         : base(image, image?.Width ?? -1, image?.Height ?? -1)
     {
         _image = image;
@@ -29,7 +29,7 @@ public class AvatarImage : YahooImage
     }
 
     /// <summary>The image finished loading (Java: the image observer's update, which invalidates).</summary>
-    public void ImageLoaded(JImage image)
+    public void ImageLoaded(PixelImage image)
     {
         _image = image;
         SetImage(image);
@@ -47,7 +47,7 @@ public class AvatarImage : YahooImage
     public override void Paint(YahooGraphics g)
     {
         g.DrawImage(_image, -40, 0);
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         g.DrawRectangle(0, 0, 100, 180);
         g.SetColor(GetBackColor());
         g.FillRectangle(-40, 0, 0, 180);

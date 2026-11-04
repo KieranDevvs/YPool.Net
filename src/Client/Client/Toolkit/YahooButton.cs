@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -126,7 +126,7 @@ public class YahooButton : YahooControl
             g.SetColor(GetDarkColor());
             g.MirrorLine(0, 0, 3, 1, GetWidth() - 4, 1, GetWidth(), GetHeight(), j * 2);
             g.MirrorLine(0, 0, 1, 3, 1, GetHeight() - 4, GetWidth(), GetHeight(), j * 2);
-            g.SetColor(PressedLook ^ (j % 2 == 0) ? JColor.White : GetShadowColor());
+            g.SetColor(PressedLook ^ (j % 2 == 0) ? RgbColor.White : GetShadowColor());
             g.MirrorLine(0, 0, 3, 2, GetWidth() - 4, 2, GetWidth(), GetHeight(), j * 2);
             g.MirrorLine(0, 0, 2, 3, 2, GetHeight() - 4, GetWidth(), GetHeight(), j * 2);
         }

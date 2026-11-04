@@ -34,7 +34,7 @@ public class TraceReplayTests
 
     [Theory]
     [MemberData(nameof(Traces))]
-    public void ReplayMatchesJava(string file) => Replay(file, restore: false);
+    public void ReplayMatchesBaseline(string file) => Replay(file, restore: false);
 
     /// <summary>
     /// The same replay, but before every shot and every 23 ticks during a shot the game is captured with
@@ -43,7 +43,7 @@ public class TraceReplayTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Traces))]
-    public void ReplayMatchesJavaThroughSnapshots(string file) => Replay(file, restore: true);
+    public void ReplayMatchesBaselineThroughSnapshots(string file) => Replay(file, restore: true);
 
     /// <summary>
     /// <see cref="ShotReplay"/> (what the shot recorder uses): from the state captured before each strike, the replay
@@ -51,7 +51,7 @@ public class TraceReplayTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Traces))]
-    public void ShotReplayFromCapturedStateMatchesJava(string file)
+    public void ShotReplayFromCapturedStateMatchesBaseline(string file)
     {
         var sim = new PoolSim();
         var jumps = new List<string>();

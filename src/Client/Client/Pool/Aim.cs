@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Common.Pool;
 
@@ -22,13 +22,13 @@ public class Aim : YahooComponent
     public static Func<DateTime> Now = () => DateTime.Now;
 
     /// <summary>Java <c>a_e</c>: the guide lines' colour.</summary>
-    private readonly JColor _lineColor;
+    private readonly RgbColor _lineColor;
 
     /// <summary>Java <c>a_h</c>.</summary>
-    private readonly JColor _green;
+    private readonly RgbColor _green;
 
     /// <summary>Java <c>a_f</c>.</summary>
-    private readonly JImage? _ghostImage;
+    private readonly PixelImage? _ghostImage;
 
     /// <summary>Java <c>a_g</c>: the ghost ball's diameter.</summary>
     private readonly int _ghostSize;
@@ -50,8 +50,8 @@ public class Aim : YahooComponent
         _lines = [];
         _path = [];
 
-        _lineColor = new JColor(99, 142, 38);
-        _green = new JColor(0, 220, 0);
+        _lineColor = new RgbColor(99, 142, 38);
+        _green = new RgbColor(0, 220, 0);
 
         _ghostImage = YahooPoolImageList.LoadImages().GhostBall;
         _ghostSize = 20;
@@ -109,11 +109,11 @@ public class Aim : YahooComponent
         return StyleOutline;
     }
 
-    private JColor GetMarkerColor(int style) => style switch
+    private RgbColor GetMarkerColor(int style) => style switch
     {
-        StyleRedOutline => JColor.Red,
+        StyleRedOutline => RgbColor.Red,
         StyleGreenOutline => _green,
-        _ => JColor.White,
+        _ => RgbColor.White,
     };
 
     public void SetMarkerStyle(int style)

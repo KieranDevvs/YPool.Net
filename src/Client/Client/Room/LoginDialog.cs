@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -61,7 +61,7 @@ public sealed class LoginDialog : YahooDialog, ILoginView
         Add(ChangePasswordChoice, 17, 0, 0, 2, 1, 0, 3);
 
         _message = new YahooLabel("", YahooLabel.AlignLeft, MessageWidth);
-        _message.SetFont(0, JFont.Bold, 12);
+        _message.SetFont(0, Font.Bold, 12);
         Add(_message, 17, 0, 0, 2, 1, 0, 4);
 
         // Each label, and the primary button, is as wide as its longest caption in any form, so switching forms

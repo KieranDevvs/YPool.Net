@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -49,7 +49,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
     /// </summary>
     public static Action<string?>? ClipboardSet;
 
-    private JFontMetrics? _metrics;
+    private FontMetrics? _metrics;
 
     /// <summary>Java <c>textBuf</c>: the text, at most 1024 chars.</summary>
     internal char[] TextBuffer = new char[1024];
@@ -102,8 +102,8 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
     public YahooTextBox(TimerEngine timers, string text, int textWidth)
     {
-        SetBackColor(JColor.White);
-        SetForeColor(JColor.Black);
+        SetBackColor(RgbColor.White);
+        SetForeColor(RgbColor.Black);
         TextWidth = textWidth;
         SetText(text);
         BlinkTimer = timers.Add(this, 300);
@@ -143,7 +143,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
     /// Java <c>fontMetrics</c>: the default font's metrics. Java fetched them when the box was realised; here they
     /// are also available before that (they are always the default font's).
     /// </summary>
-    protected JFontMetrics Metrics => _metrics ??= GetFontMetrics(DefaultFont);
+    protected FontMetrics Metrics => _metrics ??= GetFontMetrics(DefaultFont);
 
     public void DeleteSelectedText()
     {
@@ -261,12 +261,12 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
         if (Enabled)
         {
-            g.SetColor(JColor.White);
+            g.SetColor(RgbColor.White);
             g.DrawRectangle(0, 0, Width - 1, Height - 1);
-            g.SetColor(JColor.Black);
+            g.SetColor(RgbColor.Black);
             g.DrawLine(1, 1, Width - 2, 1);
             g.DrawLine(1, 1, 1, Height - 2);
-            g.SetColor(JColor.LightGray);
+            g.SetColor(RgbColor.LightGray);
             g.DrawLine(Width - 2, 1, Width - 2, Height - 2);
             g.DrawLine(1, Height - 2, Width - 2, Height - 2);
         }
@@ -296,7 +296,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
             var selectionWidth = Math.Min(Math.Abs(caretX - anchorX), Width - 6 - startX);
             g.FillRectangle(3 + startX, 3, selectionWidth, metrics.Height);
-            g.SetColor(JColor.White);
+            g.SetColor(RgbColor.White);
             g.DrawCharacters(shown, start, TextLength - start, 3 + startX, baseline, selectionWidth, metrics);
         }
 

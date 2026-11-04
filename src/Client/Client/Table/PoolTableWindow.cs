@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Core.Room;
 using YPool.Client.Pool;
 using YPool.Client.Room;
@@ -31,7 +31,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     public static readonly string[] TableColorNames = TablePreferences.ColorNames;
 
     /// <summary>Java <c>TABLE_COLOR_VALUES</c> (the last, Custom, is null).</summary>
-    public static readonly JColor?[] TableColorValues = TablePreferences.ColorValues;
+    public static readonly RgbColor?[] TableColorValues = TablePreferences.ColorValues;
 
 
     private readonly PoolTableClient _client;
@@ -253,9 +253,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         // YahooGamesTable.createArea
         GameArea = _poolArea;
         var color = Applet.GetYahooColor("yahoo.games.table_panel_bg", 0xcccc99);
-        GameArea.SetColors(JColor.Black, color, new JColor(0xcccc99), new JColor(0x333300), new JColor(0xffffcc), new JColor(0x999966));
+        GameArea.SetColors(RgbColor.Black, color, new RgbColor(0xcccc99), new RgbColor(0x333300), new RgbColor(0xffffcc), new RgbColor(0x999966));
         var container = _tableControlContainer!;
-        container.SetColors(JColor.Black, new JColor(0xffffcc), new JColor(0xcccc99), new JColor(0x333300), new JColor(0xffffcc), new JColor(0x999966));
+        container.SetColors(RgbColor.Black, new RgbColor(0xffffcc), new RgbColor(0xcccc99), new RgbColor(0x333300), new RgbColor(0xffffcc), new RgbColor(0x999966));
         container.Initialize();
 
         for (var i = 0; i < YahooObjects.Count; i++)
@@ -288,8 +288,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         UpdateWaitingStatus();
         // q = Mp() = the game area: the status bubble lives in it while no game runs.
         _statusBubble = new StatusBubble(false);
-        _statusBubble.SetBackColor(JColor.White);
-        _statusBubble.SetForeColor(JColor.Black);
+        _statusBubble.SetBackColor(RgbColor.White);
+        _statusBubble.SetForeColor(RgbColor.Black);
         GameArea.Add(_statusBubble, 0, 0, true);
 
         // back in YahooPoolTable.createArea
@@ -332,7 +332,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _unsubscribe.Add(() => client.Voice -= voice);
 
         On<string>(DoChangeHost, handler => client.HostChanged += handler, handler => client.HostChanged -= handler);
-        On<string>(message => LogMessage(message, JColor.Blue), handler => client.TableMessage += handler, handler => client.TableMessage -= handler);
+        On<string>(message => LogMessage(message, RgbColor.Blue), handler => client.TableMessage += handler, handler => client.TableMessage -= handler);
 
         On<IWireSerializable?>(HandleStop, handler => client.Stopped += handler, handler => client.Stopped -= handler);
         On<bool>(HandleUpdateStatus, handler => client.StatusUpdated += handler, handler => client.StatusUpdated -= handler);
@@ -437,7 +437,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     }
 
     /// <summary>Java <c>doFocus</c>.</summary>
-    private void DoFocus(int seat, bool flag) => Sits[GetRealSitIndex(seat)]?.NameLabel.SetForeColor(flag ? JColor.LightGray : JColor.Black);
+    private void DoFocus(int seat, bool flag) => Sits[GetRealSitIndex(seat)]?.NameLabel.SetForeColor(flag ? RgbColor.LightGray : RgbColor.Black);
 
     /// <summary>Java <c>doSit</c> (+ <c>YahooGamesTable.Rq</c>).</summary>
     private void DoSit(int seat, int avatar, Player? player)
@@ -506,13 +506,13 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public int GetSeatCount() => Table.SeatCount;
 
-    public JColor GetBackColor() => JColor.White;
+    public RgbColor GetBackColor() => RgbColor.White;
 
     public int GetAvatarWidth(int seat) => 34;
 
     public int GetAvatarHeight(int seat) => 23;
 
-    public JFont GetSeatFont(int seat) => new(JFont.FontList[0], JFont.Bold, 14);
+    public Font GetSeatFont(int seat) => new(Font.FontList[0], Font.Bold, 14);
 
     public void HandleInformation(int index)
     {
@@ -645,7 +645,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
     }
 
-    public void LogMessage(string text, JColor? color) => _tableControlContainer?.ChatList.Append(text, color);
+    public void LogMessage(string text, RgbColor? color) => _tableControlContainer?.ChatList.Append(text, color);
 
     public void Send(char command) => _client.SendCommand(command);
 
@@ -692,14 +692,14 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     public YahooComponent GetSitContainer(int seat)
     {
         var color = GetSeatColor(seat);
-        var color1 = color.Equals(JColor.Black) ? JColor.Red : color.Brighter().Brighter();
+        var color1 = color.Equals(RgbColor.Black) ? RgbColor.Red : color.Brighter().Brighter();
         color = color.Darker();
 
         return Sits[seat] = new SitContainer(color, color1, 1, 80, this, seat, true);
     }
 
     /// <summary>Java <c>Wp</c> (YahooGamesTable).</summary>
-    private JColor GetSeatColor(int seat) => Pool.HasPartner() ? seat % 2 != 0 ? JColor.Blue.Darker() : JColor.Red.Darker() : JColor.Black;
+    private RgbColor GetSeatColor(int seat) => Pool.HasPartner() ? seat % 2 != 0 ? RgbColor.Blue.Darker() : RgbColor.Red.Darker() : RgbColor.Black;
 
     // ======================= YahooGamesTable =======================
 
@@ -738,9 +738,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public string? TableAdvertisementUrl => null;
 
-    public JColor TableSideTabColorBackground { get; private set; } = null!;
+    public RgbColor TableSideTabColorBackground { get; private set; } = null!;
 
-    public JColor TableSideTabColorForeground { get; private set; } = null!;
+    public RgbColor TableSideTabColorForeground { get; private set; } = null!;
 
     public YesNoDialog? ResignDialog { get; set; }
 
@@ -818,7 +818,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         container.IdList.Add(id.Caption, id);
-        LogMessage($"*** {id.Caption}{Applet.LookupString(0x6650009f)}", JColor.Blue);
+        LogMessage($"*** {id.Caption}{Applet.LookupString(0x6650009f)}", RgbColor.Blue);
 
         if (id.Name == Applet.MyId)
         {
@@ -957,7 +957,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_isHost)
         {
-            LogMessage(Applet.LookupString(0x665000af), JColor.Blue);
+            LogMessage(Applet.LookupString(0x665000af), RgbColor.Blue);
         }
 
         ChangePrivacyComboBox.SetEnabled(_isHost);
@@ -1057,7 +1057,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             container.IdList.Remove(item);
         }
 
-        LogMessage($"*** {id.Caption}{Applet.LookupString(0x665000a2)}", JColor.Blue);
+        LogMessage($"*** {id.Caption}{Applet.LookupString(0x665000a2)}", RgbColor.Blue);
 
         if (id.Name != Applet.MyId)
         {
@@ -1165,15 +1165,15 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             if (privacy == 0)
             {
-                LogMessage(Applet.LookupString(0x6650009b), JColor.Blue);
+                LogMessage(Applet.LookupString(0x6650009b), RgbColor.Blue);
             }
             else if (privacy == 1)
             {
-                LogMessage(Applet.LookupString(0x665000ac), JColor.Blue);
+                LogMessage(Applet.LookupString(0x665000ac), RgbColor.Blue);
             }
             else if (privacy == 2)
             {
-                LogMessage(Applet.LookupString(0x665000a3), JColor.Blue);
+                LogMessage(Applet.LookupString(0x665000a3), RgbColor.Blue);
             }
         }
 
@@ -1234,7 +1234,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (name.Length > 0)
         {
-            LogMessage($"{Applet.LookupString(0x665000b5)}{(saved ? Applet.LookupString(0x665000b6) : Applet.LookupString(0x66500096))}", JColor.Blue);
+            LogMessage($"{Applet.LookupString(0x665000b5)}{(saved ? Applet.LookupString(0x665000b6) : Applet.LookupString(0x66500096))}", RgbColor.Blue);
         }
 
         if (name == GetMyId())
@@ -1249,9 +1249,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public bool AllowsKidsChat() => false;
 
-    public JColor GetWhiteColor() => JColor.White;
+    public RgbColor GetWhiteColor() => RgbColor.White;
 
-    public JColor GetBlackColor() => JColor.Black;
+    public RgbColor GetBlackColor() => RgbColor.Black;
 
     public bool IsRobot() => false;
 
@@ -1721,7 +1721,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     /// <summary>Smooth motion was switched from the keyboard: say so in the table chat.</summary>
     private void OnSmoothMotionChanged(bool on) =>
-        LogMessage(on ? "*** Smooth motion on (Ctrl+M to turn off)." : "*** Smooth motion off (Ctrl+M to turn on).", JColor.Blue);
+        LogMessage(on ? "*** Smooth motion on (Ctrl+M to turn off)." : "*** Smooth motion off (Ctrl+M to turn on).", RgbColor.Blue);
 
     /// <summary>Java <c>handleTimer</c> (this window's 15 ms timer) + the applet's <c>processMessages</c> pass.</summary>
     public void HandleTimer(long time)
@@ -1988,7 +1988,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void ApplyTableColorSelection() => _preferences.ApplyTableColorSelection();
 
-    public void HandleCustomTableColorChange(JColor color) => _preferences.HandleCustomTableColorChange(color);
+    public void HandleCustomTableColorChange(RgbColor color) => _preferences.HandleCustomTableColorChange(color);
 
     public void HandleTableColorSliderChange(char channel, int value) => _preferences.HandleTableColorSliderChange(channel, value);
 

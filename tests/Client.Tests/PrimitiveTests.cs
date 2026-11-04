@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -14,7 +14,7 @@ public class PrimitiveTests(ITestOutputHelper output)
     private static readonly string Ops = TestData.PathOf("ui", "primitives.ops");
 
     /// <summary>Plays the ops script; <paramref name="only"/> limits it to ops whose index passes.</summary>
-    private static void Play(JGraphics graphics, string[] lines, Func<int, bool>? only = null)
+    private static void Play(Graphics graphics, string[] lines, Func<int, bool>? only = null)
     {
         for (var k = 0; k < lines.Length; k++)
         {
@@ -24,8 +24,8 @@ public class PrimitiveTests(ITestOutputHelper output)
 
             switch (fields[0])
             {
-                case "color": graphics.SetColor(new JColor(ParseField(1), ParseField(2), ParseField(3))); break;
-                case "font": graphics.SetFont(new JFont(fields[1], ParseField(2), ParseField(3))); break;
+                case "color": graphics.SetColor(new RgbColor(ParseField(1), ParseField(2), ParseField(3))); break;
+                case "font": graphics.SetFont(new Font(fields[1], ParseField(2), ParseField(3))); break;
                 case "size": break;
                 default:
                     if (!draw && k > 1)
@@ -45,7 +45,7 @@ public class PrimitiveTests(ITestOutputHelper output)
                         case "poly":
                         case "fpoly":
                             var pointCount = ParseField(1);
-                            var polygon = new JPolygon();
+                            var polygon = new Polygon();
 
                             for (var i = 0; i < pointCount; i++)
                             {

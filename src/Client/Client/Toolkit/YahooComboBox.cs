@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -34,7 +34,7 @@ public class YahooComboBox : YahooControl
     public ComboArrowButton ArrowButton;
 
     /// <summary>Java <c>ycc_g</c>: the default font's metrics (Java set them when realised).</summary>
-    private JFontMetrics? _itemMetrics;
+    private FontMetrics? _itemMetrics;
 
     /// <summary>Java <c>h</c>: the open list, or null.</summary>
     public ComboDropDown? DropDown;
@@ -68,7 +68,7 @@ public class YahooComboBox : YahooControl
     }
 
     /// <summary>Java <c>ycc_g</c>, also available before the combo is realised.</summary>
-    public JFontMetrics ItemMetrics => _itemMetrics ??= GetFontMetrics(DefaultFont);
+    public FontMetrics ItemMetrics => _itemMetrics ??= GetFontMetrics(DefaultFont);
 
     /// <summary>Java <c>_n</c>: closes the list.</summary>
     public void CloseDropDown()

@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Hosting;
 
@@ -19,7 +19,7 @@ public static class HostServices
     /// Java <c>getImage</c>: downloads an HTTP(S) image with <paramref name="http"/>. <paramref name="loaded"/> runs
     /// where the await resumes (the UI thread); failures are written to stderr.
     /// </summary>
-    public static async void LoadImage(HttpClient http, string url, Action<JImage> loaded)
+    public static async void LoadImage(HttpClient http, string url, Action<PixelImage> loaded)
     {
         try
         {
@@ -30,7 +30,7 @@ public static class HostServices
 
             var data = await http.GetByteArrayAsync(uri);
 
-            if (JImage.Decode(data) is { } image)
+            if (PixelImage.Decode(data) is { } image)
             {
                 loaded(image);
             }

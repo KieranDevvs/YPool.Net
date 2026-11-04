@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -23,18 +23,18 @@ public class SeatNameLabel : YahooComponent
     private bool _pressed;
 
     /// <summary>Java <c>e</c>: the text colour while pressed. (The constructor's colour argument is unused, as in Java.)</summary>
-    private readonly JColor _pressedColor;
+    private readonly RgbColor _pressedColor;
 
     /// <summary>Java <c>f84</c>.</summary>
-    private readonly JFont _font;
+    private readonly Font _font;
 
     /// <summary>Java <c>fontMetrics</c> (set when realised).</summary>
-    private JFontMetrics? _fontMetrics;
+    private FontMetrics? _fontMetrics;
 
-    public SeatNameLabel(JColor color, int width, int lineCount, IGamesTable table, int seat)
+    public SeatNameLabel(RgbColor color, int width, int lineCount, IGamesTable table, int seat)
         : base(true)
     {
-        _pressedColor = JColor.Red;
+        _pressedColor = RgbColor.Red;
         _width = width;
         _font = table.GetSeatFont(seat);
         _lineCount = lineCount;

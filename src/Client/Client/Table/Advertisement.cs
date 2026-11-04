@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -50,7 +50,7 @@ public class Advertisement : YahooControl
 
         AdvertisementPanel.Add(new YahooLabel(applet.LookupString(0x66501131)), 15, 0, 3, 1, 1, 0, 0);
         AdvertisementPanel.Add(AdvertisementImage, 1, 1, 0, 1, 0, 4, 0, 4);
-        AdvertisementPanel.SetBackColor(JColor.White);
+        AdvertisementPanel.SetBackColor(RgbColor.White);
         AdvertisementPanel.Add(CountdownLabel, 15, 2, 3, 2, 1, 0, 2);
 
         Applet = applet;
@@ -58,7 +58,7 @@ public class Advertisement : YahooControl
     }
 
     /// <summary>Java <c>Ap</c>: shows an ad picture linking to <paramref name="url"/>, for 20 seconds.</summary>
-    public void ShowAdvertisement(string? url, JImage? image)
+    public void ShowAdvertisement(string? url, PixelImage? image)
     {
         AdvertisementImage.SetImage(image);
         AdvertisementUrl = url;

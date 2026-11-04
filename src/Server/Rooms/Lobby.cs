@@ -271,7 +271,7 @@ public sealed class Lobby
 
         if (profile.GetBan() is { Type: BanType.Ban } ban)
         {
-            var until = ban.IsForever ? "forever" : $"until {FormatJavaDate(ban.Until)}";
+            var until = ban.IsForever ? "forever" : $"until {FormatDate(ban.Until)}";
             room.Alert(session, $"Your are banned from the game {until}.\r\nReason: {ban.Reason}");
             session.Close();
 
@@ -340,6 +340,6 @@ public sealed class Lobby
     }
 
     /// <summary>Java <c>Date.toString()</c> layout, in UTC.</summary>
-    internal static string FormatJavaDate(DateTime utc) =>
+    internal static string FormatDate(DateTime utc) =>
         utc.ToString("ddd MMM dd HH:mm:ss 'UTC' yyyy", CultureInfo.InvariantCulture);
 }

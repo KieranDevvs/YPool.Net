@@ -1,47 +1,47 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
 /// <c>y.utils.YahooImage</c>: a component that shows an image at its natural size, or stretched to its preferred
 /// size. (Java's <c>ImageObserver.imageUpdate</c>, which repainted when an image finished loading, has no
-/// counterpart: a <see cref="JImage"/> is always complete.)
+/// counterpart: a <see cref="PixelImage"/> is always complete.)
 /// </summary>
 public class YahooImage : YahooComponent
 {
-    private JImage? _image;
+    private PixelImage? _image;
 
     /// <summary>Java <c>update</c>: repaint on every image update (only meaningful for loading images).</summary>
     private readonly bool _update;
 
     private readonly bool _stretch;
 
-    public YahooImage(JImage image)
+    public YahooImage(PixelImage image)
         : this(image, image.Width, image.Height, false)
     {
     }
 
-    public YahooImage(JImage image, double proportion)
+    public YahooImage(PixelImage image, double proportion)
         : this(image, (int)(image.Width * proportion), (int)(image.Height * proportion), false, true)
     {
     }
 
-    public YahooImage(JImage image, double proportion, bool update)
+    public YahooImage(PixelImage image, double proportion, bool update)
         : this(image, (int)(image.Width * proportion), (int)(image.Height * proportion), update, true)
     {
     }
 
-    public YahooImage(JImage? image, int width, int height)
+    public YahooImage(PixelImage? image, int width, int height)
         : this(image, width, height, false, false)
     {
     }
 
-    public YahooImage(JImage? image, int width, int height, bool stretch)
+    public YahooImage(PixelImage? image, int width, int height, bool stretch)
         : this(image, width, height, false, stretch)
     {
     }
 
-    public YahooImage(JImage? image, int width, int height, bool update, bool stretch)
+    public YahooImage(PixelImage? image, int width, int height, bool update, bool stretch)
         : base(true, width, height)
     {
         _image = image;
@@ -69,7 +69,7 @@ public class YahooImage : YahooComponent
         }
     }
 
-    public virtual void SetImage(JImage? image)
+    public virtual void SetImage(PixelImage? image)
     {
         _image = image;
         Invalidate();

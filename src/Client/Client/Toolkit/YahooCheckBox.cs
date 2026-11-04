@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
@@ -36,7 +36,7 @@ public class YahooCheckBox : YahooControl
     internal bool Enabled = true;
 
     /// <summary>Java <c>h</c>: the radio-button image (decoded for every box, as in Java).</summary>
-    internal JImage RadioImage;
+    internal PixelImage RadioImage;
 
     public YahooCheckBox(string caption)
         : this(caption, null, false)

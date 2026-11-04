@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using SkiaSharp;
 
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>The bundled fonts (embedded resources).</summary>
 public static class Fonts

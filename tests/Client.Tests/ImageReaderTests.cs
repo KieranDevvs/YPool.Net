@@ -11,7 +11,7 @@ namespace YPool.Client.Tests;
 public class ImageReaderTests
 {
     /// <summary>Java's 12x12 pixels for <see cref="YahooCheckBox.RadioImageData"/>.</summary>
-    private static readonly int[] JavaPixels =
+    private static readonly int[] ExpectedPixels =
     [
         unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F),
         unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFF7F7F7F), unchecked((int)0xFF7F7F7F),
@@ -34,7 +34,7 @@ public class ImageReaderTests
     ];
 
     /// <summary>Java's 8x8 pixels for the same string scaled by 2/3.</summary>
-    private static readonly int[] JavaPixelsTwoThirds =
+    private static readonly int[] ExpectedPixelsTwoThirds =
     [
         unchecked((int)0x00FFFFFF), unchecked((int)0x7FBFBFBF), unchecked((int)0xDF4F4F4F), unchecked((int)0xFF3F3F3F), unchecked((int)0xFF1F1F1F), unchecked((int)0x7FBFBFBF), unchecked((int)0x3FDFDFDF), unchecked((int)0x00FFFFFF),
         unchecked((int)0x7FBFBFBF), unchecked((int)0xFF000000), unchecked((int)0x7F7F7F7F), unchecked((int)0x00FFFFFF), unchecked((int)0x00FFFFFF), unchecked((int)0xFF000000), unchecked((int)0xFF7F7F7F), unchecked((int)0x00FFFFFF),
@@ -47,7 +47,7 @@ public class ImageReaderTests
     ];
 
     [Fact]
-    public void LiteralMatchesJavaSource()
+    public void LiteralMatchesTheOriginalSource()
     {
         // The Java literal, escape for escape (76 chars: size, 5 colours, 3 bit planes of 21 chars).
         Assert.Equal("\u000C\u000C\u0005\uFFFF\uFFFF\uFF00\u0000\uFF7F\u7F7F\u00FF\uFFFF\uFFDF\uDFDF\u000F~<n?{'\u007Fc\u007Fx\u001F~'\u007F\u000C\u000F\u0007p\u0007\u000F\u007F\u007FC\u001F\u000Fwg~S\u007Ft\u001F}g~\u001C\u000F\u0007p\u0007\u000F\u0000\u0000\u0000\u0000\u0000\u0000\u0008\u0000\u0004\u0000\u0001 \u0000\u0008\u0000a0`\u0003\u0000\u0000", YahooCheckBox.RadioImageData);
@@ -58,7 +58,7 @@ public class ImageReaderTests
     {
         var image = ImageReader.GetImage(YahooCheckBox.RadioImageData);
         Assert.Equal((12, 12), (image.Width, image.Height));
-        Assert.Equal(JavaPixels, image.Pixels);
+        Assert.Equal(ExpectedPixels, image.Pixels);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class ImageReaderTests
     {
         var imageData = YahooCheckBox.RadioImageData;
         Assert.Equal((8, 8), (ImageReader.GetWidth(imageData, 2, 3), ImageReader.GetHeight(imageData, 2, 3)));
-        Assert.Equal(JavaPixelsTwoThirds, ImageReader.GetImagePixels(imageData, 2, 3));
+        Assert.Equal(ExpectedPixelsTwoThirds, ImageReader.GetImagePixels(imageData, 2, 3));
         var image = ImageReader.GetImage(imageData, true);
         Assert.Equal((8, 8), (image.Width, image.Height));
     }

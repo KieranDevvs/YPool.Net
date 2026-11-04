@@ -1,4 +1,4 @@
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>Receives the horizontal runs of pixels a <see cref="SpanFiller"/> fills.</summary>
 internal interface ISpanSink

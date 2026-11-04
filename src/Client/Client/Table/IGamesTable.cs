@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -37,7 +37,7 @@ public interface IGamesTable : IYesNoHandler
     int GetSeatCount();
 
     /// <summary>Java <c>getBackColor()</c>: the seat name's background when the seat is free (white).</summary>
-    JColor GetBackColor();
+    RgbColor GetBackColor();
 
     /// <summary>Java <c>Kz(int)</c>: the width of seat <paramref name="seat"/>'s avatar picture (34).</summary>
     int GetAvatarWidth(int seat);
@@ -46,7 +46,7 @@ public interface IGamesTable : IYesNoHandler
     int GetAvatarHeight(int seat);
 
     /// <summary>Java <c>Oz(int)</c>: the font of seat <paramref name="seat"/>'s name (font list [0], bold, 14).</summary>
-    JFont GetSeatFont(int seat);
+    Font GetSeatFont(int seat);
 
     /// <summary>Java <c>changeAvatar(int, boolean)</c>: a click on seat <paramref name="index"/>'s picture (previous: right click).</summary>
     void ChangeAvatar(int index, bool previous);
@@ -85,7 +85,7 @@ public interface IGamesTable : IYesNoHandler
     bool IsSmallWindows();
 
     /// <summary>Java <c>logMessage(String, Color)</c>: a line in the table chat.</summary>
-    void LogMessage(string text, JColor? color);
+    void LogMessage(string text, RgbColor? color);
 
     /// <summary>Java <c>send(char)</c>: a table command without arguments ('A' auto, '0'/'1' focus...).</summary>
     void Send(char command);
@@ -150,10 +150,10 @@ public interface IGamesTable : IYesNoHandler
     string? TableAdvertisementUrl { get; }
 
     /// <summary>Java <c>table_side_tabcolor_bg</c>: the panel tabs' colour.</summary>
-    JColor TableSideTabColorBackground { get; }
+    RgbColor TableSideTabColorBackground { get; }
 
     /// <summary>Java <c>table_side_tabcolor_fg</c>: the panel titles' colour.</summary>
-    JColor TableSideTabColorForeground { get; }
+    RgbColor TableSideTabColorForeground { get; }
 
     /// <summary>Java <c>resignDialog</c>: the open "really forfeit?" question, or null.</summary>
     YesNoDialog? ResignDialog { get; set; }
@@ -170,10 +170,10 @@ public interface IGamesTable : IYesNoHandler
     bool AllowsKidsChat();
 
     /// <summary>Java <c>getWhiteColor()</c>: the chat box background.</summary>
-    JColor GetWhiteColor();
+    RgbColor GetWhiteColor();
 
     /// <summary>Java <c>getBlackColor()</c>: the chat box text colour.</summary>
-    JColor GetBlackColor();
+    RgbColor GetBlackColor();
 
     /// <summary>Java <c>isRobot()</c>: the table has an Auto button (false).</summary>
     bool IsRobot();

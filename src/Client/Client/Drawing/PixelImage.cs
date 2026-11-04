@@ -3,19 +3,19 @@ using System.IO;
 using System.Runtime.InteropServices;
 using SkiaSharp;
 
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary>
 /// <c>java.awt.Image</c> as the applet used it: an immutable ARGB (non-premultiplied) pixel array, made from a
 /// <c>MemoryImageSource</c>-style producer or decoded from a file. <see cref="Pixels"/> is what a
 /// <c>PixelGrabber</c> returns.
 /// </summary>
-public sealed class JImage : IDisposable
+public sealed class PixelImage : IDisposable
 {
     private readonly int[] _pixels;
     private SKImage? _skia;
 
-    private JImage(int width, int height, int[] pixels)
+    private PixelImage(int width, int height, int[] pixels)
     {
         Width = width;
         Height = height;
@@ -33,7 +33,7 @@ public sealed class JImage : IDisposable
     public int GetPixel(int x, int y) => _pixels[y * Width + x];
 
     /// <summary><c>createImage(new MemoryImageSource(w, h, pixels, offset, scan))</c>.</summary>
-    public static JImage FromPixels(int width, int height, int[] pixels, int offset = 0, int scan = -1)
+    public static PixelImage FromPixels(int width, int height, int[] pixels, int offset = 0, int scan = -1)
     {
         if (scan < 0)
         {
@@ -47,11 +47,11 @@ public sealed class JImage : IDisposable
             Array.Copy(pixels, offset + y * scan, copy, y * width, width);
         }
 
-        return new JImage(width, height, copy);
+        return new PixelImage(width, height, copy);
     }
 
     /// <summary>Decodes a GIF, PNG or JPEG; null if it isn't an image.</summary>
-    public static JImage? Decode(byte[] data)
+    public static PixelImage? Decode(byte[] data)
     {
         using var bitmap = SKBitmap.Decode(data);
 
@@ -75,7 +75,7 @@ public sealed class JImage : IDisposable
             handle.Free();
         }
 
-        return new JImage(argb.Width, argb.Height, pixels);
+        return new PixelImage(argb.Width, argb.Height, pixels);
     }
 
     /// <summary>The Skia image (created once).</summary>

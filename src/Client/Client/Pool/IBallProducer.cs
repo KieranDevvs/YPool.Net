@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
@@ -6,8 +6,8 @@ namespace YPool.Client.Pool;
 public interface IBallProducer
 {
     /// <summary>Java <c>Wm</c>: the produced image.</summary>
-    JImage Produce();
+    PixelImage Produce();
 
     /// <summary>Java <c>Xm</c>: the source image.</summary>
-    void SetSource(JImage image);
+    void SetSource(PixelImage image);
 }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
@@ -45,7 +45,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
         // blank-scene guard (more than 3 colours).
         if (scene is "inputs_typed" or "inputs_focused" or "inputs_caret" or "inputs_scrolled")
         {
-            container.SetBackColor(new JColor(0x88aeb2));
+            container.SetBackColor(new RgbColor(0x88aeb2));
         }
 
         switch (scene)
@@ -61,8 +61,8 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 Row(container, off, 2);
 
                 var colored = new YahooTextBox(timerEngine, "Yellow box", 100);
-                colored.SetBackColor(new JColor(0xffffcc));
-                colored.SetForeColor(new JColor(0x000080));
+                colored.SetBackColor(new RgbColor(0xffffcc));
+                colored.SetForeColor(new RgbColor(0x000080));
                 Row(container, colored, 3);
 
                 Row(container, new YahooTextBox(timerEngine, LongText, 120), 4);
@@ -70,7 +70,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
 
                 var say = new YahooControl();
                 var sayLabel = new YahooLabel("Say:");
-                sayLabel.SetBackColor(new JColor(0xccccff));
+                sayLabel.SetBackColor(new RgbColor(0xccccff));
                 say.Add(sayLabel, 1, 1, 0, 0);
                 say.Add(new YahooTextBox(timerEngine, 200), 1, 1, 1, 0, false);
                 Row(container, say, 6);
@@ -125,7 +125,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 Row(container, ghost, 2);
 
                 var colored = new YahooComboBox(timerEngine);
-                colored.SetColors(JColor.Black, new JColor(0x999966), new JColor(0xcccc99), JColor.Black, JColor.White, JColor.DarkGray);
+                colored.SetColors(RgbColor.Black, new RgbColor(0x999966), new RgbColor(0xcccc99), RgbColor.Black, RgbColor.White, RgbColor.DarkGray);
                 colored.AddItem("Classic");
                 colored.AddItem("Aqua");
                 Row(container, colored, 3);
@@ -166,7 +166,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 Row(container, _widgets[2], 4);
 
                 var colored = new YahooCheckBox("Ignore", null, true);
-                colored.SetBackColor(new JColor(0x88aeb2));
+                colored.SetBackColor(new RgbColor(0x88aeb2));
                 Row(container, colored, 5);
 
                 break;
@@ -194,7 +194,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
             case "inputs_arrows":
             {
                 var strip = new YahooControl();
-                strip.SetBackColor(new JColor(0x2d6d2b));
+                strip.SetBackColor(new RgbColor(0x2d6d2b));
 
                 for (var direction = 0; direction < 4; direction++)
                 {
@@ -204,7 +204,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 }
 
                 var aim = new ArrowControl(2, 10, 20);
-                aim.SetForeColor(JColor.Red);
+                aim.SetForeColor(RgbColor.Red);
                 aim.SetVisible(true);
                 strip.Add(aim, 10, 0, 0, 1, 1, 4, 0, 4, 4, 4, 0);
                 strip.Add(new ArrowControl(1, 14, 20), 10, 0, 0, 1, 1, 5, 0, 4, 4, 4, 4);
@@ -368,7 +368,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
     [InlineData("inputs_checks")]
     [InlineData("inputs_radios")]
     [InlineData("inputs_arrows")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
         Assert.True(ColourCount(expected) > 3, "the Java scene is blank");

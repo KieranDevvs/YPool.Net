@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -24,12 +24,12 @@ public class ComboArrowButton : YahooComponent
 
         for (var i = 0; i < 2; i++)
         {
-            g.SetColor(Combo.ArrowPressed ^ (i % 2 == 0) ? JColor.White : Combo.GetShadowColor());
+            g.SetColor(Combo.ArrowPressed ^ (i % 2 == 0) ? RgbColor.White : Combo.GetShadowColor());
             g.MirrorLine(0, 0, 0, 0, GetWidth() - 1, 0, GetWidth(), GetHeight(), i * 2);
             g.MirrorLine(0, 0, 0, 0, 0, GetHeight() - 1, GetWidth(), GetHeight(), i * 2);
         }
 
-        g.SetColor(Combo.Disabled ? JColor.Gray : JColor.Black);
+        g.SetColor(Combo.Disabled ? RgbColor.Gray : RgbColor.Black);
 
         for (var j = 0; j < 4; j++)
         {

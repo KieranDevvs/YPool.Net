@@ -1,15 +1,15 @@
 using System;
 
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary><c>java.awt.Polygon</c>.</summary>
-public sealed class JPolygon
+public sealed class Polygon
 {
-    public JPolygon()
+    public Polygon()
     {
     }
 
-    public JPolygon(int[] xpoints, int[] ypoints, int npoints)
+    public Polygon(int[] xpoints, int[] ypoints, int npoints)
     {
         XPoints = (int[])xpoints.Clone();
         YPoints = (int[])ypoints.Clone();

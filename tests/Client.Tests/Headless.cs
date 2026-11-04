@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using SkiaSharp;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
 /// <summary>A toolkit container on a canvas surface with no window: for building scenes, sending events and painting.</summary>
-internal sealed class Headless : AwtComponent, IDisposable
+internal sealed class Headless : EventOwner, IDisposable
 {
     public Headless(RenderSettings? settings = null)
     {

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 
 namespace YPool.Client.Table;
@@ -16,7 +16,7 @@ public class PoolTopMessageOverlay : YahooComponent
     private static readonly Random RandomSource = new();
 
     /// <summary>Java <c>TEXT_FG</c>.</summary>
-    private static readonly JColor TextColor = new(90, 84, 42);
+    private static readonly RgbColor TextColor = new(90, 84, 42);
 
     /// <summary>Java <c>MESSAGES</c>.</summary>
     public static readonly string[] Messages =
@@ -305,10 +305,10 @@ public class PoolTopMessageOverlay : YahooComponent
     }
 
     /// <summary>Java <c>pickFont</c>.</summary>
-    private JFont PickFont(int bannerWidth, int bannerHeight)
+    private Font PickFont(int bannerWidth, int bannerHeight)
     {
         var size = Math.Min(24, Math.Max(14, bannerHeight / 3));
-        var font = new JFont(DefaultFont.Name, JFont.Bold, size);
+        var font = new Font(DefaultFont.Name, Font.Bold, size);
 
         while (size > 14)
         {
@@ -320,21 +320,21 @@ public class PoolTopMessageOverlay : YahooComponent
             }
 
             size--;
-            font = new JFont(DefaultFont.Name, JFont.Bold, size);
+            font = new Font(DefaultFont.Name, Font.Bold, size);
         }
 
         return font;
     }
 
     /// <summary>Java <c>fits</c>.</summary>
-    private bool Fits(JFontMetrics metrics, int maxWidth, int maxHeight) =>
+    private bool Fits(FontMetrics metrics, int maxWidth, int maxHeight) =>
         WrapMessage(metrics, maxWidth).Count * metrics.Height <= maxHeight;
 
     /// <summary>Java <c>wrapMessage</c>: greedy word wrap at spaces.</summary>
-    private List<string> WrapMessage(JFontMetrics metrics, int maxWidth)
+    private List<string> WrapMessage(FontMetrics metrics, int maxWidth)
     {
         var lines = new List<string>();
-        var words = JavaSplitSpace(_message);
+        var words = SplitOnSpaces(_message);
         var line = "";
 
         for (var i = 0; i < words.Length; i++)
@@ -366,7 +366,7 @@ public class PoolTopMessageOverlay : YahooComponent
     }
 
     /// <summary>Java <c>String.split(" ")</c>: like <see cref="string.Split(char, StringSplitOptions)"/> but without trailing empty strings.</summary>
-    private static string[] JavaSplitSpace(string text)
+    private static string[] SplitOnSpaces(string text)
     {
         var parts = text.Split(' ');
 

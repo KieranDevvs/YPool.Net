@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
@@ -60,9 +60,9 @@ public class PoolArea : YahooControl
     private readonly IPoolAreaHandler _handler;
 
     /// <summary>Java <c>pa_w</c> / <c>pa_x</c> / <c>pa_y</c>: the area's background, the seat bars', the side column's.</summary>
-    private JColor _backgroundColor;
-    private JColor _barColor;
-    private JColor _sideBarColor;
+    private RgbColor _backgroundColor;
+    private RgbColor _barColor;
+    private RgbColor _sideBarColor;
 
     /// <summary>Java <c>lblTime</c>: the shot clock.</summary>
     public YahooLabel TimeLabel;
@@ -104,9 +104,9 @@ public class PoolArea : YahooControl
         SeatLabels = new YahooLabel?[4];
         Buttons = new YahooButton?[3];
 
-        _backgroundColor = new JColor(0, 51, 0);
-        _barColor = new JColor(97, 143, 97);
-        _sideBarColor = new JColor(124, 179, 124);
+        _backgroundColor = new RgbColor(0, 51, 0);
+        _barColor = new RgbColor(97, 143, 97);
+        _sideBarColor = new RgbColor(124, 179, 124);
 
         TimeLabel = new YahooLabel("00:00", YahooLabel.AlignCenter, 60);
         SelectedSlot = -1;
@@ -571,16 +571,16 @@ public class PoolArea : YahooControl
     public void SetBackColor() => base.SetBackColor(_backgroundColor);
 
     /// <summary>Java <c>setTableColor</c>: the bars' colours from the table colour.</summary>
-    public void SetTableColor(JColor? color)
+    public void SetTableColor(RgbColor? color)
     {
         if (color is null)
         {
             return;
         }
 
-        _backgroundColor = JColor.Blend(color, JColor.Black, 0.55F);
-        _barColor = JColor.Blend(color, JColor.White, 0.28F);
-        _sideBarColor = JColor.Blend(color, JColor.White, 0.42F);
+        _backgroundColor = RgbColor.Blend(color, RgbColor.Black, 0.55F);
+        _barColor = RgbColor.Blend(color, RgbColor.White, 0.28F);
+        _sideBarColor = RgbColor.Blend(color, RgbColor.White, 0.42F);
         base.SetBackColor(_backgroundColor);
         Seat0Bar?.SetBackColor(_barColor);
         Seat1Bar?.SetBackColor(_barColor);
@@ -607,7 +607,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>Java <c>tc</c>.</summary>
-    public void SetGroupImage(int seat, JImage? image)
+    public void SetGroupImage(int seat, PixelImage? image)
     {
         if (seat == 0)
         {
@@ -632,7 +632,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>Java <c>uc</c>: <paramref name="image"/> with <paramref name="overlay"/> (a number) at (5, 3).</summary>
-    public void SetGroupImage(int seat, JImage? image, JImage? overlay)
+    public void SetGroupImage(int seat, PixelImage? image, PixelImage? overlay)
     {
         if (overlay is null)
         {

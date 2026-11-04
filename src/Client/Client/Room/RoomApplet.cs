@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Core;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
@@ -19,23 +19,23 @@ namespace YPool.Client.Room;
 /// + <c>y.po.YahooPool</c>, without their protocol code, which is <see cref="RoomClient"/>'s. Each Java
 /// <c>doXxx</c> handler is here under the same name and runs on the matching <see cref="RoomClient"/> event.
 /// </summary>
-public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHandler, ITimerHandler, IAppletLoginHost
+public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHandler, ITimerHandler, IAppletLoginHost
 {
     // Rating colours (CustomYahooGamesApplet).
-    public static readonly JColor RatingRed = new(200, 48, 48);
-    public static readonly JColor RatingOrange = new(248, 162, 96);
-    public static readonly JColor RatingPurple = new(152, 100, 200);
-    public static readonly JColor RatingBlue = new(96, 152, 200);
-    public static readonly JColor RatingGray = new(160, 160, 160);
-    public static readonly JColor RatingGreen = new(96, 152, 96);
-    private static readonly JColor[] RatingColors = [RatingRed, RatingOrange, RatingPurple, RatingBlue, RatingGray, RatingGreen];
+    public static readonly RgbColor RatingRed = new(200, 48, 48);
+    public static readonly RgbColor RatingOrange = new(248, 162, 96);
+    public static readonly RgbColor RatingPurple = new(152, 100, 200);
+    public static readonly RgbColor RatingBlue = new(96, 152, 200);
+    public static readonly RgbColor RatingGray = new(160, 160, 160);
+    public static readonly RgbColor RatingGreen = new(96, 152, 96);
+    private static readonly RgbColor[] RatingColors = [RatingRed, RatingOrange, RatingPurple, RatingBlue, RatingGray, RatingGreen];
     private static readonly int[] DefaultRatingMilestones = [2100, 1800, 1500, 1300, 1200];
 
     /// <summary>Java <c>defaultSayLabelColor</c>.</summary>
-    public static readonly JColor DefaultSayLabelColor = new(0xffffcc);
+    public static readonly RgbColor DefaultSayLabelColor = new(0xffffcc);
 
     /// <summary>The table frame's header colour (Java <c>YahooTable.c</c>).</summary>
-    public static readonly JColor TableHeaderColor = new(0x006699);
+    public static readonly RgbColor TableHeaderColor = new(0x006699);
 
     private readonly Dictionary<string, string> _parameters;
     private readonly ClientOptions _clientOptions;
@@ -58,7 +58,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     // ---- AbstractYahooGamesApplet ----
     public AvatarImageList Avatars { get; private set; } = null!;
 
-    public JImage[] IdStatusImages { get; } = new JImage[4];
+    public PixelImage[] IdStatusImages { get; } = new PixelImage[4];
 
     public Dictionary<string, string> IgnoredNames { get; } = [];
 
@@ -151,9 +151,9 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     public RoomClient? RoomClient => Game?.Room;
 
     // ---- CustomYahooGamesApplet ----
-    public JImage CygaA { get; private set; } = null!;
-    public JImage VoiceImage { get; private set; } = null!;
-    public JImage VoiceButtonImage { get; private set; } = null!;
+    public PixelImage CygaA { get; private set; } = null!;
+    public PixelImage VoiceImage { get; private set; } = null!;
+    public PixelImage VoiceButtonImage { get; private set; } = null!;
     private IdFrame? _bootFrame;
     protected YahooButton CreateTableButton { get; private set; } = null!;
     protected YahooButton PlayNowButton { get; private set; } = null!;
@@ -245,7 +245,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     {
         if (!Equals(item.Color, item1.Color))
         {
-            return !Equals(item.Color, JColor.Blue) ? 1 : -1;
+            return !Equals(item.Color, RgbColor.Blue) ? 1 : -1;
         }
 
         if (item.Rating != item1.Rating)
@@ -431,7 +431,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         return base.HandleEvent(e);
     }
 
-    private void AddIds(IReadOnlyList<string> names, JColor? color)
+    private void AddIds(IReadOnlyList<string> names, RgbColor? color)
     {
         foreach (var name in names)
         {
@@ -701,11 +701,11 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (Friends.Contains(id.Name))
         {
-            color = JColor.Blue;
+            color = RgbColor.Blue;
         }
         else if (id.AdminFlags != 0)
         {
-            color = JColor.Orange.Darker();
+            color = RgbColor.Orange.Darker();
         }
 
         ChatListBox.Append(id, message, color);
@@ -745,7 +745,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (Friends.Contains(name))
         {
-            IdList.SetColor(JColor.Blue, id.IdListItem);
+            IdList.SetColor(RgbColor.Blue, id.IdListItem);
         }
 
         Ids[name] = id;
@@ -757,7 +757,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (PrivateChatTable.TryGetValue(name, out var frame))
         {
-            frame.AppendMessage($"***{id.Caption} has joined on the room", JColor.Blue);
+            frame.AppendMessage($"***{id.Caption} has joined on the room", RgbColor.Blue);
         }
 
         // CustomYahooGamesApplet
@@ -765,7 +765,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (Friends.Contains(name))
         {
-            InviteList.SetColor(JColor.Blue, id.InviteListItem);
+            InviteList.SetColor(RgbColor.Blue, id.InviteListItem);
         }
     }
 
@@ -778,7 +778,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (PrivateChatTable.TryGetValue(id.Name, out var frame))
         {
-            frame.AppendMessage($"***{id.Caption} has left of the room", JColor.Blue);
+            frame.AppendMessage($"***{id.Caption} has left of the room", RgbColor.Blue);
         }
 
         IdList.Remove(id.IdListItem!);
@@ -958,7 +958,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             return;
         }
 
-        ChatListBox.Append($"*** {line}", JColor.Blue);
+        ChatListBox.Append($"*** {line}", RgbColor.Blue);
 
         if (_notSystemTested)
         {
@@ -988,14 +988,14 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public string? GetIdProperty(string key) => IdProperties.GetValueOrDefault(key);
 
-    public JColor GetYahooColor(string path, int defaultColor)
+    public RgbColor GetYahooColor(string path, int defaultColor)
     {
         if (GetParameter(path) is { } colorText && int.TryParse(colorText, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb))
         {
-            return new JColor(rgb);
+            return new RgbColor(rgb);
         }
 
-        return new JColor(defaultColor);
+        return new RgbColor(defaultColor);
     }
 
     /// <summary>Java <c>Gi</c>: the room is ready to build.</summary>
@@ -1151,7 +1151,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         var color3 = GetYahooColor("yahoo.games.ante_bbshadow", 0x999966);
         var color4 = GetYahooColor("yahoo.games.ante_bboutlinedark", 0x333300);
         NoFaceIcons = GetParameter("yahoo.games.nofaceicons") != "true";
-        Container.SetColors(JColor.Black, color, color1, color4, color2, color3);
+        Container.SetColors(RgbColor.Black, color, color1, color4, color2, color3);
 
         if (_cookie == "undefined")
         {
@@ -1209,7 +1209,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         _rightPanel.Add(IdList, 10, 3, 0, 1, twoSeats ? 4 : 3, 3, twoSeats ? 1 : 2, 4, 0, 4, 4);
 
         var statusBorder = new YahooControl();
-        statusBorder.SetBackColor(JColor.Black);
+        statusBorder.SetBackColor(RgbColor.Black);
         _rightPanel.Add(statusBorder, 10, 2, 0, 2, 1, 1, 2, 4, 4, 0, 4);
         var statusInner = new YahooControl();
         statusInner.Add(ConnectionStatusLabel, 1, 1, 0, 0, true, 1, 1, 1, 1);
@@ -1223,8 +1223,8 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         if (RatingMilestones)
         {
             var legend = new YahooControl();
-            var panel = new YahooPannel(LookupString(0x66500128), legend, TableHeaderColor, JColor.White);
-            legend.SetBackColor(JColor.White);
+            var panel = new YahooPannel(LookupString(0x66500128), legend, TableHeaderColor, RgbColor.White);
+            legend.SetBackColor(RgbColor.White);
             _milestones = [.. DefaultRatingMilestones];
 
             for (var i = 0; i < DefaultRatingMilestones.Length; i++)
@@ -1322,7 +1322,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public void LeaveTable(int table) => RoomClient?.LeaveTable(table);
 
-    public void LogMessage(string message, JColor color) => ChatListBox.Append(message, color);
+    public void LogMessage(string message, RgbColor color) => ChatListBox.Append(message, color);
 
     public virtual void Mute(string name, int time, string reason) => RoomClient?.Mute(name, time, reason);
 
@@ -1443,7 +1443,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         AddIds(Friends, null);
         Friends = [.. friends];
-        AddIds(friends, JColor.Blue);
+        AddIds(friends, RgbColor.Blue);
     }
 
     /// <summary>Java <c>updateIdProperty</c> (both applet classes).</summary>
@@ -1525,7 +1525,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     // ===================== CustomYahooGamesApplet =====================
 
-    private JColor GetRatingColor(int rating)
+    private RgbColor GetRatingColor(int rating)
     {
         if (rating == Id.Provisional)
         {
@@ -1632,9 +1632,9 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             result.SetCell(columnCount - 1, LookupString(0x66500109));
         }
 
-        result.SetBackColor(JColor.White);
-        result.SetForeColor(JColor.Black);
-        result.Header.SetForeColor(JColor.Black);
+        result.SetBackColor(RgbColor.White);
+        result.SetForeColor(RgbColor.Black);
+        result.Header.SetForeColor(RgbColor.Black);
 
         for (var k = 1; k < columnCount; k++)
         {

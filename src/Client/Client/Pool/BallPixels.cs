@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Pool;
 
@@ -10,7 +10,7 @@ internal static class BallPixels
     /// <c>new PixelGrabber(image, 0, 0, w, h, pixels, 0, w).grabPixels()</c>: the top-left w×h pixels; what lies
     /// outside the image stays as it was in <paramref name="pixels"/>.
     /// </summary>
-    public static void Grab(JImage image, int width, int height, int[] pixels)
+    public static void Grab(PixelImage image, int width, int height, int[] pixels)
     {
         int copyWidth = Math.Min(width, image.Width), copyHeight = Math.Min(height, image.Height);
 

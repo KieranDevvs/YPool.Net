@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -13,7 +13,7 @@ namespace YPool.Client.Table;
 public class StatusBubble : CenteredControl
 {
     /// <summary>Java <c>f88</c>: the framed style's fill.</summary>
-    private static readonly JColor FramedColor = new(0x94a7be);
+    private static readonly RgbColor FramedColor = new(0x94a7be);
 
     /// <summary>Java <c>a88</c>.</summary>
     private readonly YahooLabel _label;

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
@@ -18,10 +18,10 @@ namespace YPool.Client.Pool;
 public class PoolAimer : YahooControl, ITimerHandler
 {
     /// <summary>Java <c>DEFAULT_TABLE_COLOR</c>.</summary>
-    private static readonly JColor DefaultTableColor = new(45, 109, 43);
+    private static readonly RgbColor DefaultTableColor = new(45, 109, 43);
 
     /// <summary>Java <c>DEFAULT_TABLE_SURROUND</c>.</summary>
-    private static readonly JColor DefaultTableSurround = new(97, 143, 97);
+    private static readonly RgbColor DefaultTableSurround = new(97, 143, 97);
 
     /// <summary>Java <c>cloneBall</c>: a copy of <paramref name="ball"/> for the predictor (no handler).</summary>
     public static PoolBall CloneBall(PoolBall ball)
@@ -94,16 +94,16 @@ public class PoolAimer : YahooControl, ITimerHandler
     private int _index;
 
     /// <summary>Java <c>pa_C</c>: the cloth colour.</summary>
-    private JColor _clothColor;
+    private RgbColor _clothColor;
 
     /// <summary>Java <c>pa_D</c>: the head string's colour.</summary>
-    private JColor _lineColor;
+    private RgbColor _lineColor;
 
     /// <summary>Java <c>pa_S</c>: the background around the table.</summary>
-    private JColor _surroundColor;
+    private RgbColor _surroundColor;
 
     /// <summary>Java <c>pa_T</c>: the small layout's bar colour.</summary>
-    private JColor _barColor;
+    private RgbColor _barColor;
 
     /// <summary>Java <c>pa_F</c>: the small layout.</summary>
     private readonly bool _smallWindows;
@@ -115,29 +115,29 @@ public class PoolAimer : YahooControl, ITimerHandler
     public CueSprite? CueSprite;
 
     // Java pa_I..pa_Q, R: the cushion and pocket images as drawn (tinted), and the originals (base*).
-    private JImage _cushionTop;
-    private JImage _cushionBottom;
-    private JImage _cushionLeft;
-    private JImage _cushionRight;
-    private JImage _pocketTopLeft;
-    private JImage _pocketBottomLeft;
-    private JImage _pocketTopMiddle;
-    private JImage _pocketBottomMiddle;
-    private JImage _pocketTopRight;
-    private JImage _pocketBottomRight;
-    private readonly JImage _baseCushionTop;
-    private readonly JImage _baseCushionBottom;
-    private readonly JImage _baseCushionLeft;
-    private readonly JImage _baseCushionRight;
-    private readonly JImage _basePocketTopLeft;
-    private readonly JImage _basePocketBottomLeft;
-    private readonly JImage _basePocketTopMiddle;
-    private readonly JImage _basePocketBottomMiddle;
-    private readonly JImage _basePocketTopRight;
-    private readonly JImage _basePocketBottomRight;
+    private PixelImage _cushionTop;
+    private PixelImage _cushionBottom;
+    private PixelImage _cushionLeft;
+    private PixelImage _cushionRight;
+    private PixelImage _pocketTopLeft;
+    private PixelImage _pocketBottomLeft;
+    private PixelImage _pocketTopMiddle;
+    private PixelImage _pocketBottomMiddle;
+    private PixelImage _pocketTopRight;
+    private PixelImage _pocketBottomRight;
+    private readonly PixelImage _baseCushionTop;
+    private readonly PixelImage _baseCushionBottom;
+    private readonly PixelImage _baseCushionLeft;
+    private readonly PixelImage _baseCushionRight;
+    private readonly PixelImage _basePocketTopLeft;
+    private readonly PixelImage _basePocketBottomLeft;
+    private readonly PixelImage _basePocketTopMiddle;
+    private readonly PixelImage _basePocketBottomMiddle;
+    private readonly PixelImage _basePocketTopRight;
+    private readonly PixelImage _basePocketBottomRight;
 
     /// <summary>Java <c>tableBackground</c>: the speckled cloth.</summary>
-    private JImage? _tableBackground;
+    private PixelImage? _tableBackground;
 
     /// <summary>Java <c>firstColl1</c>.</summary>
     private readonly YIPoint _firstContactResult;
@@ -160,9 +160,9 @@ public class PoolAimer : YahooControl, ITimerHandler
         _index = 0;
 
         _clothColor = DefaultTableColor;
-        _lineColor = new JColor(99, 142, 38);
+        _lineColor = new RgbColor(99, 142, 38);
         _surroundColor = DefaultTableSurround;
-        _barColor = new JColor(10, 10, 10);
+        _barColor = new RgbColor(10, 10, 10);
 
         var images = YahooPoolImageList.LoadImages();
         _baseCushionTop = images.CushionTop;
@@ -191,7 +191,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         _table = table;
 
         Arrow = new ArrowControl(2, 10, 20);
-        Arrow.SetForeColor(JColor.Red);
+        Arrow.SetForeColor(RgbColor.Red);
         Add(Arrow, 0, 0, true);
         Arrow.SetTransparent(true);
 
@@ -613,10 +613,10 @@ public class PoolAimer : YahooControl, ITimerHandler
     /// <summary>The composed static layer's margin (the cushions and pockets start at −1).</summary>
     private const int TableArtMargin = 8;
 
-    private JImage? _tableArt;
+    private PixelImage? _tableArt;
 
     /// <summary><see cref="PaintTableArt"/> drawn at 1× into a transparent image (with a margin all round).</summary>
-    private JImage TableArt()
+    private PixelImage TableArt()
     {
         if (_tableArt is not null)
         {
@@ -630,7 +630,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         {
             surface.Canvas.Clear(SkiaSharp.SKColors.Transparent);
 
-            using (var graphics = new JGraphics(surface.Canvas, new RenderSettings { Scale = 1 }, width, height))
+            using (var graphics = new Graphics(surface.Canvas, new RenderSettings { Scale = 1 }, width, height))
             {
                 PaintTableArt(new YahooGraphics { Graphics = graphics, Left = TableArtMargin, Top = TableArtMargin });
             }
@@ -648,7 +648,7 @@ public class PoolAimer : YahooControl, ITimerHandler
                 handle.Free();
             }
 
-            _tableArt = JImage.FromPixels(width, height, pixels);
+            _tableArt = PixelImage.FromPixels(width, height, pixels);
         }
 
         return _tableArt;
@@ -711,7 +711,7 @@ public class PoolAimer : YahooControl, ITimerHandler
     }
 
     /// <summary>Java <c>setTableColor</c>: recolours the cloth, the cushions and pockets, the head string and the surround.</summary>
-    public void SetTableColor(JColor? color)
+    public void SetTableColor(RgbColor? color)
     {
         if (color is null)
         {
@@ -720,25 +720,25 @@ public class PoolAimer : YahooControl, ITimerHandler
 
         var renderColor = AdjustClothColor(color);
         _clothColor = renderColor;
-        _lineColor = SameColor(color, DefaultTableColor) ? new JColor(99, 142, 38) : JColor.Blend(renderColor, JColor.White, 0.08F);
-        _surroundColor = SameColor(color, DefaultTableColor) ? DefaultTableSurround : JColor.Blend(renderColor, JColor.White, 0.22F);
-        _barColor = new JColor(10, 10, 10);
+        _lineColor = SameColor(color, DefaultTableColor) ? new RgbColor(99, 142, 38) : RgbColor.Blend(renderColor, RgbColor.White, 0.08F);
+        _surroundColor = SameColor(color, DefaultTableColor) ? DefaultTableSurround : RgbColor.Blend(renderColor, RgbColor.White, 0.22F);
+        _barColor = new RgbColor(10, 10, 10);
         RefreshTableArt(renderColor);
         SetBackColor(_surroundColor);
         Invalidate();
     }
 
     /// <summary>The cloth colour as drawn (for tests).</summary>
-    public JColor ClothColor => _clothColor;
+    public RgbColor ClothColor => _clothColor;
 
-    internal static JColor AdjustClothColor(JColor color)
+    internal static RgbColor AdjustClothColor(RgbColor color)
     {
         if (SameColor(color, DefaultTableColor))
         {
             return color;
         }
 
-        var hsb = JColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
+        var hsb = RgbColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
         var saturation = hsb[1];
         var brightness = hsb[2];
         brightness *= 0.6F + (1.0F - saturation) * 0.16F;
@@ -753,12 +753,12 @@ public class PoolAimer : YahooControl, ITimerHandler
             brightness = 1.0F;
         }
 
-        var rgb = JColor.HsbToRgb(hsb[0], saturation, brightness);
+        var rgb = RgbColor.HsbToRgb(hsb[0], saturation, brightness);
 
-        return new JColor(rgb & 0xffffff);
+        return new RgbColor(rgb & 0xffffff);
     }
 
-    private void RefreshTableArt(JColor color)
+    private void RefreshTableArt(RgbColor color)
     {
         _tableArt?.Dispose();
         _tableArt = null;
@@ -793,7 +793,7 @@ public class PoolAimer : YahooControl, ITimerHandler
     }
 
     /// <summary>Java <c>createTableBackground</c>: the cloth, 1 in 6 pixels a shade lighter or darker (seeded by the colour).</summary>
-    public static JImage CreateTableBackground(JColor color)
+    public static PixelImage CreateTableBackground(RgbColor color)
     {
         var width = 550;
         var height = 300;
@@ -819,25 +819,25 @@ public class PoolAimer : YahooControl, ITimerHandler
             pixels[index] = unchecked((int)0xff000000) | red << 16 | green << 8 | blue;
         }
 
-        return JImage.FromPixels(width, height, pixels, 0, width);
+        return PixelImage.FromPixels(width, height, pixels, 0, width);
     }
 
-    private static JColor DeriveBackgroundBaseColor(JColor color)
+    private static RgbColor DeriveBackgroundBaseColor(RgbColor color)
     {
         if (SameColor(color, DefaultTableColor))
         {
             return color;
         }
 
-        var source = JColor.RgbToHsb(DefaultTableColor.RedChannel, DefaultTableColor.GreenChannel, DefaultTableColor.BlueChannel);
-        var target = JColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
+        var source = RgbColor.RgbToHsb(DefaultTableColor.RedChannel, DefaultTableColor.GreenChannel, DefaultTableColor.BlueChannel);
+        var target = RgbColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
         var rgb = RecolorTablePixel(target, 0xff, source[1], source[2]);
 
-        return new JColor(rgb & 0xffffff);
+        return new RgbColor(rgb & 0xffffff);
     }
 
     /// <summary>Java <c>tintTableImage</c>: recolours the green pixels of a cushion or pocket image.</summary>
-    public static JImage TintTableImage(JImage image, JColor color)
+    public static PixelImage TintTableImage(PixelImage image, RgbColor color)
     {
         var width = image.Width;
         var height = image.Height;
@@ -851,7 +851,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         var pixels = new int[source.Length];
         var hsb = new float[3];
         // The target colour is the same for every pixel: converted once, not twice per tinted pixel.
-        var target = JColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
+        var target = RgbColor.RgbToHsb(color.RedChannel, color.GreenChannel, color.BlueChannel);
 
         for (var index = 0; index < source.Length; index++)
         {
@@ -867,7 +867,7 @@ public class PoolAimer : YahooControl, ITimerHandler
             var red = pixel >> 16 & 0xff;
             var green = pixel >> 8 & 0xff;
             var blue = pixel & 0xff;
-            JColor.RgbToHsb(red, green, blue, hsb);
+            RgbColor.RgbToHsb(red, green, blue, hsb);
 
             if (ShouldTintTablePixel(red, green, blue, hsb[0], hsb[1], hsb[2]))
             {
@@ -879,7 +879,7 @@ public class PoolAimer : YahooControl, ITimerHandler
             }
         }
 
-        return JImage.FromPixels(width, height, pixels, 0, width);
+        return PixelImage.FromPixels(width, height, pixels, 0, width);
     }
 
     private static bool ShouldTintTablePixel(int red, int green, int blue, float hue, float saturation, float brightness)
@@ -915,7 +915,7 @@ public class PoolAimer : YahooControl, ITimerHandler
             brightness = 1.0F;
         }
 
-        var rgb = JColor.HsbToRgb(hue, saturation, brightness);
+        var rgb = RgbColor.HsbToRgb(hue, saturation, brightness);
 
         return alpha << 24 | rgb & 0xffffff;
     }
@@ -935,6 +935,6 @@ public class PoolAimer : YahooControl, ITimerHandler
         return value;
     }
 
-    private static bool SameColor(JColor? color, JColor? color1) =>
+    private static bool SameColor(RgbColor? color, RgbColor? color1) =>
         color is not null && color1 is not null && color.RedChannel == color1.RedChannel && color.GreenChannel == color1.GreenChannel && color.BlueChannel == color1.BlueChannel;
 }

@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
@@ -16,10 +16,10 @@ public static class ImageReader
     /// <summary>Java <c>getWidth</c>: the scaled width.</summary>
     public static int GetWidth(string data, int scaleNumerator, int scaleDen) => (data[1] * scaleNumerator + scaleDen - 1) / scaleDen;
 
-    public static JImage GetImage(string data) => GetImage(data, false);
+    public static PixelImage GetImage(string data) => GetImage(data, false);
 
     /// <summary>Java <c>getImage(data, flag)</c>: <paramref name="twoThirds"/> scales by 2/3. <c>"X"</c> is a 1×1 placeholder.</summary>
-    public static JImage GetImage(string data, bool twoThirds)
+    public static PixelImage GetImage(string data, bool twoThirds)
     {
         if (data == "X")
         {
@@ -29,12 +29,12 @@ public static class ImageReader
         return GetImage(data, twoThirds ? 2 : 1, twoThirds ? 3 : 1);
     }
 
-    public static JImage GetImage(string data, int scaleNumerator, int scaleDen)
+    public static PixelImage GetImage(string data, int scaleNumerator, int scaleDen)
     {
         var width = GetWidth(data, scaleNumerator, scaleDen);
         var height = GetHeight(data, scaleNumerator, scaleDen);
 
-        return JImage.FromPixels(width, height, GetImagePixels(data, scaleNumerator, scaleDen), 0, width);
+        return PixelImage.FromPixels(width, height, GetImagePixels(data, scaleNumerator, scaleDen), 0, width);
     }
 
     /// <summary>Java <c>getImagePixels</c>: the decoded ARGB pixels, row by row.</summary>

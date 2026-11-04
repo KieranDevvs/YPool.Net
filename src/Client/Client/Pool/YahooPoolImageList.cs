@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Common.Pool;
 
@@ -24,73 +24,73 @@ public partial class YahooPoolImageList : YahooImageList
     private static YahooPoolImageList? _imageList;
 
     /// <summary>Java <c>g</c> (<c>tcup</c>): the top cushion, one pixel wide (tiled).</summary>
-    public JImage CushionTop = null!;
+    public PixelImage CushionTop = null!;
 
     /// <summary>Java <c>h</c> (<c>tcdown</c>): the bottom cushion.</summary>
-    public JImage CushionBottom = null!;
+    public PixelImage CushionBottom = null!;
 
     /// <summary>Java <c>i</c> (<c>tcleft</c>): the left cushion, one pixel high (tiled).</summary>
-    public JImage CushionLeft = null!;
+    public PixelImage CushionLeft = null!;
 
     /// <summary>Java <c>j</c> (<c>tcright</c>): the right cushion.</summary>
-    public JImage CushionRight = null!;
+    public PixelImage CushionRight = null!;
 
     /// <summary>Java <c>k</c> (<c>tpupleft</c>): the top-left pocket.</summary>
-    public JImage PocketTopLeft = null!;
+    public PixelImage PocketTopLeft = null!;
 
     /// <summary>Java <c>l</c> (<c>tpdownleft</c>): the bottom-left pocket.</summary>
-    public JImage PocketBottomLeft = null!;
+    public PixelImage PocketBottomLeft = null!;
 
     /// <summary>Java <c>m</c> (<c>tpupmiddle</c>): the top middle pocket.</summary>
-    public JImage PocketTopMiddle = null!;
+    public PixelImage PocketTopMiddle = null!;
 
     /// <summary>Java <c>n</c> (<c>tpdownmiddle</c>): the bottom middle pocket.</summary>
-    public JImage PocketBottomMiddle = null!;
+    public PixelImage PocketBottomMiddle = null!;
 
     /// <summary>Java <c>o</c> (<c>tpupright</c>): the top-right pocket.</summary>
-    public JImage PocketTopRight = null!;
+    public PixelImage PocketTopRight = null!;
 
     /// <summary>Java <c>p</c> (<c>tpdownright</c>): the bottom-right pocket.</summary>
-    public JImage PocketBottomRight = null!;
+    public PixelImage PocketBottomRight = null!;
 
     /// <summary>Java <c>q</c> (<c>fantom</c>): the ghost ball of the aimer.</summary>
-    public JImage GhostBall = null!;
+    public PixelImage GhostBall = null!;
 
     /// <summary>Java <c>r</c> (<c>shadow</c>): a ball's shadow.</summary>
-    public JImage Shadow = null!;
+    public PixelImage Shadow = null!;
 
     /// <summary>Java <c>s</c> (<c>typerb</c>): the solids group icon.</summary>
-    public JImage SolidsIcon = null!;
+    public PixelImage SolidsIcon = null!;
 
     /// <summary>Java <c>t</c> (<c>typerbs</c>): the stripes group icon.</summary>
-    public JImage StripesIcon = null!;
+    public PixelImage StripesIcon = null!;
 
     /// <summary>Java <c>u</c> (<c>english</c>): the big cue ball of the english control.</summary>
-    public JImage EnglishBall = null!;
+    public PixelImage EnglishBall = null!;
 
     /// <summary>Java <c>v</c> (<c>englishaimcenter</c>): the english control's centre mark.</summary>
-    public JImage EnglishCenterMark = null!;
+    public PixelImage EnglishCenterMark = null!;
 
     /// <summary>Java <c>w</c> (<c>englishaim</c>): the english control's cue-tip mark.</summary>
-    public JImage EnglishAimMark = null!;
+    public PixelImage EnglishAimMark = null!;
 
     /// <summary>Java <c>whiteBall</c>.</summary>
-    public JImage WhiteBall = null!;
+    public PixelImage WhiteBall = null!;
 
     /// <summary>Java <c>y</c>: the highlight of a solid ball for each roll offset (101 slots, 61 used).</summary>
-    public JImage?[] SolidRoll = null!;
+    public PixelImage?[] SolidRoll = null!;
 
     /// <summary>Java <c>z</c>: the same for striped balls.</summary>
-    public JImage?[] StripeRoll = null!;
+    public PixelImage?[] StripeRoll = null!;
 
     /// <summary>Java <c>A</c>: the numbers 1–9 (index = number).</summary>
-    public JImage?[] Numbers = null!;
+    public PixelImage?[] Numbers = null!;
 
     /// <summary>Java <c>B</c>: the base of a ball of each colour (index into <see cref="PoolLayout.Color"/>).</summary>
-    public JImage[] BallBases = null!;
+    public PixelImage[] BallBases = null!;
 
     /// <summary>Java <c>C</c> (<c>red</c>): the red ball every coloured base is made from.</summary>
-    public JImage RedBall = null!;
+    public PixelImage RedBall = null!;
 
     /// <summary>Java <c>loadImages</c> (synchronized in Java; the client is single-threaded).</summary>
     public static YahooPoolImageList LoadImages()
@@ -106,7 +106,7 @@ public partial class YahooPoolImageList : YahooImageList
     }
 
     /// <summary>Java <c>kf</c>: runs <paramref name="producer"/> on <paramref name="image"/>.</summary>
-    public JImage Produce(JImage image, IBallProducer producer)
+    public PixelImage Produce(PixelImage image, IBallProducer producer)
     {
         producer.SetSource(image);
         var image1 = producer.Produce();
@@ -141,10 +141,10 @@ public partial class YahooPoolImageList : YahooImageList
         WhiteBall = Image[122];
         RedBall = Image[138];
 
-        StripeRoll = new JImage?[101];
-        SolidRoll = new JImage?[101];
-        Numbers = new JImage?[50];
-        BallBases = new JImage[PoolLayout.Color.Length];
+        StripeRoll = new PixelImage?[101];
+        SolidRoll = new PixelImage?[101];
+        Numbers = new PixelImage?[50];
+        BallBases = new PixelImage[PoolLayout.Color.Length];
 
         for (var slot = 0; slot < RollSlots.Length; slot++)
         {

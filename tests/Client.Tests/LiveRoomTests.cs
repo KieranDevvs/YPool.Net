@@ -22,7 +22,7 @@ public class LiveRoomTests(ITestOutputHelper output)
     private static string? EnvironmentVariable(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : null;
 
     [Fact]
-    public void SignedInRoomMatchesJava()
+    public void SignedInRoomMatchesBaseline()
     {
         var port = EnvironmentVariable("YPOOL_LIVE_PORT");
 
@@ -82,7 +82,7 @@ public class LiveRoomTests(ITestOutputHelper output)
     /// <c>YPOOL_LIVE_JAVA_TABLE</c> (its top strip message given by <c>YPOOL_LIVE_TABLE_MESSAGE</c>).
     /// </summary>
     [Fact]
-    public void NewTableMatchesJava()
+    public void NewTableMatchesBaseline()
     {
         if (EnvironmentVariable("YPOOL_LIVE_PORT") is null)
         {

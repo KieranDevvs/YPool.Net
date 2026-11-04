@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Core.Text;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
@@ -33,8 +33,8 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         Pool.Initialize(properties, this, seats);
         Area = new PoolArea(this);
         Area.SetBackColor();
-        Area.PoolAimer.SetTableColor(new JColor(45, 109, 43));
-        Area.SetTableColor(new JColor(45, 109, 43));
+        Area.PoolAimer.SetTableColor(new RgbColor(45, 109, 43));
+        Area.SetTableColor(new RgbColor(45, 109, 43));
     }
 
     public PoolGame Pool { get; }

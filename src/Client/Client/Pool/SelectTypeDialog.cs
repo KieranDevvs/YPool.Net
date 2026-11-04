@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -51,8 +51,8 @@ public class SelectTypeDialog : YahooDialog
 
         _solidsCell = new YahooControl(1);
         _stripesCell = new YahooControl(1);
-        _solidsCell.SetBackColor(new JColor(45, 109, 43));
-        _stripesCell.SetBackColor(new JColor(45, 109, 43));
+        _solidsCell.SetBackColor(new RgbColor(45, 109, 43));
+        _stripesCell.SetBackColor(new RgbColor(45, 109, 43));
         _solidsCell.Add(_solidsImage, 10, 0, 0, 1, 1, 0, 0);
         _stripesCell.Add(_stripesImage, 10, 0, 0, 1, 1, 1, 0);
 

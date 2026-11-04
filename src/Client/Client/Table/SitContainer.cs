@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -37,7 +37,7 @@ public class SitContainer : YahooControl
     /// <param name="index">The seat.</param>
     /// <param name="hasSitButton">Java <c>Mz()</c>: with face icons on (Java <c>nofaceicons</c>, which is true unless the
     /// page turns them off), show the Sit button / avatar card rather than just the avatar.</param>
-    public SitContainer(JColor color, JColor pressedColor, int lineCount, int width, IGamesTable table, int index, bool hasSitButton)
+    public SitContainer(RgbColor color, RgbColor pressedColor, int lineCount, int width, IGamesTable table, int index, bool hasSitButton)
     {
         SitCard = new YahooControl(2);
         _table = table;

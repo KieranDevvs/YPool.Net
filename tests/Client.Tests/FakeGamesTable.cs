@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
@@ -29,7 +29,7 @@ file sealed class EditorPlaceholder : YahooComponent
             return;
         }
 
-        g.SetColor(JColor.Yellow);
+        g.SetColor(RgbColor.Yellow);
         g.FillRectangle(0, 0, Width, Height);
     }
 }
@@ -42,7 +42,7 @@ file sealed class EditorPlaceholder : YahooComponent
 /// </summary>
 internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 {
-    public sealed record SeatPlace(int X, int Y, JColor Background);
+    public sealed record SeatPlace(int X, int Y, RgbColor Background);
 
     private readonly string[] _statusPerSeat;
     private readonly string[] _statusPerSeatHigh;
@@ -52,7 +52,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     private readonly string _waitingText;
 
     public FakeGamesTable(RoomApplet applet, int number, IReadOnlyDictionary<string, string> properties,
-        (int Width, int Height, JColor Background) area, (int X, int Y) areaOrigin, SeatPlace[] seats,
+        (int Width, int Height, RgbColor Background) area, (int X, int Y) areaOrigin, SeatPlace[] seats,
         (int Width, int Height)? english = null)
     {
         Applet = applet;
@@ -167,9 +167,9 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         Objects.Add(new YahooLabel(applet.LookupString(SeatCount == 1 ? 0x665016b7 : 0x665016b5)));
         // ---- YahooGamesTable.createArea ----
         var color = applet.GetYahooColor("yahoo.games.table_panel_bg", 0xcccc99);
-        GameArea.SetColors(JColor.Black, color, new JColor(0xcccc99), new JColor(0x333300), new JColor(0xffffcc), new JColor(0x999966));
+        GameArea.SetColors(RgbColor.Black, color, new RgbColor(0xcccc99), new RgbColor(0x333300), new RgbColor(0xffffcc), new RgbColor(0x999966));
         GameArea.SetBackColor(area.Background);
-        Container.SetColors(JColor.Black, new JColor(0xffffcc), new JColor(0xcccc99), new JColor(0x333300), new JColor(0xffffcc), new JColor(0x999966));
+        Container.SetColors(RgbColor.Black, new RgbColor(0xffffcc), new RgbColor(0xcccc99), new RgbColor(0x333300), new RgbColor(0xffffcc), new RgbColor(0x999966));
         Container.Initialize();
 
         for (var i = 0; i < YahooObjects.Count; i++)
@@ -200,8 +200,8 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
         UpdateStatus();
         UpdateWaitingStatus();
         Bubble = new StatusBubble(false);
-        Bubble.SetBackColor(JColor.White);
-        Bubble.SetForeColor(JColor.Black);
+        Bubble.SetBackColor(RgbColor.White);
+        Bubble.SetForeColor(RgbColor.Black);
         GameArea.Add(Bubble, 0, 0, true);
         // ---- back in YahooPoolTable.rq ----
         GhostStyleComboBox.Select(3);
@@ -287,8 +287,8 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public YahooControl GameArea { get; }
     public string? TableAdvertisementUrl { get; set; }
-    public JColor TableSideTabColorBackground { get; }
-    public JColor TableSideTabColorForeground { get; }
+    public RgbColor TableSideTabColorBackground { get; }
+    public RgbColor TableSideTabColorForeground { get; }
     public YesNoDialog? ResignDialog { get; set; }
     public YahooComboBox GhostStyleComboBox { get; }
     public YahooComboBox TableColorComboBox { get; }
@@ -300,13 +300,13 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public int GetSeatCount() => SeatCount;
 
-    public JColor GetBackColor() => JColor.White;
+    public RgbColor GetBackColor() => RgbColor.White;
 
     public int GetAvatarWidth(int seat) => 34;
 
     public int GetAvatarHeight(int seat) => 23;
 
-    public JFont GetSeatFont(int seat) => new(JFont.FontList[0], JFont.Bold, 14);
+    public Font GetSeatFont(int seat) => new(Font.FontList[0], Font.Bold, 14);
 
     public void ChangeAvatar(int index, bool previous) => Calls.Add($"ChangeAvatar {index} {previous}");
 
@@ -332,7 +332,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public bool IsSmallWindows() => Applet.IsSmallWindows();
 
-    public void LogMessage(string text, JColor? color) => Container.ChatList.Append(text, color);
+    public void LogMessage(string text, RgbColor? color) => Container.ChatList.Append(text, color);
 
     public void Send(char command) => Sent.Add($"{command}");
 
@@ -348,9 +348,9 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public bool AllowsKidsChat() => false;
 
-    public JColor GetWhiteColor() => JColor.White;
+    public RgbColor GetWhiteColor() => RgbColor.White;
 
-    public JColor GetBlackColor() => JColor.Black;
+    public RgbColor GetBlackColor() => RgbColor.Black;
 
     public bool IsRobot() => false;
 
@@ -545,8 +545,8 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     /// <summary>Java <c>Sz</c> (from the pool area).</summary>
     private SitContainer CreateSeat(int seat)
     {
-        var color = JColor.Black;
-        var pressedColor = color.Equals(JColor.Black) ? JColor.Red : color.Brighter().Brighter();
+        var color = RgbColor.Black;
+        var pressedColor = color.Equals(RgbColor.Black) ? RgbColor.Red : color.Brighter().Brighter();
         color = color.Darker();
 
         return Sits[seat] = new SitContainer(color, pressedColor, 1, 80, this, seat, true);
@@ -635,7 +635,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
         if (IsHost)
         {
-            LogMessage(Applet.LookupString(0x665000af), JColor.Blue);
+            LogMessage(Applet.LookupString(0x665000af), RgbColor.Blue);
         }
 
         ChangePrivacyComboBox.SetEnabled(IsHost);

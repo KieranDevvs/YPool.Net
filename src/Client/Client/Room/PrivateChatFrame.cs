@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -18,7 +18,7 @@ public class PrivateChatFrame : YahooFrame
     private readonly string _fromIdName;
 
     public PrivateChatFrame(RoomApplet applet, string fromIdName, bool instantMessagesFromFriendsOnly)
-        : base($"{applet.LookupString(0x66500085)}{fromIdName}{applet.LookupString(0x66500086)}{JavaDateString(DateTimeOffset.Now)}", applet.Processor)
+        : base($"{applet.LookupString(0x66500085)}{fromIdName}{applet.LookupString(0x66500086)}{FormatTimestamp(DateTimeOffset.Now)}", applet.Processor)
     {
         MessageTextBox = new YahooTextBox(applet.GetTimerHandler(), 320);
         IgnoreButton = new YahooButton(applet.LookupString(0x66500084));
@@ -65,7 +65,7 @@ public class PrivateChatFrame : YahooFrame
     /// Java <c>Date.toString()</c>: "EEE MMM dd HH:mm:ss zzz yyyy". The zone is "UTC" when the local zone is UTC and
     /// "GMT±hh:mm" otherwise (Java prints the zone's abbreviation, which .NET does not know).
     /// </summary>
-    internal static string JavaDateString(DateTimeOffset time)
+    internal static string FormatTimestamp(DateTimeOffset time)
     {
         var offset = time.Offset;
         var zone = offset == TimeSpan.Zero && (TimeZoneInfo.Local.Id is "UTC" or "Etc/UTC" or "Etc/Universal" or "Universal" or "Coordinated Universal Time")
@@ -113,13 +113,13 @@ public class PrivateChatFrame : YahooFrame
     public virtual void AppendMessage(string message) => ChatList.Append(message);
 
     /// <summary>Java <c>apendMessage(message, color)</c>: a notice line.</summary>
-    public virtual void AppendMessage(string message, JColor color) => ChatList.Append(message, color);
+    public virtual void AppendMessage(string message, RgbColor color) => ChatList.Append(message, color);
 
     /// <summary>Java <c>apendMessage(name, message)</c>.</summary>
     public virtual void AppendMessage(string name, string message) => ChatList.Append($"{name}: {message}");
 
     /// <summary>Java <c>apendMessage(name, message, color)</c>.</summary>
-    public virtual void AppendMessage(string name, string message, JColor color) => ChatList.Append($"{name}: {message}", color);
+    public virtual void AppendMessage(string name, string message, RgbColor color) => ChatList.Append($"{name}: {message}", color);
 
     protected override void Close() => _applet.HandlePrivateChatClose(_fromIdName);
 }

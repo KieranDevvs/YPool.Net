@@ -86,7 +86,7 @@ public class InvitedFrame : YahooFrame
     /// <summary>Java <c>close</c>: declining (Decline button or the window's close button).</summary>
     protected override void Close()
     {
-        var reason = JavaText.Trim(ReasonTextBox.GetText());
+        var reason = TextTrimming.Trim(ReasonTextBox.GetText());
         _applet.DeclineInvite(_inviter, reason == "" ? "None" : reason);
         base.Close();
     }

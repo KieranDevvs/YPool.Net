@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 
 namespace YPool.Client.Table;
@@ -7,19 +7,19 @@ namespace YPool.Client.Table;
 public class RaisedFrame : YahooComponent
 {
     /// <summary>Java <c>a43</c>: the highlight (white).</summary>
-    private static readonly JColor HighlightColor = JColor.White;
+    private static readonly RgbColor HighlightColor = RgbColor.White;
 
     /// <summary>Java <c>b43</c>: the inner shadow.</summary>
-    private static readonly JColor ShadowLineColor = new(0xb0b4b9);
+    private static readonly RgbColor ShadowLineColor = new(0xb0b4b9);
 
     /// <summary>Java <c>c43</c>: the outline.</summary>
-    private static readonly JColor OutlineColor = new(0x56616e);
+    private static readonly RgbColor OutlineColor = new(0x56616e);
 
     /// <summary>Java <c>d43</c>: the fill (none if null).</summary>
-    public JColor? FillColor;
+    public RgbColor? FillColor;
 
     /// <summary>Java <c>cf</c>: draws the frame over (x, y)–(x + width, y + height), filled with <paramref name="color"/> unless null.</summary>
-    public static void DrawRaisedFrame(YahooGraphics graphics, JColor? color, int x, int y, int width, int height)
+    public static void DrawRaisedFrame(YahooGraphics graphics, RgbColor? color, int x, int y, int width, int height)
     {
         if (color is not null)
         {

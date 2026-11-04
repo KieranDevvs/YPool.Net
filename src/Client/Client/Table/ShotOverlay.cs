@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Core.Room;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
@@ -13,8 +13,8 @@ namespace YPool.Client.Table;
 /// </summary>
 public sealed class ShotOverlay : YahooComponent
 {
-    private static readonly JColor CueColor = new(0xf0e0b0);
-    private static readonly JColor AimColor = new(0xffffff);
+    private static readonly RgbColor CueColor = new(0xf0e0b0);
+    private static readonly RgbColor AimColor = new(0xffffff);
     private float _tipX, _tipY, _ballX, _ballY;
     private bool _visible;
     private int _originX, _originY;

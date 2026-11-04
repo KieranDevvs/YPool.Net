@@ -1,37 +1,37 @@
 using System;
 using SkiaSharp;
 
-namespace YPool.Client.Awt;
+namespace YPool.Client.Drawing;
 
 /// <summary><c>java.awt.Color</c>: an immutable sRGB colour with Java's constants and arithmetic.</summary>
-public sealed class JColor : IEquatable<JColor>
+public sealed class RgbColor : IEquatable<RgbColor>
 {
     private const double Factor = 0.7;
 
-    public static readonly JColor White = new(255, 255, 255);
-    public static readonly JColor LightGray = new(192, 192, 192);
-    public static readonly JColor Gray = new(128, 128, 128);
-    public static readonly JColor DarkGray = new(64, 64, 64);
-    public static readonly JColor Black = new(0, 0, 0);
-    public static readonly JColor Red = new(255, 0, 0);
-    public static readonly JColor Pink = new(255, 175, 175);
-    public static readonly JColor Orange = new(255, 200, 0);
-    public static readonly JColor Yellow = new(255, 255, 0);
-    public static readonly JColor Green = new(0, 255, 0);
-    public static readonly JColor Magenta = new(255, 0, 255);
-    public static readonly JColor Cyan = new(0, 255, 255);
-    public static readonly JColor Blue = new(0, 0, 255);
+    public static readonly RgbColor White = new(255, 255, 255);
+    public static readonly RgbColor LightGray = new(192, 192, 192);
+    public static readonly RgbColor Gray = new(128, 128, 128);
+    public static readonly RgbColor DarkGray = new(64, 64, 64);
+    public static readonly RgbColor Black = new(0, 0, 0);
+    public static readonly RgbColor Red = new(255, 0, 0);
+    public static readonly RgbColor Pink = new(255, 175, 175);
+    public static readonly RgbColor Orange = new(255, 200, 0);
+    public static readonly RgbColor Yellow = new(255, 255, 0);
+    public static readonly RgbColor Green = new(0, 255, 0);
+    public static readonly RgbColor Magenta = new(255, 0, 255);
+    public static readonly RgbColor Cyan = new(0, 255, 255);
+    public static readonly RgbColor Blue = new(0, 0, 255);
 
     /// <summary>ARGB, as <c>getRGB()</c>.</summary>
     public int Value { get; }
 
     /// <summary><c>new Color(int rgb)</c>: opaque, the top byte is ignored.</summary>
-    public JColor(int rgb) => Value = unchecked((int)0xff000000) | rgb;
+    public RgbColor(int rgb) => Value = unchecked((int)0xff000000) | rgb;
 
     /// <summary><c>new Color(int argb, boolean hasAlpha)</c>.</summary>
-    public JColor(int argb, bool hasAlpha) => Value = hasAlpha ? argb : unchecked((int)0xff000000) | argb;
+    public RgbColor(int argb, bool hasAlpha) => Value = hasAlpha ? argb : unchecked((int)0xff000000) | argb;
 
-    public JColor(int red, int green, int blue, int alpha = 255)
+    public RgbColor(int red, int green, int blue, int alpha = 255)
     {
         Check(red);
         Check(green);
@@ -41,7 +41,7 @@ public sealed class JColor : IEquatable<JColor>
     }
 
     /// <summary><c>new Color(float r, float g, float b)</c>.</summary>
-    public JColor(float red, float green, float blue)
+    public RgbColor(float red, float green, float blue)
         : this((int)(red * 255 + 0.5), (int)(green * 255 + 0.5), (int)(blue * 255 + 0.5))
     {
     }
@@ -68,20 +68,20 @@ public sealed class JColor : IEquatable<JColor>
     public SKColor ToSkia() => new((uint)Value);
 
     // Colours are immutable, so their brighter and darker shades (used by every 3D rectangle) are kept.
-    private JColor? _brighter;
-    private JColor? _darker;
+    private RgbColor? _brighter;
+    private RgbColor? _darker;
 
     /// <summary><c>Color.brighter()</c>.</summary>
-    public JColor Brighter() => _brighter ??= ComputeBrighter();
+    public RgbColor Brighter() => _brighter ??= ComputeBrighter();
 
-    private JColor ComputeBrighter()
+    private RgbColor ComputeBrighter()
     {
         int red = RedChannel, green = GreenChannel, blue = BlueChannel, alpha = AlphaChannel;
         var minimum = (int)(1.0 / (1.0 - Factor));
 
         if (red == 0 && green == 0 && blue == 0)
         {
-            return new JColor(minimum, minimum, minimum, alpha);
+            return new RgbColor(minimum, minimum, minimum, alpha);
         }
 
         if (red > 0 && red < minimum)
@@ -99,24 +99,24 @@ public sealed class JColor : IEquatable<JColor>
             blue = minimum;
         }
 
-        return new JColor(Math.Min((int)(red / Factor), 255), Math.Min((int)(green / Factor), 255), Math.Min((int)(blue / Factor), 255), alpha);
+        return new RgbColor(Math.Min((int)(red / Factor), 255), Math.Min((int)(green / Factor), 255), Math.Min((int)(blue / Factor), 255), alpha);
     }
 
     /// <summary><c>Color.darker()</c>.</summary>
-    public JColor Darker() => _darker ??= new JColor(Math.Max((int)(RedChannel * Factor), 0), Math.Max((int)(GreenChannel * Factor), 0), Math.Max((int)(BlueChannel * Factor), 0), AlphaChannel);
+    public RgbColor Darker() => _darker ??= new RgbColor(Math.Max((int)(RedChannel * Factor), 0), Math.Max((int)(GreenChannel * Factor), 0), Math.Max((int)(BlueChannel * Factor), 0), AlphaChannel);
 
     /// <summary>
     /// <paramref name="from"/> mixed with <paramref name="to"/>: <paramref name="amount"/> 0 is
     /// <paramref name="from"/>, 1 is <paramref name="to"/> (clamped). Opaque; channels truncated.
     /// </summary>
-    public static JColor Blend(JColor from, JColor to, float amount)
+    public static RgbColor Blend(RgbColor from, RgbColor to, float amount)
     {
         amount = Math.Clamp(amount, 0.0F, 1.0F);
         var red = (int)(from.RedChannel * (1.0F - amount) + to.RedChannel * amount);
         var green = (int)(from.GreenChannel * (1.0F - amount) + to.GreenChannel * amount);
         var blue = (int)(from.BlueChannel * (1.0F - amount) + to.BlueChannel * amount);
 
-        return new JColor(red, green, blue);
+        return new RgbColor(red, green, blue);
     }
 
     /// <summary><c>Color.HSBtoRGB</c>.</summary>
@@ -199,11 +199,11 @@ public sealed class JColor : IEquatable<JColor>
     }
 
     /// <summary><c>Color.getHSBColor</c>.</summary>
-    public static JColor FromHsb(float hue, float saturation, float brightness) => new(HsbToRgb(hue, saturation, brightness));
+    public static RgbColor FromHsb(float hue, float saturation, float brightness) => new(HsbToRgb(hue, saturation, brightness));
 
-    public bool Equals(JColor? other) => other is not null && other.Value == Value;
+    public bool Equals(RgbColor? other) => other is not null && other.Value == Value;
 
-    public override bool Equals(object? obj) => obj is JColor other && other.Value == Value;
+    public override bool Equals(object? obj) => obj is RgbColor other && other.Value == Value;
 
     public override int GetHashCode() => Value;
 

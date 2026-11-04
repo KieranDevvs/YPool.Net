@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Core.Room;
 using YPool.Client.Pool;
 using YPool.Client.Room;
@@ -54,7 +54,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         _applet = applet;
         _recorder = recorder;
         var container = Container!;
-        container.SetBackColor(new JColor(0xcccc99));
+        container.SetBackColor(new RgbColor(0xcccc99));
 
         container.Add(_tableSlot, 10, 1, 1, 1, 1, 0, 0, 4, 4, 4, 4);
 
@@ -78,7 +78,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         _details = new YahooListBox(8, 560, 1, -1, null, false, false, true, null);
         _details.SetWrapLines(true);
-        _details.SetBackColor(JColor.White);
+        _details.SetBackColor(RgbColor.White);
         container.Add(_details, 1, 1, 0, 3, true, 2, 4, 2, 4);
 
         var bottom = new YahooControl();

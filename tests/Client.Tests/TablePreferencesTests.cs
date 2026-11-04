@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Table;
@@ -51,7 +51,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
     private static int IndexOf(string name) => Array.IndexOf(PoolTableWindow.TableColorNames, name);
 
     /// <summary>The cloth colour the aimer draws for a table colour (its own adjustment of it).</summary>
-    private static JColor ClothFor(JColor color) => PoolAimer.AdjustClothColor(color);
+    private static RgbColor ClothFor(RgbColor color) => PoolAimer.AdjustClothColor(color);
 
     private static TableColorEditor ColorEditor(PoolTableWindow window) => (TableColorEditor)window.TableColorEditor;
 
@@ -60,7 +60,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
     private static Dictionary<string, string> Saved(RoomApplet applet) =>
         applet.IdProperties.Where(pair => pair.Key == TableColorKey || CueKeys.Contains(pair.Key)).ToDictionary();
 
-    private static void AssertColor(JColor expected, JColor actual) => Assert.Equal(expected.Rgb, actual.Rgb);
+    private static void AssertColor(RgbColor expected, RgbColor actual) => Assert.Equal(expected.Rgb, actual.Rgb);
 
     // ---- loading ----
 
@@ -98,7 +98,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
     public void ASavedRgbLoadsAsACustomColour(string saved, int red, int green, int blue) => PumpedContext.Run(context =>
     {
         var (applet, window) = Open(context, new() { [TableColorKey] = saved });
-        var color = new JColor(red, green, blue);
+        var color = new RgbColor(red, green, blue);
 
         Assert.Equal(Custom, window.TableColorComboBox.GetItemIndex());
         AssertColor(color, ColorEditor(window).GetColor());
@@ -153,14 +153,14 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         window.HandleTableColorSliderChange('R', 200);
 
         Assert.Equal(Custom, window.TableColorComboBox.GetItemIndex());
-        AssertColor(new JColor(200, classic.GreenChannel, classic.BlueChannel), ColorEditor(window).GetColor());
+        AssertColor(new RgbColor(200, classic.GreenChannel, classic.BlueChannel), ColorEditor(window).GetColor());
         Assert.True(window.IsCustomTableColorPanelVisible());
         Assert.Equal(before, applet.IdProperties.GetValueOrDefault(TableColorKey));
 
         window.HandleTableColorSliderChange('g', 10);
         window.HandleTableColorSliderChange('B', 20);
         window.HandleTableColorSliderChange('x', 99);
-        var color = new JColor(200, 10, 20);
+        var color = new RgbColor(200, 10, 20);
         AssertColor(color, ColorEditor(window).GetColor());
         AssertColor(ClothFor(color), window.PoolArea.GetPoolAimer().ClothColor);
         Assert.Equal(before, applet.IdProperties.GetValueOrDefault(TableColorKey));
@@ -180,7 +180,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
     public void ACustomColourFromTheEditorSwitchesTheListToCustom() => PumpedContext.Run(context =>
     {
         var (applet, window) = Open(context, new() { [TableColorKey] = "Gold" });
-        var color = new JColor(1, 2, 3);
+        var color = new RgbColor(1, 2, 3);
 
         window.HandleCustomTableColorChange(color);
 

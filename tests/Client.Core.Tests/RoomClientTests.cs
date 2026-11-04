@@ -267,7 +267,7 @@ public class RoomClientTests
     [InlineData(false, true, true, true, null, null, "nineBallGame,training")]
     [InlineData(true, true, false, true, 45, "fun game", "nineBallGame,rd,dc,timer")]
     [InlineData(false, false, false, true, null, null, "eightBallGame")]
-    public void NewTablePropertiesGoOutInJavaHashtableOrder(bool rated, bool nineBall, bool training, bool forceForfeit,
+    public void NewTablePropertiesGoOutInWirePropertyOrder(bool rated, bool nineBall, bool training, bool forceForfeit,
         int? timer, string? description, string javaOrder)
     {
         // Expected orders: java.util.Hashtable(7) filled as the Java table dialog did (Java 21).

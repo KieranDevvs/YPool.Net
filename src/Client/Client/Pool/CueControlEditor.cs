@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
@@ -123,12 +123,12 @@ public class CueControlEditor : YahooComponent
 
         base.Paint(g);
 
-        g.SetColor(new JColor(0x88aeb2));
+        g.SetColor(new RgbColor(0x88aeb2));
         g.FillRectangle(0, 0, GetWidth(), GetHeight());
-        g.SetColor(new JColor(0xbfd7d9));
+        g.SetColor(new RgbColor(0xbfd7d9));
         g.DrawRectangle(0, 0, GetWidth() - 1, GetHeight() - 1);
 
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         g.DrawString("Cue Control", 76, 18);
 
         g.DrawRectangle(PopupWidth - CloseSize - 6, 6, CloseSize, CloseSize);
@@ -140,11 +140,11 @@ public class CueControlEditor : YahooComponent
             PaintRow(g, i);
         }
 
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         g.DrawString("Default = original", 14, 140);
-        g.SetColor(new JColor(0xbfd7d9));
+        g.SetColor(new RgbColor(0xbfd7d9));
         g.FillRectangle(DefaultLeft, DefaultTop, DefaultWidth, DefaultHeight);
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         g.DrawRectangle(DefaultLeft, DefaultTop, DefaultWidth, DefaultHeight);
         g.DrawString("Default", DefaultLeft + 10, DefaultTop + 11);
     }
@@ -178,17 +178,17 @@ public class CueControlEditor : YahooComponent
     private void PaintRow(YahooGraphics graphics, int row)
     {
         var y = RowY[row];
-        graphics.SetColor(JColor.Black);
+        graphics.SetColor(RgbColor.Black);
         graphics.DrawString(RowLabels[row], 8, y + 8);
-        graphics.SetColor(new JColor(45, 45, 45));
+        graphics.SetColor(new RgbColor(45, 45, 45));
         graphics.FillRectangle(SliderLeft, y, SliderWidth, SliderHeight);
-        graphics.SetColor(JColor.LightGray);
+        graphics.SetColor(RgbColor.LightGray);
         graphics.DrawRectangle(SliderLeft, y, SliderWidth, SliderHeight);
         var fillWidth = ValueToOffset(row);
 
         if (fillWidth > 0)
         {
-            graphics.SetColor(new JColor(96, 132, 214));
+            graphics.SetColor(new RgbColor(96, 132, 214));
             graphics.FillRectangle(SliderLeft + 1, y + 1, fillWidth, SliderHeight - 1);
         }
 
@@ -204,9 +204,9 @@ public class CueControlEditor : YahooComponent
             knobLeft = SliderLeft + SliderWidth - 8;
         }
 
-        graphics.SetColor(JColor.White);
+        graphics.SetColor(RgbColor.White);
         graphics.FillRectangle(knobLeft, y - 3, 8, SliderHeight + 6);
-        graphics.SetColor(JColor.Black);
+        graphics.SetColor(RgbColor.Black);
         graphics.DrawRectangle(knobLeft, y - 3, 8, SliderHeight + 6);
         graphics.DrawString(FormatValue(row), 184, y + 8);
     }

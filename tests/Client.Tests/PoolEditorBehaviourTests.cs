@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -16,7 +16,7 @@ public class PoolEditorBehaviourTests
 
         public void SetCustomTableColorPanelVisible(bool visible) => Log.Add($"colorPanel:{visible}");
 
-        public void HandleCustomTableColorChange(JColor color) => Log.Add($"color:{color.RedChannel},{color.GreenChannel},{color.BlueChannel}");
+        public void HandleCustomTableColorChange(RgbColor color) => Log.Add($"color:{color.RedChannel},{color.GreenChannel},{color.BlueChannel}");
 
         public void SetCueControlPanelVisible(bool visible) => Log.Add($"cuePanel:{visible}");
 
@@ -56,23 +56,23 @@ public class PoolEditorBehaviourTests
             editor.HitTestDisabled = false;
             // the green row (y 60): x 54 + 62 is the middle
             headless.Send(MouseEventKind.Down, 6 + 54 + 62, 6 + 58);
-            Assert.Equal(new JColor(45, 128, 43), editor.GetColor());
+            Assert.Equal(new RgbColor(45, 128, 43), editor.GetColor());
             Assert.Equal(["color:45,128,43"], owner.Log);
             // the drag stays on the row it started on, clamped to the track
             headless.Send(MouseEventKind.Drag, 6 + 54 + 500, 6 + 34);
-            Assert.Equal(new JColor(45, 255, 43), editor.GetColor());
+            Assert.Equal(new RgbColor(45, 255, 43), editor.GetColor());
             headless.Send(MouseEventKind.Up, 6, 6);
 
             headless.Send(MouseEventKind.Down, 6 + 0, 6 + 90);
-            Assert.Equal(new JColor(45, 255, 0), editor.GetColor());
+            Assert.Equal(new RgbColor(45, 255, 0), editor.GetColor());
             headless.Send(MouseEventKind.Up, 6, 6);
 
             owner.Log.Clear();
             headless.Send(MouseEventKind.Down, 6 + 236 - 13, 6 + 10);
             Assert.Equal(["colorPanel:False"], owner.Log);
 
-            editor.SetColor(new JColor(1, 2, 3));
-            Assert.Equal(new JColor(1, 2, 3), editor.GetColor());
+            editor.SetColor(new RgbColor(1, 2, 3));
+            Assert.Equal(new RgbColor(1, 2, 3), editor.GetColor());
         }
     }
 
@@ -127,7 +127,7 @@ public class PoolEditorBehaviourTests
     public void ColorChannelSliderReportsItsChannel()
     {
         var owner = new Owner();
-        var (headless, slider) = Show(new ColorChannelSlider(owner, 'g', JColor.Green));
+        var (headless, slider) = Show(new ColorChannelSlider(owner, 'g', RgbColor.Green));
 
         using (headless)
         {

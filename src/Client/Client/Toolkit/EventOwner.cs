@@ -6,7 +6,7 @@ namespace YPool.Client.Toolkit;
 /// A heavyweight AWT 1.0 component as the client used them (the applet and its frames): <see cref="HandleEvent"/>
 /// dispatches to the old-style handlers, which subclasses override.
 /// </summary>
-public abstract class AwtComponent : IEventOwner
+public abstract class EventOwner : IEventOwner
 {
     /// <summary>Dispatches an event nothing in the tree handled to the handlers below.</summary>
     public virtual bool HandleEvent(UiEvent uiEvent) => uiEvent switch
