@@ -8,11 +8,11 @@ namespace YPool.Client.Table;
 /// </summary>
 internal sealed class PoolSoundMixer
 {
-    public const string CueSound = "yog/resource/pool/cue.au";
-    public const string BallSound = "yog/resource/pool/ball.au";
-    public const string PocketSound = "yog/resource/pool/pocket.au";
-    public const string CushionSound = "yog/resource/pool/cushion.au";
-    public const string BallSoftSound = "yog/resource/pool/ball-soft.au";
+    public const string CueSound = "cue";
+    public const string BallSound = "ball";
+    public const string PocketSound = "pocket";
+    public const string CushionSound = "cushion";
+    public const string BallSoftSound = "ball-soft";
 
     private bool _collided;
     private int _hardHits, _softHits, _cushionHits, _cueHits, _pocketed;

@@ -16,11 +16,11 @@ namespace YPool.Client.Tests;
 [Collection("windows")]
 public sealed class PoolSoundTests : IAsyncLifetime
 {
-    private const string Pocket = "yog/resource/pool/pocket.au";
-    private const string Ball = "yog/resource/pool/ball.au";
-    private const string Cue = "yog/resource/pool/cue.au";
-    private const string SoftBall = "yog/resource/pool/ball-soft.au";
-    private const string Cushion = "yog/resource/pool/cushion.au";
+    private const string Pocket = "pocket";
+    private const string Ball = "ball";
+    private const string Cue = "cue";
+    private const string SoftBall = "ball-soft";
+    private const string Cushion = "cushion";
 
     private readonly List<string> _played = [];
     private LiveRoom _room = null!;
@@ -28,11 +28,12 @@ public sealed class PoolSoundTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _room = await LiveRoom.StartAsync(("alice", "ta"));
-        ClientPlatform.PlaySound = path =>
+        // The table's sounds (not the room's beep).
+        ClientPlatform.PlaySound = name =>
         {
-            if (path.StartsWith("yog/resource/pool/", System.StringComparison.Ordinal))
+            if (name != "beep")
             {
-                _played.Add(path);
+                _played.Add(name);
             }
         };
     }

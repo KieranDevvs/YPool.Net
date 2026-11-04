@@ -10,7 +10,7 @@ public static class ClientPlatform
     /// <summary>Open a web page.</summary>
     public static Action<string>? OpenUrl { get; set; }
 
-    /// <summary>Plays a sound by its applet path (e.g. "yog/resource/pool/cue.au").</summary>
+    /// <summary>Plays a bundled sound by name (e.g. "cue").</summary>
     public static Action<string>? PlaySound { get; set; }
 
     /// <summary>The logical screen size.</summary>

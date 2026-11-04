@@ -447,13 +447,13 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
     public virtual void Ban(string name, int time, string reason) => RoomClient?.Ban(name, time, reason);
 
-    public void Beep() => PlaySound("yog/resource/common/beep.au");
+    public void Beep() => PlaySound("beep");
 
-    public void PlaySound(string path)
+    public void PlaySound(string name)
     {
         if (SoundOn)
         {
-            ClientPlatform.PlaySound?.Invoke(path);
+            ClientPlatform.PlaySound?.Invoke(name);
         }
     }
 
