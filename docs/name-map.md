@@ -7,7 +7,7 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | Java | C# | Notes |
 |---|---|---|
 | `common.po.Pool` | `YPool.Common.Pool.PoolGame` | renamed to avoid clashing with the namespace |
-| `common.po.PoolMath` / `PoolMath2` | `PoolMath` / `PoolMath64` | |
+| `common.po.PoolMath` / `PoolMath2` | `PoolMath` | the 16.16 and 64-bit maths are the `Numerics.Fixed` / `Fixed64` operators |
 | `common.po.PoolPocket` | `LineSegment` | it is a line segment, not a pocket |
 | `common.po.Slot` | `Pocket` | |
 | `common.po.PoolConsts` | `PoolLayout` | |
@@ -28,6 +28,8 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `DataInputStream` / `DataOutputStream` | `Protocol.Wire.WireReader` / `WireWriter` (`readUTF`/`writeUTF` are `ReadString`/`WriteString`) | modified UTF-8 in `WireText` |
 | `Math.abs`, `/`, `Math.round` (Java integer and rounding semantics) | `Numerics.WrappingMath` (`Abs`, `Divide`, `Rem`, `RoundHalfUp`) | `Math.rint` is `Math.Round` |
 | statics of `PoolBall`, `PoolEngine`, `PoolSetup`, `Obstacle` | `PoolContext` | see divergences |
+| `java.awt.Event` (one class, an int `id`) | `Client.Toolkit.Input.UiEvent` and its typed events: `MouseEvent` (`MouseEventKind`), `KeyEvent` (`KeyEventKind`), `ActionEvent`, `ListSelectEvent`, `FocusEvent`, `WindowCloseEvent`, `DragDropEvent`, `ScrollEvent` | ids map to types/kinds: `MOUSE_DOWN`… → `MouseEventKind`, `KEY_PRESS`/`KEY_ACTION` → `KeyEventKind.Press`/`ActionPress`, `ACTION_EVENT` → `ActionEvent`, `LIST_SELECT` → `ListSelectEvent`, `GOT_FOCUS`/`LOST_FOCUS` → `FocusEvent.Gained`, `WINDOW_DESTROY` → `WindowCloseEvent`, the toolkit's 605 → `ScrollEvent`, its drop → `DragDropEvent` |
+| `Event.SHIFT_MASK`… / `Event.HOME`… | `Input.ModifierKeys` (flags) / `Input.Keys` | `Event.arg` is `ActionEvent.Argument` (the drag image is `MouseEvent.DraggedImage`, the cue's pull length `ActionEvent.Amount`); `Event.when` is `Timestamp` |
 
 ## Fields
 

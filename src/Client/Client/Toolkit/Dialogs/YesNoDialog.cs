@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
 
@@ -34,8 +34,10 @@ public class YesNoDialog : YahooDialog
     {
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
+        var argument = e.Argument;
+
         if (e.Target == _yes)
         {
             _handler.HandleYes(this);
@@ -46,7 +48,7 @@ public class YesNoDialog : YahooDialog
         }
         else
         {
-            return base.OnActionEvent(e, arg);
+            return base.OnActionEvent(e);
         }
 
         Close();

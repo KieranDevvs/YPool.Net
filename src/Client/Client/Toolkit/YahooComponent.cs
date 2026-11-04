@@ -1,4 +1,5 @@
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -135,19 +136,21 @@ public class YahooComponent
     /// <summary>Java <c>Dn</c>: needs painting (a control marks its whole subtree).</summary>
     public virtual void MarkDirty() => Dirty = true;
 
-    /// <summary>Java <c>doEvent</c>: handles the event here or bubbles it to the parent.</summary>
-    public void DoEvent(JEvent uiEvent)
+    /// <summary>
+    /// Handles the event here, or passes it up to the parent, in the parent's coordinates. A Tab typed here moves the
+    /// focus to <see cref="TabTarget"/> instead.
+    /// </summary>
+    public void DoEvent(UiEvent uiEvent)
     {
         var tab = TabTarget;
 
-        if (uiEvent.Id == JEvent.KeyPress && uiEvent.Key == JEvent.Tab && tab is not null)
+        if (uiEvent is KeyEvent { Kind: KeyEventKind.Press, Key: Keys.Tab } && tab is not null)
         {
             tab.RequestFocus(true);
         }
         else if (!ProcessEvent(uiEvent))
         {
-            uiEvent.X += Left;
-            uiEvent.Y += Top;
+            uiEvent.Offset(Left, Top);
             Parent?.DoEvent(uiEvent);
         }
     }
@@ -155,26 +158,26 @@ public class YahooComponent
     /// <summary>Java <c>En</c>: removed from the realised tree.</summary>
     public virtual void Detach() => Attached = false;
 
-    public virtual bool OnActionEvent(JEvent uiEvent, object? argument) => false;
+    public virtual bool OnActionEvent(ActionEvent uiEvent) => false;
 
-    public virtual bool OnKeyPress(JEvent uiEvent, int key) => false;
+    public virtual bool OnKeyPress(KeyEvent uiEvent) => false;
 
-    public virtual bool OnKeyRelease(JEvent uiEvent, int key) => false;
+    public virtual bool OnKeyRelease(KeyEvent uiEvent) => false;
 
-    public virtual bool OnMouseDown(JEvent uiEvent, int x, int y) => false;
+    public virtual bool OnMouseDown(MouseEvent uiEvent) => false;
 
-    public virtual bool OnMouseDrag(JEvent uiEvent, int x, int y) => false;
+    public virtual bool OnMouseDrag(MouseEvent uiEvent) => false;
 
-    public virtual bool OnMouseEnter(JEvent uiEvent, int x, int y) => false;
+    public virtual bool OnMouseEnter(MouseEvent uiEvent) => false;
 
-    public virtual bool OnMouseExit(JEvent uiEvent, int x, int y) => false;
+    public virtual bool OnMouseExit(MouseEvent uiEvent) => false;
 
-    public virtual bool OnMouseMove(JEvent uiEvent, int x, int y) => false;
+    public virtual bool OnMouseMove(MouseEvent uiEvent) => false;
 
-    public virtual bool OnMouseUp(JEvent uiEvent, int x, int y) => false;
+    public virtual bool OnMouseUp(MouseEvent uiEvent) => false;
 
     /// <summary>Java <c>wn</c>: something dragged with <see cref="StartDrag"/> was dropped here.</summary>
-    public virtual bool OnDragDrop(JEvent uiEvent, int x, int y) => false;
+    public virtual bool OnDragDrop(DragDropEvent uiEvent) => false;
 
     public virtual JColor? GetBackColor() => BackColor ?? Parent?.GetBackColor();
 
@@ -306,19 +309,22 @@ public class YahooComponent
         }
     }
 
-    /// <summary>Java <c>processEvent</c>: dispatches to the On… handlers.</summary>
-    public virtual bool ProcessEvent(JEvent uiEvent) => uiEvent.Id switch
+    /// <summary>Dispatches to the On… handlers; true when one handled it (the event then goes no further).</summary>
+    public virtual bool ProcessEvent(UiEvent uiEvent) => uiEvent switch
     {
-        JEvent.MouseDown => OnMouseDown(uiEvent, uiEvent.X, uiEvent.Y),
-        JEvent.MouseUp => OnMouseUp(uiEvent, uiEvent.X, uiEvent.Y),
-        JEvent.MouseDrag => OnMouseDrag(uiEvent, uiEvent.X, uiEvent.Y),
-        JEvent.MouseMove => OnMouseMove(uiEvent, uiEvent.X, uiEvent.Y),
-        JEvent.MouseEnter => OnMouseEnter(uiEvent, uiEvent.X, uiEvent.Y),
-        JEvent.MouseExit => OnMouseExit(uiEvent, uiEvent.X, uiEvent.Y),
-        JEvent.ActionEvent => OnActionEvent(uiEvent, uiEvent.Argument),
-        JEvent.DragDrop => OnDragDrop(uiEvent, uiEvent.X, uiEvent.Y),
-        JEvent.KeyPress or JEvent.KeyAction => OnKeyPress(uiEvent, uiEvent.Key),
-        JEvent.KeyRelease or JEvent.KeyActionRelease => OnKeyRelease(uiEvent, uiEvent.Key),
+        MouseEvent mouse => mouse.Kind switch
+        {
+            MouseEventKind.Down => OnMouseDown(mouse),
+            MouseEventKind.Up => OnMouseUp(mouse),
+            MouseEventKind.Drag => OnMouseDrag(mouse),
+            MouseEventKind.Move => OnMouseMove(mouse),
+            MouseEventKind.Enter => OnMouseEnter(mouse),
+            MouseEventKind.Exit => OnMouseExit(mouse),
+            _ => false,
+        },
+        ActionEvent action => OnActionEvent(action),
+        DragDropEvent drop => OnDragDrop(drop),
+        KeyEvent key => key.IsPress ? OnKeyPress(key) : OnKeyRelease(key),
         _ => false,
     };
 
@@ -411,7 +417,7 @@ public class YahooComponent
     }
 
     /// <summary>Java <c>Vg</c>: starts dragging <paramref name="image"/> from this component.</summary>
-    public void StartDrag(YahooComponent image, JEvent uiEvent, int x, int y) => GetContainer()!.BeginDrag(this, image, uiEvent, x, y);
+    public void StartDrag(YahooComponent image, MouseEvent uiEvent, int x, int y) => GetContainer()!.BeginDrag(this, image, uiEvent, x, y);
 
     /// <summary>Java <c>wb</c>: the container should repaint soon.</summary>
     public virtual void RequestUpdate() => Parent?.RequestUpdate();

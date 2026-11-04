@@ -1,5 +1,6 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
@@ -170,7 +171,7 @@ public class PoolArea : YahooControl
     /// Java <c>cc</c>: a left press on the table at (x, y) (aimer pixels): on a cue ball that may get the cue, puts the
     /// cue on it; on a ball in hand, picks it up; on a pocket, calls it.
     /// </summary>
-    public bool HandleMouseDown(JEvent uiEvent, int x, int y)
+    public bool HandleMouseDown(MouseEvent uiEvent, int x, int y)
     {
         if (_handler.GetPool().CurrentState != 0)
         {
@@ -218,7 +219,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>Java <c>dc</c>: a left release: drops a ball in hand (where allowed: tells the handler; else it goes back).</summary>
-    public bool HandleMouseUp(JEvent uiEvent, int x, int y)
+    public bool HandleMouseUp(MouseEvent uiEvent, int x, int y)
     {
         if (PlacingBall)
         {
@@ -248,7 +249,7 @@ public class PoolArea : YahooControl
         English.SetActive(false);
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
         if (!Ready)
         {
@@ -271,7 +272,7 @@ public class PoolArea : YahooControl
             }
             else if (Equals(e.Argument, "pullCue"))
             {
-                PullCue(e.Modifiers);
+                PullCue(e.Amount);
 
                 if (_handler.GetPullHintPending())
                 {
@@ -290,20 +291,24 @@ public class PoolArea : YahooControl
         return false;
     }
 
-    public override bool OnKeyPress(JEvent e, int key) => false;
+    public override bool OnKeyPress(KeyEvent e) => false;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!Ready)
         {
             return true;
         }
 
-        return e.Modifiers == 4 ? HandleRightMouseDown(e, x, y) : HandleMouseDown(e, x, y);
+        return e.Modifiers == ModifierKeys.Meta ? HandleRightMouseDown(e, x, y) : HandleMouseDown(e, x, y);
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!Ready)
         {
             return true;
@@ -319,16 +324,18 @@ public class PoolArea : YahooControl
         return true;
     }
 
-    public override bool OnMouseMove(JEvent e, int x, int y) => false;
+    public override bool OnMouseMove(MouseEvent e) => false;
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!Ready)
         {
             return true;
         }
 
-        return e.Modifiers == 4 ? HandleRightMouseUp(e, x, y) : HandleMouseUp(e, x, y);
+        return e.Modifiers == ModifierKeys.Meta ? HandleRightMouseUp(e, x, y) : HandleMouseUp(e, x, y);
     }
 
     /// <summary>
@@ -465,7 +472,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>Java <c>kc</c>: a right press on a ball points the cue at it.</summary>
-    public bool HandleRightMouseDown(JEvent uiEvent, int x, int y)
+    public bool HandleRightMouseDown(MouseEvent uiEvent, int x, int y)
     {
         for (var ballIndex = 0; ballIndex < BallSprites.Length; ballIndex++)
         {
@@ -484,7 +491,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary>Java <c>lc</c>.</summary>
-    public bool HandleRightMouseUp(JEvent uiEvent, int x, int y) => false;
+    public bool HandleRightMouseUp(MouseEvent uiEvent, int x, int y) => false;
 
     public override void Layout()
     {

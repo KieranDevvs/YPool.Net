@@ -7,6 +7,7 @@ using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -137,16 +138,16 @@ public class GalleryRoomTests(ITestOutputHelper output)
     {
         private long _when = 100000;
 
-        public void Send(int id, int x, int y)
+        public void Send(MouseEventKind kind, int x, int y)
         {
             _when += 1000;
-            container.DispatchEvent(new JEvent(container, _when, id, x, y, 0, 0));
+            container.DispatchEvent(new MouseEvent(container, _when, kind, x, y));
         }
 
         public void Click(int x, int y)
         {
-            Send(JEvent.MouseDown, x, y);
-            Send(JEvent.MouseUp, x, y);
+            Send(MouseEventKind.Down, x, y);
+            Send(MouseEventKind.Up, x, y);
         }
 
         public void Click(YahooComponent comp) => Click(comp.GetWorldLeft(container) + 5, comp.GetWorldTop(container) + 5);
@@ -164,13 +165,13 @@ public class GalleryRoomTests(ITestOutputHelper output)
         switch (scene)
         {
             case "room_tables_join_pressed":
-                input.Send(JEvent.MouseDown, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table3) + 5);
+                input.Send(MouseEventKind.Down, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table3) + 5);
                 break;
             case "room_tables_name_pressed":
-                input.Send(JEvent.MouseDown, canvasX + 72 + 20, TableY(list, container, tableScene.Table5) + 5);
+                input.Send(MouseEventKind.Down, canvasX + 72 + 20, TableY(list, container, tableScene.Table5) + 5);
                 break;
             case "room_tables_watch_pressed":
-                input.Send(JEvent.MouseDown, canvasX + 40, TableY(list, container, tableScene.Table9) + 5);
+                input.Send(MouseEventKind.Down, canvasX + 40, TableY(list, container, tableScene.Table9) + 5);
                 break;
             case "room_tables_changed":
             {
@@ -352,37 +353,37 @@ public class GalleryRoomTests(ITestOutputHelper output)
 
             // JOIN on table 3's free seat (seat 1).
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table3) + 5);
-            var uiEvent = Assert.Single(headless.Unhandled, x => x.Id == JEvent.ActionEvent);
+            var uiEvent = Assert.Single(headless.Unhandled.OfType<ActionEvent>());
             Assert.Same(list, uiEvent.Target);
             Assert.Equal(new TableListAction(tableScene.Table3, 1), uiEvent.Argument);
             headless.Unhandled.Clear();
 
             // Watch on table 5.
             input.Click(canvasX + 40, TableY(list, container, tableScene.Table5) + 5);
-            uiEvent = Assert.Single(headless.Unhandled, x => x.Id == JEvent.ActionEvent);
+            uiEvent = Assert.Single(headless.Unhandled.OfType<ActionEvent>());
             Assert.Equal(new TableListAction(tableScene.Table5, -1), uiEvent.Argument);
             headless.Unhandled.Clear();
 
             // A seated player's name: a list-select event with the name.
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table5) + 5);
-            uiEvent = Assert.Single(headless.Unhandled, x => x.Id == JEvent.ListSelect);
-            Assert.Equal("Sharpshooter", uiEvent.Argument);
-            Assert.DoesNotContain(headless.Unhandled, x => x.Id == JEvent.ActionEvent);
+            var select = Assert.Single(headless.Unhandled.OfType<ListSelectEvent>());
+            Assert.Equal("Sharpshooter", select.Argument);
+            Assert.DoesNotContain(headless.Unhandled, x => x is ActionEvent);
             headless.Unhandled.Clear();
 
             // Watch on a protected table is allowed; Watch on a private one, JOIN on a protected one: nothing.
             input.Click(canvasX + 40, TableY(list, container, tableScene.Table12) + 5);
-            Assert.Equal(new TableListAction(tableScene.Table12, -1), Assert.Single(headless.Unhandled, x => x.Id == JEvent.ActionEvent).Argument);
+            Assert.Equal(new TableListAction(tableScene.Table12, -1), Assert.Single(headless.Unhandled.OfType<ActionEvent>()).Argument);
             headless.Unhandled.Clear();
             input.Click(canvasX + 40, TableY(list, container, tableScene.Table14) + 5);
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table14) + 5);
-            Assert.DoesNotContain(headless.Unhandled, x => x.Id is JEvent.ActionEvent or JEvent.ListSelect);
+            Assert.DoesNotContain(headless.Unhandled, x => x is ActionEvent or ListSelectEvent);
 
             // Pressing on one cell and releasing on another does nothing; a training table has one seat.
-            input.Send(JEvent.MouseDown, canvasX + 72 + 20, TableY(list, container, tableScene.Table1) + 5);
-            input.Send(JEvent.MouseUp, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table1) + 5);
+            input.Send(MouseEventKind.Down, canvasX + 72 + 20, TableY(list, container, tableScene.Table1) + 5);
+            input.Send(MouseEventKind.Up, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table1) + 5);
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table7) + 5);
-            Assert.DoesNotContain(headless.Unhandled, x => x.Id is JEvent.ActionEvent or JEvent.ListSelect);
+            Assert.DoesNotContain(headless.Unhandled, x => x is ActionEvent or ListSelectEvent);
         }
     }
 
@@ -395,8 +396,8 @@ public class GalleryRoomTests(ITestOutputHelper output)
         var table = new RoomTable(applet, 4, Props("eightBallGame", ""), -1);
         var action = new TableListAction(table, 0);
         // Not connected, so joining and sitting send nothing; the room only has to take the events.
-        Assert.True(applet.HandleEvent(new JEvent(list, JEvent.ActionEvent, action)));
-        Assert.False(applet.HandleEvent(new JEvent(new TableList(applet, "Watch", "Who"), JEvent.ActionEvent, action)));
+        Assert.True(applet.HandleEvent(new ActionEvent(list, action)));
+        Assert.False(applet.HandleEvent(new ActionEvent(new TableList(applet, "Watch", "Who"), action)));
     }
 
     [Fact]

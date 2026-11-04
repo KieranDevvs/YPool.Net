@@ -1,11 +1,12 @@
 using System;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
 /// <c>y.controls.YahooButton</c>: a bevelled push button around a caption component. Fires an
-/// <see cref="JEvent.ActionEvent"/> when released over itself.
+/// <see cref="ActionEvent"/> when released over itself.
 /// </summary>
 public class YahooButton : YahooControl
 {
@@ -54,8 +55,10 @@ public class YahooButton : YahooControl
 
     public bool IsEnabled => Enabled;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (Enabled)
         {
             MouseIsDown = true;
@@ -67,8 +70,10 @@ public class YahooButton : YahooControl
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         _mouseX = x;
         _mouseY = y;
         UpdatePressed();
@@ -76,12 +81,12 @@ public class YahooButton : YahooControl
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         if (PressedLook)
         {
-            Parent!.DoEvent(new JEvent(this, JEvent.MouseUp, null));
-            DoEvent(new JEvent(this, JEvent.ActionEvent, null));
+            Parent!.DoEvent(new MouseEvent(this, 0, MouseEventKind.Up, 0, 0));
+            DoEvent(new ActionEvent(this));
             MouseIsDown = false;
             UpdatePressed();
         }

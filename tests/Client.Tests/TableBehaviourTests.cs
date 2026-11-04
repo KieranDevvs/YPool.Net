@@ -5,6 +5,7 @@ using YPool.Client.Awt;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
@@ -27,7 +28,7 @@ public class TableBehaviourTests
         return table;
     }
 
-    private static void Action(YahooComponent component, object? argument = null) => component.DoEvent(new JEvent(component, JEvent.ActionEvent, argument));
+    private static void Action(YahooComponent component, object? argument = null) => component.DoEvent(new ActionEvent(component, argument));
 
     private static IEnumerable<YahooComponent> Descendants(YahooComponent component)
     {
@@ -50,12 +51,12 @@ public class TableBehaviourTests
 
     private static T? Dialog<T>(FakeGamesTable table) where T : YahooComponent => table.Container.Children.OfType<T>().LastOrDefault();
 
-    private static void Click(FakeGamesTable table, YahooComponent component, int modifiers = 0)
+    private static void Click(FakeGamesTable table, YahooComponent component, ModifierKeys modifiers = ModifierKeys.None)
     {
         var container = table.Listener<TableTitle>()!.Frame!.Container!;
         int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
-        container.DispatchEvent(new JEvent(container, 100000, JEvent.MouseDown, x, y, 0, modifiers));
-        container.DispatchEvent(new JEvent(container, 100100, JEvent.MouseUp, x, y, 0, modifiers));
+        container.DispatchEvent(new MouseEvent(container, 100000, MouseEventKind.Down, x, y, modifiers));
+        container.DispatchEvent(new MouseEvent(container, 100100, MouseEventKind.Up, x, y, modifiers));
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public class TableBehaviourTests
 
         Click(table, seat.NameLabel);
         Click(table, seat.Image);
-        Click(table, seat.Image, JEvent.MetaMask);
+        Click(table, seat.Image, ModifierKeys.Meta);
         Assert.Equal(["HandleInformation 0", "ChangeAvatar 0 False", "ChangeAvatar 0 True"], table.Calls);
         // Our own seat: the other seat's Sit button is disabled.
         Assert.False(table.Sits[1]!.SitButton.IsEnabled);
@@ -166,7 +167,7 @@ public class TableBehaviourTests
         Assert.Equal("1", host.Applet.GetIdProperty("games_common_sound"));
 
         var item = table.Container.IdList.Add("cue_ball_kate", host.Applet.Ids["cue_ball_kate"]);
-        table.Container.IdList.CanvasMouseDown(new JEvent(null, JEvent.MouseDown, null), 5, 2);
+        table.Container.IdList.CanvasMouseDown(new MouseEvent(null, 0, MouseEventKind.Down, 0, 0), 5, 2);
         Action(table.Container.IdList);
         Assert.Contains("Information cue_ball_kate", table.Calls);
         _ = item;
@@ -181,13 +182,13 @@ public class TableBehaviourTests
         Assert.Same(table.CueControlEditor, table.CueControlPanel);
         Action(table.CueControlsButton);
         Assert.True(table.IsCueControlPanelVisible());
-        table.Container.DoEvent(new JEvent(table.Container.StatusLabel, 0, JEvent.MouseDown, 5, 5, 0, 0));
+        table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
         Assert.False(table.IsCueControlPanelVisible());
         // "Custom" shows the colour popup, which a click elsewhere hides.
         table.TableColorComboBox.Select(FakeGamesTable.TableColorNames.Length - 1);
         Action(table.TableColorComboBox);
         Assert.True(table.IsCustomTableColorPanelVisible());
-        table.Container.DoEvent(new JEvent(table.Container.StatusLabel, 0, JEvent.MouseDown, 5, 5, 0, 0));
+        table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
         Assert.False(table.IsCustomTableColorPanelVisible());
     }
 
@@ -305,8 +306,8 @@ public class TableBehaviourTests
         table.DoChangeHost("cue_ball_kate");
         Assert.Equal("Game: Yahoo Pool - Room: Beginner Lounge - Table: 1 - Host: cue_ball_kate", frame.Title);
 
-        frame.HandleEvent(new JEvent(frame, JEvent.LostFocus, null));
-        frame.HandleEvent(new JEvent(frame, JEvent.GotFocus, null));
+        frame.HandleEvent(new FocusEvent(frame, gained: false));
+        frame.HandleEvent(new FocusEvent(frame, gained: true));
         Assert.Equal(["1", "0"], table.Sent);
         // Watching: Quit leaves; closing the table closes the window.
         Action(table.QuitButton);

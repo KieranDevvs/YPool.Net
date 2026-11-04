@@ -10,6 +10,7 @@ using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -256,8 +257,10 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     }
 
     /// <summary>Java <c>action</c> (both applet classes).</summary>
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
+        var argument = e.Argument;
+
         // CustomYahooGamesApplet
         if (e.Target == CreateTableButton)
         {
@@ -271,7 +274,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             return false;
         }
 
-        if (e.Target == TableList && arg is TableListAction action)
+        if (e.Target == TableList && argument is TableListAction action)
         {
             JoinTable(action.Table.Number);
 
@@ -300,7 +303,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (e.Target == ChatTextBox)
         {
-            var input = (arg as string) ?? ChatTextBox.GetText();
+            var input = (argument as string) ?? ChatTextBox.GetText();
 
             if (input.StartsWith("/open", StringComparison.Ordinal))
             {
@@ -377,19 +380,19 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         {
             if (e.Target == InstantMessagesFromFriendsOnlyCheckBox)
             {
-                InstantMessagesFromFriendsOnly(arg is bool fromFriendsOnly ? fromFriendsOnly : InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+                InstantMessagesFromFriendsOnly(argument is bool fromFriendsOnly ? fromFriendsOnly : InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
                 return true;
             }
 
             if (e.Target == ShowLinkToYahooMessengerCheckBox)
             {
-                ChangeIdProperty("prowler_g", arg is bool showLink ? showLink : ShowLinkToYahooMessengerCheckBox.IsChecked());
+                ChangeIdProperty("prowler_g", argument is bool showLink ? showLink : ShowLinkToYahooMessengerCheckBox.IsChecked());
                 return true;
             }
 
             if (e.Target == ShowAllStarMemberShipCheckBox)
             {
-                ChangeIdProperty("games_common_hidestar", !(arg is bool showAllStar ? showAllStar : ShowAllStarMemberShipCheckBox.IsChecked()));
+                ChangeIdProperty("games_common_hidestar", !(argument is bool showAllStar ? showAllStar : ShowAllStarMemberShipCheckBox.IsChecked()));
                 return true;
             }
 
@@ -417,9 +420,9 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     }
 
     /// <summary>Java <c>handleEvent</c> (CustomYahooGamesApplet): a name clicked in the table list.</summary>
-    public override bool HandleEvent(JEvent e)
+    public override bool HandleEvent(UiEvent e)
     {
-        if (e.Target == TableList && e.Id == JEvent.ListSelect && e.Argument is string name)
+        if (e.Target == TableList && e is ListSelectEvent { Argument: string name })
         {
             Information(name);
             return true;

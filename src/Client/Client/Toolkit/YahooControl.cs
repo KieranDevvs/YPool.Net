@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -217,7 +217,7 @@ public class YahooControl : YahooComponent
     }
 
     /// <summary>Java <c>Ah</c>: shows <paramref name="image"/> at the pointer and starts a drag from <paramref name="source"/>.</summary>
-    internal void BeginDrag(YahooComponent source, YahooComponent image, JEvent uiEvent, int x, int y)
+    internal void BeginDrag(YahooComponent source, YahooComponent image, MouseEvent uiEvent, int x, int y)
     {
         var container = GetContainer()!;
         container.Add(image, x + source.GetWorldLeft(container), y + source.GetWorldTop(container), true);
@@ -270,16 +270,18 @@ public class YahooControl : YahooComponent
         }
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (DragImage is null)
         {
             return false;
         }
 
         Remove(DragImage);
-        DragSource!.DoEvent(new JEvent(DragImage, ClientTime.NowMilliseconds, JEvent.DragDrop,
-            x - DragSource.GetWorldLeft(this) + DragOffsetX, y - DragSource.GetWorldTop(this) + DragOffsetY, 0, 0));
+        DragSource!.DoEvent(new DragDropEvent(DragImage, ClientTime.NowMilliseconds,
+            x - DragSource.GetWorldLeft(this) + DragOffsetX, y - DragSource.GetWorldTop(this) + DragOffsetY));
         DragImage = null;
 
         return true;

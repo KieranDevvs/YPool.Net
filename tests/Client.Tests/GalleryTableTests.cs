@@ -7,6 +7,7 @@ using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Protocol.Wire;
 using YPool.Server.Tests;
 
@@ -206,7 +207,7 @@ public class GalleryTableTests(ITestOutputHelper output)
             case "table_resign":
                 Sit(table, host, 0, "me", 2);
                 Sit(table, host, 1, "Sharpshooter", 5);
-                table.ResignButton.DoEvent(new JEvent(table.ResignButton, JEvent.ActionEvent, null));
+                table.ResignButton.DoEvent(new ActionEvent(table.ResignButton));
                 break;
         }
     }

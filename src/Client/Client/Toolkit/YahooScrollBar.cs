@@ -1,17 +1,16 @@
 using System;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
 /// Java <c>_cls1</c>: the toolkit's scroll bar: two 15-pixel arrow buttons and a hatched track with a thumb.
 /// Clicking an arrow moves by the line increment, clicking the track by a page, and dragging the thumb moves
-/// proportionally. Every change sends a <see cref="ScrollAbsolute"/> event with the new value up the tree.
+/// proportionally. Every change sends a <see cref="Input.ScrollEvent"/> with the new value up the tree.
 /// </summary>
 public class YahooScrollBar : YahooComponent
 {
-    /// <summary><c>Event.SCROLL_ABSOLUTE</c> (605): sent with the new value (an <c>int</c>) as the argument.</summary>
-    public const int ScrollAbsolute = 605;
 
     /// <summary>Orientation 0.</summary>
     public const int Horizontal = 0;
@@ -84,7 +83,7 @@ public class YahooScrollBar : YahooComponent
     }
 
     /// <summary>Java <c>b</c>.</summary>
-    private JEvent CreateScrollEvent() => new(this, ScrollAbsolute, _value);
+    private ScrollEvent CreateScrollEvent() => new(this, _value);
 
     /// <summary>Java <c>c</c>: both arrow buttons and their black triangles.</summary>
     private void PaintArrows(YahooGraphics graphics)
@@ -135,11 +134,11 @@ public class YahooScrollBar : YahooComponent
         }
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y) => PressAt((_orientation != 0 ? y : x) - 15);
+    public override bool OnMouseDown(MouseEvent e) => PressAt((_orientation != 0 ? e.Y : e.X) - 15);
 
-    public override bool OnMouseDrag(JEvent e, int x, int y) => DragTo((_orientation != 0 ? y : x) - 15);
+    public override bool OnMouseDrag(MouseEvent e) => DragTo((_orientation != 0 ? e.Y : e.X) - 15);
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         if (_pressedArrow != -1)
         {
@@ -240,7 +239,7 @@ public class YahooScrollBar : YahooComponent
     /// </summary>
     public bool PressAt(int position)
     {
-        JEvent? uiEvent = null;
+        UiEvent? uiEvent = null;
 
         if (position > _thumbPosition && position < _thumbPosition + _thumbSize)
         {
@@ -286,7 +285,7 @@ public class YahooScrollBar : YahooComponent
     /// <summary>Java <c>j</c>: the pointer moved to <paramref name="position"/> during a press: drags the thumb.</summary>
     public bool DragTo(int position)
     {
-        JEvent? uiEvent = null;
+        UiEvent? uiEvent = null;
 
         if (_dragStart != -1 && _trackLength != 0)
         {

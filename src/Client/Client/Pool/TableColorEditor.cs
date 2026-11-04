@@ -1,6 +1,7 @@
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Pool;
 
@@ -38,8 +39,10 @@ public class TableColorEditor : YahooComponent
         HitTestDisabled = true;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!Clipped)
         {
             return false;
@@ -59,8 +62,10 @@ public class TableColorEditor : YahooComponent
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!Clipped)
         {
             return false;
@@ -76,7 +81,7 @@ public class TableColorEditor : YahooComponent
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         if (!Clipped)
         {

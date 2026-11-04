@@ -1,4 +1,5 @@
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -26,8 +27,10 @@ public class YahooHeader : YahooComponent
         SetBackColor(DefaultHeaderColor);
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        var x = e.X;
+
         if (_list.SortColumn != -1)
         {
             for (var column = 0; column < _list.ColumnCount; column++)

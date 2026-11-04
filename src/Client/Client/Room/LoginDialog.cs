@@ -4,6 +4,7 @@ using YPool.Client.Awt;
 using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -203,8 +204,10 @@ public sealed class LoginDialog : YahooDialog, ILoginView
         }
     }
 
-    public override bool OnActionEvent(JEvent uiEvent, object? argument)
+    public override bool OnActionEvent(ActionEvent uiEvent)
     {
+        var argument = uiEvent.Argument;
+
         if (uiEvent.Target == PrimaryButton || _fields.Any(field => field == uiEvent.Target))
         {
             if (PrimaryButton.IsEnabled)
@@ -244,7 +247,7 @@ public sealed class LoginDialog : YahooDialog, ILoginView
             return true;
         }
 
-        return base.OnActionEvent(uiEvent, argument);
+        return base.OnActionEvent(uiEvent);
     }
 
     /// <summary>The preferred width of a label showing the longest of <paramref name="captions"/>.</summary>

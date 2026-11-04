@@ -1,6 +1,7 @@
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
@@ -190,13 +191,13 @@ public class BallSprite : YahooImage
         RollOffset.SetCoordinates(_spinOffset.X, _spinOffset.Y);
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y) => false;
+    public override bool OnMouseDown(MouseEvent e) => false;
 
-    public override bool OnMouseDrag(JEvent e, int x, int y) => false;
+    public override bool OnMouseDrag(MouseEvent e) => false;
 
-    public override bool OnMouseMove(JEvent e, int x, int y) => false;
+    public override bool OnMouseMove(MouseEvent e) => false;
 
-    public override bool OnMouseUp(JEvent e, int x, int y) => false;
+    public override bool OnMouseUp(MouseEvent e) => false;
 
     /// <summary>Java <c>fe</c>: the ball moved to (x, y) (16.16), rolling by <paramref name="roll"/> with <paramref name="spin"/>.</summary>
     public void MoveTo(Fixed x, Fixed y, YVector? roll, Vel? spin)

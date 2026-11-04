@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -10,7 +11,7 @@ namespace YPool.Client.Room;
 /// <c>y.ycontrols.TableList</c>: the room's list of tables. Each table is a framed block: its number, a cell per
 /// seat (a JOIN button, or who sits there), the Watch button, who is watching, and an options line. The open
 /// tables come first. A click on JOIN or Watch sends an action event with a <see cref="TableListAction"/>; a click
-/// on a seated player's name sends a <see cref="JEvent.ListSelect"/> event with the name as its argument.
+/// on a seated player's name sends a <see cref="ListSelectEvent"/> event with the name as its argument.
 /// </summary>
 public class TableList : YahooList
 {
@@ -114,7 +115,7 @@ public class TableList : YahooList
         InsertSpace(table.ListTop, table.ListHeight);
     }
 
-    public override void CanvasMouseDown(JEvent e, int x, int y)
+    public override void CanvasMouseDown(MouseEvent e, int x, int y)
     {
         if (HitTest(x, y) is { } hit)
         {
@@ -124,9 +125,9 @@ public class TableList : YahooList
         }
     }
 
-    public override void CanvasMouseUp(JEvent e, int x, int y)
+    public override void CanvasMouseUp(MouseEvent e, int x, int y)
     {
-        JEvent? event1 = null;
+        UiEvent? event1 = null;
 
         if (HitTest(x, y) is { } hit && hit.Row == _pressedRow && hit.Seat == _pressedSeat)
         {
@@ -135,11 +136,11 @@ public class TableList : YahooList
             if ((table.Privacy != 2 && _pressedSeat == -1)
                 || (table.Privacy == 0 && table.Sit[_pressedSeat] is null && _pressedSeat < table.SeatCount))
             {
-                event1 = new JEvent(this, JEvent.ActionEvent, new TableListAction(_tables[_pressedRow], _pressedSeat));
+                event1 = new ActionEvent(this, new TableListAction(_tables[_pressedRow], _pressedSeat));
             }
             else if (_pressedSeat != -1 && table.Sit[_pressedSeat] is { } id)
             {
-                event1 = new JEvent(this, JEvent.ListSelect, id.Name);
+                event1 = new ListSelectEvent(this, id.Name);
             }
         }
 

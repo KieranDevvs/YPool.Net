@@ -1,5 +1,6 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Pool;
 
@@ -25,15 +26,21 @@ public class ColorChannelSlider : YahooComponent
         _accent = accent;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        var x = e.X;
+
         UpdateValue(x);
+
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        var x = e.X;
+
         UpdateValue(x);
+
         return true;
     }
 

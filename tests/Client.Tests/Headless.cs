@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SkiaSharp;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -23,9 +24,9 @@ internal sealed class Headless : AwtComponent, IDisposable
 
     public CanvasSurface Surface { get; }
 
-    public List<JEvent> Unhandled { get; } = [];
+    public List<UiEvent> Unhandled { get; } = [];
 
-    public override bool HandleEvent(JEvent e)
+    public override bool HandleEvent(UiEvent e)
     {
         Unhandled.Add(e);
         return base.HandleEvent(e);
@@ -43,8 +44,11 @@ internal sealed class Headless : AwtComponent, IDisposable
         return this;
     }
 
-    public void Send(int id, int x, int y, int key = 0, int modifiers = 0) =>
-        Container.DispatchEvent(new JEvent(Container, Environment.TickCount64, id, x, y, key, modifiers));
+    public void Send(MouseEventKind kind, int x, int y, ModifierKeys modifiers = ModifierKeys.None) =>
+        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y, modifiers));
+
+    public void Send(KeyEventKind kind, int key, ModifierKeys modifiers = ModifierKeys.None) =>
+        Container.DispatchEvent(new KeyEvent(Container, Environment.TickCount64, kind, key, modifiers));
 
     /// <summary>Runs timers for <paramref name="milliseconds"/> and paints.</summary>
     public SKBitmap Snapshot(long milliseconds = 30)

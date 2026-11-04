@@ -1,10 +1,10 @@
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>The AWT container the canvas sits in (a frame or the applet): gets events nothing in the tree handled.</summary>
 public interface IEventOwner
 {
-    /// <summary>Java <c>Component.handleEvent</c>.</summary>
-    bool HandleEvent(JEvent uiEvent);
+    /// <summary>An event nothing in the tree handled; true if the owner did.</summary>
+    bool HandleEvent(UiEvent uiEvent);
 }

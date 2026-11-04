@@ -1,6 +1,7 @@
 using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
@@ -95,7 +96,7 @@ public class Advertisement : YahooControl
         ShowCard(1);
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
         if (e.Target == AdvertisementImage && AdvertisementUrl is not null)
         {

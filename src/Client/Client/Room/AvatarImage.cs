@@ -1,5 +1,6 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -34,10 +35,13 @@ public class AvatarImage : YahooImage
         SetImage(image);
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         ClientPlatform.OpenUrl?.Invoke($"http://{_applet.AvatarHost}/");
-        return base.OnMouseDown(e, x, y);
+
+        return base.OnMouseDown(e);
     }
 
     public override void Paint(YahooGraphics g)

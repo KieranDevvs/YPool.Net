@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -14,9 +14,9 @@ public class ListBoxView : YahooList
         _listBox = listBox;
     }
 
-    public override void CanvasMouseDown(JEvent e, int x, int y) => _listBox.CanvasMouseDown(e, x, y);
+    public override void CanvasMouseDown(MouseEvent e, int x, int y) => _listBox.CanvasMouseDown(e, x, y);
 
-    public override void CanvasMouseUp(JEvent e, int x, int y) => _listBox.CanvasMouseUp(e, x, y);
+    public override void CanvasMouseUp(MouseEvent e, int x, int y) => _listBox.CanvasMouseUp(e, x, y);
 
     public override int GetCanvasHeight() => _listBox.GetCanvasHeight();
 

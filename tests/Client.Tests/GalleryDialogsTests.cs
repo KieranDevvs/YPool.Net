@@ -7,6 +7,7 @@ using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -80,7 +81,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         applet.DoPrivateChat("cue_ball_kate", "hi! fancy a game of 8-ball?");
         var chatFrame = applet.PrivateChatTable["cue_ball_kate"];
         chatFrame.MessageTextBox.SetText("sure, table 7 is free");
-        chatFrame.HandleEvent(new JEvent(chatFrame.MessageTextBox, JEvent.ActionEvent, null));
+        chatFrame.HandleEvent(new ActionEvent(chatFrame.MessageTextBox));
         applet.DoPrivateChat("cue_ball_kate", "great, see you there. I will sit on the left side of the table so you can break");
         chatFrame.AppendMessage("***cue_ball_kate has left of the room", JColor.Blue);
 
@@ -211,15 +212,15 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     {
         var container = frame.Container!;
         int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
-        container.DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseDown, x, y, 0, 0));
-        container.DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseUp, x, y, 0, 0));
+        container.DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Down, x, y));
+        container.DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Up, x, y));
     }
 
     private static void ClickIn(YahooControl container, YahooComponent component)
     {
         int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
-        ((YahooContainer)container).DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseDown, x, y, 0, 0));
-        ((YahooContainer)container).DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseUp, x, y, 0, 0));
+        ((YahooContainer)container).DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Down, x, y));
+        ((YahooContainer)container).DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Up, x, y));
     }
 
     [Fact]

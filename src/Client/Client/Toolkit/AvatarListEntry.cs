@@ -1,4 +1,5 @@
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -31,7 +32,7 @@ public class AvatarListEntry : YahooControl
 
     public bool IsSelected => _selected;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
         _owner.Select(this);
         return true;

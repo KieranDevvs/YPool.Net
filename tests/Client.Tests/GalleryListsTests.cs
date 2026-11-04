@@ -5,6 +5,7 @@ using SkiaSharp;
 using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -262,16 +263,16 @@ public class GalleryListsTests(ITestOutputHelper output)
     {
         public long When = 100000;
 
-        public void Send(int id, int x, int y)
+        public void Send(MouseEventKind kind, int x, int y)
         {
             When += 1000;
-            headless.Container.DispatchEvent(new JEvent(headless.Container, When, id, x, y, 0, 0));
+            headless.Container.DispatchEvent(new MouseEvent(headless.Container, When, kind, x, y));
         }
 
         public void Click(int x, int y)
         {
-            Send(JEvent.MouseDown, x, y);
-            Send(JEvent.MouseUp, x, y);
+            Send(MouseEventKind.Down, x, y);
+            Send(MouseEventKind.Up, x, y);
         }
     }
 
@@ -303,7 +304,7 @@ public class GalleryListsTests(ITestOutputHelper output)
                     input.Click(barX + 7, by + bar.Height - 5);
                     input.Click(barX + 7, by + bar.Height - 5);
                     input.Click(canvasX + 60, canvasY + list.ItemHeight * 2 + 3);
-                    input.Send(JEvent.MouseDown, barX + 7, by + bar.Height - 5);
+                    input.Send(MouseEventKind.Down, barX + 7, by + bar.Height - 5);
                     break;
                 case "lists_players_paged":
                     input.Click(barX + 7, by + bar.Height - 20);
@@ -321,10 +322,10 @@ public class GalleryListsTests(ITestOutputHelper output)
                 case "lists_chat_dragged":
                 {
                     var y0 = by + bar.Height - 15 - 10;
-                    input.Send(JEvent.MouseDown, barX + 7, y0);
-                    input.Send(JEvent.MouseDrag, barX + 7, y0 - 15);
-                    input.Send(JEvent.MouseDrag, barX + 7, y0 - 80);
-                    input.Send(JEvent.MouseUp, barX + 7, y0 - 80);
+                    input.Send(MouseEventKind.Down, barX + 7, y0);
+                    input.Send(MouseEventKind.Drag, barX + 7, y0 - 15);
+                    input.Send(MouseEventKind.Drag, barX + 7, y0 - 80);
+                    input.Send(MouseEventKind.Up, barX + 7, y0 - 80);
                     list.Append("rackem_up: still there?");
 
                     break;
@@ -336,12 +337,12 @@ public class GalleryListsTests(ITestOutputHelper output)
                     input.Click(canvasX + 5, canvasY + list.ItemHeight + 2);
 
                     var y3 = canvasY + list.ItemHeight * 3 + 2;
-                    input.Send(JEvent.MouseDown, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Down, canvasX + 5, y3);
                     input.When -= 700;
-                    input.Send(JEvent.MouseUp, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Up, canvasX + 5, y3);
                     input.When -= 900;
-                    input.Send(JEvent.MouseDown, canvasX + 5, y3);
-                    input.Send(JEvent.MouseUp, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Down, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Up, canvasX + 5, y3);
 
                     break;
                 }

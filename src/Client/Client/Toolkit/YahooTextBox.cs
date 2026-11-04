@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -8,7 +9,7 @@ namespace YPool.Client.Toolkit;
 /// <c>y.controls.YahooTextBox</c>: a single-line text field drawn by the toolkit: a sunken frame, a caret that
 /// blinks on a 300 ms timer while the box has the focus, a selection (shift + arrows/Home/End or a mouse drag),
 /// keyboard editing, dead-key accents (<c>~ ^ ´ ` ¨</c> then a letter) and Ctrl+C/V/X through
-/// <see cref="ClipboardGet"/> / <see cref="ClipboardSet"/>. ENTER fires an <see cref="JEvent.ActionEvent"/> with the
+/// <see cref="ClipboardGet"/> / <see cref="ClipboardSet"/>. ENTER fires an <see cref="ActionEvent"/> with the
 /// text. The text scrolls horizontally to keep the caret visible.
 /// </summary>
 public class YahooTextBox : YahooComponent, ITimerHandler
@@ -168,8 +169,10 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         }
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (Enabled)
         {
             SetFocus(this, false);
@@ -180,15 +183,21 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         MoveCaretTo(e, x, y);
+
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         MoveCaretTo(e, x, y);
+
         return true;
     }
 
@@ -298,19 +307,19 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         }
     }
 
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent e)
     {
-        JEvent? action = null;
+        ActionEvent? action = null;
 
         if (Enabled)
         {
-            if (e.Id == JEvent.KeyPress)
+            if (e is KeyEvent { Kind: KeyEventKind.Press } press)
             {
-                if ((e.Modifiers & JEvent.ControlMask) == JEvent.ControlMask)
+                if ((press.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
                 {
                     string? selection;
 
-                    switch (e.Key)
+                    switch (press.Key)
                     {
                         case 3 when EchoChar == '\0': // Ctrl+C
                             selection = GetSelectedText();
@@ -342,12 +351,12 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                 {
                     DeleteSelectedText();
 
-                    if (e.Key == 0)
+                    if (press.Key == 0)
                     {
                         return true;
                     }
 
-                    if (e.Key == JEvent.BackSpace)
+                    if (press.Key == Keys.BackSpace)
                     {
                         if (Caret > 0)
                         {
@@ -356,11 +365,11 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                             TextLength--;
                         }
                     }
-                    else if (e.Key == JEvent.Enter)
+                    else if (press.Key == Keys.Enter)
                     {
-                        action = new JEvent(this, JEvent.ActionEvent, GetText());
+                        action = new ActionEvent(this, GetText());
                     }
-                    else if (e.Key == JEvent.MetaMask || e.Key == JEvent.Delete)
+                    else if (press.Key == 4 || press.Key == Keys.Delete)
                     {
                         // Java compared the key with Event.META_MASK (4, Ctrl+D) as well as DELETE.
                         if (Caret < TextLength)
@@ -371,9 +380,9 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                             TextLength--;
                         }
                     }
-                    else if (IsDefined((char)e.Key))
+                    else if (IsDefined((char)press.Key))
                     {
-                        var character = (char)e.Key;
+                        var character = (char)press.Key;
 
                         if (PendingAccent != -1)
                         {
@@ -401,11 +410,11 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                     }
                 }
             }
-            else if (e.Id == JEvent.KeyAction)
+            else if (e is KeyEvent { Kind: KeyEventKind.ActionPress } actionKey)
             {
-                var shift = (e.Modifiers & JEvent.ShiftMask) == JEvent.ShiftMask;
+                var shift = (actionKey.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
 
-                if (e.Key == JEvent.Left)
+                if (actionKey.Key == Keys.Left)
                 {
                     if (Caret > 0)
                     {
@@ -424,7 +433,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                         Caret--;
                     }
                 }
-                else if (e.Key == JEvent.Right)
+                else if (actionKey.Key == Keys.Right)
                 {
                     if (Caret < TextLength)
                     {
@@ -443,7 +452,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                         Caret++;
                     }
                 }
-                else if (e.Key == JEvent.Home)
+                else if (actionKey.Key == Keys.Home)
                 {
                     if (shift)
                     {
@@ -459,7 +468,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
                     Caret = 0;
                 }
-                else if (e.Key == JEvent.End)
+                else if (actionKey.Key == Keys.End)
                 {
                     if (shift)
                     {
@@ -476,11 +485,11 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                     Caret = TextLength;
                 }
             }
-            else if (e.Id == JEvent.LostFocus) // Java wrote Event.DOWN (1005)
+            else if (e is FocusEvent { Gained: false })
             {
                 Focused = false;
             }
-            else if (e.Id == JEvent.GotFocus) // Java wrote Event.UP (1004)
+            else if (e is FocusEvent { Gained: true })
             {
                 Focused = true;
             }
@@ -559,7 +568,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
     }
 
     /// <summary>Java <c>Xw</c>: puts the caret at the char under x (with the scroll).</summary>
-    internal void MoveCaretTo(JEvent uiEvent, int x, int y)
+    internal void MoveCaretTo(MouseEvent uiEvent, int x, int y)
     {
         var metrics = Metrics;
         var shown = Shown();

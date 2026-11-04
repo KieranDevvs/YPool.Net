@@ -1,4 +1,5 @@
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
 
@@ -36,8 +37,10 @@ public class YahooDialog : YahooCustomDialog
         int marginTop, int marginLeft, int marginBottom, int marginRight, bool absolute, bool overlay) =>
         Content.Add(c, align, fill, grow, colSpan, rowSpan, col, row, marginTop, marginLeft, marginBottom, marginRight, absolute, overlay);
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (y >= GetHeight() - 4 || y < 4 || x < 4 || x >= GetWidth() - 4 || e.Target == TitleLabel)
         {
             Dragging = true;
@@ -48,8 +51,10 @@ public class YahooDialog : YahooCustomDialog
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (Dragging)
         {
             var newX = GetWorldLeft(Owner) + x - DragStartX;
@@ -83,7 +88,7 @@ public class YahooDialog : YahooCustomDialog
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         Dragging = false;
         return true;

@@ -1,6 +1,6 @@
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -141,7 +141,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
     /// <summary>The description box.</summary>
     public TableDescription Description => _description;
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
         if (e.Target == StartButton)
         {

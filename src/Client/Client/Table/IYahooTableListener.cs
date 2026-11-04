@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
@@ -17,7 +17,7 @@ public interface IYahooTableListener
     void HandleCreateFrame();
 
     /// <summary>Java <c>handleEvent</c>: an event the table's controls didn't handle.</summary>
-    bool HandleEvent(JEvent uiEvent);
+    bool HandleEvent(UiEvent uiEvent);
 
     /// <summary>Java <c>handleIterate</c>: every table tick (Java <c>processMessages</c>).</summary>
     void HandleIterate();

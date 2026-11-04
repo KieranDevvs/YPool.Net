@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
@@ -222,9 +223,9 @@ public class PoolAimer : YahooControl, ITimerHandler
         Invalidate();
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg) => false;
+    public override bool OnActionEvent(ActionEvent e) => false;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
         RequestFocus(true);
         GetParent()!.DoEvent(e);
@@ -232,13 +233,13 @@ public class PoolAimer : YahooControl, ITimerHandler
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
         GetParent()!.DoEvent(e);
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         GetParent()!.DoEvent(e);
         return true;

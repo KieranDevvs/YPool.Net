@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
 
@@ -15,14 +15,16 @@ public class OkDialog : YahooDialog
         Show();
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
+        var argument = e.Argument;
+
         if (e.Target == _ok)
         {
             Close();
             return true;
         }
 
-        return base.OnActionEvent(e, arg);
+        return base.OnActionEvent(e);
     }
 }

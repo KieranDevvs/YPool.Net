@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -37,13 +37,13 @@ public sealed class ComponentList : YahooList
     public int TotalHeight => _totalHeight;
 
     /// <summary>Java <c>canvasMouseDown</c>: only rewrites the event to content coordinates.</summary>
-    public override void CanvasMouseDown(JEvent e, int x, int y)
+    public override void CanvasMouseDown(MouseEvent e, int x, int y)
     {
         e.X = x;
         e.Y = y;
     }
 
-    public override void CanvasMouseUp(JEvent e, int x, int y)
+    public override void CanvasMouseUp(MouseEvent e, int x, int y)
     {
         e.X = x;
         e.Y = y;

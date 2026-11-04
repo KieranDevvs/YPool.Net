@@ -13,6 +13,7 @@ using YPool.Client.Core.Room;
 using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server;
 using YPool.Server.Rooms;
 using YPool.Server.Tests;
@@ -170,8 +171,8 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
         TickUntil(context, () => aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
         Save(title.Frame, "table_live_seated");
 
-        aliceWindow.ProcessEvent(new Awt.JEvent(aliceWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
-        bobWindow.ProcessEvent(new Awt.JEvent(bobWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
+        aliceWindow.ProcessEvent(new ActionEvent(aliceWindow.StartGameButton));
+        bobWindow.ProcessEvent(new ActionEvent(bobWindow.StartGameButton));
         TickUntil(context, () => aliceWindow.Client.IsRunning && bobWindow.Client.IsRunning, "game running");
         var shooter = aliceWindow.IsMyTurn() ? aliceWindow : bobWindow;
         var watcher = shooter == aliceWindow ? bobWindow : aliceWindow;
@@ -227,8 +228,8 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
             bobWindow.Sit(1);
             TickUntil(context, () => bobWindow.GetMySitIndex() == 1 && aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
 
-            aliceWindow.ProcessEvent(new Awt.JEvent(aliceWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
-            bobWindow.ProcessEvent(new Awt.JEvent(bobWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
+            aliceWindow.ProcessEvent(new ActionEvent(aliceWindow.StartGameButton));
+            bobWindow.ProcessEvent(new ActionEvent(bobWindow.StartGameButton));
             TickUntil(context, () => aliceWindow.Client.IsRunning && bobWindow.Client.IsRunning, "game running");
 
             var shooter = aliceWindow.IsMyTurn() ? aliceWindow : bobWindow;

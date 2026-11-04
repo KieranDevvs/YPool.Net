@@ -3,6 +3,7 @@ using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Games;
 
 namespace YPool.Client.Table;
@@ -208,7 +209,7 @@ public interface IGamesTable : IYesNoHandler
     void Hide();
 
     /// <summary>Java <c>processEvent(Event)</c>: the window content's unhandled events (the hub's buttons, privacy combo...).</summary>
-    void ProcessEvent(JEvent uiEvent);
+    void ProcessEvent(UiEvent uiEvent);
 
     // ---------------- YahooPoolTable ----------------
 

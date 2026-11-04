@@ -1,6 +1,7 @@
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
@@ -73,7 +74,7 @@ public class StatusBubble : CenteredControl
         }
     }
 
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent e)
     {
         e.Target = this;
         return false;

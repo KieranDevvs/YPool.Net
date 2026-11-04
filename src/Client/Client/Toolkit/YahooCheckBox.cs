@@ -1,11 +1,12 @@
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
 /// <c>y.controls.YahooCheckBox</c>: a check box, or a radio button when linked with others. Boxes passed a
 /// previous box form a ring (<see cref="NextInGroup"/>) in which at most one is checked, and a checked radio button
-/// can't be unchecked by clicking. A click toggles it and fires an <see cref="JEvent.ActionEvent"/> whose argument is
+/// can't be unchecked by clicking. A click toggles it and fires an <see cref="ActionEvent"/> whose argument is
 /// the new state (a boxed bool).
 /// </summary>
 public class YahooCheckBox : YahooControl
@@ -69,7 +70,7 @@ public class YahooCheckBox : YahooControl
         Add(Caption, 17, 2, 2, 1, 1, 1, 0, 0, 2, 0, 0);
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
         if (Enabled)
         {
@@ -80,8 +81,10 @@ public class YahooCheckBox : YahooControl
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (Pressed)
         {
             Pressed = false;
@@ -89,7 +92,7 @@ public class YahooCheckBox : YahooControl
             if (x >= 0 && y >= 0 && x < Width && y < Height && (!Checked || NextInGroup == this))
             {
                 Click();
-                DoEvent(new JEvent(this, JEvent.ActionEvent, Checked));
+                DoEvent(new ActionEvent(this, Checked));
             }
 
             Indicator.Invalidate();

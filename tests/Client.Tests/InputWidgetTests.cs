@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -29,7 +29,7 @@ public class InputWidgetTests
         return (headless, widget);
     }
 
-    private static List<JEvent> Actions(Headless headless) => headless.Unhandled.Where(uiEvent => uiEvent.Id == JEvent.ActionEvent).ToList();
+    private static List<ActionEvent> Actions(Headless headless) => headless.Unhandled.OfType<ActionEvent>().ToList();
 
     [Fact]
     public void TextBoxTypingEditingAndEnter()
@@ -44,18 +44,18 @@ public class InputWidgetTests
             GalleryInputsTests.Type(headless, "Hi th´ere!!");
             Assert.Equal("Hi thére!!", box.GetText());
 
-            headless.Send(JEvent.KeyPress, 0, 0, JEvent.BackSpace);
-            GalleryInputsTests.Key(headless, JEvent.Left, 0, 2);
+            headless.Send(KeyEventKind.Press, Keys.BackSpace);
+            GalleryInputsTests.Key(headless, Keys.Left, 0, 2);
             GalleryInputsTests.Type(headless, "~n");
             Assert.Equal("Hi thérñe!", box.GetText());
 
             GalleryInputsTests.Type(headless, "^x"); // no accented x: the accent, then the letter
             Assert.Equal("Hi thérñ^xe!", box.GetText());
 
-            headless.Send(JEvent.KeyPress, 0, 0, JEvent.Delete);
+            headless.Send(KeyEventKind.Press, Keys.Delete);
             Assert.Equal("Hi thérñ^x!", box.GetText());
 
-            headless.Send(JEvent.KeyPress, 0, 0, JEvent.Enter);
+            headless.Send(KeyEventKind.Press, Keys.Enter);
             var action = Assert.Single(Actions(headless));
             Assert.Same(box, action.Target);
             Assert.Equal("Hi thérñ^x!", action.Argument);
@@ -75,20 +75,20 @@ public class InputWidgetTests
             using (headless)
             {
                 GalleryInputsTests.Click(headless, box, 5, 5);
-                GalleryInputsTests.Key(headless, JEvent.End, 0, 1);
-                GalleryInputsTests.Key(headless, JEvent.Left, JEvent.ShiftMask, 4);
+                GalleryInputsTests.Key(headless, Keys.End, 0, 1);
+                GalleryInputsTests.Key(headless, Keys.Left, ModifierKeys.Shift, 4);
                 Assert.Equal("this", box.GetSelectedText());
 
-                headless.Send(JEvent.KeyPress, 0, 0, 24, JEvent.ControlMask); // Ctrl+X
+                headless.Send(KeyEventKind.Press, 24, ModifierKeys.Control); // Ctrl+X
                 Assert.Equal("this", clip);
                 Assert.Equal("Select part of ", box.GetText());
                 Assert.Null(box.GetSelectedText());
 
-                GalleryInputsTests.Key(headless, JEvent.Home, 0, 1);
-                headless.Send(JEvent.KeyPress, 0, 0, 22, JEvent.ControlMask); // Ctrl+V
+                GalleryInputsTests.Key(headless, Keys.Home, 0, 1);
+                headless.Send(KeyEventKind.Press, 22, ModifierKeys.Control); // Ctrl+V
                 Assert.Equal("thisSelect part of ", box.GetText());
 
-                GalleryInputsTests.Key(headless, JEvent.End, JEvent.ShiftMask, 1);
+                GalleryInputsTests.Key(headless, Keys.End, ModifierKeys.Shift, 1);
                 GalleryInputsTests.Type(headless, "!");
                 Assert.Equal("this!", box.GetText());
             }
@@ -108,15 +108,15 @@ public class InputWidgetTests
         using (headless)
         {
             int x = box.GetWorldLeft(headless.Container), y = box.GetWorldTop(headless.Container) + 5;
-            headless.Send(JEvent.MouseDown, x + 12, y);
-            headless.Send(JEvent.MouseDrag, x + 70, y);
-            headless.Send(JEvent.MouseUp, x + 70, y);
+            headless.Send(MouseEventKind.Down, x + 12, y);
+            headless.Send(MouseEventKind.Drag, x + 70, y);
+            headless.Send(MouseEventKind.Up, x + 70, y);
             Assert.Equal("ag to sele", box.GetSelectedText());
 
             box.SetText(new string('w', 100));
             headless.Snapshot();
             Assert.True(box.ScrollStart > 0);
-            GalleryInputsTests.Key(headless, JEvent.Home, 0, 1);
+            GalleryInputsTests.Key(headless, Keys.Home, 0, 1);
             headless.Snapshot();
             Assert.Equal(0, box.ScrollStart);
         }
@@ -135,7 +135,7 @@ public class InputWidgetTests
             Assert.False(box.Focused);
             GalleryInputsTests.Click(headless, box, 5, 5);
             Assert.True(box.Focused);
-            headless.Container.DispatchEvent(new JEvent(headless.Container, JEvent.LostFocus, null));
+            headless.Container.DispatchEvent(new FocusEvent(headless.Container, gained: false));
             Assert.False(box.Focused);
         }
     }
@@ -188,10 +188,10 @@ public class InputWidgetTests
             Assert.Same(list, headless.Container.FocusedComponent);
 
             int listX = list.GetWorldLeft(headless.Container), listY = list.GetWorldTop(headless.Container);
-            headless.Send(JEvent.MouseMove, listX + 20, listY + 20);
+            headless.Send(MouseEventKind.Move, listX + 20, listY + 20);
             Assert.Equal(1, combo.HighlightIndex);
 
-            headless.Send(JEvent.MouseDown, listX + 20, listY + 40);
+            headless.Send(MouseEventKind.Down, listX + 20, listY + 40);
             Assert.Null(combo.DropDown);
             Assert.Equal(2, combo.GetItemIndex());
             Assert.Equal("Private", combo.TextBox.GetText());

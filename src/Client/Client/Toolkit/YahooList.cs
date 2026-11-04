@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -105,10 +106,10 @@ public abstract class YahooList : YahooControl
     public int GetContentHeight() => ContentHeight;
 
     /// <summary>Java <c>canvasMouseDown</c>: a press on the canvas, in content coordinates.</summary>
-    public abstract void CanvasMouseDown(JEvent uiEvent, int x, int y);
+    public abstract void CanvasMouseDown(MouseEvent uiEvent, int x, int y);
 
     /// <summary>Java <c>canvasMouseUp</c>.</summary>
-    public abstract void CanvasMouseUp(JEvent uiEvent, int x, int y);
+    public abstract void CanvasMouseUp(MouseEvent uiEvent, int x, int y);
 
     /// <summary>Java <c>cv</c>: <paramref name="height"/> pixels of content were inserted at <paramref name="y"/>.</summary>
     public void InsertSpace(int y, int height)
@@ -168,17 +169,17 @@ public abstract class YahooList : YahooControl
     public abstract override void PaintArea(YahooGraphics g, int left, int right, int top, int bottom);
 
     /// <summary>Java <c>processEvent</c>: only takes the scroll bars' scroll events (everything else bubbles).</summary>
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent e)
     {
-        if (e.Target == VScrollBar && e.Id == YahooScrollBar.ScrollAbsolute)
+        if (e.Target == VScrollBar && e is ScrollEvent vertical)
         {
-            ScrollTop = (int)e.Argument!;
+            ScrollTop = vertical.Value;
             OnScrolled(ScrollTop);
             Invalidate();
         }
-        else if (e.Target == HScrollBar && e.Id == YahooScrollBar.ScrollAbsolute)
+        else if (e.Target == HScrollBar && e is ScrollEvent horizontal)
         {
-            ScrollLeft = (int)e.Argument!;
+            ScrollLeft = horizontal.Value;
             Invalidate();
         }
         else

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -74,7 +75,7 @@ public class PrivateChatFrame : YahooFrame
         return $"{time.ToString("ddd MMM dd HH:mm:ss", CultureInfo.InvariantCulture)} {zone} {time.ToString("yyyy", CultureInfo.InvariantCulture)}";
     }
 
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
         if (e.Target == CloseButton)
         {

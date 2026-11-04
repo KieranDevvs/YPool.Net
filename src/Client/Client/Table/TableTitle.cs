@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
@@ -58,7 +58,7 @@ public class TableTitle : IYahooGamesTableListener
         _frame.SetVisible(true);
     }
 
-    public bool HandleEvent(JEvent e) => false;
+    public bool HandleEvent(UiEvent e) => false;
 
     public void HandleIterate()
     {

@@ -39,7 +39,7 @@ public sealed class HeadlessWindowSystem : IWindowSystem
         {
             IsVisible = true;
             // A shown window has the focus (Java's canvas got GOT_FOCUS).
-            surface.Container.DispatchEvent(new Awt.JEvent(surface.Container, Awt.JEvent.GotFocus, null));
+            surface.Container.DispatchEvent(new Input.FocusEvent(surface.Container, gained: true));
         }
 
         public void Hide() => IsVisible = false;

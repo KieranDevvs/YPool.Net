@@ -1,5 +1,6 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
@@ -66,20 +67,22 @@ public class SitContainer : YahooControl
 
     public void Close() => _table = null;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (e.Target == Image)
         {
-            _table!.ChangeAvatar(_index, e.Modifiers == JEvent.MetaMask);
+            _table!.ChangeAvatar(_index, e.Modifiers == ModifierKeys.Meta);
             return true;
         }
 
-        return base.OnMouseDown(e, x, y);
+        return base.OnMouseDown(e);
     }
 
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent e)
     {
-        if (e.Id == JEvent.ActionEvent && e.Target == NameLabel)
+        if (e is ActionEvent && e.Target == NameLabel)
         {
             _table!.HandleInformation(_index);
             return true;

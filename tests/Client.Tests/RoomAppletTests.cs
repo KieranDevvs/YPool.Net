@@ -1,6 +1,7 @@
 using SkiaSharp;
 using Xunit;
 using YPool.Client.Room;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -57,7 +58,7 @@ public class RoomAppletTests(ITestOutputHelper output)
         {
             using var host = new RoomTestHost();
             host.Applet.Start();
-            host.Applet.Action(new YPool.Client.Awt.JEvent(host.Applet.ExitButton, YPool.Client.Awt.JEvent.ActionEvent, null), null);
+            host.Applet.Action(new ActionEvent(host.Applet.ExitButton));
             Assert.Equal(1, exits);
         }
         finally

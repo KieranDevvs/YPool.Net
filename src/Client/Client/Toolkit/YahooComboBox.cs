@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -7,7 +8,7 @@ namespace YPool.Client.Toolkit;
 /// <c>y.controls.YahooComboBox</c>: a drop-down list. A read-only text box shows the chosen item; pressing the
 /// arrow button opens a <see cref="ComboDropDown"/> under the box (moved up if it doesn't fit in the container),
 /// at most 14 items tall with a scroll bar beyond that. Releasing on an item (after dragging from the button, or
-/// clicking it in the open list) picks it and fires an <see cref="JEvent.ActionEvent"/> with the item text.
+/// clicking it in the open list) picks it and fires an <see cref="ActionEvent"/> with the item text.
 /// </summary>
 public class YahooComboBox : YahooControl
 {
@@ -107,7 +108,7 @@ public class YahooComboBox : YahooControl
     /// <summary>Java <c>cn</c>.</summary>
     public int GetItemCount() => Items.Count;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
         if (e.Target == ArrowButton && !Disabled)
         {
@@ -160,8 +161,10 @@ public class YahooComboBox : YahooControl
     }
 
     /// <summary>Dragging from the arrow down into the list highlights the item under the pointer.</summary>
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        var y = e.Y;
+
         if (DropDown is not null)
         {
             // Java ignores TopIndex here (a scrolled list highlights the wrong item while dragging).
@@ -184,9 +187,9 @@ public class YahooComboBox : YahooControl
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
-        JEvent? action = null;
+        UiEvent? action = null;
 
         if (e.Target == ArrowButton)
         {
@@ -274,7 +277,7 @@ public class YahooComboBox : YahooControl
     }
 
     /// <summary>Java <c>Zm</c>: if the list is open with an item highlighted, picks it, closes the list and returns the action event.</summary>
-    public JEvent? PickHighlighted()
+    public ActionEvent? PickHighlighted()
     {
         if (DropDown is not null && HighlightIndex != -1)
         {
@@ -284,7 +287,7 @@ public class YahooComboBox : YahooControl
             TextBox.SetText(item);
             ItemIndex = HighlightIndex;
 
-            return new JEvent(this, JEvent.ActionEvent, item);
+            return new ActionEvent(this, item);
         }
 
         return null;

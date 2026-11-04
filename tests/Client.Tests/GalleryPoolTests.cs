@@ -5,6 +5,7 @@ using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -72,7 +73,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
         return layout;
     }
 
-    private static void Send(Headless headless, int id, int x, int y, int modifiers = 0) => headless.Send(id, x, y, 0, modifiers);
+    private static void Send(Headless headless, MouseEventKind kind, int x, int y, ModifierKeys modifiers = ModifierKeys.None) => headless.Send(kind, x, y, modifiers);
 
     private static void PaintNow(Headless headless)
     {
@@ -99,9 +100,9 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
             if (scene == "pool_editor_drag")
             {
-                Send(headless, JEvent.MouseDown, x + 54 + 100, y + 61);
-                Send(headless, JEvent.MouseDrag, x + 54 + 31, y + 62);
-                Send(headless, JEvent.MouseUp, x + 54 + 31, y + 62);
+                Send(headless, MouseEventKind.Down, x + 54 + 100, y + 61);
+                Send(headless, MouseEventKind.Drag, x + 54 + 31, y + 62);
+                Send(headless, MouseEventKind.Up, x + 54 + 31, y + 62);
             }
 
             if (scene == "pool_editor_color")
@@ -111,10 +112,10 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
             if (scene == "pool_cuecontrol_drag")
             {
-                Send(headless, JEvent.MouseDown, x + 70 + 40, y + 87);
-                Send(headless, JEvent.MouseUp, x + 70 + 40, y + 87);
-                Send(headless, JEvent.MouseDown, x + 70 + 90, y + 112);
-                Send(headless, JEvent.MouseUp, x + 70 + 90, y + 112);
+                Send(headless, MouseEventKind.Down, x + 70 + 40, y + 87);
+                Send(headless, MouseEventKind.Up, x + 70 + 40, y + 87);
+                Send(headless, MouseEventKind.Down, x + 70 + 90, y + 112);
+                Send(headless, MouseEventKind.Up, x + 70 + 90, y + 112);
                 ((CueControlEditor)layout.Panel).SetValues(20, 60, 1200, 2500);
             }
 
@@ -159,10 +160,10 @@ public class GalleryPoolTests(ITestOutputHelper output)
             var targetDistance = (float)Math.Sqrt(targetDeltaX * targetDeltaX + targetDeltaY * targetDeltaY);
             int pullX = aimerX + (int)(whiteX - targetDeltaX / targetDistance * 70F), pullY = aimerY + (int)(whiteY - targetDeltaY / targetDistance * 70F);
 
-            Send(headless, JEvent.MouseDown, pressX, pressY);
-            Send(headless, JEvent.MouseDrag, (pressX + pullX) / 2, (pressY + pullY) / 2);
-            Send(headless, JEvent.MouseDrag, pullX, pullY);
-            Send(headless, JEvent.MouseUp, pullX, pullY);
+            Send(headless, MouseEventKind.Down, pressX, pressY);
+            Send(headless, MouseEventKind.Drag, (pressX + pullX) / 2, (pressY + pullY) / 2);
+            Send(headless, MouseEventKind.Drag, pullX, pullY);
+            Send(headless, MouseEventKind.Up, pullX, pullY);
 
             if (scene == "pool_aim_white")
             {
@@ -181,9 +182,9 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
             if (scene == "pool_aim_rail")
             {
-                Send(headless, JEvent.MouseDown, pullX, pullY);
-                Send(headless, JEvent.MouseDrag, aimerX + (int)(whiteX + 40F), aimerY + (int)(whiteY + 25F));
-                Send(headless, JEvent.MouseUp, aimerX + (int)(whiteX + 40F), aimerY + (int)(whiteY + 25F));
+                Send(headless, MouseEventKind.Down, pullX, pullY);
+                Send(headless, MouseEventKind.Drag, aimerX + (int)(whiteX + 40F), aimerY + (int)(whiteY + 25F));
+                Send(headless, MouseEventKind.Up, aimerX + (int)(whiteX + 40F), aimerY + (int)(whiteY + 25F));
             }
 
             if (scene == "pool_power")
@@ -192,30 +193,30 @@ public class GalleryPoolTests(ITestOutputHelper output)
                 float middleDeltaX = (whiteX + (pullX - aimerX)) / 2F - whiteX, by = (whiteY + (pullY - aimerY)) / 2F - whiteY;
                 var middleDistance = (float)Math.Sqrt(middleDeltaX * middleDeltaX + by * by);
                 int powerX = aimerX + (int)(whiteX + middleDeltaX / middleDistance * 50F), powerY = aimerY + (int)(whiteY + by / middleDistance * 50F);
-                Send(headless, JEvent.MouseDown, powerX, powerY, 4);
-                Send(headless, JEvent.MouseDrag, powerX + (int)(middleDeltaX / middleDistance * 30F), powerY + (int)(by / middleDistance * 30F), 4);
-                Send(headless, JEvent.MouseDrag, powerX + (int)(middleDeltaX / middleDistance * 75F), powerY + (int)(by / middleDistance * 75F), 4);
+                Send(headless, MouseEventKind.Down, powerX, powerY, ModifierKeys.Meta);
+                Send(headless, MouseEventKind.Drag, powerX + (int)(middleDeltaX / middleDistance * 30F), powerY + (int)(by / middleDistance * 30F), ModifierKeys.Meta);
+                Send(headless, MouseEventKind.Drag, powerX + (int)(middleDeltaX / middleDistance * 75F), powerY + (int)(by / middleDistance * 75F), ModifierKeys.Meta);
             }
 
             if (scene == "pool_english")
             {
                 int englishX = area.English.GetWorldLeft(container), englishY = area.English.GetWorldTop(container);
-                Send(headless, JEvent.MouseDown, englishX + 2 + 23 + 9, englishY + 20 + 23 - 6);
-                Send(headless, JEvent.MouseDrag, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
-                Send(headless, JEvent.MouseUp, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
+                Send(headless, MouseEventKind.Down, englishX + 2 + 23 + 9, englishY + 20 + 23 - 6);
+                Send(headless, MouseEventKind.Drag, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
+                Send(headless, MouseEventKind.Up, englishX + 2 + 23 + 10, englishY + 20 + 23 - 5);
             }
         }
 
         if (scene is "pool_ballinhand" or "pool_placed")
         {
             int ballX = aimerX + (int)whiteX, by = aimerY + (int)whiteY;
-            Send(headless, JEvent.MouseDown, ballX, by);
-            Send(headless, JEvent.MouseDrag, ballX - 20, by - 25);
-            Send(headless, JEvent.MouseDrag, ballX - 40, by - 50);
+            Send(headless, MouseEventKind.Down, ballX, by);
+            Send(headless, MouseEventKind.Drag, ballX - 20, by - 25);
+            Send(headless, MouseEventKind.Drag, ballX - 40, by - 50);
 
             if (scene == "pool_placed")
             {
-                Send(headless, JEvent.MouseUp, ballX - 40, by - 50);
+                Send(headless, MouseEventKind.Up, ballX - 40, by - 50);
             }
         }
 

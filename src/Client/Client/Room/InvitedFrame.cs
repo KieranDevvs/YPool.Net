@@ -1,5 +1,5 @@
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -62,7 +62,7 @@ public class InvitedFrame : YahooFrame
     /// <summary>Java <c>c</c>: the decline reason.</summary>
     public YahooTextBox ReasonTextBox { get; }
 
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
         if (e.Target == AcceptButton)
         {

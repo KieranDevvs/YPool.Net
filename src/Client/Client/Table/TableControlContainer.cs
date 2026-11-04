@@ -3,6 +3,7 @@ using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
@@ -255,8 +256,10 @@ public class TableControlContainer : YahooControl
         return flag1;
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
+        var argument = e.Argument;
+
         var table = Table!;
 
         for (var seat = 0; seat < table.GetSeatCount(); seat++)
@@ -270,7 +273,7 @@ public class TableControlContainer : YahooControl
 
         if (e.Target == ChatTextBox && ChatTextBox is not null)
         {
-            var translated = TranslateMessage((string)arg!);
+            var translated = TranslateMessage((string)argument!);
 
             if (!ParseCommand(translated))
             {
@@ -316,7 +319,7 @@ public class TableControlContainer : YahooControl
         return true;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
         if (e.Target == Image && Image is not null)
         {
@@ -448,7 +451,7 @@ public class TableControlContainer : YahooControl
         return true;
     }
 
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent e)
     {
         if (!base.ProcessEvent(e))
         {

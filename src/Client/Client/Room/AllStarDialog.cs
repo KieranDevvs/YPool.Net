@@ -1,6 +1,6 @@
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -39,7 +39,7 @@ public class AllStarDialog : YahooDialog
     /// <summary>Java <c>asd_c</c>.</summary>
     public YahooButton LearnMoreButton { get; }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
         if (e.Target == CancelButton)
         {

@@ -6,9 +6,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Hosting;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -169,9 +169,9 @@ public sealed class PageWindowSystemTests : IDisposable
     {
         public int CloseRequests { get; private set; }
 
-        public override bool HandleEvent(JEvent uiEvent)
+        public override bool HandleEvent(UiEvent uiEvent)
         {
-            if (uiEvent.Id == JEvent.WindowDestroy)
+            if (uiEvent is WindowCloseEvent)
             {
                 CloseRequests++;
                 Close();

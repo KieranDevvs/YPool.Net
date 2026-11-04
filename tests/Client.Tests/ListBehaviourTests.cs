@@ -3,6 +3,7 @@ using System.Linq;
 using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -72,13 +73,13 @@ public class ListBehaviourTests
             input.Click(x, y);
             Assert.Same(list.Items[1], list.GetSelected());
             Assert.Equal(1, list.GetClickedColumn());
-            var select = Assert.Single(headless.Unhandled, uiEvent => uiEvent.Id == JEvent.ListSelect);
+            var select = Assert.Single(headless.Unhandled.OfType<ListSelectEvent>());
             Assert.Equal(1, select.Argument);
 
             // 300 ms after the first press (Send adds 1000).
             input.When -= 1700;
-            input.Send(JEvent.MouseDown, x, y);
-            var action = Assert.Single(headless.Unhandled, uiEvent => uiEvent.Id == JEvent.ActionEvent);
+            input.Send(MouseEventKind.Down, x, y);
+            var action = Assert.Single(headless.Unhandled.OfType<ActionEvent>());
             Assert.Same(list, action.Target);
             Assert.Equal(1, action.Argument);
             Assert.Same(list.Items[1], list.GetSelected());
@@ -124,9 +125,9 @@ public class ListBehaviourTests
             Assert.Equal(end, view.ScrollTop);
             // As in Java, the thumb's position is only updated when the bar paints.
             headless.Snapshot().Dispose();
-            input.Send(JEvent.MouseDown, barX, by + bar.Height - 20);
-            input.Send(JEvent.MouseDrag, barX, by + 16);
-            input.Send(JEvent.MouseUp, barX, by + 16);
+            input.Send(MouseEventKind.Down, barX, by + bar.Height - 20);
+            input.Send(MouseEventKind.Drag, barX, by + 16);
+            input.Send(MouseEventKind.Up, barX, by + 16);
             Assert.True(view.ScrollTop < end);
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -100,8 +101,10 @@ public class ComboDropDown : YahooComponent
         Combo.TopIndex = (thumbTop * maxOffset + trackHeight / 2) / trackHeight;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (IsScrollBarHit(x))
         {
             _draggingScrollBar = true;
@@ -122,8 +125,10 @@ public class ComboDropDown : YahooComponent
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        var y = e.Y;
+
         if (_draggingScrollBar)
         {
             ScrollTo(y);
@@ -138,8 +143,10 @@ public class ComboDropDown : YahooComponent
         return true;
     }
 
-    public override bool OnMouseMove(JEvent e, int x, int y)
+    public override bool OnMouseMove(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (IsScrollBarHit(x))
         {
             Combo.HighlightIndex = -1;
@@ -154,7 +161,7 @@ public class ComboDropDown : YahooComponent
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         _draggingScrollBar = false;
         return true;
@@ -216,9 +223,9 @@ public class ComboDropDown : YahooComponent
         }
     }
 
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent e)
     {
-        if (e.Target == this && e.Id == JEvent.LostFocus)
+        if (e.Target == this && e is FocusEvent { Gained: false })
         {
             if (Combo.DropDown is not null)
             {

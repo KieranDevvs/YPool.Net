@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Games;
 using YPool.Common.Protocol.Wire;
 
@@ -67,7 +68,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     {
     }
 
-    public bool HandleEvent(JEvent e) => false;
+    public bool HandleEvent(UiEvent e) => false;
 
     public void HandleIterate()
     {

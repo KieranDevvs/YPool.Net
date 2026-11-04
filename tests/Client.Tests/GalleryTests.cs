@@ -3,6 +3,7 @@ using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -106,7 +107,7 @@ public class GalleryTests(ITestOutputHelper output)
         if (scene == "buttons")
         {
             var button = headless.Container.Children[4];
-            headless.Send(JEvent.MouseDown, button.GetWorldLeft(headless.Container) + 5, button.GetWorldTop(headless.Container) + 5);
+            headless.Send(MouseEventKind.Down, button.GetWorldLeft(headless.Container) + 5, button.GetWorldTop(headless.Container) + 5);
             headless.Container.RequestRepaint();
         }
     }

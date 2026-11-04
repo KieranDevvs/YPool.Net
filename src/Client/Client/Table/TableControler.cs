@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
@@ -26,7 +26,7 @@ public class TableControler : IYahooGamesTableListener
 
     public void HandleCreateFrame() => _table!.Applet.AddComponent(_table.GetTableControlContainer());
 
-    public bool HandleEvent(JEvent e) => false;
+    public bool HandleEvent(UiEvent e) => false;
 
     public void HandleIterate()
     {

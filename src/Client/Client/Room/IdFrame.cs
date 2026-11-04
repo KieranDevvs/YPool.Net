@@ -1,5 +1,5 @@
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -67,7 +67,7 @@ public class IdFrame : YahooFrame
     /// <summary>The table <see cref="Open"/> was given.</summary>
     public int Table => _table;
 
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
         if (e.Target == _okButton)
         {
@@ -86,9 +86,9 @@ public class IdFrame : YahooFrame
         return false;
     }
 
-    public override bool HandleEvent(JEvent e)
+    public override bool HandleEvent(UiEvent e)
     {
-        if (e.Target == List && e.Id == JEvent.ListSelect)
+        if (e.Target == List && e is ListSelectEvent)
         {
             if (List.GetSelected() is { } item)
             {

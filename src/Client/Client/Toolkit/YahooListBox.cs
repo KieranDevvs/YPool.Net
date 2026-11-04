@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
 /// <c>y.controls.YahooListBox</c>: a multi-column list with an optional sortable header, a vertical scroll bar,
 /// per-cell components (rating squares, avatars) and optional word-wrapping (the chat). Columns share the width
-/// in proportion to <see cref="ColumnProportions"/>. A click selects a row (<see cref="JEvent.ListSelect"/>), a
-/// second click on the same row within 500 ms fires <see cref="JEvent.ActionEvent"/>.
+/// in proportion to <see cref="ColumnProportions"/>. A click selects a row (<see cref="ListSelectEvent"/>), a
+/// second click on the same row within 500 ms fires <see cref="ActionEvent"/>.
 /// </summary>
 public class YahooListBox : YahooControl
 {
@@ -185,9 +186,9 @@ public class YahooListBox : YahooControl
     public void Append(string text, JColor? color) => Insert(text, Items.Count, color);
 
     /// <summary>Java <c>canvasMouseDown</c>: selects the row under (x, y) (content coordinates).</summary>
-    public void CanvasMouseDown(JEvent uiEvent, int x, int y)
+    public void CanvasMouseDown(MouseEvent uiEvent, int x, int y)
     {
-        JEvent? fire = null;
+        UiEvent? fire = null;
         var row = Selected is not null ? IndexOf(Selected) : -1;
         var previous = row;
 
@@ -207,9 +208,9 @@ public class YahooListBox : YahooControl
 
         Invalidate();
 
-        if (uiEvent.When - LastClickTime < 500L && previous == row && previous != -1)
+        if (uiEvent.Timestamp - LastClickTime < 500L && previous == row && previous != -1)
         {
-            fire = new JEvent(this, JEvent.ActionEvent, previous);
+            fire = new ActionEvent(this, previous);
             LastClickTime = 0L;
         }
         else if (row != -1)
@@ -226,10 +227,10 @@ public class YahooListBox : YahooControl
                 break;
             }
 
-            fire = new JEvent(this, JEvent.ListSelect, row);
+            fire = new ListSelectEvent(this, row);
         }
 
-        LastClickTime = uiEvent.When;
+        LastClickTime = uiEvent.Timestamp;
 
         if (Selectable)
         {
@@ -250,7 +251,7 @@ public class YahooListBox : YahooControl
     }
 
     /// <summary>Java <c>canvasMouseUp</c>.</summary>
-    public void CanvasMouseUp(JEvent uiEvent, int x, int y)
+    public void CanvasMouseUp(MouseEvent uiEvent, int x, int y)
     {
     }
 

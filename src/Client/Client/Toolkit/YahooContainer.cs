@@ -1,5 +1,6 @@
 using System;
 using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -132,74 +133,78 @@ public class YahooContainer : YahooControl, ITimerHandler
     /// <summary>Records how long a paint took (drives the repaint interval).</summary>
     public void RecordPaintTime(int milliseconds) => _paintTimes.Add(milliseconds);
 
-    /// <summary>Java <c>mb</c>: dispatches an event from the canvas.</summary>
-    public void DispatchEvent(JEvent uiEvent)
+    /// <summary>
+    /// Routes an event from the canvas (in container coordinates) to its component: a press to the component under the
+    /// pointer, which then gets the drags and the release; a move to the component under the pointer, with an exit
+    /// for the one it left and an enter for the new one; keys to the focused component; and the window's own focus
+    /// changes to the focused component. The event is given in that component's coordinates. Anything without a
+    /// component goes to the container itself (and so to the window).
+    /// </summary>
+    public void DispatchEvent(UiEvent uiEvent)
     {
         YahooComponent? target = null;
         var focused = FocusedComponent;
 
-        switch (uiEvent.Id)
+        switch (uiEvent)
         {
-            case JEvent.MouseDown:
-                target = PressedComponent = ComponentAt(uiEvent.X, uiEvent.Y);
+            case MouseEvent { Kind: MouseEventKind.Down } mouse:
+                target = PressedComponent = ComponentAt(mouse.X, mouse.Y);
 
                 if (FocusLostOnClickElsewhere && focused is not null && focused != target)
                 {
-                    focused.DoEvent(new JEvent(focused, JEvent.LostFocus, null));
+                    focused.DoEvent(new FocusEvent(focused, gained: false));
                     FocusedComponent = null;
                 }
 
                 break;
-            case JEvent.MouseMove:
-                target = ComponentAt(uiEvent.X, uiEvent.Y);
+            case MouseEvent { Kind: MouseEventKind.Move } mouse:
+                target = ComponentAt(mouse.X, mouse.Y);
 
                 if (HoverComponent != target)
                 {
                     if (HoverComponent is not null)
                     {
-                        var exit = new JEvent(HoverComponent, uiEvent.When, JEvent.MouseExit, HoverX, HoverY, uiEvent.Key, uiEvent.Modifiers);
-                        exit.X -= HoverComponent.GetWorldLeft(this);
-                        exit.Y -= HoverComponent.GetWorldTop(this);
+                        // Where the pointer was last over it.
+                        var exit = new MouseEvent(HoverComponent, mouse.Timestamp, MouseEventKind.Exit, HoverX, HoverY, mouse.Modifiers);
+                        exit.Offset(-HoverComponent.GetWorldLeft(this), -HoverComponent.GetWorldTop(this));
                         HoverComponent.DoEvent(exit);
                     }
 
-                    var enter = new JEvent(target, uiEvent.When, JEvent.MouseEnter, uiEvent.X, uiEvent.Y, uiEvent.Key, uiEvent.Modifiers);
-                    enter.X -= target.GetWorldLeft(this);
-                    enter.Y -= target.GetWorldTop(this);
+                    var enter = new MouseEvent(target, mouse.Timestamp, MouseEventKind.Enter, mouse.X, mouse.Y, mouse.Modifiers);
+                    enter.Offset(-target.GetWorldLeft(this), -target.GetWorldTop(this));
                     target.DoEvent(enter);
                     HoverComponent = target;
-                    HoverX = uiEvent.X;
-                    HoverY = uiEvent.Y;
+                    HoverX = mouse.X;
+                    HoverY = mouse.Y;
                 }
 
                 break;
-            case JEvent.MouseExit:
+            case MouseEvent { Kind: MouseEventKind.Exit }:
                 target = HoverComponent;
                 HoverComponent = null;
                 break;
-            case JEvent.MouseEnter:
-                target = ComponentAt(uiEvent.X, uiEvent.Y);
+            case MouseEvent { Kind: MouseEventKind.Enter } mouse:
+                target = ComponentAt(mouse.X, mouse.Y);
                 HoverComponent = target;
-                HoverX = uiEvent.X;
-                HoverY = uiEvent.Y;
+                HoverX = mouse.X;
+                HoverY = mouse.Y;
                 break;
-            case JEvent.MouseDrag:
+            case MouseEvent { Kind: MouseEventKind.Drag } mouse:
                 if (DragImage is not null)
                 {
-                    uiEvent.X += DragOffsetX;
-                    uiEvent.Y += DragOffsetY;
-                    uiEvent.Argument = DragImage;
-                    DragImage.SetLocation(uiEvent.X, uiEvent.Y);
+                    mouse.Offset(DragOffsetX, DragOffsetY);
+                    mouse.DraggedImage = DragImage;
+                    DragImage.SetLocation(mouse.X, mouse.Y);
                     RequestUpdate();
                 }
 
                 target = PressedComponent;
                 break;
-            case JEvent.MouseUp:
+            case MouseEvent { Kind: MouseEventKind.Up }:
                 target = PressedComponent;
                 PressedComponent = null;
                 break;
-            case JEvent.LostFocus:
+            case FocusEvent { Gained: false }:
                 if (HasFocus)
                 {
                     HasFocus = false;
@@ -211,7 +216,7 @@ public class YahooContainer : YahooControl, ITimerHandler
                 }
 
                 break;
-            case JEvent.GotFocus:
+            case FocusEvent { Gained: true }:
                 if (!HasFocus)
                 {
                     HasFocus = true;
@@ -229,18 +234,14 @@ public class YahooContainer : YahooControl, ITimerHandler
 
                 Processor.Container = this;
                 break;
-            case JEvent.KeyPress:
-            case JEvent.KeyRelease:
-            case JEvent.KeyAction:
-            case JEvent.KeyActionRelease:
+            case KeyEvent:
                 target = FocusedComponent;
                 break;
         }
 
         if (target is not null)
         {
-            uiEvent.X -= target.GetWorldLeft(this);
-            uiEvent.Y -= target.GetWorldTop(this);
+            uiEvent.Offset(-target.GetWorldLeft(this), -target.GetWorldTop(this));
             uiEvent.Target = target;
             target.DoEvent(uiEvent);
         }
@@ -323,11 +324,11 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent uiEvent)
     {
-        if (!base.ProcessEvent(e))
+        if (!base.ProcessEvent(uiEvent))
         {
-            Owner.HandleEvent(e);
+            Owner.HandleEvent(uiEvent);
         }
 
         return true;
@@ -376,8 +377,8 @@ public class YahooContainer : YahooControl, ITimerHandler
 
         if (HasFocus && previous != FocusedComponent)
         {
-            previous?.DoEvent(new JEvent(previous, JEvent.LostFocus, null));
-            FocusedComponent.DoEvent(new JEvent(FocusedComponent, JEvent.GotFocus, null));
+            previous?.DoEvent(new FocusEvent(previous, gained: false));
+            FocusedComponent.DoEvent(new FocusEvent(FocusedComponent, gained: true));
         }
     }
 

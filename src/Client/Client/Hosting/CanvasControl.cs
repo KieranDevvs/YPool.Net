@@ -6,8 +6,8 @@ using Avalonia.Media;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using SkiaSharp;
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Hosting;
 
@@ -174,28 +174,28 @@ public sealed class CanvasControl : Control
         return ((int)Math.Floor(position.X / Zoom), (int)Math.Floor(position.Y / Zoom));
     }
 
-    private static int Modifiers(KeyModifiers keyModifiers, PointerPointProperties? props = null)
+    private static ModifierKeys Modifiers(KeyModifiers keyModifiers, PointerPointProperties? props = null)
     {
-        var modifiers = 0;
+        var modifiers = ModifierKeys.None;
 
         if (keyModifiers.HasFlag(KeyModifiers.Shift))
         {
-            modifiers |= JEvent.ShiftMask;
+            modifiers |= ModifierKeys.Shift;
         }
 
         if (keyModifiers.HasFlag(KeyModifiers.Control))
         {
-            modifiers |= JEvent.ControlMask;
+            modifiers |= ModifierKeys.Control;
         }
 
         if (keyModifiers.HasFlag(KeyModifiers.Meta))
         {
-            modifiers |= JEvent.MetaMask;
+            modifiers |= ModifierKeys.Meta;
         }
 
         if (keyModifiers.HasFlag(KeyModifiers.Alt))
         {
-            modifiers |= JEvent.AltMask;
+            modifiers |= ModifierKeys.Alt;
         }
 
         // AWT 1.0 reported the right button as META and the middle one as ALT.
@@ -203,22 +203,20 @@ public sealed class CanvasControl : Control
         {
             if (pointerProperties.IsRightButtonPressed || pointerProperties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
             {
-                modifiers |= JEvent.MetaMask;
+                modifiers |= ModifierKeys.Meta;
             }
 
             if (pointerProperties.IsMiddleButtonPressed || pointerProperties.PointerUpdateKind == PointerUpdateKind.MiddleButtonReleased)
             {
-                modifiers |= JEvent.AltMask;
+                modifiers |= ModifierKeys.Alt;
             }
         }
 
         return modifiers;
     }
 
-    private void Dispatch(int id, int x, int y, int key, int modifiers, int clickCount = 0)
+    private void Dispatch(UiEvent uiEvent)
     {
-        var uiEvent = new JEvent(_surface.Container, ClientTime.NowMilliseconds, id, x, y, key, modifiers) { ClickCount = clickCount };
-
         try
         {
             _surface.Container.DispatchEvent(uiEvent);
@@ -229,6 +227,12 @@ public sealed class CanvasControl : Control
         }
     }
 
+    private void DispatchMouse(MouseEventKind kind, int x, int y, ModifierKeys modifiers, int clickCount = 0) =>
+        Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, x, y, modifiers) { ClickCount = clickCount });
+
+    private void DispatchKey(KeyEventKind kind, int key, ModifierKeys modifiers) =>
+        Dispatch(new KeyEvent(_surface.Container, ClientTime.NowMilliseconds, kind, key, modifiers));
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
@@ -236,7 +240,7 @@ public sealed class CanvasControl : Control
         var (x, y) = Logical(e);
         _buttonDown = true;
         e.Pointer.Capture(this);
-        Dispatch(JEvent.MouseDown, x, y, 0, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount);
+        DispatchMouse(MouseEventKind.Down, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount);
         e.Handled = true;
     }
 
@@ -246,7 +250,7 @@ public sealed class CanvasControl : Control
         var (x, y) = Logical(e);
         _buttonDown = false;
         e.Pointer.Capture(null);
-        Dispatch(JEvent.MouseUp, x, y, 0, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
+        DispatchMouse(MouseEventKind.Up, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
         e.Handled = true;
     }
 
@@ -262,59 +266,59 @@ public sealed class CanvasControl : Control
 
         _lastX = x;
         _lastY = y;
-        Dispatch(_buttonDown ? JEvent.MouseDrag : JEvent.MouseMove, x, y, 0, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
+        DispatchMouse(_buttonDown ? MouseEventKind.Drag : MouseEventKind.Move, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
         var (x, y) = Logical(e);
-        Dispatch(JEvent.MouseEnter, x, y, 0, Modifiers(e.KeyModifiers));
+        DispatchMouse(MouseEventKind.Enter, x, y, Modifiers(e.KeyModifiers));
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
         var (x, y) = Logical(e);
-        Dispatch(JEvent.MouseExit, x, y, 0, Modifiers(e.KeyModifiers));
+        DispatchMouse(MouseEventKind.Exit, x, y, Modifiers(e.KeyModifiers));
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)
     {
         base.OnGotFocus(e);
-        Dispatch(JEvent.GotFocus, 0, 0, 0, 0);
+        Dispatch(new FocusEvent(_surface.Container, gained: true));
     }
 
     protected override void OnLostFocus(FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
-        Dispatch(JEvent.LostFocus, 0, 0, 0, 0);
+        Dispatch(new FocusEvent(_surface.Container, gained: false));
     }
 
     /// <summary>AWT 1.0 key codes for keys that aren't characters (KEY_ACTION).</summary>
     private static int ActionKey(Key key) => key switch
     {
-        Key.Home => JEvent.Home,
-        Key.End => JEvent.End,
-        Key.PageUp => JEvent.PgUp,
-        Key.PageDown => JEvent.PgDn,
-        Key.Up => JEvent.Up,
-        Key.Down => JEvent.Down,
-        Key.Left => JEvent.Left,
-        Key.Right => JEvent.Right,
-        Key.Insert => JEvent.Insert,
-        >= Key.F1 and <= Key.F12 => JEvent.F1 + (key - Key.F1),
+        Key.Home => Keys.Home,
+        Key.End => Keys.End,
+        Key.PageUp => Keys.PageUp,
+        Key.PageDown => Keys.PageDown,
+        Key.Up => Keys.Up,
+        Key.Down => Keys.Down,
+        Key.Left => Keys.Left,
+        Key.Right => Keys.Right,
+        Key.Insert => Keys.Insert,
+        >= Key.F1 and <= Key.F12 => Keys.F1 + (key - Key.F1),
         _ => 0,
     };
 
     /// <summary>Keys AWT reported as KEY_PRESS characters that don't come through text input.</summary>
     private static int ControlChar(Key key, KeyModifiers keyModifiers) => key switch
     {
-        Key.Enter => JEvent.Enter,
-        Key.Back => JEvent.BackSpace,
-        Key.Tab => JEvent.Tab,
-        Key.Escape => JEvent.Escape,
-        Key.Delete => JEvent.Delete,
+        Key.Enter => Keys.Enter,
+        Key.Back => Keys.BackSpace,
+        Key.Tab => Keys.Tab,
+        Key.Escape => Keys.Escape,
+        Key.Delete => Keys.Delete,
         >= Key.A and <= Key.Z when keyModifiers.HasFlag(KeyModifiers.Control) => 1 + (key - Key.A),
         _ => 0,
     };
@@ -338,7 +342,7 @@ public sealed class CanvasControl : Control
 
         if (action != 0)
         {
-            Dispatch(JEvent.KeyAction, _lastX, _lastY, action, modifiers);
+            DispatchKey(KeyEventKind.ActionPress, action, modifiers);
             e.Handled = true;
 
             return;
@@ -348,7 +352,7 @@ public sealed class CanvasControl : Control
 
         if (controlCharacter != 0)
         {
-            Dispatch(JEvent.KeyPress, _lastX, _lastY, controlCharacter, modifiers);
+            DispatchKey(KeyEventKind.Press, controlCharacter, modifiers);
             e.Handled = true;
         }
     }
@@ -361,11 +365,11 @@ public sealed class CanvasControl : Control
 
         if (action != 0)
         {
-            Dispatch(JEvent.KeyActionRelease, _lastX, _lastY, action, modifiers);
+            DispatchKey(KeyEventKind.ActionRelease, action, modifiers);
         }
         else if (ControlChar(e.Key, e.KeyModifiers) is int controlCharacter and not 0)
         {
-            Dispatch(JEvent.KeyRelease, _lastX, _lastY, controlCharacter, modifiers);
+            DispatchKey(KeyEventKind.Release, controlCharacter, modifiers);
         }
     }
 
@@ -382,7 +386,7 @@ public sealed class CanvasControl : Control
         {
             if (character >= 32 && character != 127)
             {
-                Dispatch(JEvent.KeyPress, _lastX, _lastY, character, 0);
+                DispatchKey(KeyEventKind.Press, character, ModifierKeys.None);
             }
         }
 

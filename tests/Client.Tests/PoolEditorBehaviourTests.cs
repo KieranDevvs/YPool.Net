@@ -3,6 +3,7 @@ using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -50,24 +51,24 @@ public class PoolEditorBehaviourTests
             // hidden: clicks pass through it and it paints nothing
             Assert.False(editor.Clipped);
             Assert.True(editor.HitTestDisabled);
-            Assert.False(editor.OnMouseDown(new JEvent(editor, JEvent.MouseDown, null), 100, 34));
+            Assert.False(editor.OnMouseDown(new MouseEvent(editor, 0, MouseEventKind.Down, 100, 34)));
             editor.Clipped = true;
             editor.HitTestDisabled = false;
             // the green row (y 60): x 54 + 62 is the middle
-            headless.Send(JEvent.MouseDown, 6 + 54 + 62, 6 + 58);
+            headless.Send(MouseEventKind.Down, 6 + 54 + 62, 6 + 58);
             Assert.Equal(new JColor(45, 128, 43), editor.GetColor());
             Assert.Equal(["color:45,128,43"], owner.Log);
             // the drag stays on the row it started on, clamped to the track
-            headless.Send(JEvent.MouseDrag, 6 + 54 + 500, 6 + 34);
+            headless.Send(MouseEventKind.Drag, 6 + 54 + 500, 6 + 34);
             Assert.Equal(new JColor(45, 255, 43), editor.GetColor());
-            headless.Send(JEvent.MouseUp, 6, 6);
+            headless.Send(MouseEventKind.Up, 6, 6);
 
-            headless.Send(JEvent.MouseDown, 6 + 0, 6 + 90);
+            headless.Send(MouseEventKind.Down, 6 + 0, 6 + 90);
             Assert.Equal(new JColor(45, 255, 0), editor.GetColor());
-            headless.Send(JEvent.MouseUp, 6, 6);
+            headless.Send(MouseEventKind.Up, 6, 6);
 
             owner.Log.Clear();
-            headless.Send(JEvent.MouseDown, 6 + 236 - 13, 6 + 10);
+            headless.Send(MouseEventKind.Down, 6 + 236 - 13, 6 + 10);
             Assert.Equal(["colorPanel:False"], owner.Log);
 
             editor.SetColor(new JColor(1, 2, 3));
@@ -87,24 +88,24 @@ public class PoolEditorBehaviourTests
             Assert.Equal("0.50s", editor.FormatValue(2));
             Assert.Equal("0.90s", editor.FormatValue(3));
             // the delay row: x 70 + 54 is half of 0..3000
-            headless.Send(JEvent.MouseDown, 6 + 70 + 54, 6 + 86);
-            headless.Send(JEvent.MouseUp, 6 + 70 + 54, 6 + 86);
+            headless.Send(MouseEventKind.Down, 6 + 70 + 54, 6 + 86);
+            headless.Send(MouseEventKind.Up, 6 + 70 + 54, 6 + 86);
             Assert.Equal(1500, editor.GetAccelerationDelayMilliseconds());
             Assert.Equal(["cue:8,8,1500,900"], owner.Log);
             Assert.Equal("1.50s", editor.FormatValue(2));
             // max: clamped to 1..140
-            headless.Send(JEvent.MouseDown, 6 + 70 + 108, 6 + 60);
+            headless.Send(MouseEventKind.Down, 6 + 70 + 108, 6 + 60);
             Assert.Equal(140, editor.GetMaxUnits());
             Assert.Equal("2.005d", editor.FormatValue(1));
-            headless.Send(JEvent.MouseUp, 0, 0);
+            headless.Send(MouseEventKind.Up, 0, 0);
 
             owner.Log.Clear();
-            headless.Send(JEvent.MouseDown, 6 + 176 + 5, 6 + 130 + 5);
+            headless.Send(MouseEventKind.Down, 6 + 176 + 5, 6 + 130 + 5);
             Assert.Equal(["cue:8,8,500,900"], owner.Log);
             Assert.Equal((8, 8, 500, 900), (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
 
             owner.Log.Clear();
-            headless.Send(JEvent.MouseDown, 6 + 252 - 13, 6 + 10);
+            headless.Send(MouseEventKind.Down, 6 + 252 - 13, 6 + 10);
             Assert.Equal(["cuePanel:False"], owner.Log);
 
             editor.SetValues(0, 999, -5, 99999);
@@ -130,9 +131,9 @@ public class PoolEditorBehaviourTests
 
         using (headless)
         {
-            headless.Send(JEvent.MouseDown, 6 + 8 + 65, 6 + 10);
+            headless.Send(MouseEventKind.Down, 6 + 8 + 65, 6 + 10);
             Assert.Equal(128, slider.GetValue());
-            headless.Send(JEvent.MouseDrag, 6 + 8 + 65, 6 + 10);
+            headless.Send(MouseEventKind.Drag, 6 + 8 + 65, 6 + 10);
             Assert.Equal(["slider:g=128"], owner.Log);
             slider.SetValue(300);
             Assert.Equal(255, slider.GetValue());
@@ -156,8 +157,8 @@ public class PoolEditorBehaviourTests
 
             var button = solids ? dialog.SolidsButton : dialog.StripesButton;
             int x = button.GetWorldLeft(headless.Container) + 5, y = button.GetWorldTop(headless.Container) + 5;
-            headless.Send(JEvent.MouseDown, x, y);
-            headless.Send(JEvent.MouseUp, x, y);
+            headless.Send(MouseEventKind.Down, x, y);
+            headless.Send(MouseEventKind.Up, x, y);
 
             Assert.Equal([solids ? "type:1024" : "type:2048"], owner.Log);
             Assert.DoesNotContain(dialog, headless.Container.Children);

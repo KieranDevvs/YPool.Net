@@ -5,6 +5,7 @@ using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Games;
 using YPool.Common.Protocol.Wire;
 
@@ -227,7 +228,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public List<string> Calls { get; } = [];
 
-    public List<JEvent> HubEvents { get; } = [];
+    public List<UiEvent> HubEvents { get; } = [];
 
     public List<IYahooTableListener> Listeners { get; } = [];
 
@@ -398,11 +399,11 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
     }
 
     /// <summary>Java <c>YahooGamesTable.processEvent</c>.</summary>
-    public void ProcessEvent(JEvent e)
+    public void ProcessEvent(UiEvent e)
     {
         HubEvents.Add(e);
 
-        if (e.Id == JEvent.ActionEvent)
+        if (e is ActionEvent)
         {
             if (e.Target == ChangePrivacyComboBox)
             {

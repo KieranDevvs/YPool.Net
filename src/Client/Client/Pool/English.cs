@@ -1,5 +1,6 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
@@ -95,9 +96,11 @@ public class English : YahooControl, IWireSerializable
         return offset;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
-        if (e.Modifiers == 4)
+        int x = e.X, y = e.Y;
+
+        if (e.Modifiers == ModifierKeys.Meta)
         {
             _scratch.SetCoordinates(x - _ballX, y - _ballY);
             _center.Distance(_scratch);
@@ -115,8 +118,10 @@ public class English : YahooControl, IWireSerializable
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         _scratch.SetCoordinates(x - _ballX, y - _ballY);
 
         if (_active && _center.Distance(_scratch) <= _reach)
@@ -129,8 +134,10 @@ public class English : YahooControl, IWireSerializable
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         _scratch.SetCoordinates(x - _ballX, y - _ballY);
 
         if (_active && _center.Distance(_scratch) <= _reach)

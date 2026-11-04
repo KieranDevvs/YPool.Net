@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// How the toolkit routes input, pinned before its event model is replaced: which component gets each event, in which
+/// How the toolkit routes input, pinned across the change to typed events: which component gets each event, in which
 /// coordinates, how it travels up to the parents and the window when nobody handles it, and what the container does
 /// for hover, pressing, focus, Tab, and drag and drop.
 /// </summary>
@@ -38,14 +38,18 @@ public sealed class EventRoutingTests : IDisposable
         _frame.Show();
         _container.Layout();
         // The window has the keyboard (as when it is the active window).
-        Dispatch(JEvent.GotFocus, 0, 0);
+        _container.DispatchEvent(new FocusEvent(_container, gained: true));
         _log.Clear();
     }
 
     public void Dispose() => YahooFrame.WindowSystem = null;
 
-    private void Dispatch(int id, int x, int y, int key = 0, int modifiers = 0) =>
-        _container.DispatchEvent(new JEvent(_container, 1000, id, x, y, key, modifiers));
+    private void Dispatch(MouseEventKind kind, int x, int y) => _container.DispatchEvent(new MouseEvent(_container, 1000, kind, x, y));
+
+    private void Dispatch(KeyEventKind kind, int key, ModifierKeys modifiers = ModifierKeys.None) =>
+        _container.DispatchEvent(new KeyEvent(_container, 1000, kind, key, modifiers));
+
+    private void Dispatch(bool gotFocus) => _container.DispatchEvent(new FocusEvent(_container, gotFocus));
 
     // ---- where events go ----
 
@@ -54,7 +58,7 @@ public sealed class EventRoutingTests : IDisposable
     {
         _left.Handles = true;
 
-        Dispatch(JEvent.MouseDown, 50 + 10 + 7, 40 + 20 + 5);
+        Dispatch(MouseEventKind.Down, 50 + 10 + 7, 40 + 20 + 5);
 
         Assert.Equal(["left MouseDown (7,5) target=left"], _log);
     }
@@ -62,7 +66,7 @@ public sealed class EventRoutingTests : IDisposable
     [Fact]
     public void AnUnhandledEventTravelsUpInEachParentsCoordinatesThenToTheWindow()
     {
-        Dispatch(JEvent.MouseDown, 50 + 10 + 7, 40 + 20 + 5);
+        Dispatch(MouseEventKind.Down, 50 + 10 + 7, 40 + 20 + 5);
 
         Assert.Equal(
         [
@@ -77,7 +81,7 @@ public sealed class EventRoutingTests : IDisposable
     {
         _outer.Handles = true;
 
-        Dispatch(JEvent.MouseDown, 50 + 10 + 7, 40 + 20 + 5);
+        Dispatch(MouseEventKind.Down, 50 + 10 + 7, 40 + 20 + 5);
 
         Assert.Equal(["left MouseDown (7,5) target=left", "outer MouseDown (17,25) target=left"], _log);
     }
@@ -85,7 +89,7 @@ public sealed class EventRoutingTests : IDisposable
     [Fact]
     public void AClickOnNothingGoesToTheContainerAndTheWindow()
     {
-        Dispatch(JEvent.MouseDown, 5, 6);
+        Dispatch(MouseEventKind.Down, 5, 6);
 
         Assert.Equal(["window MouseDown (5,6) target=container"], _log);
     }
@@ -96,10 +100,10 @@ public sealed class EventRoutingTests : IDisposable
         _left.Handles = true;
         _right.Handles = true;
 
-        Dispatch(JEvent.MouseDown, 70, 70);
-        Dispatch(JEvent.MouseDrag, 170, 70);
-        Dispatch(JEvent.MouseUp, 300, 250);
-        Dispatch(JEvent.MouseDown, 170, 70);
+        Dispatch(MouseEventKind.Down, 70, 70);
+        Dispatch(MouseEventKind.Drag, 170, 70);
+        Dispatch(MouseEventKind.Up, 300, 250);
+        Dispatch(MouseEventKind.Down, 170, 70);
 
         Assert.Equal(
         [
@@ -118,9 +122,9 @@ public sealed class EventRoutingTests : IDisposable
         _left.Handles = true;
         _right.Handles = true;
 
-        Dispatch(JEvent.MouseMove, 70, 70);
-        Dispatch(JEvent.MouseMove, 72, 71);
-        Dispatch(JEvent.MouseMove, 170, 70);
+        Dispatch(MouseEventKind.Move, 70, 70);
+        Dispatch(MouseEventKind.Move, 72, 71);
+        Dispatch(MouseEventKind.Move, 170, 70);
 
         Assert.Equal(
         [
@@ -137,11 +141,11 @@ public sealed class EventRoutingTests : IDisposable
     public void LeavingAndEnteringTheWindowGoesToTheHoveredComponent()
     {
         _left.Handles = true;
-        Dispatch(JEvent.MouseMove, 70, 70);
+        Dispatch(MouseEventKind.Move, 70, 70);
         _log.Clear();
 
-        Dispatch(JEvent.MouseExit, 0, 0);
-        Dispatch(JEvent.MouseEnter, 72, 72);
+        Dispatch(MouseEventKind.Exit, 0, 0);
+        Dispatch(MouseEventKind.Enter, 72, 72);
 
         Assert.Equal(["left MouseExit (-60,-60) target=left", "left MouseEnter (12,12) target=left"], _log);
     }
@@ -155,18 +159,18 @@ public sealed class EventRoutingTests : IDisposable
         _right.Handles = true;
 
         _left.RequestFocus(false);
-        Dispatch(JEvent.KeyPress, 0, 0, 'a');
+        Dispatch(KeyEventKind.Press, 'a');
         _right.RequestFocus(false);
-        Dispatch(JEvent.KeyPress, 0, 0, 'b', JEvent.ShiftMask);
-        Dispatch(JEvent.KeyRelease, 0, 0, 'b');
-        Dispatch(JEvent.KeyAction, 0, 0, JEvent.Left);
+        Dispatch(KeyEventKind.Press, 'b', ModifierKeys.Shift);
+        Dispatch(KeyEventKind.Release, 'b');
+        Dispatch(KeyEventKind.ActionPress, Keys.Left);
 
         Assert.Equal(
         [
-            "left GotFocus (0,0) target=left",
+            "left GotFocus target=left",
             "left KeyPress key=97 target=left",
-            "left LostFocus (0,0) target=left",
-            "right GotFocus (0,0) target=right",
+            "left LostFocus target=left",
+            "right GotFocus target=right",
             "right KeyPress key=98 shift target=right",
             "right KeyRelease key=98 target=right",
             "right KeyAction key=1006 target=right",
@@ -182,13 +186,13 @@ public sealed class EventRoutingTests : IDisposable
         _left.RequestFocus(false);
         _log.Clear();
 
-        Dispatch(JEvent.KeyPress, 0, 0, JEvent.Tab);
-        Dispatch(JEvent.KeyPress, 0, 0, JEvent.Tab);
+        Dispatch(KeyEventKind.Press, Keys.Tab);
+        Dispatch(KeyEventKind.Press, Keys.Tab);
 
         Assert.Equal(
         [
-            "left LostFocus (0,0) target=left",
-            "right GotFocus (0,0) target=right",
+            "left LostFocus target=left",
+            "right GotFocus target=right",
             "right KeyPress key=9 target=right",
         ], _log);
     }
@@ -201,11 +205,11 @@ public sealed class EventRoutingTests : IDisposable
         _left.RequestFocus(true);
         _log.Clear();
 
-        Dispatch(JEvent.MouseDown, 170, 70);
-        Dispatch(JEvent.KeyPress, 0, 0, 'x');
+        Dispatch(MouseEventKind.Down, 170, 70);
+        Dispatch(KeyEventKind.Press, 'x');
 
         // With no focused component, keys go to the container (and so the window).
-        Assert.Equal(["left LostFocus (0,0) target=left", "right MouseDown (20,10) target=right", "window KeyPress key=120 target=container"], _log);
+        Assert.Equal(["left LostFocus target=left", "right MouseDown (20,10) target=right", "window KeyPress key=120 target=container"], _log);
     }
 
     [Fact]
@@ -216,8 +220,8 @@ public sealed class EventRoutingTests : IDisposable
         _left.RequestFocus(false);
         _log.Clear();
 
-        Dispatch(JEvent.MouseDown, 170, 70);
-        Dispatch(JEvent.KeyPress, 0, 0, 'x');
+        Dispatch(MouseEventKind.Down, 170, 70);
+        Dispatch(KeyEventKind.Press, 'x');
 
         Assert.Equal(["right MouseDown (20,10) target=right", "left KeyPress key=120 target=left"], _log);
     }
@@ -229,12 +233,12 @@ public sealed class EventRoutingTests : IDisposable
         _left.RequestFocus(false);
         _log.Clear();
 
-        Dispatch(JEvent.LostFocus, 0, 0);
-        Dispatch(JEvent.LostFocus, 0, 0);
-        Dispatch(JEvent.GotFocus, 0, 0);
+        Dispatch(gotFocus: false);
+        Dispatch(gotFocus: false);
+        Dispatch(gotFocus: true);
 
         // The container hands its own focus events to the focused component, in that component's coordinates.
-        Assert.Equal(["left LostFocus (-60,-60) target=left", "window LostFocus (0,0) target=container", "left GotFocus (-60,-60) target=left"], _log);
+        Assert.Equal(["left LostFocus target=left", "window LostFocus target=container", "left GotFocus target=left"], _log);
     }
 
     // ---- drag and drop ----
@@ -244,15 +248,15 @@ public sealed class EventRoutingTests : IDisposable
     {
         var image = new RecordingLeaf("image", _log, 10, 10);
         _left.Handles = true;
-        Dispatch(JEvent.MouseDown, 70, 70);
-        _left.StartDrag(image, new JEvent(_left, 0, JEvent.MouseDown, 10, 10, 0, 0), 4, 3);
+        Dispatch(MouseEventKind.Down, 70, 70);
+        _left.StartDrag(image, new MouseEvent(_left, 0, MouseEventKind.Down, 10, 10), 4, 3);
         _log.Clear();
 
-        Dispatch(JEvent.MouseDrag, 100, 90);
+        Dispatch(MouseEventKind.Drag, 100, 90);
         Assert.Equal((94, 83), (image.Left, image.Top));
         // The drop is the container's own handling of the release, so the release must reach it.
         _left.Handles = false;
-        Dispatch(JEvent.MouseUp, 120, 95);
+        Dispatch(MouseEventKind.Up, 120, 95);
 
         Assert.DoesNotContain(image, _container.Children);
         Assert.Equal(
@@ -271,13 +275,13 @@ public sealed class EventRoutingTests : IDisposable
     [Fact]
     public void AnActionTravelsUpToTheWindowWithItsArgument()
     {
-        _left.DoEvent(new JEvent(_left, JEvent.ActionEvent, "pressed"));
+        _left.DoEvent(new ActionEvent(_left, "pressed"));
 
         Assert.Equal(
         [
-            "left ActionEvent (0,0) target=left arg=pressed",
-            "outer ActionEvent (10,20) target=left arg=pressed",
-            "window ActionEvent (60,60) target=left arg=pressed",
+            "left ActionEvent target=left arg=pressed",
+            "outer ActionEvent target=left arg=pressed",
+            "window ActionEvent target=left arg=pressed",
         ], _log);
     }
 
@@ -292,34 +296,27 @@ public sealed class EventRoutingTests : IDisposable
         other.Container!.Add(button, 0, 0, true);
         other.SetDefaultAction(button);
         other.Show();
-        button.DoEvent(new JEvent(button, JEvent.ActionEvent, null));
+        button.DoEvent(new ActionEvent(button));
         Assert.False(other.IsVisible);
     }
 
     // ---- recording components ----
 
-    private static string Describe(string name, JEvent uiEvent)
+    private static string Describe(string name, UiEvent uiEvent)
     {
-        var kind = uiEvent.Id switch
+        var (kind, detail) = uiEvent switch
         {
-            JEvent.MouseDown => "MouseDown",
-            JEvent.MouseUp => "MouseUp",
-            JEvent.MouseDrag => "MouseDrag",
-            JEvent.MouseMove => "MouseMove",
-            JEvent.MouseEnter => "MouseEnter",
-            JEvent.MouseExit => "MouseExit",
-            JEvent.KeyPress => "KeyPress",
-            JEvent.KeyRelease => "KeyRelease",
-            JEvent.KeyAction => "KeyAction",
-            JEvent.KeyActionRelease => "KeyActionRelease",
-            JEvent.ActionEvent => "ActionEvent",
-            JEvent.GotFocus => "GotFocus",
-            JEvent.LostFocus => "LostFocus",
-            JEvent.DragDrop => "DragDrop",
-            JEvent.WindowDestroy => "WindowDestroy",
-            _ => $"id{uiEvent.Id}",
+            MouseEvent mouse => ($"Mouse{mouse.Kind}", $" ({mouse.X},{mouse.Y})"),
+            KeyEvent { Kind: KeyEventKind.Press } key => ("KeyPress", KeyDetail(key)),
+            KeyEvent { Kind: KeyEventKind.Release } key => ("KeyRelease", KeyDetail(key)),
+            KeyEvent { Kind: KeyEventKind.ActionPress } key => ("KeyAction", KeyDetail(key)),
+            KeyEvent key => ("KeyActionRelease", KeyDetail(key)),
+            ActionEvent => ("ActionEvent", ""),
+            FocusEvent focus => (focus.Gained ? "GotFocus" : "LostFocus", ""),
+            DragDropEvent drop => ("DragDrop", $" ({drop.X},{drop.Y})"),
+            WindowCloseEvent => ("WindowClose", ""),
+            _ => (uiEvent.GetType().Name, ""),
         };
-        var where = uiEvent.Id is >= JEvent.KeyPress and <= JEvent.KeyActionRelease ? $"key={uiEvent.Key}{(uiEvent.ShiftDown ? " shift" : "")}" : $"({uiEvent.X},{uiEvent.Y})";
         var target = uiEvent.Target switch
         {
             INamed named => named.Name,
@@ -327,14 +324,17 @@ public sealed class EventRoutingTests : IDisposable
             null => "null",
             var other => other.GetType().Name,
         };
-        var argument = uiEvent.Argument switch
+        var argument = uiEvent switch
         {
-            null => "",
-            INamed named => $" arg={named.Name}",
-            var other => $" arg={other}",
+            ActionEvent { Argument: INamed named } => $" arg={named.Name}",
+            ActionEvent { Argument: { } value } => $" arg={value}",
+            MouseEvent { DraggedImage: INamed named } => $" arg={named.Name}",
+            _ => "",
         };
 
-        return $"{name} {kind} {where} target={target}{argument}";
+        return $"{name} {kind}{detail} target={target}{argument}";
+
+        static string KeyDetail(KeyEvent key) => $" key={key.Key}{(key.ShiftDown ? " shift" : "")}";
     }
 
     private interface INamed
@@ -349,7 +349,7 @@ public sealed class EventRoutingTests : IDisposable
 
         public bool Handles { get; set; }
 
-        public override bool ProcessEvent(JEvent uiEvent)
+        public override bool ProcessEvent(UiEvent uiEvent)
         {
             log.Add(Describe(name, uiEvent));
             return Handles;
@@ -372,7 +372,7 @@ public sealed class EventRoutingTests : IDisposable
 
         public bool Handles { get; set; }
 
-        public override bool ProcessEvent(JEvent uiEvent)
+        public override bool ProcessEvent(UiEvent uiEvent)
         {
             _log.Add(Describe(Name, uiEvent));
             return Handles;
@@ -382,9 +382,9 @@ public sealed class EventRoutingTests : IDisposable
     /// <summary>The window: logs what nothing in it handled (and still lets the frame act on it).</summary>
     private sealed class RecordingFrame(List<string> log) : YahooFrame("routing", true, new Processor())
     {
-        public override bool HandleEvent(JEvent uiEvent)
+        public override bool HandleEvent(UiEvent uiEvent)
         {
-            if (uiEvent.Id is not (JEvent.WindowDestroy or JEvent.GotFocus) && uiEvent.Id != JEvent.ActionEvent || uiEvent.Argument is not null)
+            if (uiEvent is not (WindowCloseEvent or FocusEvent { Gained: true } or ActionEvent { Argument: null }))
             {
                 log.Add(Describe("window", uiEvent));
             }

@@ -6,6 +6,7 @@ using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Games;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
@@ -1287,9 +1288,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
     }
 
-    public void ProcessEvent(JEvent e)
+    public void ProcessEvent(UiEvent e)
     {
-        if (e.Id == JEvent.ActionEvent)
+        if (e is ActionEvent)
         {
             if (e.Target == ChangePrivacyComboBox)
             {

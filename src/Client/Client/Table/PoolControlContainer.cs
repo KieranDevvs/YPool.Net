@@ -1,5 +1,5 @@
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
@@ -58,8 +58,10 @@ public class PoolControlContainer : TableControlContainer
         return result;
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
+        var argument = e.Argument;
+
         var poolTable = _poolTable!;
 
         if (e.Target == poolTable.GhostStyleComboBox)
@@ -80,14 +82,16 @@ public class PoolControlContainer : TableControlContainer
         }
         else
         {
-            return base.OnActionEvent(e, arg);
+            return base.OnActionEvent(e);
         }
 
         return true;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (_poolTable is not null && _poolTable.IsCustomTableColorPanelVisible()
             && e.Target != _poolTable.TableColorEditor && e.Target != _poolTable.TableColorComboBox)
         {
@@ -100,6 +104,6 @@ public class PoolControlContainer : TableControlContainer
             _poolTable.SetCueControlPanelVisible(false);
         }
 
-        return base.OnMouseDown(e, x, y);
+        return base.OnMouseDown(e);
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using YPool.Common.Protocol.Wire;
@@ -16,7 +17,7 @@ namespace YPool.Client.Pool;
 /// <remarks>
 /// Coordinates: <see cref="RestTip"/>, <see cref="Tip"/> and <see cref="Cue"/> are in the aimer's pixels; the
 /// component sits at (world anchor + <c>posX</c>, world anchor + <c>posY</c>) in the container.
-/// Actions go to the <see cref="PoolArea"/> as action events through the aimer: <c>"pullCue"</c> (modifiers = pull
+/// Actions go to the <see cref="PoolArea"/> as action events through the aimer: <c>"pullCue"</c> (<c>Amount</c> = pull
 /// length), <c>"strike"</c> and <c>"releasePowerBar"</c> (which <see cref="PoolArea"/> compares with
 /// <c>"releasePowerbar"</c>, so it is never acted on — kept from Java).
 /// </remarks>
@@ -148,7 +149,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     private readonly PoolArea? _poolArea;
 
     private int _heldDirectionKey;
-    private int _heldDirectionModifiers;
+    private ModifierKeys _heldDirectionModifiers;
     private long _heldDirectionStartTime;
     private int _directionTapUnits;
     private int _directionMaxUnits;
@@ -207,7 +208,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         _rectangle = default;
 
         _heldDirectionKey = 0;
-        _heldDirectionModifiers = 0;
+        _heldDirectionModifiers = ModifierKeys.None;
         _heldDirectionStartTime = 0L;
         _directionTapUnits = PoolTableDefaults.CueTapUnits;
         _directionMaxUnits = PoolTableDefaults.CueMaxUnits;
@@ -260,10 +261,9 @@ public class CueSprite : YahooComponent, IWireSerializable
         (_directionTapUnits, _directionMaxUnits, _directionAccelerationStartMilliseconds, _directionAccelerationRampMilliseconds);
 
     /// <summary>Java <c>beginDrag</c> — not a drag: hands the event to the aimer (in aimer coordinates), which passes it to the pool area.</summary>
-    private void ForwardToAimer(JEvent uiEvent)
+    private void ForwardToAimer(UiEvent uiEvent)
     {
-        uiEvent.X += _positionX;
-        uiEvent.Y += _positionY;
+        uiEvent.Offset(_positionX, _positionY);
         _aimer.DoEvent(uiEvent);
     }
 
@@ -326,9 +326,9 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>doChangeDirection</c>: left/right arrow pressed (a pulled cue is reset instead).</summary>
-    public void DoChangeDirection(JEvent? uiEvent, int key)
+    public void DoChangeDirection(KeyEvent? uiEvent, int key)
     {
-        if (!IsActive() || key != JEvent.Left && key != JEvent.Right)
+        if (!IsActive() || key != Keys.Left && key != Keys.Right)
         {
             return;
         }
@@ -345,7 +345,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>doChangePower</c>: down arrow pulls the cue 2 pixels, up pushes it back.</summary>
-    public void DoChangePower(JEvent? uiEvent, int key)
+    public void DoChangePower(KeyEvent? uiEvent, int key)
     {
         if (!IsActive() || SelectedBall is null || !IsVisible())
         {
@@ -354,13 +354,13 @@ public class CueSprite : YahooComponent, IWireSerializable
 
         var f1 = RestTip.Distance(Tip);
 
-        if (key == JEvent.Down && f1 + 1.0F < _maxPower)
+        if (key == Keys.Down && f1 + 1.0F < _maxPower)
         {
             SetPulled(true);
             PullCue(f1 + 2.0F);
         }
 
-        if (key == JEvent.Up && IsPulled())
+        if (key == Keys.Up && IsPulled())
         {
             if (f1 - 2.0F <= 0.0F)
             {
@@ -389,7 +389,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         Invalidate();
     }
 
-    public void DoStrike(JEvent? uiEvent, int key)
+    public void DoStrike(KeyEvent? uiEvent, int key)
     {
         if (IsPulled() && RestTip.Distance(Tip) > 0.0F)
         {
@@ -416,25 +416,27 @@ public class CueSprite : YahooComponent, IWireSerializable
             UpdatePosition();
         }
 
-        if (_heldDirectionKey == JEvent.Left || _heldDirectionKey == JEvent.Right)
+        if (_heldDirectionKey == Keys.Left || _heldDirectionKey == Keys.Right)
         {
             ApplyDirectionalHoldStep(false);
         }
     }
 
-    public override bool OnKeyPress(JEvent e, int key)
+    public override bool OnKeyPress(KeyEvent e)
     {
+        var key = e.Key;
+
         if (!IsActive())
         {
             return false;
         }
 
-        if (key == JEvent.Left || key == JEvent.Right)
+        if (key == Keys.Left || key == Keys.Right)
         {
             DoChangeDirection(e, key);
         }
 
-        if (key == JEvent.Up || key == JEvent.Down)
+        if (key == Keys.Up || key == Keys.Down)
         {
             DoChangePower(e, key);
         }
@@ -444,7 +446,7 @@ public class CueSprite : YahooComponent, IWireSerializable
             DoStrike(e, key);
         }
 
-        if (key == JEvent.Escape)
+        if (key == Keys.Escape)
         {
             DoResetCue();
         }
@@ -452,9 +454,11 @@ public class CueSprite : YahooComponent, IWireSerializable
         return true;
     }
 
-    public override bool OnKeyRelease(JEvent e, int key)
+    public override bool OnKeyRelease(KeyEvent e)
     {
-        if (key == JEvent.Left || key == JEvent.Right)
+        var key = e.Key;
+
+        if (key == Keys.Left || key == Keys.Right)
         {
             ResetDirectionalHold();
         }
@@ -464,8 +468,10 @@ public class CueSprite : YahooComponent, IWireSerializable
         return true;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!IsActive())
         {
             ForwardToAimer(e);
@@ -473,13 +479,15 @@ public class CueSprite : YahooComponent, IWireSerializable
         }
 
         RequestFocus(true);
-        var flag = e.Modifiers != 4 && e.Modifiers != 1 ? HandleGrab(e, x, y) : HandleBeginPull(e, x, y);
+        var flag = e.Modifiers != ModifierKeys.Meta && e.Modifiers != ModifierKeys.Shift ? HandleGrab(e, x, y) : HandleBeginPull(e, x, y);
 
         return flag;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!IsActive())
         {
             ForwardToAimer(e);
@@ -489,8 +497,10 @@ public class CueSprite : YahooComponent, IWireSerializable
         return _pullDrag ? ReleasePowerBar(e, x, y) : HandleAimDrag(e, x, y);
     }
 
-    public override bool OnMouseMove(JEvent e, int x, int y)
+    public override bool OnMouseMove(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         var flag = false;
 
         if (HitTest(x, y, false))
@@ -501,8 +511,10 @@ public class CueSprite : YahooComponent, IWireSerializable
         return flag;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (!IsActive())
         {
             ForwardToAimer(e);
@@ -515,7 +527,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>Fk</c>: left press: grab the cue to aim (a pulled cue is reset first).</summary>
-    public bool HandleGrab(JEvent uiEvent, int x, int y)
+    public bool HandleGrab(MouseEvent uiEvent, int x, int y)
     {
         if (!IsGrabbed())
         {
@@ -540,6 +552,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     public YPoint GetPosition(bool take)
     {
         var x = Tip.X;
+
         var y = Tip.Y;
 
         if (take && SelectedBall is not null)
@@ -571,7 +584,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     public PoolBall? GetSelectedBall() => SelectedBall;
 
     /// <summary>Java <c>Gk</c>: left drag: aim at the pointer.</summary>
-    public bool HandleAimDrag(JEvent uiEvent, int x, int y)
+    public bool HandleAimDrag(MouseEvent uiEvent, int x, int y)
     {
         var flag = false;
 
@@ -612,7 +625,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>Hk</c>: left release.</summary>
-    public bool HandleRelease(JEvent uiEvent, int x, int y)
+    public bool HandleRelease(MouseEvent uiEvent, int x, int y)
     {
         SetGrabbed(false);
         return true;
@@ -631,7 +644,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>Ik</c>: right (or shift) press: start pulling.</summary>
-    public bool HandleBeginPull(JEvent uiEvent, int x, int y)
+    public bool HandleBeginPull(MouseEvent uiEvent, int x, int y)
     {
         if (SelectedBall is not null && !SelectedBall.InSlot)
         {
@@ -657,7 +670,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     public bool IsVisible() => _visible;
 
     /// <summary>Java <c>Kk</c>: right release: strike if pulled past the ball's radius, else cancel.</summary>
-    public bool HandleEndPull(JEvent uiEvent, int x, int y)
+    public bool HandleEndPull(MouseEvent uiEvent, int x, int y)
     {
         _pullDrag = false;
         var flag = false;
@@ -781,9 +794,9 @@ public class CueSprite : YahooComponent, IWireSerializable
         Tip.SetCoordinates(RestTip.X + _scratchVector.X, RestTip.Y + _scratchVector.Y);
         PullPower = (int)distance;
         _changed = true;
-        var uiEvent = new JEvent(this, JEvent.ActionEvent, "pullCue")
+        var uiEvent = new ActionEvent(this, "pullCue")
         {
-            Modifiers = (int)distance,
+            Amount = (int)distance,
         };
         UpdatePosition();
         ForwardToAimer(uiEvent);
@@ -854,7 +867,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Java <c>releasePowerBar</c>: the pull drag: pull by the drag's projection on the cue (or back to rest when dragged forwards).</summary>
-    public bool ReleasePowerBar(JEvent uiEvent, int x, int y)
+    public bool ReleasePowerBar(MouseEvent uiEvent, int x, int y)
     {
         var flag = false;
 
@@ -879,7 +892,7 @@ public class CueSprite : YahooComponent, IWireSerializable
             else
             {
                 Tip.SetCoordinates(RestTip.X, RestTip.Y);
-                ForwardToAimer(new JEvent(this, JEvent.ActionEvent, "releasePowerBar"));
+                ForwardToAimer(new ActionEvent(this, "releasePowerBar"));
             }
 
             Invalidate();
@@ -1019,7 +1032,7 @@ public class CueSprite : YahooComponent, IWireSerializable
             SetActive(false);
         }
 
-        ForwardToAimer(new JEvent(this, JEvent.ActionEvent, "strike"));
+        ForwardToAimer(new ActionEvent(this, "strike"));
     }
 
     /// <summary>Java <c>tk</c>.</summary>
@@ -1180,12 +1193,12 @@ public class CueSprite : YahooComponent, IWireSerializable
         WorldTop = _poolArea.PoolAimer.GetWorldTop(_poolArea.GetContainer());
     }
 
-    private void StartDirectionalHold(JEvent? uiEvent, int key)
+    private void StartDirectionalHold(KeyEvent? uiEvent, int key)
     {
         var now = Clock();
         var newHold = _heldDirectionKey != key;
         _heldDirectionKey = key;
-        _heldDirectionModifiers = uiEvent is not null ? uiEvent.Modifiers : 0;
+        _heldDirectionModifiers = uiEvent is not null ? uiEvent.Modifiers : ModifierKeys.None;
 
         if (newHold || _heldDirectionStartTime == 0L)
         {
@@ -1197,13 +1210,13 @@ public class CueSprite : YahooComponent, IWireSerializable
     private void ResetDirectionalHold()
     {
         _heldDirectionKey = 0;
-        _heldDirectionModifiers = 0;
+        _heldDirectionModifiers = ModifierKeys.None;
         _heldDirectionStartTime = 0L;
     }
 
     private void ApplyDirectionalHoldStep(bool initialStep)
     {
-        if (_heldDirectionKey != JEvent.Left && _heldDirectionKey != JEvent.Right)
+        if (_heldDirectionKey != Keys.Left && _heldDirectionKey != Keys.Right)
         {
             return;
         }
@@ -1217,12 +1230,12 @@ public class CueSprite : YahooComponent, IWireSerializable
 
         var step = ComputeDirectionalStep(now, initialStep);
 
-        if (_heldDirectionKey == JEvent.Left)
+        if (_heldDirectionKey == Keys.Left)
         {
             step *= -1D;
         }
 
-        if ((_heldDirectionModifiers & JEvent.ShiftMask) != 0)
+        if ((_heldDirectionModifiers & ModifierKeys.Shift) != 0)
         {
             step *= 20D;
         }

@@ -9,6 +9,7 @@ using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
@@ -298,8 +299,10 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         Container!.Invalidate();
     }
 
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
+        var argument = e.Argument;
+
         var count = _recorder.Captures.Count;
 
         if (e.Target == _first)
@@ -361,7 +364,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         }
         else
         {
-            return base.Action(e, arg);
+            return base.Action(e);
         }
 
         UpdateControls();

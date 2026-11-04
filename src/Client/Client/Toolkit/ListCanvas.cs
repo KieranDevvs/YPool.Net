@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -17,15 +17,21 @@ public class ListCanvas : YahooComponent
         List = list;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         List.CanvasMouseDown(e, x, y + List.ScrollTop);
+
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         List.CanvasMouseUp(e, x, y + List.ScrollTop);
+
         return true;
     }
 

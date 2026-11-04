@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -109,7 +109,7 @@ public sealed class LoginDialogTests : IDisposable
         _dialog.ShowRegister();
         _dialog.Fields[0].SetText("bob");
 
-        _dialog.Fields[0].ProcessEvent(new JEvent(_dialog.Fields[0], 0, JEvent.KeyPress, 0, 0, JEvent.Enter, 0));
+        _dialog.Fields[0].ProcessEvent(new KeyEvent(_dialog.Fields[0], 0, KeyEventKind.Press, Keys.Enter));
 
         Assert.Equal(LoginMode.Register, Assert.Single(_submitted).Mode);
     }
@@ -151,7 +151,7 @@ public sealed class LoginDialogTests : IDisposable
         Assert.Equal("Please sign in", _dialog.Message);
     }
 
-    private static void Click(YahooComponent component) => component.DoEvent(new JEvent(component, JEvent.ActionEvent, null));
+    private static void Click(YahooComponent component) => component.DoEvent(new ActionEvent(component));
 
     private byte[] Pixels()
     {

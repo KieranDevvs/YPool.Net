@@ -1,4 +1,4 @@
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -8,43 +8,46 @@ namespace YPool.Client.Toolkit;
 /// </summary>
 public abstract class AwtComponent : IEventOwner
 {
-    /// <summary>Java <c>Component.handleEvent</c>.</summary>
-    public virtual bool HandleEvent(JEvent e) => e.Id switch
+    /// <summary>Dispatches an event nothing in the tree handled to the handlers below.</summary>
+    public virtual bool HandleEvent(UiEvent uiEvent) => uiEvent switch
     {
-        JEvent.MouseEnter => MouseEnter(e, e.X, e.Y),
-        JEvent.MouseExit => MouseExit(e, e.X, e.Y),
-        JEvent.MouseMove => MouseMove(e, e.X, e.Y),
-        JEvent.MouseDown => MouseDown(e, e.X, e.Y),
-        JEvent.MouseDrag => MouseDrag(e, e.X, e.Y),
-        JEvent.MouseUp => MouseUp(e, e.X, e.Y),
-        JEvent.KeyPress or JEvent.KeyAction => KeyDown(e, e.Key),
-        JEvent.KeyRelease or JEvent.KeyActionRelease => KeyUp(e, e.Key),
-        JEvent.ActionEvent => Action(e, e.Argument),
-        JEvent.GotFocus => GotFocus(e, e.Argument),
-        JEvent.LostFocus => LostFocus(e, e.Argument),
+        MouseEvent mouse => mouse.Kind switch
+        {
+            MouseEventKind.Enter => MouseEnter(mouse),
+            MouseEventKind.Exit => MouseExit(mouse),
+            MouseEventKind.Move => MouseMove(mouse),
+            MouseEventKind.Down => MouseDown(mouse),
+            MouseEventKind.Drag => MouseDrag(mouse),
+            MouseEventKind.Up => MouseUp(mouse),
+            _ => false,
+        },
+        KeyEvent key => key.IsPress ? KeyDown(key) : KeyUp(key),
+        ActionEvent action => Action(action),
+        FocusEvent { Gained: true } focus => GotFocus(focus),
+        FocusEvent focus => LostFocus(focus),
         _ => false,
     };
 
-    public virtual bool MouseEnter(JEvent uiEvent, int x, int y) => false;
+    public virtual bool MouseEnter(MouseEvent uiEvent) => false;
 
-    public virtual bool MouseExit(JEvent uiEvent, int x, int y) => false;
+    public virtual bool MouseExit(MouseEvent uiEvent) => false;
 
-    public virtual bool MouseMove(JEvent uiEvent, int x, int y) => false;
+    public virtual bool MouseMove(MouseEvent uiEvent) => false;
 
-    public virtual bool MouseDown(JEvent uiEvent, int x, int y) => false;
+    public virtual bool MouseDown(MouseEvent uiEvent) => false;
 
-    public virtual bool MouseDrag(JEvent uiEvent, int x, int y) => false;
+    public virtual bool MouseDrag(MouseEvent uiEvent) => false;
 
-    public virtual bool MouseUp(JEvent uiEvent, int x, int y) => false;
+    public virtual bool MouseUp(MouseEvent uiEvent) => false;
 
-    public virtual bool KeyDown(JEvent uiEvent, int key) => false;
+    public virtual bool KeyDown(KeyEvent uiEvent) => false;
 
-    public virtual bool KeyUp(JEvent uiEvent, int key) => false;
+    public virtual bool KeyUp(KeyEvent uiEvent) => false;
 
     /// <summary>Java <c>action(Event, Object)</c>: a button or other control fired.</summary>
-    public virtual bool Action(JEvent uiEvent, object? argument) => false;
+    public virtual bool Action(ActionEvent uiEvent) => false;
 
-    public virtual bool GotFocus(JEvent uiEvent, object? argument) => false;
+    public virtual bool GotFocus(FocusEvent uiEvent) => false;
 
-    public virtual bool LostFocus(JEvent uiEvent, object? argument) => false;
+    public virtual bool LostFocus(FocusEvent uiEvent) => false;
 }

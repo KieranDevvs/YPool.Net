@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Table;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -131,8 +131,8 @@ public class LiveRoomTests(ITestOutputHelper output)
 
         void Click(int x, int y)
         {
-            room.DispatchEvent(new JEvent(room, when += 1000, JEvent.MouseDown, x, y, 0, 0));
-            room.DispatchEvent(new JEvent(room, when += 1000, JEvent.MouseUp, x, y, 0, 0));
+            room.DispatchEvent(new MouseEvent(room, when += 1000, MouseEventKind.Down, x, y));
+            room.DispatchEvent(new MouseEvent(room, when += 1000, MouseEventKind.Up, x, y));
         }
 
         Click(45, 46);

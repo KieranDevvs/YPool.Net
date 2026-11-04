@@ -1,6 +1,7 @@
 using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
@@ -30,8 +31,10 @@ public class YahooGameBrought : YahooControl
     /// <summary>The applet (Java <c>ygb_b</c>).</summary>
     public RoomApplet Applet => _applet;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        int x = e.X, y = e.Y;
+
         if (e.Target == _logo)
         {
             if (_url is not null)
@@ -42,6 +45,6 @@ public class YahooGameBrought : YahooControl
             return true;
         }
 
-        return base.OnMouseDown(e, x, y);
+        return base.OnMouseDown(e);
     }
 }

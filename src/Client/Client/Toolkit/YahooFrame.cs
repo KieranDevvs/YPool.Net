@@ -1,5 +1,5 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
@@ -162,31 +162,34 @@ public class YahooFrame : AwtComponent
     {
     }
 
-    public override bool HandleEvent(JEvent e)
+    public override bool HandleEvent(UiEvent uiEvent)
     {
-        if ((e.Id == JEvent.WindowDestroy && e.Target == this) || (e.Id == JEvent.ActionEvent && e.Target == _defaultAction && _defaultAction is not null))
+        if ((uiEvent is WindowCloseEvent && uiEvent.Target == this)
+            || (uiEvent is ActionEvent && uiEvent.Target == _defaultAction && _defaultAction is not null))
         {
             Close();
             return true;
         }
 
-        if (e.Id == JEvent.GotFocus)
+        if (uiEvent is FocusEvent focus)
         {
-            DoGotFocus();
+            if (focus.Gained)
+            {
+                DoGotFocus();
+            }
+            else
+            {
+                DoLostFocus();
+            }
+
             return true;
         }
 
-        if (e.Id == JEvent.LostFocus)
-        {
-            DoLostFocus();
-            return true;
-        }
-
-        return base.HandleEvent(e);
+        return base.HandleEvent(uiEvent);
     }
 
     /// <summary>The platform window's close button was pressed.</summary>
-    public void OnCloseRequested() => HandleEvent(new JEvent(this, JEvent.WindowDestroy, null));
+    public void OnCloseRequested() => HandleEvent(new WindowCloseEvent(this));
 
     public void SetDefaultAction(YahooComponent? value) => _defaultAction = value;
 }

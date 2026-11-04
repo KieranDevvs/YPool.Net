@@ -3,6 +3,7 @@ using SkiaSharp;
 using Xunit;
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -223,27 +224,27 @@ public class GalleryInputsTests(ITestOutputHelper output)
 
     internal static void Click(Headless headless, YahooComponent comp, int offsetX, int offsetY)
     {
-        headless.Send(JEvent.MouseDown, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
-        headless.Send(JEvent.MouseUp, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
+        headless.Send(MouseEventKind.Down, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
+        headless.Send(MouseEventKind.Up, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
     }
 
     internal static void Type(Headless headless, string text)
     {
         foreach (var character in text)
         {
-            headless.Send(JEvent.KeyPress, 0, 0, character);
+            headless.Send(KeyEventKind.Press, character);
         }
     }
 
-    internal static void Key(Headless headless, int key, int modifiers, int times)
+    internal static void Key(Headless headless, int key, ModifierKeys modifiers, int times)
     {
         for (var i = 0; i < times; i++)
         {
-            headless.Send(JEvent.KeyAction, 0, 0, key, modifiers);
+            headless.Send(KeyEventKind.ActionPress, key, modifiers);
         }
     }
 
-    internal static void FocusCanvas(Headless headless) => headless.Container.DispatchEvent(new JEvent(headless.Container, JEvent.GotFocus, null));
+    internal static void FocusCanvas(Headless headless) => headless.Container.DispatchEvent(new FocusEvent(headless.Container, gained: true));
 
     /// <summary>Stops the box's blink timer and forces the caret phase (as GalleryInputs.freeze does).</summary>
     private static void Freeze(YahooComponent box, bool on)
@@ -265,8 +266,8 @@ public class GalleryInputsTests(ITestOutputHelper output)
 
                 Click(headless, _widgets[0], 5, 5);
                 Type(headless, "Hi th´ere!!");
-                headless.Send(JEvent.KeyPress, 0, 0, JEvent.BackSpace);
-                Key(headless, JEvent.Left, 0, 2);
+                headless.Send(KeyEventKind.Press, Keys.BackSpace);
+                Key(headless, Keys.Left, 0, 2);
                 Type(headless, "~n");
 
                 Freeze(_widgets[0], true);
@@ -276,18 +277,18 @@ public class GalleryInputsTests(ITestOutputHelper output)
             {
                 FocusCanvas(headless);
                 Click(headless, _widgets[2], 5, 5);
-                Key(headless, JEvent.End, 0, 1);
-                Key(headless, JEvent.Home, JEvent.ShiftMask, 1);
+                Key(headless, Keys.End, 0, 1);
+                Key(headless, Keys.Home, ModifierKeys.Shift, 1);
 
                 Click(headless, _widgets[0], 5, 5);
-                Key(headless, JEvent.End, 0, 1);
-                Key(headless, JEvent.Left, JEvent.ShiftMask, 4);
+                Key(headless, Keys.End, 0, 1);
+                Key(headless, Keys.Left, ModifierKeys.Shift, 4);
 
                 int x = WorldLeft(headless, _widgets[1]), y = WorldTop(headless, _widgets[1]) + 5;
-                headless.Send(JEvent.MouseDown, x + 12, y);
-                headless.Send(JEvent.MouseDrag, x + 40, y);
-                headless.Send(JEvent.MouseDrag, x + 70, y);
-                headless.Send(JEvent.MouseUp, x + 70, y);
+                headless.Send(MouseEventKind.Down, x + 12, y);
+                headless.Send(MouseEventKind.Drag, x + 40, y);
+                headless.Send(MouseEventKind.Drag, x + 70, y);
+                headless.Send(MouseEventKind.Up, x + 70, y);
 
                 Freeze(_widgets[1], true);
 
@@ -309,9 +310,9 @@ public class GalleryInputsTests(ITestOutputHelper output)
             case "inputs_scrolled":
                 FocusCanvas(headless);
                 Click(headless, _widgets[1], 5, 5);
-                Key(headless, JEvent.End, 0, 1);
+                Key(headless, Keys.End, 0, 1);
                 Type(headless, " more");
-                Key(headless, JEvent.Left, 0, 40);
+                Key(headless, Keys.Left, 0, 40);
                 Freeze(_widgets[1], true);
                 break;
 
@@ -320,7 +321,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 var combo = (YahooComboBox)_widgets[0];
                 Click(headless, combo.ArrowButton, 7, 7);
                 YahooComponent list = combo.DropDown!;
-                headless.Send(JEvent.MouseMove, WorldLeft(headless, list) + 20, WorldTop(headless, list) + 20);
+                headless.Send(MouseEventKind.Move, WorldLeft(headless, list) + 20, WorldTop(headless, list) + 20);
 
                 break;
             }
@@ -331,23 +332,23 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 YahooComponent list = combo.DropDown!;
                 var bar = WorldLeft(headless, list) + list.GetWidth() - 6;
                 var top = WorldTop(headless, list);
-                headless.Send(JEvent.MouseDown, bar, top + 100);
-                headless.Send(JEvent.MouseDrag, bar, top + 130);
-                headless.Send(JEvent.MouseUp, bar, top + 130);
-                headless.Send(JEvent.MouseMove, WorldLeft(headless, list) + 20, top + 50);
+                headless.Send(MouseEventKind.Down, bar, top + 100);
+                headless.Send(MouseEventKind.Drag, bar, top + 130);
+                headless.Send(MouseEventKind.Up, bar, top + 130);
+                headless.Send(MouseEventKind.Move, WorldLeft(headless, list) + 20, top + 50);
 
                 break;
             }
             case "inputs_checks":
                 Click(headless, _widgets[0], 5, 5);
                 Click(headless, _widgets[1], 30, 5);
-                headless.Send(JEvent.MouseDown, WorldLeft(headless, _widgets[2]) + 5, WorldTop(headless, _widgets[2]) + 5);
+                headless.Send(MouseEventKind.Down, WorldLeft(headless, _widgets[2]) + 5, WorldTop(headless, _widgets[2]) + 5);
                 break;
 
             case "inputs_radios":
                 Click(headless, _widgets[0], 5, 5);
                 Click(headless, _widgets[0], 5, 5);
-                headless.Send(JEvent.MouseDown, WorldLeft(headless, _widgets[1]) + 5, WorldTop(headless, _widgets[1]) + 5);
+                headless.Send(MouseEventKind.Down, WorldLeft(headless, _widgets[1]) + 5, WorldTop(headless, _widgets[1]) + 5);
                 break;
         }
 

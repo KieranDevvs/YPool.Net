@@ -1,6 +1,7 @@
 using YPool.Client.Awt;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
@@ -54,7 +55,7 @@ public class OptionsDialog : YahooDialog
     /// <summary>Java <c>btnDone</c>.</summary>
     public YahooButton DoneButton { get; }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
         if (e.Target == DoneButton)
         {
