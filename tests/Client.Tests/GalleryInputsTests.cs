@@ -236,7 +236,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
         }
     }
 
-    internal static void Key(Headless headless, int key, ModifierKeys modifiers, int times)
+    internal static void Key(Headless headless, KeyCode key, ModifierKeys modifiers, int times)
     {
         for (var i = 0; i < times; i++)
         {
@@ -266,8 +266,8 @@ public class GalleryInputsTests(ITestOutputHelper output)
 
                 Click(headless, _widgets[0], 5, 5);
                 Type(headless, "Hi th´ere!!");
-                headless.Send(KeyEventKind.Press, Keys.BackSpace);
-                Key(headless, Keys.Left, 0, 2);
+                headless.Send(KeyEventKind.Press, KeyCode.BackSpace);
+                Key(headless, KeyCode.Left, 0, 2);
                 Type(headless, "~n");
 
                 Freeze(_widgets[0], true);
@@ -277,12 +277,12 @@ public class GalleryInputsTests(ITestOutputHelper output)
             {
                 FocusCanvas(headless);
                 Click(headless, _widgets[2], 5, 5);
-                Key(headless, Keys.End, 0, 1);
-                Key(headless, Keys.Home, ModifierKeys.Shift, 1);
+                Key(headless, KeyCode.End, 0, 1);
+                Key(headless, KeyCode.Home, ModifierKeys.Shift, 1);
 
                 Click(headless, _widgets[0], 5, 5);
-                Key(headless, Keys.End, 0, 1);
-                Key(headless, Keys.Left, ModifierKeys.Shift, 4);
+                Key(headless, KeyCode.End, 0, 1);
+                Key(headless, KeyCode.Left, ModifierKeys.Shift, 4);
 
                 var x = WorldLeft(headless, _widgets[1]);
                 var y = WorldTop(headless, _widgets[1]) + 5;
@@ -311,9 +311,9 @@ public class GalleryInputsTests(ITestOutputHelper output)
             case "inputs_scrolled":
                 FocusCanvas(headless);
                 Click(headless, _widgets[1], 5, 5);
-                Key(headless, Keys.End, 0, 1);
+                Key(headless, KeyCode.End, 0, 1);
                 Type(headless, " more");
-                Key(headless, Keys.Left, 0, 40);
+                Key(headless, KeyCode.Left, 0, 40);
                 Freeze(_widgets[1], true);
                 break;
 

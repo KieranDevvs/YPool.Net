@@ -324,14 +324,14 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
                     switch (press.Key)
                     {
-                        case 1: // Ctrl+A
+                        case KeyCode.ControlA:
                             SelectAll();
                             break;
-                        case 3 when EchoChar == '\0': // Ctrl+C
+                        case KeyCode.ControlC when EchoChar == '\0':
                             selection = GetSelectedText();
                             ClipboardSet?.Invoke(selection);
                             break;
-                        case 22: // Ctrl+V
+                        case KeyCode.ControlV:
                             selection = ClipboardGet?.Invoke();
 
                             if (selection is not null)
@@ -340,15 +340,15 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                             }
 
                             break;
-                        case 24 when EchoChar == '\0': // Ctrl+X
+                        case KeyCode.ControlX when EchoChar == '\0':
                             selection = GetSelectedText();
                             ClipboardSet?.Invoke(selection);
                             DeleteSelectedText();
                             break;
-                        case 5:
+                        case KeyCode.ControlE:
                             ReplaceSelectedText('°');
                             break;
-                        case 23:
+                        case KeyCode.ControlW:
                             ReplaceSelectedText('?');
                             break;
                     }
@@ -357,12 +357,12 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                 {
                     DeleteSelectedText();
 
-                    if (press.Key == 0)
+                    if (press.Key == KeyCode.None)
                     {
                         return true;
                     }
 
-                    if (press.Key == Keys.BackSpace)
+                    if (press.Key == KeyCode.BackSpace)
                     {
                         if (Caret > 0)
                         {
@@ -371,11 +371,11 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                             TextLength--;
                         }
                     }
-                    else if (press.Key == Keys.Enter)
+                    else if (press.Key == KeyCode.Enter)
                     {
                         action = new ActionEvent(this, GetText());
                     }
-                    else if (press.Key == 4 || press.Key == Keys.Delete)
+                    else if (press.Key == KeyCode.ControlD || press.Key == KeyCode.Delete)
                     {
                         // The original compared the key with the Meta modifier mask (4, so Ctrl+D) as well as DELETE.
                         if (Caret < TextLength)
@@ -386,9 +386,9 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                             TextLength--;
                         }
                     }
-                    else if (IsDefined((char)press.Key))
+                    else if (IsDefined(press.Character))
                     {
-                        var character = (char)press.Key;
+                        var character = press.Character;
 
                         if (PendingAccent != -1)
                         {
@@ -420,7 +420,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
             {
                 var shift = (actionKey.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
 
-                if (actionKey.Key == Keys.Left)
+                if (actionKey.Key == KeyCode.Left)
                 {
                     if (Caret > 0)
                     {
@@ -439,7 +439,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                         Caret--;
                     }
                 }
-                else if (actionKey.Key == Keys.Right)
+                else if (actionKey.Key == KeyCode.Right)
                 {
                     if (Caret < TextLength)
                     {
@@ -458,7 +458,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
                         Caret++;
                     }
                 }
-                else if (actionKey.Key == Keys.Home)
+                else if (actionKey.Key == KeyCode.Home)
                 {
                     if (shift)
                     {
@@ -474,7 +474,7 @@ public class YahooTextBox : YahooComponent, ITimerHandler
 
                     Caret = 0;
                 }
-                else if (actionKey.Key == Keys.End)
+                else if (actionKey.Key == KeyCode.End)
                 {
                     if (shift)
                     {

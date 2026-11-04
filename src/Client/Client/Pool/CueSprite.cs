@@ -149,7 +149,7 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     private readonly PoolArea? _poolArea;
 
-    private int _heldDirectionKey;
+    private KeyCode _heldDirectionKey;
     private ModifierKeys _heldDirectionModifiers;
     private long _heldDirectionStartTime;
     private int _directionTapUnits;
@@ -208,7 +208,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         _x = new YVector();
         _rectangle = default;
 
-        _heldDirectionKey = 0;
+        _heldDirectionKey = KeyCode.None;
         _heldDirectionModifiers = ModifierKeys.None;
         _heldDirectionStartTime = 0L;
         _directionTapUnits = PoolTableDefaults.CueTapUnits;
@@ -329,9 +329,9 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Left/right arrow pressed (a pulled cue is reset instead).</summary>
-    public void DoChangeDirection(KeyEvent? uiEvent, int key)
+    public void DoChangeDirection(KeyEvent? uiEvent, KeyCode key)
     {
-        if (!IsActive || key != Keys.Left && key != Keys.Right)
+        if (!IsActive || key != KeyCode.Left && key != KeyCode.Right)
         {
             return;
         }
@@ -348,7 +348,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>Down arrow pulls the cue 2 pixels, up pushes it back.</summary>
-    public void DoChangePower(KeyEvent? uiEvent, int key)
+    public void DoChangePower(KeyEvent? uiEvent, KeyCode key)
     {
         if (!IsActive || SelectedBall is null || !IsVisible)
         {
@@ -357,13 +357,13 @@ public class CueSprite : YahooComponent, IWireSerializable
 
         var f1 = RestTip.Distance(Tip);
 
-        if (key == Keys.Down && f1 + 1.0F < _maxPower)
+        if (key == KeyCode.Down && f1 + 1.0F < _maxPower)
         {
             SetPulled(true);
             PullCue(f1 + 2.0F);
         }
 
-        if (key == Keys.Up && IsPulled)
+        if (key == KeyCode.Up && IsPulled)
         {
             if (f1 - 2.0F <= 0.0F)
             {
@@ -404,7 +404,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         ForwardToAimer(new ActionEvent(this, ReleasePowerBarAction));
     }
 
-    public void DoStrike(KeyEvent? uiEvent, int key)
+    public void DoStrike(KeyEvent? uiEvent, KeyCode key)
     {
         if (IsPulled && RestTip.Distance(Tip) > 0.0F)
         {
@@ -431,7 +431,7 @@ public class CueSprite : YahooComponent, IWireSerializable
             UpdatePosition();
         }
 
-        if (_heldDirectionKey == Keys.Left || _heldDirectionKey == Keys.Right)
+        if (_heldDirectionKey == KeyCode.Left || _heldDirectionKey == KeyCode.Right)
         {
             ApplyDirectionalHoldStep(false);
         }
@@ -446,22 +446,22 @@ public class CueSprite : YahooComponent, IWireSerializable
             return false;
         }
 
-        if (key == Keys.Left || key == Keys.Right)
+        if (key == KeyCode.Left || key == KeyCode.Right)
         {
             DoChangeDirection(e, key);
         }
 
-        if (key == Keys.Up || key == Keys.Down)
+        if (key == KeyCode.Up || key == KeyCode.Down)
         {
             DoChangePower(e, key);
         }
 
-        if (key == ' ')
+        if (key == KeyCode.Space)
         {
             DoStrike(e, key);
         }
 
-        if (key == Keys.Escape)
+        if (key == KeyCode.Escape)
         {
             DoResetCue();
         }
@@ -473,7 +473,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     {
         var key = e.Key;
 
-        if (key == Keys.Left || key == Keys.Right)
+        if (key == KeyCode.Left || key == KeyCode.Right)
         {
             ResetDirectionalHold();
         }
@@ -1205,7 +1205,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         WorldTop = _poolArea.PoolAimer.GetWorldTop(_poolArea.GetContainer());
     }
 
-    private void StartDirectionalHold(KeyEvent? uiEvent, int key)
+    private void StartDirectionalHold(KeyEvent? uiEvent, KeyCode key)
     {
         var now = Clock();
         var newHold = _heldDirectionKey != key;
@@ -1221,14 +1221,14 @@ public class CueSprite : YahooComponent, IWireSerializable
 
     private void ResetDirectionalHold()
     {
-        _heldDirectionKey = 0;
+        _heldDirectionKey = KeyCode.None;
         _heldDirectionModifiers = ModifierKeys.None;
         _heldDirectionStartTime = 0L;
     }
 
     private void ApplyDirectionalHoldStep(bool initialStep)
     {
-        if (_heldDirectionKey != Keys.Left && _heldDirectionKey != Keys.Right)
+        if (_heldDirectionKey != KeyCode.Left && _heldDirectionKey != KeyCode.Right)
         {
             return;
         }
@@ -1242,7 +1242,7 @@ public class CueSprite : YahooComponent, IWireSerializable
 
         var step = ComputeDirectionalStep(now, initialStep);
 
-        if (_heldDirectionKey == Keys.Left)
+        if (_heldDirectionKey == KeyCode.Left)
         {
             step *= -1D;
         }

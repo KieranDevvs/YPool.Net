@@ -230,7 +230,7 @@ public sealed class CanvasControl : Control
     private void DispatchMouse(MouseEventKind kind, int x, int y, ModifierKeys modifiers, int clickCount = 0) =>
         Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, x, y, modifiers) { ClickCount = clickCount });
 
-    private void DispatchKey(KeyEventKind kind, int key, ModifierKeys modifiers) =>
+    private void DispatchKey(KeyEventKind kind, KeyCode key, ModifierKeys modifiers) =>
         Dispatch(new KeyEvent(_surface.Container, ClientTime.NowMilliseconds, kind, key, modifiers));
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -296,31 +296,31 @@ public sealed class CanvasControl : Control
     }
 
     /// <summary>The original's key codes for keys that aren't characters (KEY_ACTION).</summary>
-    private static int ActionKey(Key key) => key switch
+    private static KeyCode ActionKey(Key key) => key switch
     {
-        Key.Home => Keys.Home,
-        Key.End => Keys.End,
-        Key.PageUp => Keys.PageUp,
-        Key.PageDown => Keys.PageDown,
-        Key.Up => Keys.Up,
-        Key.Down => Keys.Down,
-        Key.Left => Keys.Left,
-        Key.Right => Keys.Right,
-        Key.Insert => Keys.Insert,
-        >= Key.F1 and <= Key.F12 => Keys.F1 + (key - Key.F1),
-        _ => 0,
+        Key.Home => KeyCode.Home,
+        Key.End => KeyCode.End,
+        Key.PageUp => KeyCode.PageUp,
+        Key.PageDown => KeyCode.PageDown,
+        Key.Up => KeyCode.Up,
+        Key.Down => KeyCode.Down,
+        Key.Left => KeyCode.Left,
+        Key.Right => KeyCode.Right,
+        Key.Insert => KeyCode.Insert,
+        >= Key.F1 and <= Key.F12 => KeyCode.F1 + (key - Key.F1),
+        _ => KeyCode.None,
     };
 
     /// <summary>Keys the original reported as KEY_PRESS characters that don't come through text input.</summary>
-    private static int ControlChar(Key key, KeyModifiers keyModifiers) => key switch
+    private static KeyCode ControlChar(Key key, KeyModifiers keyModifiers) => key switch
     {
-        Key.Enter => Keys.Enter,
-        Key.Back => Keys.BackSpace,
-        Key.Tab => Keys.Tab,
-        Key.Escape => Keys.Escape,
-        Key.Delete => Keys.Delete,
-        >= Key.A and <= Key.Z when keyModifiers.HasFlag(KeyModifiers.Control) => 1 + (key - Key.A),
-        _ => 0,
+        Key.Enter => KeyCode.Enter,
+        Key.Back => KeyCode.BackSpace,
+        Key.Tab => KeyCode.Tab,
+        Key.Escape => KeyCode.Escape,
+        Key.Delete => KeyCode.Delete,
+        >= Key.A and <= Key.Z when keyModifiers.HasFlag(KeyModifiers.Control) => KeyCode.ControlA + (key - Key.A),
+        _ => KeyCode.None,
     };
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -340,7 +340,7 @@ public sealed class CanvasControl : Control
         var modifiers = Modifiers(e.KeyModifiers);
         var action = ActionKey(e.Key);
 
-        if (action != 0)
+        if (action != KeyCode.None)
         {
             DispatchKey(KeyEventKind.ActionPress, action, modifiers);
             e.Handled = true;
@@ -350,7 +350,7 @@ public sealed class CanvasControl : Control
 
         var controlCharacter = ControlChar(e.Key, e.KeyModifiers);
 
-        if (controlCharacter != 0)
+        if (controlCharacter != KeyCode.None)
         {
             DispatchKey(KeyEventKind.Press, controlCharacter, modifiers);
             e.Handled = true;
@@ -363,11 +363,11 @@ public sealed class CanvasControl : Control
         var modifiers = Modifiers(e.KeyModifiers);
         var action = ActionKey(e.Key);
 
-        if (action != 0)
+        if (action != KeyCode.None)
         {
             DispatchKey(KeyEventKind.ActionRelease, action, modifiers);
         }
-        else if (ControlChar(e.Key, e.KeyModifiers) is int controlCharacter and not 0)
+        else if (ControlChar(e.Key, e.KeyModifiers) is var controlCharacter and not KeyCode.None)
         {
             DispatchKey(KeyEventKind.Release, controlCharacter, modifiers);
         }
@@ -384,9 +384,9 @@ public sealed class CanvasControl : Control
 
         foreach (var character in e.Text)
         {
-            if (character >= 32 && character != 127)
+            if ((KeyCode)character is >= KeyCode.Space and not KeyCode.Delete)
             {
-                DispatchKey(KeyEventKind.Press, character, ModifierKeys.None);
+                DispatchKey(KeyEventKind.Press, (KeyCode)character, ModifierKeys.None);
             }
         }
 

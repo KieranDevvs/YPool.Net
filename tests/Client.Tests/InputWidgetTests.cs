@@ -44,18 +44,18 @@ public class InputWidgetTests
             GalleryInputsTests.Type(headless, "Hi th´ere!!");
             Assert.Equal("Hi thére!!", box.GetText());
 
-            headless.Send(KeyEventKind.Press, Keys.BackSpace);
-            GalleryInputsTests.Key(headless, Keys.Left, 0, 2);
+            headless.Send(KeyEventKind.Press, KeyCode.BackSpace);
+            GalleryInputsTests.Key(headless, KeyCode.Left, 0, 2);
             GalleryInputsTests.Type(headless, "~n");
             Assert.Equal("Hi thérñe!", box.GetText());
 
             GalleryInputsTests.Type(headless, "^x"); // no accented x: the accent, then the letter
             Assert.Equal("Hi thérñ^xe!", box.GetText());
 
-            headless.Send(KeyEventKind.Press, Keys.Delete);
+            headless.Send(KeyEventKind.Press, KeyCode.Delete);
             Assert.Equal("Hi thérñ^x!", box.GetText());
 
-            headless.Send(KeyEventKind.Press, Keys.Enter);
+            headless.Send(KeyEventKind.Press, KeyCode.Enter);
             var action = Assert.Single(Actions(headless));
             Assert.Same(box, action.Target);
             Assert.Equal("Hi thérñ^x!", action.Argument);
@@ -75,20 +75,20 @@ public class InputWidgetTests
             using (headless)
             {
                 GalleryInputsTests.Click(headless, box, 5, 5);
-                GalleryInputsTests.Key(headless, Keys.End, 0, 1);
-                GalleryInputsTests.Key(headless, Keys.Left, ModifierKeys.Shift, 4);
+                GalleryInputsTests.Key(headless, KeyCode.End, 0, 1);
+                GalleryInputsTests.Key(headless, KeyCode.Left, ModifierKeys.Shift, 4);
                 Assert.Equal("this", box.GetSelectedText());
 
-                headless.Send(KeyEventKind.Press, 24, ModifierKeys.Control); // Ctrl+X
+                headless.Send(KeyEventKind.Press, KeyCode.ControlX, ModifierKeys.Control);
                 Assert.Equal("this", clip);
                 Assert.Equal("Select part of ", box.GetText());
                 Assert.Null(box.GetSelectedText());
 
-                GalleryInputsTests.Key(headless, Keys.Home, 0, 1);
-                headless.Send(KeyEventKind.Press, 22, ModifierKeys.Control); // Ctrl+V
+                GalleryInputsTests.Key(headless, KeyCode.Home, 0, 1);
+                headless.Send(KeyEventKind.Press, KeyCode.ControlV, ModifierKeys.Control);
                 Assert.Equal("thisSelect part of ", box.GetText());
 
-                GalleryInputsTests.Key(headless, Keys.End, ModifierKeys.Shift, 1);
+                GalleryInputsTests.Key(headless, KeyCode.End, ModifierKeys.Shift, 1);
                 GalleryInputsTests.Type(headless, "!");
                 Assert.Equal("this!", box.GetText());
             }
@@ -112,17 +112,17 @@ public class InputWidgetTests
             using (headless)
             {
                 GalleryInputsTests.Click(headless, box, 5, 5);
-                headless.Send(KeyEventKind.Press, 1, ModifierKeys.Control); // Ctrl+A
+                headless.Send(KeyEventKind.Press, KeyCode.ControlA, ModifierKeys.Control);
                 Assert.Equal("Select all of this", box.GetSelectedText());
 
-                headless.Send(KeyEventKind.Press, 3, ModifierKeys.Control); // Ctrl+C
+                headless.Send(KeyEventKind.Press, KeyCode.ControlC, ModifierKeys.Control);
                 Assert.Equal("Select all of this", clip);
 
                 GalleryInputsTests.Type(headless, "x");
                 Assert.Equal("x", box.GetText());
 
                 box.SetText("");
-                headless.Send(KeyEventKind.Press, 1, ModifierKeys.Control);
+                headless.Send(KeyEventKind.Press, KeyCode.ControlA, ModifierKeys.Control);
                 Assert.Null(box.GetSelectedText());
             }
         }
@@ -149,7 +149,7 @@ public class InputWidgetTests
             box.SetText(new string('w', 100));
             headless.Snapshot();
             Assert.True(box.ScrollStart > 0);
-            GalleryInputsTests.Key(headless, Keys.Home, 0, 1);
+            GalleryInputsTests.Key(headless, KeyCode.Home, 0, 1);
             headless.Snapshot();
             Assert.Equal(0, box.ScrollStart);
         }

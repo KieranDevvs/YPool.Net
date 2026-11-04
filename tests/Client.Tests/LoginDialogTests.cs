@@ -109,7 +109,7 @@ public sealed class LoginDialogTests : IDisposable
         _dialog.ShowRegister();
         _dialog.Fields[0].SetText("bob");
 
-        _dialog.Fields[0].ProcessEvent(new KeyEvent(_dialog.Fields[0], 0, KeyEventKind.Press, Keys.Enter));
+        _dialog.Fields[0].ProcessEvent(new KeyEvent(_dialog.Fields[0], 0, KeyEventKind.Press, KeyCode.Enter));
 
         Assert.Equal(LoginMode.Register, Assert.Single(_submitted).Mode);
     }

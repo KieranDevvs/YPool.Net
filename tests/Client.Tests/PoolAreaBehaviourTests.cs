@@ -275,27 +275,27 @@ public class PoolAreaBehaviourTests
                 headless.Send(MouseEventKind.Up, cueX, cueY);
                 Assert.Same(cue, headless.Container.FocusedComponent);
                 var before = new YVector(cue.Cue.X, cue.Cue.Y);
-                headless.Send(KeyEventKind.ActionPress, Keys.Right);
+                headless.Send(KeyEventKind.ActionPress, KeyCode.Right);
                 // one tap: 8 units of 0.00025 rad, turned about the tip and then re-aimed from the ball's centre
                 // (140 / 150 of it)
                 Assert.InRange(before.AngleFrom(cue.Cue), 0.00186, 0.00188);
-                headless.Send(KeyEventKind.ActionRelease, Keys.Right);
+                headless.Send(KeyEventKind.ActionRelease, KeyCode.Right);
                 // a held key repeats after 220 ms
-                headless.Send(KeyEventKind.ActionPress, Keys.Left);
+                headless.Send(KeyEventKind.ActionPress, KeyCode.Left);
                 now += 100;
                 cue.Animate(now);
                 Assert.Equal(0.0, before.AngleFrom(cue.Cue), 4);
                 now += 200;
                 cue.Animate(now);
                 Assert.InRange(before.AngleFrom(cue.Cue), -0.00188, -0.00186); // repeated once
-                headless.Send(KeyEventKind.ActionRelease, Keys.Left);
+                headless.Send(KeyEventKind.ActionRelease, KeyCode.Left);
                 // down pulls by 2 px a press; space strikes
-                headless.Send(KeyEventKind.ActionPress, Keys.Down);
-                headless.Send(KeyEventKind.ActionPress, Keys.Down);
+                headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+                headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
                 Assert.True(cue.IsPulled);
                 Assert.Equal(4, cue.PullPower);
                 Assert.Equal(4 * 160 / 120, table.Area.PowerBar.Level);
-                headless.Send(KeyEventKind.Press, ' ');
+                headless.Send(KeyEventKind.Press, KeyCode.Space);
                 Assert.Contains("strike", table.Log);
             }
             finally
@@ -318,20 +318,20 @@ public class PoolAreaBehaviourTests
             headless.Send(MouseEventKind.Down, cueX, cueY);
             headless.Send(MouseEventKind.Up, cueX, cueY);
 
-            headless.Send(KeyEventKind.ActionPress, Keys.Down);
-            headless.Send(KeyEventKind.ActionPress, Keys.Down);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
             Assert.Equal(4 * 160 / 120, table.Area.PowerBar.Level);
-            headless.Send(KeyEventKind.ActionPress, Keys.Up);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Up);
             Assert.Equal(2 * 160 / 120, table.Area.PowerBar.Level);
-            headless.Send(KeyEventKind.ActionPress, Keys.Up);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Up);
             Assert.False(cue.IsPulled);
             Assert.Equal(0, cue.PullPower);
             Assert.Equal(0, table.Area.PowerBar.Level);
 
-            headless.Send(KeyEventKind.ActionPress, Keys.Down);
-            headless.Send(KeyEventKind.ActionPress, Keys.Down);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
             Assert.True(table.Area.PowerBar.Level > 0);
-            headless.Send(KeyEventKind.Press, Keys.Escape);
+            headless.Send(KeyEventKind.Press, KeyCode.Escape);
             Assert.False(cue.IsPulled);
             Assert.Equal(cue.RestTip.X, cue.Tip.X);
             Assert.Equal(0, cue.PullPower);

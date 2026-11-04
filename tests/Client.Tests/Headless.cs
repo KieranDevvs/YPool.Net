@@ -47,8 +47,11 @@ internal sealed class Headless : EventOwner, IDisposable
     public void Send(MouseEventKind kind, int x, int y, ModifierKeys modifiers = ModifierKeys.None) =>
         Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y, modifiers));
 
-    public void Send(KeyEventKind kind, int key, ModifierKeys modifiers = ModifierKeys.None) =>
+    public void Send(KeyEventKind kind, KeyCode key, ModifierKeys modifiers = ModifierKeys.None) =>
         Container.DispatchEvent(new KeyEvent(Container, Environment.TickCount64, kind, key, modifiers));
+
+    /// <summary>A character key.</summary>
+    public void Send(KeyEventKind kind, char character, ModifierKeys modifiers = ModifierKeys.None) => Send(kind, (KeyCode)character, modifiers);
 
     /// <summary>Runs timers for <paramref name="milliseconds"/> and paints.</summary>
     public SKBitmap Snapshot(long milliseconds = 30)

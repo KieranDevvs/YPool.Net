@@ -1,13 +1,16 @@
 namespace YPool.Client.Toolkit.Input;
 
 /// <summary>A key, for the component that has the focus.</summary>
-public sealed class KeyEvent(object? target, long timestamp, KeyEventKind kind, int key, ModifierKeys modifiers = ModifierKeys.None)
+public sealed class KeyEvent(object? target, long timestamp, KeyEventKind kind, KeyCode key, ModifierKeys modifiers = ModifierKeys.None)
     : UiEvent(target, timestamp)
 {
     public KeyEventKind Kind { get; } = kind;
 
-    /// <summary>The character typed, or for an action key one of <see cref="Keys"/>.</summary>
-    public int Key { get; } = key;
+    /// <summary>The character typed (see <see cref="Character"/>), or the action key.</summary>
+    public KeyCode Key { get; } = key;
+
+    /// <summary>The character typed (for a <see cref="KeyEventKind.Press"/> or <see cref="KeyEventKind.Release"/>).</summary>
+    public char Character => (char)Key;
 
     public ModifierKeys Modifiers { get; } = modifiers;
 

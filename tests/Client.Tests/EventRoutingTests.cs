@@ -46,8 +46,10 @@ public sealed class EventRoutingTests : IDisposable
 
     private void Dispatch(MouseEventKind kind, int x, int y) => _container.DispatchEvent(new MouseEvent(_container, 1000, kind, x, y));
 
-    private void Dispatch(KeyEventKind kind, int key, ModifierKeys modifiers = ModifierKeys.None) =>
+    private void Dispatch(KeyEventKind kind, KeyCode key, ModifierKeys modifiers = ModifierKeys.None) =>
         _container.DispatchEvent(new KeyEvent(_container, 1000, kind, key, modifiers));
+
+    private void Dispatch(KeyEventKind kind, char character, ModifierKeys modifiers = ModifierKeys.None) => Dispatch(kind, (KeyCode)character, modifiers);
 
     private void Dispatch(bool gotFocus) => _container.DispatchEvent(new FocusEvent(_container, gotFocus));
 
@@ -163,7 +165,7 @@ public sealed class EventRoutingTests : IDisposable
         _right.RequestFocus(false);
         Dispatch(KeyEventKind.Press, 'b', ModifierKeys.Shift);
         Dispatch(KeyEventKind.Release, 'b');
-        Dispatch(KeyEventKind.ActionPress, Keys.Left);
+        Dispatch(KeyEventKind.ActionPress, KeyCode.Left);
 
         Assert.Equal(
         [
@@ -186,8 +188,8 @@ public sealed class EventRoutingTests : IDisposable
         _left.RequestFocus(false);
         _log.Clear();
 
-        Dispatch(KeyEventKind.Press, Keys.Tab);
-        Dispatch(KeyEventKind.Press, Keys.Tab);
+        Dispatch(KeyEventKind.Press, KeyCode.Tab);
+        Dispatch(KeyEventKind.Press, KeyCode.Tab);
 
         Assert.Equal(
         [
@@ -334,7 +336,7 @@ public sealed class EventRoutingTests : IDisposable
 
         return $"{name} {kind}{detail} target={target}{argument}";
 
-        static string KeyDetail(KeyEvent key) => $" key={key.Key}{(key.ShiftDown ? " shift" : "")}";
+        static string KeyDetail(KeyEvent key) => $" key={(int)key.Key}{(key.ShiftDown ? " shift" : "")}";
     }
 
     private interface INamed

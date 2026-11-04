@@ -139,7 +139,7 @@ public class YahooComponent
     {
         var tab = TabTarget;
 
-        if (uiEvent is KeyEvent { Kind: KeyEventKind.Press, Key: Keys.Tab } && tab is not null)
+        if (uiEvent is KeyEvent { Kind: KeyEventKind.Press, Key: KeyCode.Tab } && tab is not null)
         {
             tab.RequestFocus(true);
         }
