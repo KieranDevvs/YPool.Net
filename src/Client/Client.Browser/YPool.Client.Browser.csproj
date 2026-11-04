@@ -15,6 +15,11 @@
     <ProjectReference Include="..\Client\YPool.Client.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The icon in the windows' title bars (the Yahoo! logo, 32 pixels for sharp scaling). -->
+    <EmbeddedResource Include="Assets\window-icon.png" LogicalName="YPool.Client.Browser.Assets.window-icon.png" />
+  </ItemGroup>
+
   <!--
     Without the wasm-tools workload the SDK only warns and ships its stock runtime, without SkiaSharp's native code:
     the page then stops at "Loading YPool..." (TypeInitializationException for SkiaSharp.SKImageInfo). Fail instead.

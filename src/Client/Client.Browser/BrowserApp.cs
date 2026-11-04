@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Themes.Simple;
 using YPool.Client.Audio;
 using YPool.Client.Core.Room;
@@ -37,6 +38,15 @@ internal sealed class BrowserApp : Application
 
     public override void Initialize() => Styles.Add(new SimpleTheme());
 
+    /// <summary>The windows' title bar icon: the Yahoo! logo.</summary>
+    private static Bitmap TitleIcon()
+    {
+        using var stream = typeof(BrowserApp).Assembly.GetManifestResourceStream("YPool.Client.Browser.Assets.window-icon.png")
+            ?? throw new InvalidOperationException("missing the window icon");
+
+        return new Bitmap(stream);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is ISingleViewApplicationLifetime page)
@@ -45,6 +55,7 @@ internal sealed class BrowserApp : Application
             {
                 Zoom = double.TryParse(Parameters.GetValueOrDefault("zoom"), CultureInfo.InvariantCulture, out var zoom) && zoom > 0 ? zoom : 1,
                 TitleFont = new FontFamily(FontFamilyName),
+                TitleIcon = TitleIcon(),
             };
             YahooFrame.WindowSystem = _windows;
             YahooContainer.AdaptiveRepaint = false;

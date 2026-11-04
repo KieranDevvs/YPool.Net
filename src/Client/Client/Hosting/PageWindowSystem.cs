@@ -72,6 +72,9 @@ public sealed class PageWindowSystem : IWindowSystem
     /// <summary>The font of the title bars (the browser has no system fonts).</summary>
     public FontFamily TitleFont { get; set; } = FontFamily.Default;
 
+    /// <summary>The icon at the left of the title bars (none if null).</summary>
+    public IImage? TitleIcon { get; set; }
+
     /// <summary>Called for each window created.</summary>
     public event Action<PageWindow, YahooFrame>? WindowCreated;
 

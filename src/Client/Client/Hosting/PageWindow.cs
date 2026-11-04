@@ -56,6 +56,14 @@ public sealed class PageWindow : INativeWindow
         TitleBar = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(0x00, 0x00, 0x80)), Height = 22 };
         DockPanel.SetDock(CloseButton, Dock.Right);
         TitleBar.Children.Add(CloseButton);
+
+        if (windows.TitleIcon is { } icon)
+        {
+            var iconImage = new Image { Source = icon, Width = 16, Height = 16, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(iconImage, Dock.Left);
+            TitleBar.Children.Add(iconImage);
+        }
+
         TitleBar.Children.Add(_title);
         TitleBar.PointerPressed += OnTitlePressed;
         TitleBar.PointerMoved += OnTitleMoved;
