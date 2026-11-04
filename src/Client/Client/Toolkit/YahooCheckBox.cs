@@ -11,9 +11,6 @@ namespace YPool.Client.Toolkit;
 /// </summary>
 public class YahooCheckBox : YahooControl
 {
-    /// <summary>The 12×12 radio-button circle, in <see cref="ImageReader"/> format (the original's literal).</summary>
-    public const string RadioImageData = "\u000C\u000C\u0005\uFFFF\uFFFF\uFF00\u0000\uFF7F\u7F7F\u00FF\uFFFF\uFFDF\uDFDF\u000F~<n?{'\u007Fc\u007Fx\u001F~'\u007F\u000C\u000F\u0007p\u0007\u000F\u007F\u007FC\u001F\u000Fwg~S\u007Ft\u001F}g~\u001C\u000F\u0007p\u0007\u000F\u0000\u0000\u0000\u0000\u0000\u0000\u0008\u0000\u0004\u0000\u0001 \u0000\u0008\u0000a0`\u0003\u0000\u0000";
-
     /// <summary>The box (or circle) drawn left of the caption.</summary>
     internal YahooRadioGroup Indicator;
 
@@ -50,7 +47,7 @@ public class YahooCheckBox : YahooControl
     {
         NextInGroup = this;
         PreviousInGroup = this;
-        RadioImage = ImageReader.GetImage(RadioImageData);
+        RadioImage = ImageAssets.Load("Toolkit/radio");
 
         if (previous is not null)
         {

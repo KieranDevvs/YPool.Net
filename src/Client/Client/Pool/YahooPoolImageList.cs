@@ -1,3 +1,4 @@
+using System.Linq;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Common.Pool;
@@ -6,11 +7,35 @@ namespace YPool.Client.Pool;
 
 /// <summary>
 /// The pool table's built-in bitmaps (cushions, pockets, ball highlights,
-/// numbers, the english ball, the ghost ball...), decoded once from string literals, plus the per-colour ball
+/// numbers, the english ball, the ghost ball...), loaded once from <c>Assets/Images/Pool</c>, plus the per-colour ball
 /// bases made from the red ball by <see cref="BlackProducer"/> and <see cref="ColoredBallProducer"/>.
 /// </summary>
-public partial class YahooPoolImageList : YahooImageList
+public class YahooPoolImageList : YahooImageList
 {
+    /// <summary>The images, by index: <c>Assets/Images/Pool/&lt;name&gt;.png</c>.</summary>
+    public static readonly string[] Names =
+    [
+        "rb-1-1", "rb-1-2", "rb-1-3", "rb-1-4", "rb-10", "rb-11", "rb-12", "rb-13",
+        "rb-14", "rb-2-1", "rb-2-2", "rb-2-3", "rb-20", "rb-21", "rb-22", "rb-23",
+        "rb-3-1", "rb-3-2", "rb-30", "rb-31", "rb-32", "rb-4-1", "rb-40", "rb-41",
+        "rb-50", "rb0-1", "rb0-2", "rb0-3", "rb0-4", "rb0-5", "rb00", "rb01",
+        "rb02", "rb03", "rb04", "rb05", "rb1-1", "rb1-2", "rb1-3", "rb1-4",
+        "rb10", "rb11", "rb12", "rb13", "rb14", "rb2-1", "rb2-2", "rb2-3",
+        "rb20", "rb21", "rb22", "rb23", "rb3-1", "rb3-2", "rb30", "rb31",
+        "rb32", "rb4-1", "rb40", "rb41", "rb50", "rbs-1-1", "rbs-1-2", "rbs-1-3",
+        "rbs-1-4", "rbs-10", "rbs-11", "rbs-12", "rbs-13", "rbs-14", "rbs-2-1", "rbs-2-2",
+        "rbs-2-3", "rbs-20", "rbs-21", "rbs-22", "rbs-23", "rbs-3-1", "rbs-3-2", "rbs-30",
+        "rbs-31", "rbs-32", "rbs-4-1", "rbs-40", "rbs-41", "rbs-50", "rbs0-1", "rbs0-2",
+        "rbs0-3", "rbs0-4", "rbs0-5", "rbs00", "rbs01", "rbs02", "rbs03", "rbs04",
+        "rbs05", "rbs1-1", "rbs1-2", "rbs1-3", "rbs1-4", "rbs10", "rbs11", "rbs12",
+        "rbs13", "rbs14", "rbs2-1", "rbs2-2", "rbs2-3", "rbs20", "rbs21", "rbs22",
+        "rbs23", "rbs3-1", "rbs3-2", "rbs30", "rbs31", "rbs32", "rbs4-1", "rbs40",
+        "rbs41", "rbs50", "whiteball", "tcdown", "tpdownmiddle", "tpdownright", "tcleft", "tcright",
+        "tpdownleft", "tpupleft", "tcup", "tpupmiddle", "tpupright", "shadow", "english", "englishaim",
+        "englishaimcenter", "fantom", "red", "typerb", "typerbs", "n1", "n2", "n3",
+        "n4", "n5", "n6", "n7", "n8", "n9",
+    ];
+
     /// <summary>For each of the 61 highlight images, its slot in <see cref="SolidRoll"/> /
     /// <see cref="StripeRoll"/> (<c>x * 10 + 50 + y</c> for the offset (x, y) the name encodes).</summary>
     public static readonly int[] RollSlots =
@@ -98,7 +123,7 @@ public partial class YahooPoolImageList : YahooImageList
     }
 
     public YahooPoolImageList()
-        : base(Data)
+        : base(Names.Select(name => $"Pool/{name}"))
     {
         Assign();
     }

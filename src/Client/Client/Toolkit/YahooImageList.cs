@@ -1,20 +1,18 @@
+using System.Collections.Generic;
+using System.Linq;
 using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary>A set of images decoded with <see cref="ImageReader"/>.</summary>
+/// <summary>A set of bundled images (<see cref="ImageAssets"/>), by index.</summary>
 public class YahooImageList
 {
     public PixelImage[] Image;
 
-    public YahooImageList(string[] data)
+    /// <param name="names">The images' names under <c>Assets/Images</c>, e.g. <c>Pool/rb00</c>.</param>
+    public YahooImageList(IEnumerable<string> names)
     {
-        Image = new PixelImage[data.Length];
-
-        for (var i = 0; i < data.Length; i++)
-        {
-            Image[i] = ImageReader.GetImage(data[i]);
-        }
+        Image = [.. names.Select(ImageAssets.Load)];
     }
 
     /// <summary>Releases the images' rendered copies (they are recreated when drawn again).</summary>

@@ -710,7 +710,7 @@ blank C# column is a note on the file's type or inside a member.
 | `YahooBallImage._shadow` | `ybi_c` |
 | `YahooBallImage.SetShadowLayer` | `dp` |
 
-## src/Client/Client/Pool/YahooPoolImageList.Data.cs
+## src/Client/Client/Pool/YahooPoolImageList.Data.cs (removed: the images are PNG files in src/Client/Client/Assets/Images now)
 
 | C# | Original |
 |---|---|
@@ -1758,7 +1758,7 @@ blank C# column is a note on the file's type or inside a member.
 | `Id.Avatar` | `avatar` |
 | `Id.Tables` | `Vector<y.yutils.Table>` |
 
-## src/Client/Client/Toolkit/ImageReader.cs
+## src/Client/Client/Toolkit/ImageReader.cs (removed: the images are PNG files in src/Client/Client/Assets/Images now)
 
 | C# | Original |
 |---|---|
@@ -2941,7 +2941,7 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `Headless.Show` | `pack/addNotify/reshape` |
 
-## tests/Client.Tests/ImageReaderTests.cs
+## tests/Client.Tests/ImageReaderTests.cs (removed: the images are PNG files in src/Client/Client/Assets/Images now)
 
 | C# | Original |
 |---|---|
