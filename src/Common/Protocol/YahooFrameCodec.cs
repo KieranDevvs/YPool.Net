@@ -30,7 +30,7 @@ public static class YahooFrameCodec
         {
             var start = position;
             var kind = (FrameKind)data[position++];
-            YahooFrame? frame;
+            YahooFrame frame;
 
             switch (kind)
             {

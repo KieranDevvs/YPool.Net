@@ -15,6 +15,12 @@ public sealed class JavaDataWriter
 
     public ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, _length);
 
+    /// <summary>
+    /// The bytes written so far, writable in place (for encrypting a finished batch before sending it). Valid
+    /// until the next write or <see cref="Clear"/>.
+    /// </summary>
+    public Memory<byte> WrittenMemory => _buffer.AsMemory(0, _length);
+
     public byte[] ToArray() => WrittenSpan.ToArray();
 
     public void Clear() => _length = 0;

@@ -22,19 +22,21 @@ public sealed class Pocket : YIPoint
     /// <summary>Java <c>c</c>.</summary>
     public int Radius { get; }
 
-    /// <summary>Java <c>My</c>: a small pull towards the pocket centre when the point is near the pocket.</summary>
-    public YIVector PullVector(YIPoint point)
+    // Scratch for AddPullTo. Each table has its own geometry (and so its own pockets), and the physics of one
+    // table runs on one thread at a time, so it is never shared. Pockets aren't part of the snapshot.
+    private readonly YIVector _pull = new();
+
+    /// <summary>
+    /// Java <c>My</c> (the pull is only applied when <see cref="IsNear"/>): adds a small pull towards the pocket
+    /// centre to <paramref name="velocity"/>. Uses a reused vector instead of a new one each sub-step; the vector is
+    /// fully reset first (both cache flags dirty), so the result is the same as Java's fresh one.
+    /// </summary>
+    public void AddPullTo(YIVector velocity, YIPoint point)
     {
-        if (!IsNear(point))
-        {
-            return new YIVector();
-        }
-
-        var pullVector = new YIVector(point, this);
-        pullVector.Normalize();
-        pullVector.Multiply(Pull);
-
-        return pullVector;
+        _pull.SetFrom(point, this);
+        _pull.Normalize();
+        _pull.Multiply(Pull);
+        velocity.Add(_pull);
     }
 
     /// <summary>Java <c>Ny</c>.</summary>

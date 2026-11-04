@@ -712,11 +712,7 @@ public sealed class PoolTableClient : IPoolHandler
             return;
         }
 
-        _room.Send(message =>
-        {
-            message.Byte('+').Byte(Number);
-            body(message);
-        });
+        _room.Send(Number, body);
     }
 
     /// <summary>Java <c>YahooTable.send(char)</c>: a table command without arguments.</summary>

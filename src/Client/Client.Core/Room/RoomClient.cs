@@ -16,6 +16,8 @@ namespace YPool.Client.Core.Room;
 public sealed class RoomClient
 {
     private readonly Action<byte[]> _send;
+    private readonly Message _message = new();
+    private bool _buildingMessage;
     private readonly ClientOptions _options;
     private readonly Dictionary<string, Player> _players = new(StringComparer.Ordinal);
     private readonly HashSet<string> _ignoredNames = new(StringComparer.Ordinal);
@@ -645,10 +647,32 @@ public sealed class RoomClient
             return;
         }
 
-        var message = new Message();
-        build(message);
-        _send(message.ToArray());
+        // One message is reused for every send; a send started while another is being built (not done today)
+        // gets its own.
+        var reuse = !_buildingMessage;
+        var message = reuse ? _message.Reset() : new Message();
+        byte[] payload;
+        _buildingMessage = true;
+
+        try
+        {
+            build(message);
+            payload = message.ToArray();
+        }
+        finally
+        {
+            _buildingMessage = !reuse;
+        }
+
+        _send(payload);
     }
+
+    /// <summary>A command to table <paramref name="table"/>: <c>'+'</c>, the table number, then <paramref name="body"/>.</summary>
+    internal void Send(int table, Action<Message> body) => Send(message =>
+    {
+        message.Byte('+').Byte(table);
+        body(message);
+    });
 
     private bool InRoom => State == RoomState.InRoom;
 

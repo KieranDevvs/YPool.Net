@@ -71,4 +71,11 @@ public sealed class Message
     }
 
     public byte[] ToArray() => _writer.ToArray();
+
+    /// <summary>Empties the message so it can be built again (keeps its buffer).</summary>
+    internal Message Reset()
+    {
+        _writer.Clear();
+        return this;
+    }
 }

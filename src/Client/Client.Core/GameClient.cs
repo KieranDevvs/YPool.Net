@@ -17,10 +17,10 @@ public sealed class GameClient : IAsyncDisposable
     private readonly ServerConnection _connection;
     private int _port = -1;
 
-    private GameClient(ServerConnection connection, RoomClient room)
+    private GameClient(ServerConnection connection, string yport, GameCredentials credentials, ClientOptions? options)
     {
         _connection = connection;
-        Room = room;
+        Room = new RoomClient(yport, credentials, SendToRoom, options);
     }
 
     public RoomClient Room { get; }
@@ -55,18 +55,19 @@ public sealed class GameClient : IAsyncDisposable
         ClientOptions? options = null, CancellationToken cancellationToken = default)
     {
         var connection = await ServerConnection.StartAsync(transport, cancellationToken);
-        GameClient? client = null;
-        var room = new RoomClient(yport, credentials, payload =>
-        {
-            if (client is { _port: >= 0 } openClient)
-            {
-                openClient._connection.Send(openClient._port, payload);
-            }
-        }, options);
-        client = new GameClient(connection, room);
+        var client = new GameClient(connection, yport, credentials, options);
         connection.Open(yport);
 
         return client;
+    }
+
+    /// <summary>The room's messages go out on its channel once the server has opened it.</summary>
+    private void SendToRoom(byte[] payload)
+    {
+        if (_port >= 0)
+        {
+            _connection.Send(_port, payload);
+        }
     }
 
     /// <summary>Processes received messages and runs timers. Returns false once disconnected.</summary>

@@ -12,6 +12,11 @@ public static class ModifiedUtf8
 {
     public static int GetByteCount(string value)
     {
+        if (IsSingleByte(value))
+        {
+            return value.Length;
+        }
+
         var count = 0;
 
         foreach (var character in value)
@@ -24,6 +29,11 @@ public static class ModifiedUtf8
 
     public static int Encode(string value, Span<byte> destination)
     {
+        if (IsSingleByte(value))
+        {
+            return Encoding.ASCII.GetBytes(value, destination);
+        }
+
         var offset = 0;
 
         foreach (var character in value)
@@ -48,9 +58,21 @@ public static class ModifiedUtf8
         return offset;
     }
 
+    /// <summary>
+    /// True when every char is encoded as one byte (U+0001-U+007F). U+0000 is not: it takes two bytes (C0 80).
+    /// </summary>
+    private static bool IsSingleByte(string value) => !value.AsSpan().ContainsAnyExceptInRange('', '');
+
     /// <summary>Decodes exactly like <c>DataInputStream.readUTF</c>; malformed input throws <see cref="FormatException"/>.</summary>
     public static string Decode(ReadOnlySpan<byte> bytes)
     {
+        // Every byte below 0x80 (including 0) decodes to the same char, exactly as ASCII does: the usual case
+        // (names, most chat) needs no per-character loop or builder.
+        if (!bytes.ContainsAnyExceptInRange((byte)0x00, (byte)0x7F))
+        {
+            return Encoding.ASCII.GetString(bytes);
+        }
+
         var builder = new StringBuilder(bytes.Length);
         var position = 0;
 

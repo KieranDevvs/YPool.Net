@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using YPool.Common.Java;
 
 namespace YPool.Common.Pool;
@@ -57,7 +56,6 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
     private YIPoint? _firstContact;
     private int _hintBall;
     private YIVector _unusedVector;
-    private readonly List<string> _messages = [];
 
     /// <summary>Java <c>K</c>: the ball may leave the bounce-free zone this tick (checked for out-of-bounds).</summary>
     public bool NearCushion;
@@ -137,16 +135,6 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         context.BreakBoost = boost;
     }
 
-    public void AppendMessage(string message)
-    {
-        if (_messages.Count > 20)
-        {
-            _messages.RemoveAt(0);
-        }
-
-        _messages.Add(message);
-    }
-
     public void Assign(PoolBall ball)
     {
         Index = ball.Index;
@@ -187,15 +175,18 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                 continue;
             }
 
-            if (pocket.Captures(this))
+            // Captures and IsNear are both a (pure) distance test: computed once.
+            var distance = pocket.Distance(this);
+
+            if (distance < pocket.Radius - 1)
             {
                 DropInto(pocket);
                 break;
             }
 
-            if (pocket.IsNear(this))
+            if (distance <= pocket.Radius + Pocket.Margin)
             {
-                Velocity.Add(pocket.PullVector(this));
+                pocket.AddPullTo(Velocity, this);
             }
         }
     }
@@ -263,8 +254,6 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                 if (!overPocket)
                 {
                     int fromX = X, fromY = Y;
-                    AppendMessage($" outOfBoundFix{this}");
-                    ClearMessages();
                     // Java also computed vel.je().neg2().mul(1.2) here; the result was unused and had no side effects.
                     var towardsCenter = new YIVector(this, GameContext.Geometry.CenterPoint);
                     towardsCenter.Normalize();
@@ -332,12 +321,6 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         }
 
         SpinState.ReduceSpin(GameContext.SideRotationFriction);
-    }
-
-    /// <summary>Java <c>nv</c>.</summary>
-    public void ClearMessages()
-    {
-        _messages.Clear();
     }
 
     /// <summary>
@@ -610,7 +593,6 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         }
 
         Handler?.HandleCollision(3);
-        ClearMessages();
     }
 
     public void Stop()

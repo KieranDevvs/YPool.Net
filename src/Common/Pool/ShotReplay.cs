@@ -151,12 +151,25 @@ public sealed class ShotReplay
             var moved = Pixels(after[3 * i] - (long)before[3 * i], after[3 * i + 1] - (long)before[3 * i + 1]);
             var allowed = 1.5 * Math.Max(fastest, speedAfter[i]) / PoolMath.One + 2.0;
 
-            if (moved > allowed && moved > 2.0
-                && !_events.Any(replayEvent => replayEvent.Tick == tick && replayEvent.Ball == i && replayEvent.IsSuspicious))
+            if (moved > allowed && moved > 2.0 && !HasSuspiciousEvent(tick, i))
             {
                 _events.Add(new ReplayEvent(tick, i, "jump", before[3 * i], before[3 * i + 1], moved));
             }
         }
+    }
+
+    // A loop rather than LINQ: a lambda capturing tick and the loop variable allocated a closure on every tick.
+    private bool HasSuspiciousEvent(int tick, int ball)
+    {
+        foreach (var replayEvent in _events)
+        {
+            if (replayEvent.Tick == tick && replayEvent.Ball == ball && replayEvent.IsSuspicious)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static int[] Frame(PoolGame game)

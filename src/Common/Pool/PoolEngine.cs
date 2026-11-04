@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 namespace YPool.Common.Pool;
 
@@ -174,45 +175,56 @@ public sealed class PoolEngine
             return false;
         }
 
-        var snapshot = new List<PoolBall>(RollingRailBalls);
+        // Iterates a copy (settling a ball changes the lists), rented rather than allocated: this runs every tick
+        // while a pocketed ball rolls along the rail.
+        var count = RollingRailBalls.Count;
+        var snapshot = ArrayPool<PoolBall>.Shared.Rent(count);
+        RollingRailBalls.CopyTo(snapshot);
 
-        for (var j = 0; j < snapshot.Count; j++)
+        try
         {
-            var ball = snapshot[j];
+            for (var j = 0; j < count; j++)
+            {
+                var ball = snapshot[j];
 
-            if (ball.X >= RailEndX)
-            {
-                ball.Stop();
-                RollingRailBalls.Remove(ball);
-                RailBalls.Add(ball);
-                NotifyIfSettled();
-            }
-            else
-            {
-                for (var k = 0; k < RailBalls.Count; k++)
+                if (ball.X >= RailEndX)
                 {
-                    var resting = RailBalls[k];
-                    var time = ball.TimeToBall(resting);
-
-                    if (time >= PoolMath.One)
-                    {
-                        continue;
-                    }
-
-                    ball.Advance(time);
                     ball.Stop();
                     RollingRailBalls.Remove(ball);
                     RailBalls.Add(ball);
                     NotifyIfSettled();
+                }
+                else
+                {
+                    for (var k = 0; k < RailBalls.Count; k++)
+                    {
+                        var resting = RailBalls[k];
+                        var time = ball.TimeToBall(resting);
 
-                    break;
+                        if (time >= PoolMath.One)
+                        {
+                            continue;
+                        }
+
+                        ball.Advance(time);
+                        ball.Stop();
+                        RollingRailBalls.Remove(ball);
+                        RailBalls.Add(ball);
+                        NotifyIfSettled();
+
+                        break;
+                    }
+                }
+
+                if (RollingRailBalls.Contains(ball))
+                {
+                    ball.Advance(PoolMath.One);
                 }
             }
-
-            if (RollingRailBalls.Contains(ball))
-            {
-                ball.Advance(PoolMath.One);
-            }
+        }
+        finally
+        {
+            ArrayPool<PoolBall>.Shared.Return(snapshot, clearArray: true);
         }
 
         return true;
@@ -566,7 +578,11 @@ public sealed class PoolEngine
 
                 if (ball.Distance(other) < PoolMath.IntToFixed(20))
                 {
-                    AddPhysicsLog($"shiftFromIntersect {ball}");
+                    if (LogMessages)
+                    {
+                        AddPhysicsLog($"shiftFromIntersect {ball}");
+                    }
+
                     int fromX = ball.X, fromY = ball.Y;
                     ShiftFromIntersect(ball);
                     _context.Diagnostic?.Invoke(ball, "shift from intersect (was overlapping ball "
