@@ -54,7 +54,6 @@ same state (opt in with environment variables; skipped otherwise):
 # Java reference shots: rig/room_java.txt (signed-in room) and rig/table_java.txt (Create Table → Start)
 YPOOL_LIVE_PORT=12998 YPOOL_LIVE_WEB=http://127.0.0.1:5080/ YPOOL_LIVE_OUT=/tmp \
 YPOOL_LIVE_JAVA=room_java.png YPOOL_LIVE_JAVA_TABLE=table_java.png \
-YPOOL_LIVE_TABLE_MESSAGE="<the top strip message in the Java shot>" \
 dotnet test tests/Client.Tests --filter "FullyQualifiedName~LiveRoomTests"
 ```
 

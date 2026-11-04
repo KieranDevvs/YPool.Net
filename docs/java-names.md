@@ -1395,22 +1395,6 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolTableWindow.CreateArea` | `YahooGamesTable.createArea / YahooPoolTable.createArea` |
 | `PoolTableWindow (pool callbacks subscription)` | `PoolHandler (YahooPoolTable)` |
 
-## src/Client/Client/Table/PoolTopMessageOverlay.cs
-
-| C# | Original |
-|---|---|
-| `PoolTopMessageOverlay` | `y.ycontrols.PoolTopMessageOverlay` |
-| `PoolTopMessageOverlay.RandomSource` | `RANDOM` |
-| `PoolTopMessageOverlay.TextColor` | `TEXT_FG` |
-| `PoolTopMessageOverlay.Messages` | `MESSAGES` |
-| `PoolTopMessageOverlay._content` | `content` |
-| `PoolTopMessageOverlay._bannerHeight` | `bannerHeight` |
-| `PoolTopMessageOverlay._message` | `message` |
-| `PoolTopMessageOverlay.PickFont` | `pickFont` |
-| `PoolTopMessageOverlay.Fits` | `fits` |
-| `PoolTopMessageOverlay.WrapMessage` | `wrapMessage` |
-| `PoolTopMessageOverlay.SplitOnSpaces` | `String.split(" ")` |
-
 ## src/Client/Client/Table/RaisedFrame.cs
 
 | C# | Original |

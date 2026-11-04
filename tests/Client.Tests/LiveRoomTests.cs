@@ -79,7 +79,8 @@ public class LiveRoomTests(ITestOutputHelper output)
     /// <summary>
     /// After signing in, creates a table as the original applet's reference script does (Create Table at (45, 46), then
     /// the Game Options dialog's Start at (484, 483) with its defaults) and compares the table window with
-    /// <c>YPOOL_LIVE_JAVA_TABLE</c> (its top strip message given by <c>YPOOL_LIVE_TABLE_MESSAGE</c>).
+    /// <c>YPOOL_LIVE_JAVA_TABLE</c>, all but the banner strip over its top (<see cref="TableBanner"/>: the Java shot has
+    /// the reference applet's own strip there).
     /// </summary>
     [Fact]
     public void NewTableMatchesBaseline()
@@ -121,11 +122,6 @@ public class LiveRoomTests(ITestOutputHelper output)
 
         Wait(4000);
 
-        if (EnvironmentVariable("YPOOL_LIVE_TABLE_MESSAGE") is { } message)
-        {
-            PoolTopMessageOverlay.NextMessageIndex = Array.IndexOf(PoolTopMessageOverlay.Messages, message);
-        }
-
         var room = host.Applet.Frame.Container!;
         long when = 100000;
 
@@ -156,7 +152,7 @@ public class LiveRoomTests(ITestOutputHelper output)
         {
             using var expected = Rendering.Load(java);
             output.WriteLine(Rendering.SaveComparison(expected, table, "live_table"));
-            var differences = Rendering.Differences(expected, table);
+            var differences = Rendering.Differences(expected, table).Where(pixel => pixel.Y >= TableBanner.Image.Height).ToList();
             output.WriteLine($"differences: {differences.Count}{(differences.Count > 0 ? $" bbox x {differences.Min(pixel => pixel.X)}-{differences.Max(pixel => pixel.X)} y {differences.Min(pixel => pixel.Y)}-{differences.Max(pixel => pixel.Y)}" : "")}");
             Assert.Empty(differences);
         }

@@ -208,6 +208,15 @@ file sealed class App : Application
         };
     }
 
+    /// <summary>The windows' icon: the Yahoo! logo.</summary>
+    private static WindowIcon WindowIcon()
+    {
+        using var stream = typeof(App).Assembly.GetManifestResourceStream("YPool.Client.Desktop.Assets.ypool.png")
+            ?? throw new InvalidOperationException("missing the window icon");
+
+        return new WindowIcon(stream);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -216,8 +225,11 @@ file sealed class App : Application
             var windows = new AvaloniaWindowSystem { Zoom = zoom };
             Window? roomWindow = null;
             Window? recorderWindow = null;
+            var icon = WindowIcon();
             windows.WindowCreated += (window, frame) =>
             {
+                window.Icon = icon;
+
                 if (frame is RoomFrame)
                 {
                     roomWindow = window;

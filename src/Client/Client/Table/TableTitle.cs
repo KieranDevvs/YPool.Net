@@ -8,7 +8,7 @@ namespace YPool.Client.Table;
 
 /// <summary>
 /// With popup tables off (the usual case), opens the table's own window
-/// (<see cref="YahooTableFrame"/>: the window content with the <see cref="PoolTopMessageOverlay"/> over its top)
+/// (<see cref="YahooTableFrame"/>: the window content with the <see cref="TableBanner"/> over its top)
 /// and keeps its title ("Game: … - Room: … - Table: n - Host: …") up to date.
 /// </summary>
 public class TableTitle : IYahooGamesTableListener
@@ -45,12 +45,12 @@ public class TableTitle : IYahooGamesTableListener
         _table = null;
     }
 
-    /// <remarks>The original added the overlay only for pool tables; every table here is a pool table.</remarks>
+    /// <remarks>The original added the banner only for pool tables; every table here is a pool table.</remarks>
     public void HandleCreateFrame()
     {
         _frame = new YahooTableFrame(_table!);
         _frame.Container!.Add(_table!.GetTableControlContainer(), 1, 1, 0, 0, true);
-        _frame.Container.Add(new PoolTopMessageOverlay(_table.GetTableControlContainer(), 64), 0, 0, true);
+        _frame.Container.Add(new TableBanner(_table.GetTableControlContainer(), TableBanner.Image.Height), 0, 0, true);
         _frame.SetDefaultAction(_table.DefaultButton);
         _frame.Pack();
         _frame.SetVisible(true);

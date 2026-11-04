@@ -16,7 +16,6 @@ public class TableBehaviourTests
 {
     private static FakeGamesTable NewTable(RoomTestHost host, Dictionary<string, string>? props = null)
     {
-        PoolTopMessageOverlay.NextMessageIndex = 0;
         var background = new RgbColor(0x679566);
         FakeGamesTable.SeatPlace[] seats = [new(169, 69, background), new(449, 69, background)];
         var table = new FakeGamesTable(host.Applet, 1, props ?? GalleryTableTests.Props("table"), (603, 359, new RgbColor(0x143113)), (90, 68), seats);
@@ -319,15 +318,10 @@ public class TableBehaviourTests
     }
 
     [Fact]
-    public void OverlayPicksAMessageAndFillsTheTop()
+    public void BannerFillsTheTop()
     {
         var content = new YahooComponent(693, 400);
-        PoolTopMessageOverlay.NextMessageIndex = 5;
-        var overlay = new PoolTopMessageOverlay(content, 64);
-        Assert.Equal(PoolTopMessageOverlay.Messages[5], overlay.Message);
-        Assert.Null(PoolTopMessageOverlay.NextMessageIndex);
-        Assert.Contains(new PoolTopMessageOverlay(content, 64).Message, PoolTopMessageOverlay.Messages);
-        Assert.Equal(200, PoolTopMessageOverlay.Messages.Length);
-        Assert.Equal((693, 64), (overlay.GetPreferredWidth(), overlay.GetPreferredHeight()));
+        var banner = new TableBanner(content, TableBanner.Image.Height);
+        Assert.Equal((693, 64), (banner.GetPreferredWidth(), banner.GetPreferredHeight()));
     }
 }

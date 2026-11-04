@@ -14,12 +14,13 @@ using YPool.Server.Tests;
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// Table window scenes (the whole window content of a pool table: banner overlay, buttons column, seats, status
-/// line, chat, player list; the table dialogs) built with the ported controls around <see cref="FakeGamesTable"/>,
-/// against the original applet's table window (tools/ui-reference/GalleryTable.java), pixel for pixel. The pool area
-/// is replaced by a placeholder of the same size; its rectangle is left out
-/// of the comparison, except for the seats and dialogs drawn over it. Its English control, lent to the buttons
-/// column in small windows, is left out too. The rectangles come from the recorded run (table_*.txt).
+/// Table window scenes (the whole window content of a pool table: buttons column, seats, status line, chat, player
+/// list; the table dialogs) built with the ported controls around <see cref="FakeGamesTable"/>, against the original
+/// applet's table window (tools/ui-reference/GalleryTable.java), pixel for pixel. The pool area is replaced by a
+/// placeholder of the same size; its rectangle is left out of the comparison, except for the seats and dialogs drawn
+/// over it. Its English control, lent to the buttons column in small windows, is left out too, and so is the banner
+/// strip over the top (<see cref="TableBanner"/>; the reference draws its own strip there, and
+/// <see cref="BannerIsDrawnOverTheTop"/> checks it). The rectangles come from the recorded run (table_*.txt).
 /// </summary>
 [Collection("windows")]
 public class GalleryTableTests(ITestOutputHelper output)
@@ -128,7 +129,6 @@ public class GalleryTableTests(ITestOutputHelper output)
         var seats = info.Where(pair => pair.Key.StartsWith("seat", StringComparison.Ordinal)).OrderBy(pair => pair.Key)
             .Select(pair => new FakeGamesTable.SeatPlace(pair.Value[0].X, pair.Value[0].Y, pair.Value[0].Background)).ToArray();
         (int, int)? english = info.TryGetValue("english", out var englishRectangles) ? (englishRectangles[0].PreferredWidth, englishRectangles[0].PreferredHeight) : null;
-        PoolTopMessageOverlay.NextMessageIndex = scene.Contains("longmsg", StringComparison.Ordinal) ? 49 : 0;
 
         return new FakeGamesTable(host.Applet, 1, Props(scene), (area.PreferredWidth, area.PreferredHeight, area.Background), (area.X, area.Y), seats, english);
     }
@@ -153,7 +153,7 @@ public class GalleryTableTests(ITestOutputHelper output)
         Chat(table, host);
         var applet = host.Applet;
 
-        switch (scene.Replace("_longmsg", "", StringComparison.Ordinal))
+        switch (scene)
         {
             case "table_one":
                 Sit(table, host, 0, "minnesota_fats", 3);
@@ -216,7 +216,6 @@ public class GalleryTableTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("table_watch")]
-    [InlineData("table_watch_longmsg")]
     [InlineData("table_one")]
     [InlineData("table_both")]
     [InlineData("table_ready")]
@@ -253,7 +252,8 @@ public class GalleryTableTests(ITestOutputHelper output)
         var english = info.GetValueOrDefault("english")?[0];
 
         bool Excluded(int x, int y) =>
-            (area.Contains(x, y) && !compared.Any(rectangle => rectangle.Contains(x, y))) || (english is not null && english.Contains(x, y));
+            (area.Contains(x, y) && !compared.Any(rectangle => rectangle.Contains(x, y))) || (english is not null && english.Contains(x, y))
+            || y < TableBanner.Image.Height;
 
         var differences = Rendering.Differences(expected, actual).Where(pixel => !Excluded(pixel.X, pixel.Y)).ToList();
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
@@ -265,6 +265,35 @@ public class GalleryTableTests(ITestOutputHelper output)
 
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
         Assert.Empty(differences);
+    }
+
+    /// <summary>The banner is drawn at the top left of the table window, its transparent pixels showing the window's background.</summary>
+    [Fact]
+    public void BannerIsDrawnOverTheTop()
+    {
+        const string scene = "table_watch";
+        var info = ReadInfo(scene);
+        using var host = NewHost(small: false);
+        var table = Build(scene, host, info);
+        var frame = table.Listener<TableTitle>()!.Frame!;
+        frame.Container!.RequestRepaint();
+        using var actual = host.Paint(frame);
+        var banner = TableBanner.Image;
+        var background = actual.GetPixel(banner.Width + 10, banner.Height / 2);
+        var differences = 0;
+
+        for (var y = 0; y < banner.Height; y++)
+        {
+            for (var x = 0; x < banner.Width; x++)
+            {
+                var pixel = banner.GetPixel(x, y);
+                var expected = (uint)(pixel >>> 24) == 0 ? (uint)background : (uint)pixel | 0xff000000;
+                differences += (uint)actual.GetPixel(x, y) == expected ? 0 : 1;
+            }
+        }
+
+        Assert.Equal((banner.Width, banner.Height), (394, 64));
+        Assert.Equal(0, differences);
     }
 
     [Fact]
