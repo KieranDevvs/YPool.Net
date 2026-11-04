@@ -12,13 +12,8 @@ namespace YPool.Client.Pool;
 /// </summary>
 public class Aim : YahooComponent
 {
-    public const int StyleAuto = 0;
-    public const int StyleOutline = 1;
-    public const int StyleGreenOutline = 2;
-    public const int StyleRedOutline = 3;
-    public const int StyleGhostImage = 4;
 
-    /// <summary>Today's date for <see cref="StyleAuto"/> (Java <c>new Date()</c>); a hook for tests.</summary>
+    /// <summary>Today's date for <see cref="AimMarkerStyle.Auto"/> (Java <c>new Date()</c>); a hook for tests.</summary>
     public static Func<DateTime> Now = () => DateTime.Now;
 
     /// <summary>Java <c>a_e</c>: the guide lines' colour.</summary>
@@ -33,7 +28,7 @@ public class Aim : YahooComponent
     /// <summary>Java <c>a_g</c>: the ghost ball's diameter.</summary>
     private readonly int _ghostSize;
 
-    private int _markerStyle;
+    private AimMarkerStyle _markerStyle;
 
     /// <summary>Java <c>table</c>.</summary>
     private readonly IPoolAreaHandler _table;
@@ -55,7 +50,7 @@ public class Aim : YahooComponent
 
         _ghostImage = YahooPoolImageList.LoadImages().GhostBall;
         _ghostSize = 20;
-        _markerStyle = StyleGhostImage;
+        _markerStyle = AimMarkerStyle.GhostImage;
 
         _table = table;
         SetTransparent(true);
@@ -84,7 +79,7 @@ public class Aim : YahooComponent
     /// <summary>The ghost ball positions (for tests).</summary>
     public IReadOnlyList<YPoint> Path => _path;
 
-    public int MarkerStyle
+    public AimMarkerStyle MarkerStyle
     {
         get => _markerStyle;
         set
@@ -94,9 +89,9 @@ public class Aim : YahooComponent
         }
     }
 
-    private int GetResolvedMarkerStyle()
+    private AimMarkerStyle GetResolvedMarkerStyle()
     {
-        if (_markerStyle != StyleAuto)
+        if (_markerStyle != AimMarkerStyle.Auto)
         {
             return _markerStyle;
         }
@@ -111,16 +106,16 @@ public class Aim : YahooComponent
         // keeps the default outlined marker.
         if (month == 1 && day == 14 || month == 5 && day == 3 || month == 9 && day == 31 || month == 0 && day == 1)
         {
-            return StyleGhostImage;
+            return AimMarkerStyle.GhostImage;
         }
 
-        return StyleOutline;
+        return AimMarkerStyle.Outline;
     }
 
-    private RgbColor GetMarkerColor(int style) => style switch
+    private RgbColor GetMarkerColor(AimMarkerStyle style) => style switch
     {
-        StyleRedOutline => RgbColor.Red,
-        StyleGreenOutline => _green,
+        AimMarkerStyle.RedOutline => RgbColor.Red,
+        AimMarkerStyle.GreenOutline => _green,
         _ => RgbColor.White,
     };
 
@@ -142,7 +137,7 @@ public class Aim : YahooComponent
                 var point = _path[i];
                 var style = GetResolvedMarkerStyle();
 
-                if (style == StyleGhostImage && _ghostImage is not null)
+                if (style == AimMarkerStyle.GhostImage && _ghostImage is not null)
                 {
                     g.DrawImage(_ghostImage, (int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
                 }
@@ -151,7 +146,7 @@ public class Aim : YahooComponent
                     g.SetColor(GetMarkerColor(style));
                     g.DrawOval((int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
 
-                    if (style == StyleGreenOutline)
+                    if (style == AimMarkerStyle.GreenOutline)
                     {
                         g.DrawOval((int)point.X - (_ghostSize - 2) / 2, (int)point.Y - (_ghostSize - 2) / 2, _ghostSize - 2, _ghostSize - 2);
                     }

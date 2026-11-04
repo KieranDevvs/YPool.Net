@@ -7,9 +7,6 @@ namespace YPool.Client.Toolkit;
 public class YahooLabel : YahooComponent
 {
     /// <summary>Java <c>yl_a</c> / <c>yl_b</c> / <c>yl_c</c>.</summary>
-    public const int AlignCenter = 0;
-    public const int AlignLeft = 1;
-    public const int AlignRight = 2;
 
     /// <summary>Java <c>yl_d</c>: padding on every side.</summary>
     public const int Padding = 2;
@@ -18,7 +15,7 @@ public class YahooLabel : YahooComponent
     protected string[] Lines = [""];
     private string? _caption;
     private readonly int _fixedWidth;
-    private readonly int _textAlign;
+    private readonly TextAlignment _textAlign;
     protected Font LabelFont = DefaultFont;
 
     /// <summary>Java <c>k</c>: false draws the label greyed (hatched over).</summary>
@@ -30,31 +27,31 @@ public class YahooLabel : YahooComponent
     }
 
     public YahooLabel(string caption)
-        : this(caption, AlignLeft)
+        : this(caption, TextAlignment.Left)
     {
     }
 
     public YahooLabel(string caption, FontMetrics? fontMetrics)
-        : this(caption, AlignLeft, fontMetrics)
+        : this(caption, TextAlignment.Left, fontMetrics)
     {
     }
 
-    public YahooLabel(string caption, int textAlign)
+    public YahooLabel(string caption, TextAlignment textAlign)
         : this(caption, textAlign, -1, null)
     {
     }
 
-    public YahooLabel(string caption, int textAlign, FontMetrics? fontMetrics)
+    public YahooLabel(string caption, TextAlignment textAlign, FontMetrics? fontMetrics)
         : this(caption, textAlign, -1, fontMetrics)
     {
     }
 
-    public YahooLabel(string caption, int textAlign, int fixedWidth)
+    public YahooLabel(string caption, TextAlignment textAlign, int fixedWidth)
         : this(caption, textAlign, fixedWidth, null)
     {
     }
 
-    public YahooLabel(string caption, int textAlign, int fixedWidth, FontMetrics? fontMetrics)
+    public YahooLabel(string caption, TextAlignment textAlign, int fixedWidth, FontMetrics? fontMetrics)
         : base(true)
     {
         _textAlign = textAlign;
@@ -95,7 +92,7 @@ public class YahooLabel : YahooComponent
     }
 
     /// <summary>Java <c>Oo</c>: font by index into the font list.</summary>
-    public void SetFont(int fontListIndex, int style, int size)
+    public void SetFont(int fontListIndex, FontStyle style, int size)
     {
         LabelFont = new Font(Font.FontList[fontListIndex], style, size);
         Invalidate();
@@ -112,8 +109,8 @@ public class YahooLabel : YahooComponent
 
         foreach (var line in Lines)
         {
-            var x = _textAlign == AlignCenter ? (Width - metrics.StringWidth(line)) / 2
-                : _textAlign == AlignLeft ? Padding
+            var x = _textAlign == TextAlignment.Center ? (Width - metrics.StringWidth(line)) / 2
+                : _textAlign == TextAlignment.Left ? Padding
                 : Width - Padding - metrics.StringWidth(line);
             DrawString(g, line, x, y);
             y += metrics.Height;

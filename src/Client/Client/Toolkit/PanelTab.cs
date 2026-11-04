@@ -6,7 +6,7 @@ namespace YPool.Client.Toolkit;
 /// <summary>Java <c>_cls28</c>: the tab of a <see cref="YahooPannel"/>, in 8-point text.</summary>
 public class PanelTab : YahooComponent
 {
-    private readonly Font _font = new(DefaultFont.Name, Font.Plain, 8);
+    private readonly Font _font = new(DefaultFont.Name, FontStyle.Plain, 8);
     private readonly YahooPannel _panel;
     private int _width;
     private int _height;

@@ -15,7 +15,7 @@ public class YahooComponent
     public static readonly RgbColor DefaultColor = new(128);
 
     /// <summary>Dialog, plain, 13.</summary>
-    public static readonly Font DefaultFont = new(Font.FontList[0], Font.Plain, 13);
+    public static readonly Font DefaultFont = new(Font.FontList[0], FontStyle.Plain, 13);
 
     /// <summary>Java <c>a</c>: paints no background of its own (see <see cref="PaintBackground"/>).</summary>
     public bool Transparent;

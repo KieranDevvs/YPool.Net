@@ -25,7 +25,7 @@ public class PrimitiveTests(ITestOutputHelper output)
             switch (fields[0])
             {
                 case "color": graphics.SetColor(new RgbColor(ParseField(1), ParseField(2), ParseField(3))); break;
-                case "font": graphics.SetFont(new Font(fields[1], ParseField(2), ParseField(3))); break;
+                case "font": graphics.SetFont(new Font(fields[1], (FontStyle)ParseField(2), ParseField(3))); break;
                 case "size": break;
                 default:
                     if (!draw && k > 1)

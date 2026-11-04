@@ -30,6 +30,14 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | statics of `PoolBall`, `PoolEngine`, `PoolSetup`, `Obstacle` | `PoolContext` | see divergences |
 | `java.awt.Event` (one class, an int `id`) | `Client.Toolkit.Input.UiEvent` and its typed events: `MouseEvent` (`MouseEventKind`), `KeyEvent` (`KeyEventKind`), `ActionEvent`, `ListSelectEvent`, `FocusEvent`, `WindowCloseEvent`, `DragDropEvent`, `ScrollEvent` | ids map to types/kinds: `MOUSE_DOWN`… → `MouseEventKind`, `KEY_PRESS`/`KEY_ACTION` → `KeyEventKind.Press`/`ActionPress`, `ACTION_EVENT` → `ActionEvent`, `LIST_SELECT` → `ListSelectEvent`, `GOT_FOCUS`/`LOST_FOCUS` → `FocusEvent.Gained`, `WINDOW_DESTROY` → `WindowCloseEvent`, the toolkit's 605 → `ScrollEvent`, its drop → `DragDropEvent` |
 | `Event.SHIFT_MASK`… / `Event.HOME`… | `Input.ModifierKeys` (flags) / `Input.Keys` | `Event.arg` is `ActionEvent.Argument` (the drag image is `MouseEvent.DraggedImage`, the cue's pull length `ActionEvent.Amount`); `Event.when` is `Timestamp` |
+| `java.awt.Color`, `Font`, `FontMetrics`, `Graphics`, `Image`, `Polygon`, `Rectangle` | `Client.Drawing.RgbColor`, `Font`, `FontMetrics`, `Graphics`, `PixelImage`, `Polygon`, `PixelRectangle` | the ports' namespace was `Awt`; Java2D's path filler is `PathRenderer` |
+| `java.awt.Component` (the applet's and windows' event handling) | `Toolkit.EventOwner` | |
+| `Font.PLAIN`/`BOLD`/`ITALIC` | `Drawing.FontStyle` (flags) | |
+| the label's alignment and the scroll bar's orientation ints | `Toolkit.TextAlignment`, `Toolkit.ScrollBarOrientation` | |
+| the aim's marker style ints | `Pool.AimMarkerStyle` | |
+| `getX()`/`setX(…)`, `isX()` accessor methods | properties `X`, `IsX` | the converted ones are listed in `tools/CodeStyle/properties.tsv`; accessors that compute stay methods |
+| `PoolSetup.getProperty("SLOTS")` and the other string keys | `PoolContext.Geometry` members (`Pockets`, `Obstacles`, `PlayArea`…); `INIT_TIME_PER_MOVE` is `PoolGame.InitialTimePerMove` | |
+| `String.trim` (Java's) | `Room.TextTrimming.Trim` | trims everything up to U+0020 |
 
 ## Fields
 

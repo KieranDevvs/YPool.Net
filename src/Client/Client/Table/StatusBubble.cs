@@ -38,7 +38,7 @@ public class StatusBubble : CenteredControl
         Add(padded, 1, 1, 0, 0);
         SetTransparent(true);
         padded.SetTransparent(true);
-        _label = new YahooLabel("", YahooLabel.AlignCenter);
+        _label = new YahooLabel("", TextAlignment.Center);
 
         if (!framed)
         {

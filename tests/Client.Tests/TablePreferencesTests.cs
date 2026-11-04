@@ -231,7 +231,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
         var aimer = window.PoolArea.PoolAimer;
         Assert.Equal(3, window.GhostStyleComboBox.ItemIndex);
 
-        int[] styles = [Aim.StyleOutline, Aim.StyleGreenOutline, Aim.StyleRedOutline, Aim.StyleGhostImage];
+        AimMarkerStyle[] styles = [AimMarkerStyle.Outline, AimMarkerStyle.GreenOutline, AimMarkerStyle.RedOutline, AimMarkerStyle.GhostImage];
 
         for (var i = 0; i < styles.Length; i++)
         {

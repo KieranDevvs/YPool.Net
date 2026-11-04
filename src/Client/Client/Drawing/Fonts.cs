@@ -18,7 +18,7 @@ public static class Fonts
         _ => "LiberationSans",
     };
 
-    public static SKTypeface Get(string name, int style) => Cache.GetOrAdd((FileFamily(name), style & 3), key =>
+    public static SKTypeface Get(string name, FontStyle style) => Cache.GetOrAdd((FileFamily(name), (int)style & 3), key =>
     {
         var resource = $"YPool.Client.Assets.Fonts.{key.Item1}-{StyleNames[key.Item2]}.ttf";
         using var stream = typeof(Fonts).Assembly.GetManifestResourceStream(resource);

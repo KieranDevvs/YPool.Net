@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using YPool.Client.Drawing;
 using YPool.Client.Core.Room;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
@@ -29,13 +29,13 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     private readonly ShotRecorder _recorder;
     private readonly YahooControl _tableSlot = new();
     private readonly YahooButton _first, _previous, _next, _last;
-    private readonly YahooLabel _position = new("", YahooLabel.AlignCenter, 220);
+    private readonly YahooLabel _position = new("", TextAlignment.Center, 220);
     private readonly YahooButton _before, _after, _server, _play, _step;
     private readonly YahooCheckBox _slow;
-    private readonly YahooLabel _tick = new("", YahooLabel.AlignLeft, 160);
+    private readonly YahooLabel _tick = new("", TextAlignment.Left, 160);
     private readonly YahooListBox _details;
     private readonly YahooCheckBox _record;
-    private readonly YahooLabel _memory = new("", YahooLabel.AlignLeft, 300);
+    private readonly YahooLabel _memory = new("", TextAlignment.Left, 300);
     private readonly YahooButton _exportShot, _exportAll, _open, _clear;
     private readonly TimerEntry _timer;
 

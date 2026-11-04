@@ -98,10 +98,10 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
 
         _window.Aimer.GhostStyle = _window.GhostStyleComboBox.ItemIndex switch
         {
-            0 => Aim.StyleOutline,
-            1 => Aim.StyleGreenOutline,
-            2 => Aim.StyleRedOutline,
-            _ => Aim.StyleGhostImage,
+            0 => AimMarkerStyle.Outline,
+            1 => AimMarkerStyle.GreenOutline,
+            2 => AimMarkerStyle.RedOutline,
+            _ => AimMarkerStyle.GhostImage,
         };
     }
 

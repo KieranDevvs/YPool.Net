@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Drawing;
 using YPool.Client.Core.Room;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
@@ -512,7 +512,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public int GetAvatarHeight(int seat) => 23;
 
-    public Font GetSeatFont(int seat) => new(Font.FontList[0], Font.Bold, 14);
+    public Font GetSeatFont(int seat) => new(Font.FontList[0], FontStyle.Bold, 14);
 
     public void HandleInformation(int index)
     {

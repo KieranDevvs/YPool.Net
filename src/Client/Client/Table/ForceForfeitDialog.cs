@@ -54,25 +54,25 @@ public class ForceForfeitDialog : YahooDialog
         PlayerAbandonedLabel = new YahooLabel($"{applet.LookupString(0x66500c5b)}{text}{applet.LookupString(0x66500133)}");
         Add(PlayerAbandonedLabel, 2, 1, 0, 0);
 
-        var label = new YahooLabel(applet.LookupString(0x66500130), YahooLabel.AlignRight);
+        var label = new YahooLabel(applet.LookupString(0x66500130), TextAlignment.Right);
         Add(label, 12, 2, 1, 1, 1, 0, 1);
         ForceForfeitLabel = new YahooLabel($"{applet.LookupString(0x6650012c)}{text}{applet.LookupString(0x66500129)}");
         Add(ForceForfeitLabel, 18, 2, 2, 1, 1, 1, 1);
 
-        label = new YahooLabel(applet.LookupString(0x6650012e), YahooLabel.AlignRight);
+        label = new YahooLabel(applet.LookupString(0x6650012e), TextAlignment.Right);
         Add(label, 12, 2, 1, 1, 1, 0, 2);
         label = new YahooLabel(applet.LookupString(0x66500134));
         Add(label, 18, 1, 2, 1, 1, 1, 2);
 
         if (table.CanSave())
         {
-            label = new YahooLabel(applet.LookupString(0x66500135), YahooLabel.AlignRight);
+            label = new YahooLabel(applet.LookupString(0x66500135), TextAlignment.Right);
             Add(label, 12, 2, 1, 1, 1, 0, 3);
             label = new YahooLabel(applet.LookupString(0x66500132));
             Add(label, 18, 1, 2, 1, 1, 1, 3);
         }
 
-        label = new YahooLabel(applet.LookupString(0x66500137), YahooLabel.AlignRight);
+        label = new YahooLabel(applet.LookupString(0x66500137), TextAlignment.Right);
         Add(label, 12, 2, 1, 1, 1, 0, 4);
         WaitForLabel = new YahooLabel($"{applet.LookupString(0x6650012b)}{text}{applet.LookupString(0x6650012a)}");
         Add(WaitForLabel, 18, 1, 2, 1, 1, 1, 4);

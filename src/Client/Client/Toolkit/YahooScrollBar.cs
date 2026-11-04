@@ -12,11 +12,6 @@ namespace YPool.Client.Toolkit;
 public class YahooScrollBar : YahooComponent
 {
 
-    /// <summary>Orientation 0.</summary>
-    public const int Horizontal = 0;
-
-    /// <summary>Orientation 1.</summary>
-    public const int Vertical = 1;
 
     /// <summary>Java <c>e</c>: the value, relative to the minimum.</summary>
     private int _value;
@@ -33,8 +28,8 @@ public class YahooScrollBar : YahooComponent
     /// <summary>Java <c>i</c>: maximum − minimum.</summary>
     private int _range;
 
-    /// <summary>Java <c>j</c>: <see cref="Horizontal"/> or <see cref="Vertical"/>.</summary>
-    private readonly int _orientation;
+    /// <summary>Java <c>j</c>: <see cref="ScrollBarOrientation"/>.</summary>
+    private readonly ScrollBarOrientation _orientation;
 
     /// <summary>Java <c>k</c>: the length along the bar.</summary>
     private int _length;
@@ -60,13 +55,13 @@ public class YahooScrollBar : YahooComponent
     /// <summary>Java <c>r1</c>: where the thumb drag started on the track (-1: not dragging).</summary>
     private int _dragStart = -1;
 
-    public YahooScrollBar(int orientation)
+    public YahooScrollBar(ScrollBarOrientation orientation)
     {
         _orientation = orientation;
         SetForeColor(RgbColor.LightGray);
     }
 
-    public int Orientation => _orientation;
+    public ScrollBarOrientation Orientation => _orientation;
 
     /// <summary>Java <c>a</c>: keeps the value within 0 … range − visible.</summary>
     private void Clamp()
@@ -98,7 +93,7 @@ public class YahooScrollBar : YahooComponent
             for (var j = 0; j < 4; j++)
             {
                 var x = 5 + j;
-                graphics.MirrorLine(0, 0, x, 7 - j, x, 7 + j, _length, 15, _orientation + 2 * i);
+                graphics.MirrorLine(0, 0, x, 7 - j, x, 7 + j, _length, 15, (int)_orientation + 2 * i);
             }
         }
     }
@@ -122,7 +117,7 @@ public class YahooScrollBar : YahooComponent
     {
         graphics.SetColor(GetFaceColor());
 
-        if (_orientation == Horizontal)
+        if (_orientation == ScrollBarOrientation.Horizontal)
         {
             graphics.FillRectangle(position, 0, length, 15);
             DrawBox(graphics, position, 0, length, 15, pressed);
@@ -159,7 +154,7 @@ public class YahooScrollBar : YahooComponent
     {
         graphics.SetColor(GetForeColor());
 
-        if (_orientation == Vertical)
+        if (_orientation == ScrollBarOrientation.Vertical)
         {
             YahooButton.DrawHatch(graphics, 0, 14, 14, _trackLength + 1);
             graphics.SetColor(RgbColor.Black);
@@ -231,7 +226,7 @@ public class YahooScrollBar : YahooComponent
 
     public override int GetPreferredHeight() => _orientation != 0 ? 38 : 15;
 
-    public override int GetPreferredWidth() => _orientation != 1 ? 38 : 15;
+    public override int GetPreferredWidth() => _orientation != ScrollBarOrientation.Vertical ? 38 : 15;
 
     /// <summary>
     /// Java <c>h</c>: a press at <paramref name="position"/> along the track (negative: on the first arrow). Starts a

@@ -19,7 +19,7 @@ public sealed class Graphics : IDisposable
     private readonly SKCanvas _canvas;
     private readonly RenderSettings _settings;
     private readonly float _scale;
-    private static readonly Font DefaultFont = new("Dialog", Font.Plain, 12);
+    private static readonly Font DefaultFont = new("Dialog", FontStyle.Plain, 12);
 
     // The paints are created by the root graphics and shared by every graphics created from it (each call sets
     // every property it depends on), so painting a component tree doesn't create two native paints per child.

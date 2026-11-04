@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
-using YPool.Client.Drawing;
 using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
@@ -60,8 +60,8 @@ public sealed class LoginDialog : YahooDialog, ILoginView
         Add(RegisterChoice, 17, 0, 0, 2, 1, 0, 2);
         Add(ChangePasswordChoice, 17, 0, 0, 2, 1, 0, 3);
 
-        _message = new YahooLabel("", YahooLabel.AlignLeft, MessageWidth);
-        _message.SetFont(0, Font.Bold, 12);
+        _message = new YahooLabel("", TextAlignment.Left, MessageWidth);
+        _message.SetFont(0, FontStyle.Bold, 12);
         Add(_message, 17, 0, 0, 2, 1, 0, 4);
 
         // Each label, and the primary button, is as wide as its longest caption in any form, so switching forms
@@ -74,7 +74,7 @@ public sealed class LoginDialog : YahooDialog, ILoginView
 
         for (var i = 0; i < FieldCount; i++)
         {
-            _labels[i] = new YahooLabel("", YahooLabel.AlignLeft, labelWidth);
+            _labels[i] = new YahooLabel("", TextAlignment.Left, labelWidth);
             _fields[i] = new YahooTextBox(timers, FieldWidth);
             var row = new YahooControl(0);
             row.Add(_labels[i], 17, 0, 1, 1, 1, 0, 0);
@@ -92,7 +92,7 @@ public sealed class LoginDialog : YahooDialog, ILoginView
         var buttonWidth = Widest(
             ControlText("enter_room", "Enter Room"), ControlText("create_account", "Create Account"),
             ControlText("update_password", "Update Password"));
-        _primaryCaption = new YahooLabel("", YahooLabel.AlignCenter, buttonWidth);
+        _primaryCaption = new YahooLabel("", TextAlignment.Center, buttonWidth);
         PrimaryButton = new YahooButton(_primaryCaption);
         CancelButton = new YahooButton(ControlText("cancel", "Cancel"));
         var buttons = new YahooControl(1);

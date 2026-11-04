@@ -76,7 +76,7 @@ public abstract class YahooList : YahooControl
     {
         Canvas = new ListCanvas(this);
         Add(Canvas, 1, 1, 0, 1, true);
-        VScrollBar = new YahooScrollBar(YahooScrollBar.Vertical);
+        VScrollBar = new YahooScrollBar(ScrollBarOrientation.Vertical);
 
         if (vertical)
         {
@@ -85,7 +85,7 @@ public abstract class YahooList : YahooControl
 
         if (horizontal)
         {
-            HScrollBar = new YahooScrollBar(YahooScrollBar.Horizontal);
+            HScrollBar = new YahooScrollBar(ScrollBarOrientation.Horizontal);
             Add(HScrollBar, 1, 1, 0, 2, false);
         }
     }

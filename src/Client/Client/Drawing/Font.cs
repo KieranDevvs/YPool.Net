@@ -10,29 +10,25 @@ namespace YPool.Client.Drawing;
 /// </summary>
 public sealed class Font : IEquatable<Font>
 {
-    public const int Plain = 0;
-    public const int Bold = 1;
-    public const int Italic = 2;
-
     /// <summary><c>Toolkit.getFontList()</c>.</summary>
     public static IReadOnlyList<string> FontList { get; } = ["Dialog", "SansSerif", "Serif", "Monospaced", "DialogInput"];
 
-    public Font(string name, int style, int size)
+    public Font(string name, FontStyle style, int size)
     {
         Name = name;
-        Style = style & 3;
+        Style = style & (FontStyle.Bold | FontStyle.Italic);
         Size = size;
     }
 
     public string Name { get; }
 
-    public int Style { get; }
+    public FontStyle Style { get; }
 
     public int Size { get; }
 
-    public bool IsBold => (Style & Bold) != 0;
+    public bool IsBold => (Style & FontStyle.Bold) != 0;
 
-    public bool IsItalic => (Style & Italic) != 0;
+    public bool IsItalic => (Style & FontStyle.Italic) != 0;
 
     /// <summary>The bundled typeface this font draws with.</summary>
     public SKTypeface Typeface => Fonts.Get(Name, Style);
@@ -43,5 +39,5 @@ public sealed class Font : IEquatable<Font>
 
     public override int GetHashCode() => HashCode.Combine(Name, Style, Size);
 
-    public override string ToString() => $"java.awt.Font[family={Name},style={Style},size={Size}]";
+    public override string ToString() => $"java.awt.Font[family={Name},style={(int)Style},size={Size}]";
 }

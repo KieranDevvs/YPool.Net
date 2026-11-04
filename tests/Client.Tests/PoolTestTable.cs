@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using YPool.Client.Drawing;
 using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Common.Numerics;

@@ -21,7 +21,7 @@ public class YahooGameBrought : YahooControl
     {
         _logo = new YahooImage(image, 88, 31);
         Add(_logo, 1, 1, 1, 0, 4, 4, 4, 4);
-        var label = new YahooLabel(applet.LookupString(0x66500031), YahooLabel.AlignCenter);
+        var label = new YahooLabel(applet.LookupString(0x66500031), TextAlignment.Center);
         label.SetFont(0, 0, 10);
         Add(label, 1, 1, 0, 0);
         _url = url;

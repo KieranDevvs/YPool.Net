@@ -35,14 +35,14 @@ public class AbortGameDialog : YahooDialog
         _table = table;
 
         Add(new YahooLabel(applet.LookupString(0x66500052)), 2, 1, 0, 0);
-        Add(new YahooLabel(applet.LookupString(0x6650004b), YahooLabel.AlignRight), 12, 2, 1, 1, 1, 0, 1);
+        Add(new YahooLabel(applet.LookupString(0x6650004b), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 1);
         Add(new YahooLabel(applet.LookupString(0x6650004e)), 18, 2, 2, 1, 1, 1, 1);
-        Add(new YahooLabel(applet.LookupString(0x66500050), YahooLabel.AlignRight), 12, 2, 1, 1, 1, 0, 2);
+        Add(new YahooLabel(applet.LookupString(0x66500050), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 2);
         Add(new YahooLabel(applet.LookupString(0x66500048)), 18, 1, 2, 1, 1, 1, 2);
 
         if (table.CanSave())
         {
-            Add(new YahooLabel(applet.LookupString(0x6650004f), YahooLabel.AlignRight), 12, 2, 1, 1, 1, 0, 3);
+            Add(new YahooLabel(applet.LookupString(0x6650004f), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 3);
             Add(new YahooLabel(applet.LookupString(0x66500051)), 18, 1, 2, 1, 1, 1, 3);
         }
 

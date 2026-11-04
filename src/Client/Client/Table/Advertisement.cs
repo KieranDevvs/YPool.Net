@@ -43,7 +43,7 @@ public class Advertisement : YahooControl
         AdvertisementImage = new YahooImage(null, 300, 200, true);
         AdvertisementPanel = new YahooControl();
         AdvertisementUrl = null;
-        CountdownLabel = new YahooLabel("", YahooLabel.AlignCenter);
+        CountdownLabel = new YahooLabel("", TextAlignment.Center);
 
         Add(gameArea, 0);
         Add(AdvertisementPanel, 1);

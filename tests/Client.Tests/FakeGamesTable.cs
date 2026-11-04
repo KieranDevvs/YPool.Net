@@ -304,7 +304,7 @@ internal sealed class FakeGamesTable : IGamesTable, IGameHandler
 
     public int GetAvatarHeight(int seat) => 23;
 
-    public Font GetSeatFont(int seat) => new(Font.FontList[0], Font.Bold, 14);
+    public Font GetSeatFont(int seat) => new(Font.FontList[0], FontStyle.Bold, 14);
 
     public void ChangeAvatar(int index, bool previous) => Calls.Add($"ChangeAvatar {index} {previous}");
 

@@ -37,7 +37,7 @@ public class InvitedFrame : YahooFrame
             + "."
             + $"{(table.PropertiesText is not null ? $"{applet.LookupString(0x6650007d)}{table.PropertiesText}" : "")}"
             + $"{applet.LookupString(0x66500081)}"), 2, 1, 0, 0);
-        container.Add(new YahooLabel(applet.LookupString(0x6650007e), 2), 1, 1, 0, 2);
+        container.Add(new YahooLabel(applet.LookupString(0x6650007e), TextAlignment.Right), 1, 1, 0, 2);
         container.Add(new YahooLabel(applet.LookupString(0x6650007f)), 17, 0, 0, 1, 1, 1, 3);
         container.Add(ReasonTextBox, 10, 2, 0, 1, 1, 1, 2, 0, 0, 0, 8);
         container.Add(DeclineAllCheckBox, 17, 0, 0, 1, 1, 1, 4, 6, 0, 6, 0);

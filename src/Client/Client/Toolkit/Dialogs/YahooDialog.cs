@@ -26,7 +26,7 @@ public class YahooDialog : YahooCustomDialog
         Owner = owner;
         AddChild(TitleLabel = new YahooLabel(title), 10, 1, 0, 1, 1, 0, 0, 4, 4, 0, 4, false, false);
         TitleLabel.SetBackColor(DefaultColor);
-        TitleLabel.SetFont(0, 1, 12);
+        TitleLabel.SetFont(0, FontStyle.Bold, 12);
         TitleLabel.SetForeColor(RgbColor.White);
         AddChild(Content, 10, 0, 1, 1, 1, 0, 1, 4, 4, 4, 4, false, false);
         SetColors(RgbColor.Black, RgbColor.LightGray, RgbColor.LightGray, RgbColor.Black, RgbColor.White, RgbColor.DarkGray);

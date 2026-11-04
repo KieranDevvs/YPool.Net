@@ -21,12 +21,12 @@ public class GalleryTests(ITestOutputHelper output)
             case "labels":
             {
                 container.Add(new YahooLabel("Left aligned"), 1, 1, 0, 0);
-                container.Add(new YahooLabel("Centred", YahooLabel.AlignCenter, 120), 1, 1, 0, 1);
-                container.Add(new YahooLabel("Right", YahooLabel.AlignRight, 120), 1, 1, 0, 2);
+                container.Add(new YahooLabel("Centred", TextAlignment.Center, 120), 1, 1, 0, 1);
+                container.Add(new YahooLabel("Right", TextAlignment.Right, 120), 1, 1, 0, 2);
                 container.Add(new YahooLabel("Two\nlines"), 1, 1, 0, 3);
 
                 var big = new YahooLabel("Bold 14");
-                big.SetFont(0, 1, 14);
+                big.SetFont(0, FontStyle.Bold, 14);
                 container.Add(big, 1, 1, 0, 4);
 
                 var blue = new YahooLabel("Blue on yellow");

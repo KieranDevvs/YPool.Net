@@ -108,7 +108,7 @@ public class PoolArea : YahooControl
         _barColor = new RgbColor(97, 143, 97);
         _sideBarColor = new RgbColor(124, 179, 124);
 
-        TimeLabel = new YahooLabel("00:00", YahooLabel.AlignCenter, 60);
+        TimeLabel = new YahooLabel("00:00", TextAlignment.Center, 60);
         SelectedSlot = -1;
         _handler = handler;
 

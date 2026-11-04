@@ -308,7 +308,7 @@ public class PoolTopMessageOverlay : YahooComponent
     private Font PickFont(int bannerWidth, int bannerHeight)
     {
         var size = Math.Min(24, Math.Max(14, bannerHeight / 3));
-        var font = new Font(DefaultFont.Name, Font.Bold, size);
+        var font = new Font(DefaultFont.Name, FontStyle.Bold, size);
 
         while (size > 14)
         {
@@ -320,7 +320,7 @@ public class PoolTopMessageOverlay : YahooComponent
             }
 
             size--;
-            font = new Font(DefaultFont.Name, Font.Bold, size);
+            font = new Font(DefaultFont.Name, FontStyle.Bold, size);
         }
 
         return font;

@@ -79,7 +79,7 @@ public class TableControlContainer : YahooControl
         ChatList.SetBackColor(RgbColor.White);
         StatusLabel.SetBackColor(new RgbColor(0x999966));
         StatusLabel.SetForeColor(RgbColor.White);
-        StatusLabel.SetFont(0, 1, 12);
+        StatusLabel.SetFont(0, FontStyle.Bold, 12);
 
         YahooComponent component;
 

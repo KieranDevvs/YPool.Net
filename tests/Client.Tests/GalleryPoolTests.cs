@@ -167,17 +167,17 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
             if (scene == "pool_aim_white")
             {
-                area.PoolAimer.GhostStyle = 1;
+                area.PoolAimer.GhostStyle = AimMarkerStyle.Outline;
             }
 
             if (scene == "pool_aim_green")
             {
-                area.PoolAimer.GhostStyle = 2;
+                area.PoolAimer.GhostStyle = AimMarkerStyle.GreenOutline;
             }
 
             if (scene == "pool_aim_red")
             {
-                area.PoolAimer.GhostStyle = 3;
+                area.PoolAimer.GhostStyle = AimMarkerStyle.RedOutline;
             }
 
             if (scene == "pool_aim_rail")

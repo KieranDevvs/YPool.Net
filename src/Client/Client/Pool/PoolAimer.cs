@@ -544,7 +544,7 @@ public class PoolAimer : YahooControl, ITimerHandler
         return -1;
     }
 
-    public int GhostStyle
+    public AimMarkerStyle GhostStyle
     {
         get => Aim.MarkerStyle;
         set

@@ -76,9 +76,9 @@ public class TableList : YahooList
         header.SetBackColor(color);
         header.SetForeColor(color1);
 
-        var tableLabel = new YahooLabel(applet.LookupString(0x665000e1), YahooLabel.AlignLeft, 32);
+        var tableLabel = new YahooLabel(applet.LookupString(0x665000e1), TextAlignment.Left, 32);
         header.Add(tableLabel, 1, 1, 0, 0);
-        var watchLabel = new YahooLabel("", YahooLabel.AlignLeft, 40);
+        var watchLabel = new YahooLabel("", TextAlignment.Left, 40);
         header.Add(watchLabel, 1, 1, 1, 0);
 
         var seatCount = _tableSettings.SitCount;
@@ -86,11 +86,11 @@ public class TableList : YahooList
 
         for (var k = 0; k < seatColumnCount; k++)
         {
-            _seatLabels[k] = new YahooLabel(_tableSettings.GetSeatCaption(applet, k), YahooLabel.AlignCenter, 78);
+            _seatLabels[k] = new YahooLabel(_tableSettings.GetSeatCaption(applet, k), TextAlignment.Center, 78);
             header.Add(_seatLabels[k]!, 1, 1, 2 + k, 0);
         }
 
-        var watchersLabel = new YahooLabel(watchersCaption, YahooLabel.AlignLeft, 1);
+        var watchersLabel = new YahooLabel(watchersCaption, TextAlignment.Left, 1);
         header.Add(watchersLabel, 1, 1, 2 + seatColumnCount, 0, true);
     }
 
