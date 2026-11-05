@@ -11,7 +11,7 @@ internal static class Rendering
 {
     public static SKBitmap Render(int width, int height, Action<Graphics> draw, RenderSettings? settings = null)
     {
-        settings ??= RenderSettings.Exact;
+        settings ??= RenderSettings.Original;
         var deviceWidth = (int)MathF.Round(width * settings.Scale);
         var deviceHeight = (int)MathF.Round(height * settings.Scale);
         var bitmap = new SKBitmap(new SKImageInfo(deviceWidth, deviceHeight, SKColorType.Bgra8888, SKAlphaType.Premul));

@@ -21,9 +21,12 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
     public CanvasSurface(YahooContainer container, RenderSettings? settings = null)
     {
         Container = container;
-        _settings = settings ?? RenderSettings.Exact;
+        _settings = settings ?? DefaultSettings;
         container.Host = this;
     }
+
+    /// <summary>The settings of surfaces made without any (the frames' own): the tests draw the original's glyphs.</summary>
+    internal static RenderSettings DefaultSettings { get; set; } = RenderSettings.Exact;
 
     public YahooContainer Container { get; }
 

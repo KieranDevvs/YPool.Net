@@ -758,13 +758,13 @@ public sealed class Graphics : IDisposable
         return pen;
     }
 
-    /// <summary>Draws a run of the bundled font's characters with the atlas's glyphs (at scale 1: device = logical pixels).</summary>
+    /// <summary>Draws a run of the bundled font's characters with the atlas's glyphs (at scale 1: device = logical pixels), hand-fixed unless the settings want the original glyphs.</summary>
     private int DrawAtlasRun(ReadOnlySpan<char> text, int start, int end, int pen, float baseline, GlyphAtlas.FaceSize glyphs, FontMetrics metrics, SKPaint paint)
     {
         for (var k = start; k < end; k++)
         {
             var character = text[k] < 32 ? ' ' : text[k];
-            var glyph = glyphs.GlyphOf(character) ?? glyphs.Missing;
+            var glyph = glyphs.GlyphOf(character, _settings.OriginalGlyphs) ?? glyphs.Missing;
 
             if (glyph is not null && glyph.Rows > 0)
             {

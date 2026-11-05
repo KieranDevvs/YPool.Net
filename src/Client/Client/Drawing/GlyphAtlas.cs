@@ -10,11 +10,13 @@ namespace YPool.Client.Drawing;
 /// <summary>
 /// The bundled fonts' metrics, advances and monochrome glyphs as FreeType gives them (the original's runtime drew its
 /// text with FreeType), made by tools/YPool.FontAtlas. With them text measures and draws the same on every platform:
-/// the platform's own font scaler (DirectWrite on Windows) rounds and hints differently.
+/// the platform's own font scaler (DirectWrite on Windows) rounds and hints differently. Some glyphs carry a hand fix
+/// (tools/YPool.FontAtlas/Fixes) that redraws what Liberation's hinting rounds badly; the original drew
+/// FreeType's.
 /// </summary>
 public static class GlyphAtlas
 {
-    private const int Version = 1;
+    private const int Version = 2;
 
     private static readonly Lazy<Dictionary<(string Face, int Size), FaceSize>> Sizes = new(Load);
 
@@ -125,6 +127,7 @@ public static class GlyphAtlas
         private readonly char[] _characters;
         private readonly byte[] _advances;
         private readonly Glyph[]? _glyphs;
+        private readonly Dictionary<char, Glyph>? _fixes;
 
         internal FaceSize(BinaryReader reader, char[] characters)
         {
@@ -144,6 +147,15 @@ public static class GlyphAtlas
                 for (var i = 0; i < _glyphs.Length; i++)
                 {
                     _glyphs[i] = new Glyph(reader);
+                }
+
+                var fixCount = reader.ReadInt32();
+                _fixes = new Dictionary<char, Glyph>(fixCount);
+
+                for (var i = 0; i < fixCount; i++)
+                {
+                    var character = (char)reader.ReadUInt16();
+                    _fixes[character] = new Glyph(reader);
                 }
             }
         }
@@ -172,12 +184,23 @@ public static class GlyphAtlas
             return index < 0 ? -1 : _advances[index];
         }
 
-        /// <summary>The glyph of <paramref name="character"/>, or null if the font hasn't it (or this size has no glyphs).</summary>
-        public Glyph? GlyphOf(char character)
+        /// <summary>The characters whose glyph has a hand fix.</summary>
+        public IReadOnlyCollection<char> Fixed => _fixes?.Keys ?? (IReadOnlyCollection<char>)[];
+
+        /// <summary>
+        /// The glyph of <paramref name="character"/> (its hand fix if it has one, unless <paramref name="original"/>: then
+        /// FreeType's, as the original drew it), or null if the font hasn't it (or this size has no glyphs).
+        /// </summary>
+        public Glyph? GlyphOf(char character, bool original = false)
         {
             if (_glyphs is null)
             {
                 return null;
+            }
+
+            if (!original && _fixes!.TryGetValue(character, out var fix))
+            {
+                return fix;
             }
 
             var index = Array.BinarySearch(_characters, character);
