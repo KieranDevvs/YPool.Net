@@ -81,7 +81,7 @@ default connection string. Then run the server without `--Database:Provider` (se
 | `tools/applet-test` | Runs the original Java applet against this server and records the session (Windows). |
 | `tools/ui-reference` | The reference rig that screenshots the original applet for pixel comparisons (Linux, Xvfb). |
 | `baselines/` | Reference data recorded from the original Java code (physics traces, protocol sessions, UI screenshots) that the tests check against. See its README. |
-| `docs/` | `name-map.md` (original Java names → these names, code and database) and `divergences.md` (every deliberate difference from the original). |
+| `docs/` | `name-map.md` (original Java names → these names, code and database), `divergences.md` (every deliberate difference from the original) and `later-applet.md` (how the later 2009 Yahoo! applet differs: the status line in the banner, its physics). |
 
 ## Configuring the server
 
