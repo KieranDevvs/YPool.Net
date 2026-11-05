@@ -666,6 +666,10 @@ public sealed class Graphics : IDisposable
         var pen = _translateX + x;
         var index = 0;
 
+        // At the original's size and without antialiasing, the atlas's glyphs (FreeType's, as the original drew them)
+        // rather than the platform's rendering of the font.
+        var glyphs = _scale == 1 && !_settings.TextAntialias && Font.Atlas is { HasGlyphs: true } atlas ? atlas : null;
+
         while (index < text.Length)
         {
             // Runs of characters the bundled font has; others fall back to a system font, one at a time.
@@ -678,7 +682,9 @@ public sealed class Graphics : IDisposable
                     index++;
                 }
 
-                pen = DrawRun(text, start, index, pen, baseline, primary, font, metrics, paint);
+                pen = glyphs is not null
+                    ? DrawAtlasRun(text, start, index, pen, baseline, glyphs, metrics, paint)
+                    : DrawRun(text, start, index, pen, baseline, primary, font, metrics, paint);
             }
             else
             {
@@ -686,7 +692,9 @@ public sealed class Graphics : IDisposable
 
                 if (fallback is null)
                 {
-                    pen = DrawRun(text, start, index + 1, pen, baseline, primary, font, metrics, paint);
+                    pen = glyphs is not null
+                        ? DrawAtlasRun(text, start, index + 1, pen, baseline, glyphs, metrics, paint)
+                        : DrawRun(text, start, index + 1, pen, baseline, primary, font, metrics, paint);
                 }
                 else
                 {
@@ -745,6 +753,28 @@ public sealed class Graphics : IDisposable
         if (blob is not null)
         {
             _canvas.DrawText(blob, 0, 0, paint);
+        }
+
+        return pen;
+    }
+
+    /// <summary>Draws a run of the bundled font's characters with the atlas's glyphs (at scale 1: device = logical pixels).</summary>
+    private int DrawAtlasRun(ReadOnlySpan<char> text, int start, int end, int pen, float baseline, GlyphAtlas.FaceSize glyphs, FontMetrics metrics, SKPaint paint)
+    {
+        for (var k = start; k < end; k++)
+        {
+            var character = text[k] < 32 ? ' ' : text[k];
+            var glyph = glyphs.GlyphOf(character) ?? glyphs.Missing;
+
+            if (glyph is not null && glyph.Rows > 0)
+            {
+                _canvas.Save();
+                _canvas.Translate(pen, baseline);
+                _canvas.DrawPath(glyph.Path, paint);
+                _canvas.Restore();
+            }
+
+            pen += metrics.CharWidth(text[k]);
         }
 
         return pen;

@@ -18,6 +18,9 @@ public static class Fonts
         _ => "LiberationSans",
     };
 
+    /// <summary>The bundled font file (without its extension) for a font name and style.</summary>
+    public static string FileName(string name, FontStyle style) => $"{FileFamily(name)}-{StyleNames[(int)style & 3]}";
+
     public static SKTypeface Get(string name, FontStyle style) => Cache.GetOrAdd((FileFamily(name), (int)style & 3), key =>
     {
         var resource = $"YPool.Client.Assets.Fonts.{key.Item1}-{StyleNames[key.Item2]}.ttf";

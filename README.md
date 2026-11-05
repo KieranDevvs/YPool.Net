@@ -76,6 +76,7 @@ default connection string. Then run the server without `--Database:Provider` (se
 | `tests/` | xUnit tests for each project (see [Tests](#tests)). |
 | `tools/YPool.Bot` | A scripted player that signs in and chats, creates tables, sits and starts games, driven from stdin. |
 | `tools/CodeStyle` | The code-style rules (a Roslyn analyzer the build runs) and the tool that fixes them (see [Code style](#code-style)). |
+| `tools/YPool.FontAtlas` | Writes the glyph atlas (`src/Client/Client/Assets/Fonts/glyphs.bin`): the bundled fonts' metrics, advances and glyphs as FreeType gives them, so text measures and draws the same, and as the original did, on every platform. Rerun it if the fonts or its sizes change. |
 | `tools/YPool.ShotTool` | Reads shot recorder exports and replays their shots from the saved state (see [Shot recorder](#shot-recorder)). |
 | `tools/applet-test` | Runs the original Java applet against this server and records the session (Windows). |
 | `tools/ui-reference` | The reference rig that screenshots the original applet for pixel comparisons (Linux, Xvfb). |

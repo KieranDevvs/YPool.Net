@@ -6,8 +6,10 @@ namespace YPool.Client.Drawing;
 
 /// <summary>
 /// A font's metrics as the original applet's canvas returned them: its rounding of the font's design ascent,
-/// descent and leading, and integer hinted advances with fractional metrics off. These match the original
-/// runtime exactly for the bundled fonts (see the font metrics tests).
+/// descent and leading, and integer hinted advances with fractional metrics off. They come from the
+/// <see cref="GlyphAtlas"/> (FreeType's, as the original's), so they are the same on every platform and match the
+/// original exactly (see the font metrics tests); a size the atlas hasn't, and characters the bundled font hasn't,
+/// are measured with Skia.
 /// </summary>
 public sealed class FontMetrics
 {
@@ -16,11 +18,24 @@ public sealed class FontMetrics
     private readonly SKFont _font;
     private readonly short[] _latin = new short[0x250];
     private readonly ConcurrentDictionary<char, int> _other = new();
+    private readonly GlyphAtlas.FaceSize? _atlas;
 
     private FontMetrics(Font font)
     {
         Font = font;
         _font = CreateSkiaFont(font.Typeface, font.Size);
+        Array.Fill(_latin, (short)-1);
+        _atlas = font.Atlas;
+
+        if (_atlas is not null)
+        {
+            Ascent = _atlas.Ascent;
+            Descent = _atlas.Descent;
+            Leading = _atlas.Leading;
+
+            return;
+        }
+
         var metrics = _font.Metrics;
         var ascent = -metrics.Ascent;
         var descent = metrics.Descent;
@@ -28,7 +43,6 @@ public sealed class FontMetrics
         Ascent = (int)(0.95f + ascent);
         Descent = (int)(0.95f + descent);
         Leading = (int)(0.95f + descent + leading) - (int)(0.95f + descent);
-        Array.Fill(_latin, (short)-1);
     }
 
     /// <summary>Metrics for <paramref name="font"/> (shared, thread-safe).</summary>
@@ -85,6 +99,11 @@ public sealed class FontMetrics
             character = ' '; // The original shows control characters as missing glyphs; they don't occur in practice.
         }
 
+        if (_atlas?.Advance(character) is >= 0 and var advance)
+        {
+            return advance;
+        }
+
         var glyph = Font.Typeface.GetGlyph(character);
 
         if (glyph != 0)
@@ -96,7 +115,7 @@ public sealed class FontMetrics
 
         if (fallback is null)
         {
-            return (int)MathF.Round(_font.GetGlyphWidths([(ushort)0])[0]);
+            return _atlas?.MissingAdvance ?? (int)MathF.Round(_font.GetGlyphWidths([(ushort)0])[0]);
         }
 
         using var fallbackFont = CreateSkiaFont(fallback, Font.Size);

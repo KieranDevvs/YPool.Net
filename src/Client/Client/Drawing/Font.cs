@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using SkiaSharp;
 
 namespace YPool.Client.Drawing;
@@ -32,6 +33,11 @@ public sealed class Font : IEquatable<Font>
 
     /// <summary>The bundled typeface this font draws with.</summary>
     public SKTypeface Typeface => Fonts.Get(Name, Style);
+
+    /// <summary>This font's metrics and glyphs in the <see cref="GlyphAtlas"/>, if it has this size.</summary>
+    public GlyphAtlas.FaceSize? Atlas => (_atlas ??= new(GlyphAtlas.Find(Fonts.FileName(Name, Style), Size))).Value;
+
+    private StrongBox<GlyphAtlas.FaceSize?>? _atlas;
 
     public bool Equals(Font? other) => other is not null && other.Name == Name && other.Style == Style && other.Size == Size;
 

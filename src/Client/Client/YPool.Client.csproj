@@ -17,6 +17,8 @@
   <ItemGroup>
     <!-- Fonts are plain embedded resources so the drawing layer works without Avalonia (tests, tools). -->
     <EmbeddedResource Include="Assets\Fonts\*.ttf" LogicalName="YPool.Client.Assets.Fonts.%(Filename)%(Extension)" />
+    <!-- The fonts' metrics and glyphs as FreeType gives them (made by tools/YPool.FontAtlas). -->
+    <EmbeddedResource Include="Assets\Fonts\glyphs.bin" LogicalName="YPool.Client.Assets.Fonts.glyphs.bin" />
     <EmbeddedResource Include="Assets\Sounds\*.wav" LogicalName="YPool.Client.Assets.Sounds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\Images\Pool\*.png" LogicalName="YPool.Client.Assets.Images.Pool.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets\Images\Avatars\*.png" LogicalName="YPool.Client.Assets.Images.Avatars.%(Filename)%(Extension)" />
