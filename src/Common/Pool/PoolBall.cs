@@ -258,8 +258,9 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     public bool IsStripe => Group == BallGroup.Stripes;
 
     /// <summary>
-    /// Move by <paramref name="ticks"/> ticks of velocity. If the ball ends up outside the
-    /// table (and not over a pocket), push it back towards the centre until it is clear of other balls.
+    /// Move by <paramref name="ticks"/> ticks of velocity. If the ball ends up outside the table (and not over a
+    /// pocket), put it back inside the cushion it went into (<see cref="PutBackInsideCushion"/>), or push it towards the
+    /// centre until it's clear of the other balls (see <see cref="PoolContext.LegacyOutOfBoundsFix"/>).
     /// Returns whether the ball still has any motion or spin.
     /// </summary>
     public bool Advance(Fixed ticks)
@@ -286,7 +287,9 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
                     break;
                 }
 
-                if (!overPocket)
+                // Back inside the cushion it went into; failing that (another ball is there), or as the original did,
+                // towards the centre until clear of the other balls (see PoolContext.LegacyOutOfBoundsFix).
+                if (!overPocket && (GameContext.LegacyOutOfBoundsFix || !PutBackInsideCushion()))
                 {
                     var fromX = X;
                     var fromY = Y;
@@ -327,6 +330,137 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Out of the play area (inside a cushion): back to the nearest point in it, just inside the cushion, slid along
+    /// the cushion clear of a ball it's then on (touching it, as a ball pressed against another on a cushion is); the
+    /// velocity heading into the cushion bounces off it, a quarter of that lost, as a cushion takes it (without the
+    /// spin a cushion gives: this only catches what the cushions missed). False, the ball left where it was, when it
+    /// can't be put there: in a corner, or between balls.
+    /// </summary>
+    private bool PutBackInsideCushion()
+    {
+        var area = GameContext.Geometry.PlayAreaBalls;
+        var right = area.Left + area.Width - Fixed.FromRaw(1);
+        var bottom = area.Top + area.Height - Fixed.FromRaw(1);
+        var fromX = X;
+        var fromY = Y;
+        var outsideX = X < area.Left || X > right;
+        var outsideY = Y < area.Top || Y > bottom;
+
+        // Two cushions at once: a corner, where sliding along one cushion is no way out.
+        if (outsideX && outsideY)
+        {
+            return false;
+        }
+
+        var x = X < area.Left ? area.Left : X > right ? right : X;
+        var y = Y < area.Top ? area.Top : Y > bottom ? bottom : Y;
+        var others = Pool!.GetBallsInPlayArea();
+        var widthSquared = Fixed.FromInt(400);
+
+        // Along the cushion, away from each ball the spot is on (a few times: clearing one may put it on another).
+        for (var pass = 0; pass < 3; pass++)
+        {
+            var moved = false;
+
+            for (var k = 0; k < others.Count; k++)
+            {
+                var other = others[k];
+
+                if (ReferenceEquals(this, other) || !Overlaps(x, y, other))
+                {
+                    continue;
+                }
+
+                var deltaX = x - other.X;
+                var deltaY = y - other.Y;
+
+                // Across the cushion the other ball is this far off; along it, the rest of a ball's width (and a 32nd of a
+                // pixel: the root is a little low).
+                var across = outsideX ? deltaX : deltaY;
+                var along = (widthSquared - across * across).Sqrt() + Fixed.FromRaw(2048);
+                var side = outsideX ? deltaY : deltaX;
+
+                if (side == Fixed.Zero)
+                {
+                    side = outsideX ? fromY - other.Y : fromX - other.X;
+                }
+
+                var position = (outsideX ? other.Y : other.X) + (side < Fixed.Zero ? -along : along);
+
+                if (outsideX)
+                {
+                    y = position;
+                }
+                else
+                {
+                    x = position;
+                }
+
+                moved = true;
+            }
+
+            if (!moved)
+            {
+                break;
+            }
+        }
+
+        if (!area.ContainsPoint(x, y))
+        {
+            return false;
+        }
+
+        for (var k = 0; k < others.Count; k++)
+        {
+            if (!ReferenceEquals(this, others[k]) && Overlaps(x, y, others[k]))
+            {
+                return false;
+            }
+        }
+
+        SetCoordinates(x, y);
+        var intoCushion = Fixed.Zero;
+        var velocityX = Velocity.X;
+        var velocityY = Velocity.Y;
+
+        if ((fromX < area.Left && velocityX < Fixed.Zero) || (fromX > right && velocityX > Fixed.Zero))
+        {
+            intoCushion += velocityX.Abs();
+            velocityX = -velocityX;
+        }
+
+        if ((fromY < area.Top && velocityY < Fixed.Zero) || (fromY > bottom && velocityY > Fixed.Zero))
+        {
+            intoCushion += velocityY.Abs();
+            velocityY = -velocityY;
+        }
+
+        Velocity.Set(velocityX, velocityY);
+
+        if (intoCushion > Fixed.Zero)
+        {
+            Velocity.Shorten(intoCushion * GameContext.Quarter);
+        }
+
+        GameContext.Diagnostic?.Invoke(this, "put back inside the cushion", fromX, fromY);
+
+        return true;
+    }
+
+    /// <summary>
+    /// A ball at (x, y) would be on <paramref name="other"/>: their centres less than a ball's width (20 pixels) apart.
+    /// Balls further off along either axis aren't squared (in 16.16 that overflows past 181 pixels).
+    /// </summary>
+    private static bool Overlaps(Fixed x, Fixed y, PoolBall other)
+    {
+        var width = Fixed.FromInt(20);
+        var deltaX = x - other.X;
+        var deltaY = y - other.Y;
+
+        return deltaX.Abs() < width && deltaY.Abs() < width && deltaX * deltaX + deltaY * deltaY < Fixed.FromInt(400);
     }
 
     /// <summary>The ball drops into <paramref name="pocket"/>.</summary>

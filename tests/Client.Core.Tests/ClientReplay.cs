@@ -75,6 +75,9 @@ internal sealed class ClientReplay
         Room = new RoomClient(yport, new GameCredentials(cookie, token), message => Actual.Add(new Sent(_now, message)), options);
         Room.JoinedTable += table =>
         {
+            // The sessions were recorded on a server whose cushions pushed a ball knocked into them back towards the
+            // centre (docs/divergences.md row 54): its results are what that did.
+            table.Pool.Context.LegacyOutOfBoundsFix = true;
             table.BallsStopped += result =>
             {
                 var writer = new JavaDataWriter();

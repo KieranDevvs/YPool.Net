@@ -80,6 +80,21 @@ public sealed partial class PoolContext
     /// </summary>
     public bool LegacyRailTiming { get; set; }
 
+    /// <summary>
+    /// Put a ball that ends a tick inside a cushion (not over a pocket) back as the original did: pushed towards the
+    /// table's centre, 2 pixels at a time, until it's in the play area and 20 pixels (a ball's width) clear of every
+    /// other ball. Off (the default), it's put back just inside the cushion it went into, and what of its velocity
+    /// was heading into the cushion bounces off it, as a cushion takes it (losing a quarter of it); only when a ball
+    /// is already in that spot is it pushed towards the centre as before.
+    /// <para>
+    /// A ball rolling along a cushion and knocked further into it by another ball ends the tick inside the cushion
+    /// (the cushion isn't looked for again in the rest of the tick). Pushed towards the centre, it went through the
+    /// ball that knocked it there, to the far side of it: 40 pixels in one tick (docs/divergences.md). Only the
+    /// comparisons with the original (the golden traces) turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacyOutOfBoundsFix { get; set; }
+
     [SnapshotIgnore]
     public TableGeometry Geometry { get; }
 
