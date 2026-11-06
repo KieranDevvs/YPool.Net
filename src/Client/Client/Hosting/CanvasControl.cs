@@ -25,6 +25,13 @@ public sealed class CanvasControl : Control
     private int _lastX;
     private int _lastY;
 
+    /// <summary>
+    /// A finger's latest drag, not dispatched yet (null: none). A touch screen reports moves faster than the display
+    /// draws (120 a second on some), and each turns the cue and predicts the shot again: only the last of a frame's
+    /// moves is dispatched, as the frame starts, so the cue keeps up with the finger instead of falling behind it.
+    /// </summary>
+    private (int X, int Y, ModifierKeys Modifiers)? _pendingTouchDrag;
+
     private readonly KeyboardClient _keyboardClient;
 
     /// <summary>The text box the platform's keyboard is typing into (<see cref="SoftKeyboard"/>), while it's up.</summary>
@@ -59,6 +66,7 @@ public sealed class CanvasControl : Control
     /// <summary>At the end of a display frame's ticks: pending repaints go out, so this frame draws them.</summary>
     private void FlushRepaints()
     {
+        FlushTouchDrag();
         _surface.Container.FlushPendingRepaint();
 
         // While something moves, draw every display frame (an idle frame makes the next one late).
@@ -84,6 +92,13 @@ public sealed class CanvasControl : Control
 
         InvalidateVisual();
     }
+
+    /// <summary>
+    /// The most device pixels the canvas is painted at per logical pixel (set by the platform). A phone's screen has
+    /// three or more per device-independent pixel: painting the window at that resolution costs more than twice what
+    /// two does, and the difference can't be seen at that density. Above it, the painting is stretched to fit.
+    /// </summary>
+    public static double MaxRenderScale { get; set; } = double.PositiveInfinity;
 
     /// <summary>
     /// A touch screen's keyboard typing through a text input of the platform's own (the browser's): set by the
@@ -143,7 +158,8 @@ public sealed class CanvasControl : Control
     public override void Render(DrawingContext context)
     {
         var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        var scale = (float)(Zoom * scaling);
+        var exact = Zoom * scaling;
+        var scale = (float)Math.Min(exact, MaxRenderScale);
         SKImage? image;
         _inRender = true;
         var paintStart = ClientTime.NowMillisecondsExact;
@@ -182,11 +198,12 @@ public sealed class CanvasControl : Control
         MotionProbe.OnRendered(_surface, ClientTime.NowMillisecondsExact);
         var (left, top) = Viewport is { } viewport ? (viewport.X, viewport.Y) : (0, 0);
         var bounds = new Rect(-left * Zoom, -top * Zoom, _surface.Width * Zoom, _surface.Height * Zoom);
-        context.Custom(new DrawImage(bounds, image));
+        // Painted at less than the screen's resolution: stretched smoothly rather than in uneven blocks.
+        context.Custom(new DrawImage(bounds, image, smooth: scale < exact - 0.01));
     }
 
     /// <summary>Draws a snapshot on the render thread; owns it, and releases it when Avalonia drops the operation.</summary>
-    private sealed class DrawImage(Rect bounds, SKImage image) : ICustomDrawOperation
+    private sealed class DrawImage(Rect bounds, SKImage image, bool smooth) : ICustomDrawOperation
     {
         private SKImage? _image = image;
 
@@ -206,7 +223,7 @@ public sealed class CanvasControl : Control
             using var lease = feature.Lease();
             var canvas = lease.SkCanvas;
             var destination = new SKRect((float)bounds.Left, (float)bounds.Top, (float)bounds.Right, (float)bounds.Bottom);
-            canvas.DrawImage(_image, destination, new SKSamplingOptions(SKFilterMode.Nearest));
+            canvas.DrawImage(_image, destination, new SKSamplingOptions(smooth ? SKFilterMode.Linear : SKFilterMode.Nearest));
         }
 
         public void Dispose()
@@ -408,6 +425,7 @@ public sealed class CanvasControl : Control
         base.OnPointerPressed(e);
         Focus();
         var (x, y) = Logical(e);
+        FlushTouchDrag();
         _buttonDown = true;
         e.Pointer.Capture(this);
         DispatchMouse(MouseEventKind.Down, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount, IsTouchPointer(e));
@@ -418,6 +436,7 @@ public sealed class CanvasControl : Control
     {
         base.OnPointerReleased(e);
         var (x, y) = Logical(e);
+        FlushTouchDrag();
         _buttonDown = false;
         e.Pointer.Capture(null);
         DispatchMouse(MouseEventKind.Up, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), touch: IsTouchPointer(e));
@@ -436,8 +455,27 @@ public sealed class CanvasControl : Control
 
         _lastX = x;
         _lastY = y;
-        DispatchMouse(_buttonDown ? MouseEventKind.Drag : MouseEventKind.Move, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties),
-            touch: IsTouchPointer(e));
+        var modifiers = Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties);
+
+        if (_buttonDown && IsTouchPointer(e))
+        {
+            _pendingTouchDrag = (x, y, modifiers);
+            InvalidateVisual();
+
+            return;
+        }
+
+        DispatchMouse(_buttonDown ? MouseEventKind.Drag : MouseEventKind.Move, x, y, modifiers, touch: IsTouchPointer(e));
+    }
+
+    /// <summary>Dispatches the finger's latest drag, if it hasn't been.</summary>
+    private void FlushTouchDrag()
+    {
+        if (_pendingTouchDrag is { } drag)
+        {
+            _pendingTouchDrag = null;
+            DispatchMouse(MouseEventKind.Drag, drag.X, drag.Y, drag.Modifiers, touch: true);
+        }
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)

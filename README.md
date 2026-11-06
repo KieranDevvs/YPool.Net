@@ -275,6 +275,12 @@ game. The page goes full screen at the first tap where the browser allows it (An
 is the best way round for a table; on an iPhone, **Add to Home Screen** opens it full screen. Tapping a text box
 brings up the keyboard. `?mobile=1` gives a desktop browser the touch layout, and `?mobile=0` turns it off.
 
+For phones, run the server's Release build (`dotnet run -c Release --project src/Server -- --Database:Provider Sqlite`,
+or publish it). Release builds of the browser client are compiled ahead of time to WebAssembly, which takes a few
+minutes and makes the download about 7 MB bigger, and they run several times faster than the interpreted Debug build:
+a phone needs it to keep up. The client paints its own pixels (the browser's graphics card only shows them), at no
+more than twice the page's size on a touch screen.
+
 At the table, with your finger:
 
 - **Aim:** drag anywhere on the cloth. The cue turns round the cue ball as your finger goes round it, so it doesn't

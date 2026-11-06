@@ -82,6 +82,15 @@ internal sealed class BrowserApp : Application
             }
 
             YahooContainer.AdaptiveRepaint = false;
+
+            // No whole-window copy per frame (see CanvasSurface); on a phone, painted at no more than twice its size.
+            CanvasSurface.TwoBuffers = true;
+
+            if (touch)
+            {
+                CanvasControl.MaxRenderScale = 2;
+            }
+
             BrowserInterop.SetTitle(Parameters.GetValueOrDefault("page_title") ?? "YPool.Net");
 
             ClientSettings.SmoothMotion = ReadSetting("smoothMotion", false);

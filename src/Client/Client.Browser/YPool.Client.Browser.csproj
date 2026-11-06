@@ -6,6 +6,15 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!--
+    Release builds are compiled ahead of time to WebAssembly: interpreted, the client is several times slower, which a
+    phone shows (the shot prediction, the painting). It makes the download bigger (about 7 MB more, compressed) and
+    the build minutes longer, so Debug builds stay interpreted.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RunAOTCompilation>true</RunAOTCompilation>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia.Browser" Version="12.1.4" />
     <PackageReference Include="Avalonia.Themes.Simple" Version="12.1.4" />
