@@ -13,3 +13,6 @@ ypool-diagnostics.log
 
 # Code-style tool working output (tools/CodeStyle/README.md)
 tools/CodeStyle/names-report.tsv
+
+# Transcripts a failing scenario test wrote for comparison
+baselines/protocol/transcripts/*.actual.txt

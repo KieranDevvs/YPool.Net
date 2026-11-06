@@ -1,0 +1,410 @@
+## admin connects to beginner_lounge
+135 admin LoggedIn "admin"
+135 admin PlayerEntered @admin
+135 admin PlayerChanged @admin
+135 admin PublicFlagsChanged @admin 0
+135 admin PlayerChanged @admin
+135 admin AvatarChanged @admin
+135 admin SystemMessage "Welcome to room Beginner Lounge"
+135 admin PlayerChanged @admin
+135 admin RatingChanged @admin
+135 admin PlayerChanged @admin
+135 admin RatingChanged @admin
+135 admin FriendsChanged [] []
+135 admin PreferenceChanged "games_common_sound" "1"
+135 admin PreferenceChanged "prowler_g" "2"
+135 admin PreferenceChanged "games_common_profanity" "1"
+135 admin PreferenceChanged "games_common_hidestar" "0"
+135 admin PreferenceChanged "games_common_smallwindows" "0"
+135 admin PreferenceChanged "games_common_automove" "1"
+135 admin PreferenceChanged "pool_table_color" "Classic"
+135 admin PreferenceChanged "pool_cue_tap" "8"
+135 admin PreferenceChanged "pool_cue_max" "8"
+135 admin PreferenceChanged "pool_cue_delay" "500"
+135 admin PreferenceChanged "pool_cue_ramp" "900"
+135 admin FlagsChanged 4
+## alice connects to beginner_lounge
+270 admin PlayerEntered @alice
+270 admin PlayerChanged @alice
+270 admin PublicFlagsChanged @alice 0
+270 admin PlayerChanged @alice
+270 admin AvatarChanged @alice
+270 admin PlayerChanged @alice
+270 admin RatingChanged @alice
+270 alice LoggedIn "alice"
+270 alice PlayerEntered @admin
+270 alice PlayerChanged @admin
+270 alice PublicFlagsChanged @admin 0
+270 alice PlayerChanged @admin
+270 alice AvatarChanged @admin
+270 alice PlayerEntered @alice
+270 alice PlayerChanged @alice
+270 alice PublicFlagsChanged @alice 0
+270 alice PlayerChanged @alice
+270 alice AvatarChanged @alice
+270 alice SystemMessage "Welcome to room Beginner Lounge"
+270 alice PlayerChanged @alice
+270 alice RatingChanged @alice
+270 alice PlayerChanged @admin
+270 alice RatingChanged @admin
+270 alice PlayerChanged @alice
+270 alice RatingChanged @alice
+270 alice FriendsChanged [] []
+270 alice PreferenceChanged "games_common_sound" "1"
+270 alice PreferenceChanged "prowler_g" "2"
+270 alice PreferenceChanged "games_common_profanity" "1"
+270 alice PreferenceChanged "games_common_hidestar" "0"
+270 alice PreferenceChanged "games_common_smallwindows" "0"
+270 alice PreferenceChanged "games_common_automove" "1"
+270 alice PreferenceChanged "pool_table_color" "Classic"
+270 alice PreferenceChanged "pool_cue_tap" "8"
+270 alice PreferenceChanged "pool_cue_max" "8"
+270 alice PreferenceChanged "pool_cue_delay" "500"
+270 alice PreferenceChanged "pool_cue_ramp" "900"
+270 alice FlagsChanged 0
+## bob connects to beginner_lounge
+405 admin PlayerEntered @bob
+405 admin PlayerChanged @bob
+405 admin PublicFlagsChanged @bob 0
+405 admin PlayerChanged @bob
+405 admin AvatarChanged @bob
+405 admin PlayerChanged @bob
+405 admin RatingChanged @bob
+405 alice PlayerEntered @bob
+405 alice PlayerChanged @bob
+405 alice PublicFlagsChanged @bob 0
+405 alice PlayerChanged @bob
+405 alice AvatarChanged @bob
+405 alice PlayerChanged @bob
+405 alice RatingChanged @bob
+405 bob LoggedIn "bob"
+405 bob PlayerEntered @admin
+405 bob PlayerChanged @admin
+405 bob PublicFlagsChanged @admin 0
+405 bob PlayerChanged @admin
+405 bob AvatarChanged @admin
+405 bob PlayerEntered @alice
+405 bob PlayerChanged @alice
+405 bob PublicFlagsChanged @alice 0
+405 bob PlayerChanged @alice
+405 bob AvatarChanged @alice
+405 bob PlayerEntered @bob
+405 bob PlayerChanged @bob
+405 bob PublicFlagsChanged @bob 0
+405 bob PlayerChanged @bob
+405 bob AvatarChanged @bob
+405 bob SystemMessage "Welcome to room Beginner Lounge"
+405 bob PlayerChanged @bob
+405 bob RatingChanged @bob
+405 bob PlayerChanged @admin
+405 bob RatingChanged @admin
+405 bob PlayerChanged @alice
+405 bob RatingChanged @alice
+405 bob PlayerChanged @bob
+405 bob RatingChanged @bob
+405 bob FriendsChanged [] []
+405 bob PreferenceChanged "games_common_sound" "1"
+405 bob PreferenceChanged "prowler_g" "2"
+405 bob PreferenceChanged "games_common_profanity" "1"
+405 bob PreferenceChanged "games_common_hidestar" "0"
+405 bob PreferenceChanged "games_common_smallwindows" "0"
+405 bob PreferenceChanged "games_common_automove" "1"
+405 bob PreferenceChanged "pool_table_color" "Classic"
+405 bob PreferenceChanged "pool_cue_tap" "8"
+405 bob PreferenceChanged "pool_cue_max" "8"
+405 bob PreferenceChanged "pool_cue_delay" "500"
+405 bob PreferenceChanged "pool_cue_ramp" "900"
+405 bob FlagsChanged 0
+## carol connects to beginner_lounge
+540 admin PlayerEntered @carol
+540 admin PlayerChanged @carol
+540 admin PublicFlagsChanged @carol 0
+540 admin PlayerChanged @carol
+540 admin AvatarChanged @carol
+540 admin PlayerChanged @carol
+540 admin RatingChanged @carol
+540 alice PlayerEntered @carol
+540 alice PlayerChanged @carol
+540 alice PublicFlagsChanged @carol 0
+540 alice PlayerChanged @carol
+540 alice AvatarChanged @carol
+540 alice PlayerChanged @carol
+540 alice RatingChanged @carol
+540 bob PlayerEntered @carol
+540 bob PlayerChanged @carol
+540 bob PublicFlagsChanged @carol 0
+540 bob PlayerChanged @carol
+540 bob AvatarChanged @carol
+540 bob PlayerChanged @carol
+540 bob RatingChanged @carol
+540 carol LoggedIn "carol"
+540 carol PlayerEntered @admin
+540 carol PlayerChanged @admin
+540 carol PublicFlagsChanged @admin 0
+540 carol PlayerChanged @admin
+540 carol AvatarChanged @admin
+540 carol PlayerEntered @alice
+540 carol PlayerChanged @alice
+540 carol PublicFlagsChanged @alice 0
+540 carol PlayerChanged @alice
+540 carol AvatarChanged @alice
+540 carol PlayerEntered @bob
+540 carol PlayerChanged @bob
+540 carol PublicFlagsChanged @bob 0
+540 carol PlayerChanged @bob
+540 carol AvatarChanged @bob
+540 carol PlayerEntered @carol
+540 carol PlayerChanged @carol
+540 carol PublicFlagsChanged @carol 0
+540 carol PlayerChanged @carol
+540 carol AvatarChanged @carol
+540 carol SystemMessage "Welcome to room Beginner Lounge"
+540 carol PlayerChanged @carol
+540 carol RatingChanged @carol
+540 carol PlayerChanged @admin
+540 carol RatingChanged @admin
+540 carol PlayerChanged @alice
+540 carol RatingChanged @alice
+540 carol PlayerChanged @bob
+540 carol RatingChanged @bob
+540 carol PlayerChanged @carol
+540 carol RatingChanged @carol
+540 carol FriendsChanged [] []
+540 carol PreferenceChanged "games_common_sound" "1"
+540 carol PreferenceChanged "prowler_g" "2"
+540 carol PreferenceChanged "games_common_profanity" "1"
+540 carol PreferenceChanged "games_common_hidestar" "0"
+540 carol PreferenceChanged "games_common_smallwindows" "0"
+540 carol PreferenceChanged "games_common_automove" "1"
+540 carol PreferenceChanged "pool_table_color" "Classic"
+540 carol PreferenceChanged "pool_cue_tap" "8"
+540 carol PreferenceChanged "pool_cue_max" "8"
+540 carol PreferenceChanged "pool_cue_delay" "500"
+540 carol PreferenceChanged "pool_cue_ramp" "900"
+540 carol FlagsChanged 0
+## a non-admin tries to ban
+## the admin mutes bob
+930 bob SystemMessage "Your chat are blocked  for 5 minutes (language)"
+## bob tries to talk
+## the admin bans carol
+1530 admin PlayerLeft @carol
+1530 alice PlayerLeft @carol
+1530 bob PlayerLeft @carol
+1530 carol Alert "You are banned from the room  for 1 minute (rude)"
+## the admin bans someone who is away
+## alice floods the chat
+2340 admin Chat @alice "spam 0"
+2340 admin Chat @alice "spam 1"
+2340 admin Chat @alice "spam 2"
+2340 admin Chat @alice "spam 3"
+2340 admin Chat @alice "spam 4"
+2340 admin Chat @alice "spam 5"
+2340 admin Chat @alice "spam 6"
+2340 admin Chat @alice "spam 7"
+2340 admin Chat @alice "spam 8"
+2340 admin Chat @alice "spam 9"
+2340 admin Chat @alice "spam 10"
+2340 admin Chat @alice "spam 11"
+2340 admin Chat @alice "spam 12"
+2340 admin Chat @alice "spam 13"
+2340 admin Chat @alice "spam 14"
+2340 admin Chat @alice "spam 15"
+2340 admin Chat @alice "spam 16"
+2340 admin Chat @alice "spam 17"
+2340 admin Chat @alice "spam 18"
+2340 admin Chat @alice "spam 19"
+2340 admin Chat @alice "spam 20"
+2340 admin Chat @alice "spam 21"
+2340 admin Chat @alice "spam 22"
+2340 admin Chat @alice "spam 23"
+2340 admin Chat @alice "spam 24"
+2340 admin Chat @alice "spam 25"
+2340 admin Chat @alice "spam 26"
+2340 admin Chat @alice "spam 27"
+2340 admin Chat @alice "spam 28"
+2340 admin Chat @alice "spam 29"
+2340 admin Chat @alice "spam 30"
+2340 admin Chat @alice "spam 31"
+2340 admin Chat @alice "spam 32"
+2340 admin Chat @alice "spam 33"
+2340 admin Chat @alice "spam 34"
+2340 admin Chat @alice "spam 35"
+2340 admin Chat @alice "spam 36"
+2340 admin Chat @alice "spam 37"
+2340 admin Chat @alice "spam 38"
+2340 admin Chat @alice "spam 39"
+2340 admin Chat @alice "spam 40"
+2340 admin Chat @alice "spam 41"
+2340 admin Chat @alice "spam 42"
+2340 admin Chat @alice "spam 43"
+2340 admin Chat @alice "spam 44"
+2340 admin Chat @alice "spam 45"
+2340 admin Chat @alice "spam 46"
+2340 admin Chat @alice "spam 47"
+2340 admin Chat @alice "spam 48"
+2340 admin Chat @alice "spam 49"
+2340 admin Chat @alice "spam 50"
+2340 admin Chat @alice "spam 51"
+2340 admin Chat @alice "spam 52"
+2340 admin Chat @alice "spam 53"
+2340 admin Chat @alice "spam 54"
+2340 admin Chat @alice "spam 55"
+2340 admin Chat @alice "spam 56"
+2340 admin Chat @alice "spam 57"
+2340 admin Chat @alice "spam 58"
+2340 alice Chat @alice "spam 0"
+2340 alice Chat @alice "spam 1"
+2340 alice Chat @alice "spam 2"
+2340 alice Chat @alice "spam 3"
+2340 alice Chat @alice "spam 4"
+2340 alice Chat @alice "spam 5"
+2340 alice Chat @alice "spam 6"
+2340 alice Chat @alice "spam 7"
+2340 alice Chat @alice "spam 8"
+2340 alice Chat @alice "spam 9"
+2340 alice Chat @alice "spam 10"
+2340 alice Chat @alice "spam 11"
+2340 alice Chat @alice "spam 12"
+2340 alice Chat @alice "spam 13"
+2340 alice Chat @alice "spam 14"
+2340 alice Chat @alice "spam 15"
+2340 alice Chat @alice "spam 16"
+2340 alice Chat @alice "spam 17"
+2340 alice Chat @alice "spam 18"
+2340 alice Chat @alice "spam 19"
+2340 alice Chat @alice "spam 20"
+2340 alice Chat @alice "spam 21"
+2340 alice Chat @alice "spam 22"
+2340 alice Chat @alice "spam 23"
+2340 alice Chat @alice "spam 24"
+2340 alice Chat @alice "spam 25"
+2340 alice Chat @alice "spam 26"
+2340 alice Chat @alice "spam 27"
+2340 alice Chat @alice "spam 28"
+2340 alice Chat @alice "spam 29"
+2340 alice Chat @alice "spam 30"
+2340 alice Chat @alice "spam 31"
+2340 alice Chat @alice "spam 32"
+2340 alice Chat @alice "spam 33"
+2340 alice Chat @alice "spam 34"
+2340 alice Chat @alice "spam 35"
+2340 alice Chat @alice "spam 36"
+2340 alice Chat @alice "spam 37"
+2340 alice Chat @alice "spam 38"
+2340 alice Chat @alice "spam 39"
+2340 alice Chat @alice "spam 40"
+2340 alice Chat @alice "spam 41"
+2340 alice Chat @alice "spam 42"
+2340 alice Chat @alice "spam 43"
+2340 alice Chat @alice "spam 44"
+2340 alice Chat @alice "spam 45"
+2340 alice Chat @alice "spam 46"
+2340 alice Chat @alice "spam 47"
+2340 alice Chat @alice "spam 48"
+2340 alice Chat @alice "spam 49"
+2340 alice Chat @alice "spam 50"
+2340 alice Chat @alice "spam 51"
+2340 alice Chat @alice "spam 52"
+2340 alice Chat @alice "spam 53"
+2340 alice Chat @alice "spam 54"
+2340 alice Chat @alice "spam 55"
+2340 alice Chat @alice "spam 56"
+2340 alice Chat @alice "spam 57"
+2340 alice Chat @alice "spam 58"
+2340 alice SystemMessage "Your chat are blocked  for 5 minutes (chat flood)"
+2340 bob Chat @alice "spam 0"
+2340 bob Chat @alice "spam 1"
+2340 bob Chat @alice "spam 2"
+2340 bob Chat @alice "spam 3"
+2340 bob Chat @alice "spam 4"
+2340 bob Chat @alice "spam 5"
+2340 bob Chat @alice "spam 6"
+2340 bob Chat @alice "spam 7"
+2340 bob Chat @alice "spam 8"
+2340 bob Chat @alice "spam 9"
+2340 bob Chat @alice "spam 10"
+2340 bob Chat @alice "spam 11"
+2340 bob Chat @alice "spam 12"
+2340 bob Chat @alice "spam 13"
+2340 bob Chat @alice "spam 14"
+2340 bob Chat @alice "spam 15"
+2340 bob Chat @alice "spam 16"
+2340 bob Chat @alice "spam 17"
+2340 bob Chat @alice "spam 18"
+2340 bob Chat @alice "spam 19"
+2340 bob Chat @alice "spam 20"
+2340 bob Chat @alice "spam 21"
+2340 bob Chat @alice "spam 22"
+2340 bob Chat @alice "spam 23"
+2340 bob Chat @alice "spam 24"
+2340 bob Chat @alice "spam 25"
+2340 bob Chat @alice "spam 26"
+2340 bob Chat @alice "spam 27"
+2340 bob Chat @alice "spam 28"
+2340 bob Chat @alice "spam 29"
+2340 bob Chat @alice "spam 30"
+2340 bob Chat @alice "spam 31"
+2340 bob Chat @alice "spam 32"
+2340 bob Chat @alice "spam 33"
+2340 bob Chat @alice "spam 34"
+2340 bob Chat @alice "spam 35"
+2340 bob Chat @alice "spam 36"
+2340 bob Chat @alice "spam 37"
+2340 bob Chat @alice "spam 38"
+2340 bob Chat @alice "spam 39"
+2340 bob Chat @alice "spam 40"
+2340 bob Chat @alice "spam 41"
+2340 bob Chat @alice "spam 42"
+2340 bob Chat @alice "spam 43"
+2340 bob Chat @alice "spam 44"
+2340 bob Chat @alice "spam 45"
+2340 bob Chat @alice "spam 46"
+2340 bob Chat @alice "spam 47"
+2340 bob Chat @alice "spam 48"
+2340 bob Chat @alice "spam 49"
+2340 bob Chat @alice "spam 50"
+2340 bob Chat @alice "spam 51"
+2340 bob Chat @alice "spam 52"
+2340 bob Chat @alice "spam 53"
+2340 bob Chat @alice "spam 54"
+2340 bob Chat @alice "spam 55"
+2340 bob Chat @alice "spam 56"
+2340 bob Chat @alice "spam 57"
+2340 bob Chat @alice "spam 58"
+## alice keeps going
+## final state
+admin: state InRoom me "admin" flags 4 friendsOnly False
+  player "admin" caption "admin" rating -32768 avatar 1 flags 0 tables []
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables []
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+alice: state InRoom me "alice" flags 0 friendsOnly False
+  player "admin" caption "admin" rating -32768 avatar 1 flags 0 tables []
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables []
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+bob: state InRoom me "bob" flags 0 friendsOnly False
+  player "admin" caption "admin" rating -32768 avatar 1 flags 0 tables []
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables []
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+carol: state Closed me "carol" flags 0 friendsOnly False
+  player "admin" caption "admin" rating -32768 avatar 1 flags 0 tables []
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables []
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables []
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+database:
+  "occupancy beginner_lounge 1"
+  "occupancy beginner_lounge 2"
+  "occupancy beginner_lounge 3"
+  "occupancy beginner_lounge 4"
+  "ban bob Mute 5 language by admin"
+  "ban carol Ban 1 rude by admin"
+  "occupancy beginner_lounge 3"
+  "ban dave Ban -1 away by admin"
+  "ban alice Mute 5 chat flood by auto"

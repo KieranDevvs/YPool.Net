@@ -21,6 +21,7 @@
     <Project Path="tools/YPool.Bot/YPool.Bot.csproj" />
     <Project Path="tools/YPool.FontAtlas/YPool.FontAtlas.csproj" />
     <Project Path="tools/YPool.PhysicsBench/YPool.PhysicsBench.csproj" />
+    <Project Path="tools/YPool.ProtocolBench/YPool.ProtocolBench.csproj" />
     <Project Path="tools/YPool.ShotTool/YPool.ShotTool.csproj" />
   </Folder>
   <Folder Name="/tests/">

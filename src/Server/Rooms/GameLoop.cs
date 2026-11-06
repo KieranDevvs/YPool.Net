@@ -19,6 +19,8 @@ public sealed class GameLoop : IGameScheduler, IDisposable
     private readonly TimeSpan _tick;
     private Action? _onTick;
     private Thread? _thread;
+    private long _busyTimestamps;
+    private long _workCount;
 
     public GameLoop(ILogger<GameLoop> log, TimeSpan? tick = null)
     {
@@ -29,6 +31,18 @@ public sealed class GameLoop : IGameScheduler, IDisposable
     public int ManagedThreadId => _thread?.ManagedThreadId ?? -1;
 
     public bool IsOnLoop => Environment.CurrentManagedThreadId == ManagedThreadId;
+
+    /// <summary>
+    /// Time the loop spends running work and ticks (not waiting), once <see cref="MeasureBusyTime"/> is on. The loop
+    /// is the one thread all game state runs on, so this is what bounds how much a server can take.
+    /// </summary>
+    public TimeSpan BusyTime => Stopwatch.GetElapsedTime(0, Volatile.Read(ref _busyTimestamps));
+
+    /// <summary>Work items and ticks run while <see cref="MeasureBusyTime"/> was on.</summary>
+    public long WorkCount => Volatile.Read(ref _workCount);
+
+    /// <summary>Measure <see cref="BusyTime"/> (off by default: it reads the clock twice per work item).</summary>
+    public bool MeasureBusyTime { get; set; }
 
     public void Start(Action onTick)
     {
@@ -125,6 +139,8 @@ public sealed class GameLoop : IGameScheduler, IDisposable
             return;
         }
 
+        var start = MeasureBusyTime ? Stopwatch.GetTimestamp() : 0;
+
         try
         {
             work();
@@ -132,6 +148,12 @@ public sealed class GameLoop : IGameScheduler, IDisposable
         catch (Exception exception)
         {
             _log.LogError(exception, "Unhandled error on the game loop");
+        }
+
+        if (start != 0)
+        {
+            Volatile.Write(ref _busyTimestamps, _busyTimestamps + (Stopwatch.GetTimestamp() - start));
+            Volatile.Write(ref _workCount, _workCount + 1);
         }
     }
 }

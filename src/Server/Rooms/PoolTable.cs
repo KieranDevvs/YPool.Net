@@ -77,7 +77,7 @@ public sealed class PoolTable : Table, IPoolHandler
 
     // A new game per open, but one context per table object: consecutive games share it as they shared the original's process.
     // Created on first use: most of a room's 255 tables are never opened.
-    protected override Game CreateGame() => new PoolGame(_context ??= new PoolContext());
+    protected override Game CreateGame() => new PoolGame(_context ??= new PoolContext(Lobby.MathRandom));
 
     protected override void DoStart()
     {

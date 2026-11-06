@@ -1,0 +1,98 @@
+## alice connects to beginner_lounge
+135 alice LoggedIn "alice"
+135 alice PlayerEntered @alice
+135 alice PlayerChanged @alice
+135 alice PublicFlagsChanged @alice 0
+135 alice PlayerChanged @alice
+135 alice AvatarChanged @alice
+135 alice SystemMessage "Welcome to room Beginner Lounge"
+135 alice PlayerChanged @alice
+135 alice RatingChanged @alice
+135 alice PlayerChanged @alice
+135 alice RatingChanged @alice
+135 alice FriendsChanged [] []
+135 alice PreferenceChanged "games_common_sound" "1"
+135 alice PreferenceChanged "prowler_g" "2"
+135 alice PreferenceChanged "games_common_profanity" "1"
+135 alice PreferenceChanged "games_common_hidestar" "0"
+135 alice PreferenceChanged "games_common_smallwindows" "0"
+135 alice PreferenceChanged "games_common_automove" "1"
+135 alice PreferenceChanged "pool_table_color" "Classic"
+135 alice PreferenceChanged "pool_cue_tap" "8"
+135 alice PreferenceChanged "pool_cue_max" "8"
+135 alice PreferenceChanged "pool_cue_delay" "500"
+135 alice PreferenceChanged "pool_cue_ramp" "900"
+135 alice FlagsChanged 0
+## a wrong token
+## alice#2 connects to beginner_lounge
+270 alice#2 LoginFailed "Invalid login"
+## an unknown account
+## ghost connects to beginner_lounge
+780 ghost LoginFailed "Invalid login"
+## a banned player
+## banned connects to beginner_lounge
+1290 banned LoginFailed "Your are banned from the game forever.\u000d\u000aReason: cheating"
+## a muted player
+## muted connects to beginner_lounge
+1800 alice PlayerEntered @muted
+1800 alice PlayerChanged @muted
+1800 alice PublicFlagsChanged @muted 0
+1800 alice PlayerChanged @muted
+1800 alice AvatarChanged @muted
+1800 alice PlayerChanged @muted
+1800 alice RatingChanged @muted
+1800 muted LoggedIn "muted"
+1800 muted PlayerEntered @alice
+1800 muted PlayerChanged @alice
+1800 muted PublicFlagsChanged @alice 0
+1800 muted PlayerChanged @alice
+1800 muted AvatarChanged @alice
+1800 muted PlayerEntered @muted
+1800 muted PlayerChanged @muted
+1800 muted PublicFlagsChanged @muted 0
+1800 muted PlayerChanged @muted
+1800 muted AvatarChanged @muted
+1800 muted SystemMessage "Welcome to room Beginner Lounge"
+1800 muted PlayerChanged @muted
+1800 muted RatingChanged @muted
+1800 muted PlayerChanged @alice
+1800 muted RatingChanged @alice
+1800 muted PlayerChanged @muted
+1800 muted RatingChanged @muted
+1800 muted FriendsChanged [] []
+1800 muted PreferenceChanged "games_common_sound" "1"
+1800 muted PreferenceChanged "prowler_g" "2"
+1800 muted PreferenceChanged "games_common_profanity" "1"
+1800 muted PreferenceChanged "games_common_hidestar" "0"
+1800 muted PreferenceChanged "games_common_smallwindows" "0"
+1800 muted PreferenceChanged "games_common_automove" "1"
+1800 muted PreferenceChanged "pool_table_color" "Classic"
+1800 muted PreferenceChanged "pool_cue_tap" "8"
+1800 muted PreferenceChanged "pool_cue_max" "8"
+1800 muted PreferenceChanged "pool_cue_delay" "500"
+1800 muted PreferenceChanged "pool_cue_ramp" "900"
+1800 muted FlagsChanged 0
+## the muted player chats
+## final state
+alice: state InRoom me "alice" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "muted" caption "muted" rating -32768 avatar 1 flags 0 tables []
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+alice#2: state Closed me null flags 0 friendsOnly False
+  friends [] ignored []
+  preferences []
+banned: state Closed me null flags 0 friendsOnly False
+  friends [] ignored []
+  preferences []
+ghost: state Closed me null flags 0 friendsOnly False
+  friends [] ignored []
+  preferences []
+muted: state InRoom me "muted" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "muted" caption "muted" rating -32768 avatar 1 flags 0 tables []
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+database:
+  "occupancy beginner_lounge 1"
+  "occupancy beginner_lounge 2"

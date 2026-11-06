@@ -46,6 +46,12 @@ public sealed class Lobby
 
     public IReadOnlyDictionary<string, PlayerProfile> Profiles => _profiles;
 
+    /// <summary>
+    /// The random numbers the tables' games draw (the 9-ball rack shuffle); null for the shared generator. Tests seed
+    /// it so a session plays the same every time.
+    /// </summary>
+    internal Func<double>? MathRandom { get; set; }
+
     /// <summary>Creates the rooms; their order fixes each room's port index.</summary>
     public void LoadRooms(IEnumerable<PoolRoom> rows)
     {
