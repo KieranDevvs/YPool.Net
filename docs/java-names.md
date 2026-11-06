@@ -2610,7 +2610,7 @@ blank C# column is a note on the file's type or inside a member.
 | `ShotResult.SideCollided` | `c` |
 | `ShotResult.CopyTo` | `Kw` |
 | `ShotResult.Read` | `read(YIPoint[])` |
-| `ShotResult.Read(WireReader)` | `read(DataInput)` |
+| `ShotResult.Read(IWireReader)` | `read(DataInput)` |
 
 ## src/Common/Pool/TableGeometry.cs
 
@@ -2652,11 +2652,11 @@ blank C# column is a note on the file's type or inside a member.
 | `YVector.Shorten` | `setAbs` |
 | `YVector.AngleFrom` | `tt` |
 
-## src/Common/Protocol/Keystream.cs
+## tests/Server.Tests/Shared/LegacyKeystream.cs
 
 | C# | Original |
 |---|---|
-| `Keystream` | `common.yutils.Translater` |
+| `LegacyKeystream` | `common.yutils.Translater` |
 
 ## src/Common/Protocol/Wire/IWireSerializable.cs
 
@@ -2671,34 +2671,34 @@ blank C# column is a note on the file's type or inside a member.
 | `WirePropertyOrder.StringHash` | `String.hashCode` |
 | `WirePropertyOrder` | `java.util.Hashtable<String, String> (Java 8)` |
 
-## src/Common/Protocol/Wire/WireReader.cs
+## src/Common/Protocol/Wire/JavaDataReader.cs
 
 | C# | Original |
 |---|---|
-| `WireReader` | `java.io.DataInputStream` |
-| `WireReader.ReadByte` | `readByte` |
+| `JavaDataReader` | `java.io.DataInputStream` |
+| `JavaDataReader.ReadByte` | `readByte` |
 
-## src/Common/Protocol/Wire/WireText.cs
-
-| C# | Original |
-|---|---|
-| `WireText` | `DataOutput.writeUTF/DataInput.readUTF` |
-
-## src/Common/Protocol/Wire/WireWriter.cs
+## src/Common/Protocol/Wire/JavaModifiedUtf8.cs
 
 | C# | Original |
 |---|---|
-| `WireWriter.WriteString` | `writeUTF` |
-| `WireWriter` | `java.io.DataOutputStream` |
-| `WireWriter.WriteByte` | `writeByte(int)` |
-| `WireWriter.WriteShort` | `writeShort(int)` |
+| `JavaModifiedUtf8` | `DataOutput.writeUTF/DataInput.readUTF` |
 
-## src/Common/Protocol/YahooFrameCodec.cs
+## src/Common/Protocol/Wire/JavaDataWriter.cs
 
 | C# | Original |
 |---|---|
-| `YahooFrameCodec` | `y.net.YahooSocket, server.net.YahooSocket` |
-| `YahooFrameCodec.Parse` | `YahooBufferedOutputStream.writeInt` |
+| `JavaDataWriter.WriteString` | `writeUTF` |
+| `JavaDataWriter` | `java.io.DataOutputStream` |
+| `JavaDataWriter.WriteByte` | `writeByte(int)` |
+| `JavaDataWriter.WriteShort` | `writeShort(int)` |
+
+## tests/Server.Tests/Shared/LegacyFrameCodec.cs
+
+| C# | Original |
+|---|---|
+| `LegacyFrameCodec` | `y.net.YahooSocket, server.net.YahooSocket` |
+| `LegacyFrameCodec.Parse` | `YahooBufferedOutputStream.writeInt` |
 
 ## src/Data/AccountResult.cs
 
@@ -2743,12 +2743,12 @@ blank C# column is a note on the file's type or inside a member.
 |  | `assyncDelete("name", ...)` |
 |  | `MySQLTable` |
 
-## src/Server/Net/LegacyConnection.cs
+## src/Server/Net/GameConnection.cs
 
 | C# | Original |
 |---|---|
-| `LegacyConnection` | `server.net.YahooSocket + YahooServerConnection` |
-| `LegacyConnection.WriteLoopAsync` | `YahooConnectionId.flush -> requestClose` |
+| `GameConnection` | `server.net.YahooSocket + YahooServerConnection` |
+| `GameConnection.WriteLoopAsync` | `YahooConnectionId.flush -> requestClose` |
 
 ## src/Server/Persistence/IPoolPersistence.cs
 
@@ -2978,11 +2978,11 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `PoolSim` | `PoSim` |
 
-## tests/Common.Tests/WireTextTests.cs
+## tests/Common.Tests/JavaModifiedUtf8Tests.cs
 
 | C# | Original |
 |---|---|
-| `WireTextTests` | `writeUTF/readUTF` |
+| `JavaModifiedUtf8Tests` | `writeUTF/readUTF` |
 
 ## tests/Data.Tests/DatabaseTests.cs
 

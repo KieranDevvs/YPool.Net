@@ -5,7 +5,6 @@ obj/
 TestResults/
 baselines/java-harness/build/
 __pycache__/
-tools/applet-test/logs/
 tools/ui-reference/rig/
 
 # Client diagnostics (YPOOL_FRAMESTATS / YPOOL_MOTIONTRACE)

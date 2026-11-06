@@ -3,7 +3,6 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using YPool.Common.Protocol;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Tests;
@@ -55,9 +54,9 @@ internal static class Capture
             })
             {
                 var plain = data[start..];
-                new Keystream(key).Apply(plain);
-                var frames = new List<YahooFrame>();
-                YahooFrameCodec.Parse(plain, dir, frames);
+                new LegacyKeystream(key).Apply(plain);
+                var frames = new List<LegacyFrame>();
+                LegacyFrameCodec.Parse(plain, dir, frames);
                 long offset = start;
 
                 foreach (var frame in frames)
@@ -88,13 +87,13 @@ internal static class Capture
         return [.. all];
     }
 
-    private static int EncodedLength(YahooFrame frame, FrameDirection dir, byte[] plain, int at) => frame.Kind switch
+    private static int EncodedLength(LegacyFrame frame, FrameDirection dir, byte[] plain, int at) => frame.Kind switch
     {
-        FrameKind.Open => 1 + 2 + ModifiedUtf8Length(plain, at + 1) + (dir == FrameDirection.ServerToClient ? 4 : 0),
-        FrameKind.Fail => 1 + 2 + ModifiedUtf8Length(plain, at + 1),
-        FrameKind.Close => 1 + 4 + (dir == FrameDirection.ServerToClient && plain[at + 1] == 0 && plain[at + 2] == 4 ? 2 : 0),
-        FrameKind.Data => 1 + 4 + 2 + frame.Payload.Length,
-        FrameKind.LargeData => 1 + 4 + 4 + frame.Payload.Length,
+        LegacyFrameKind.Open => 1 + 2 + ModifiedUtf8Length(plain, at + 1) + (dir == FrameDirection.ServerToClient ? 4 : 0),
+        LegacyFrameKind.Fail => 1 + 2 + ModifiedUtf8Length(plain, at + 1),
+        LegacyFrameKind.Close => 1 + 4 + (dir == FrameDirection.ServerToClient && plain[at + 1] == 0 && plain[at + 2] == 4 ? 2 : 0),
+        LegacyFrameKind.Data => 1 + 4 + 2 + frame.Payload.Length,
+        LegacyFrameKind.LargeData => 1 + 4 + 4 + frame.Payload.Length,
         _ => 1,
     };
 

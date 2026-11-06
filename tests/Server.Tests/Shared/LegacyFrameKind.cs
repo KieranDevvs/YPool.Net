@@ -1,6 +1,6 @@
-namespace YPool.Common.Protocol;
+namespace YPool.Server.Tests;
 
-public enum FrameKind : byte
+internal enum LegacyFrameKind : byte
 {
     Open = (byte)'o',
     Fail = (byte)'f',

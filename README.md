@@ -16,8 +16,9 @@ at any screen size or DPI.
   and export them to a file for diagnosing physics problems (see [Shot recorder](#shot-recorder)).
 - **Server:** one process that runs the game protocol (over TCP, and over a WebSocket for browsers), the account
   endpoints and, optionally, the browser client's files. It's backed by PostgreSQL, SQL Server or SQLite. It creates and upgrades its database by itself.
-- **Compatible with the original:** the server speaks the original Yahoo! Pool protocol, so the original Java
-  applet can also play on it.
+- **Faithful to the original:** it plays, looks and behaves as the original did, over a compact protocol of its own
+  (see [The game protocol](#the-game-protocol)), optionally inside TLS. The original Java applet's protocol is gone:
+  the applet can't connect any more.
 
 ## Quick start
 
@@ -65,7 +66,7 @@ default connection string. Then run the server without `--Database:Provider` (se
 
 | Path | What it is |
 |---|---|
-| `src/Common` (`YPool.Common`) | Shared by client and server: the pool physics (16.16 fixed point), the rules for each game type, game state and its serialisation, and the protocol's frame codec. No I/O and no threads. |
+| `src/Common` (`YPool.Common`) | Shared by client and server: the pool physics (16.16 fixed point), the rules for each game type, game state and its serialisation, and the game protocol (`Protocol/`: its encoding, frames and messages). No I/O and no threads. |
 | `src/Data` (`YPool.Data`) | The database layer (Entity Framework Core): accounts and passwords (`AccountService`), pool profiles, bans, rooms and game records (`PoolStore`), provider selection and the room seed. |
 | `src/Data.PostgreSql`, `src/Data.SqlServer`, `src/Data.Sqlite` | The database migrations, one project per provider. |
 | `src/Server` (`YPool.Server`) | The server (ASP.NET Core). `GameServerService` and `Net/` accept game connections; `Rooms/` holds the lobby, rooms, tables, pool tables, ratings and the single game-loop thread; `Persistence/` queues database work off that thread; `Http/` has the account endpoints. Settings are in `appsettings.json`. |
@@ -78,10 +79,30 @@ default connection string. Then run the server without `--Database:Provider` (se
 | `tools/CodeStyle` | The code-style rules (a Roslyn analyzer the build runs) and the tool that fixes them (see [Code style](#code-style)). |
 | `tools/YPool.FontAtlas` | Writes the glyph atlas (`src/Client/Client/Assets/Fonts/glyphs.bin`): the bundled fonts' metrics, advances and glyphs as FreeType gives them, so text measures and draws the same, and as the original did, on every platform, plus the hand fixes in its `Fixes/` (BDF files, editable in bitmap font editors: see its README) to glyphs Liberation's hinting rounds badly. Rerun it if the fonts, its sizes or the fixes change. |
 | `tools/YPool.ShotTool` | Reads shot recorder exports and replays their shots from the saved state (see [Shot recorder](#shot-recorder)). |
-| `tools/applet-test` | Runs the original Java applet against this server and records the session (Windows). |
+| `tools/YPool.ProtocolBench` | Times the game protocol: the real server and clients over loopback TCP, or the server's work alone (see [The game protocol](#the-game-protocol)). |
 | `tools/ui-reference` | The reference rig that screenshots the original applet for pixel comparisons (Linux, Xvfb). |
 | `baselines/` | Reference data recorded from the original Java code (physics traces, protocol sessions, UI screenshots) that the tests check against. See its README. |
 | `docs/` | `name-map.md` (original Java names → these names, code and database), `divergences.md` (every deliberate difference from the original) and `later-applet.md` (how the later 2009 Yahoo! applet differs: the status line in the banner, its physics). |
+
+## The game protocol
+
+The client and server speak a compact binary protocol of their own (`src/Common/Protocol`; the full description
+is in [docs/protocol.md](docs/protocol.md)):
+
+- **Handshake:** the client sends `YPNET` and its protocol version; the server accepts it or says which version it
+  speaks.
+- **Frames:** a length and a channel (variable-length integers, so a room message costs 2–3 bytes of framing), then
+  the payload. Channel 0 opens and closes rooms; each open room has a channel of its own.
+- **Messages:** one byte saying which, then the fields: integers zig-zag encoded as variable-length integers, text
+  as UTF-8. Every client message is a typed record (`ClientMessage`) that the server decodes and checks as it
+  arrives, off the game loop; the server builds each message once, into pooled buffers, and sends the same bytes to
+  everyone it concerns. Entering a room is one snapshot instead of a burst of messages per player and table.
+- **No encryption of its own:** TLS when the server has a certificate (see [Configuring the server](#configuring-the-server)).
+
+`tools/YPool.ProtocolBench` times it: `dotnet run -c Release --project tools/YPool.ProtocolBench -- 150 2 300 100`
+runs 150 tables of four players on the real server over loopback TCP; `-- loop` times the server's work alone, on
+one thread (set `DOTNET_TieredCompilation=0` for steady numbers from a run that short); `-- codec` times the
+encoding's hot paths.
 
 ## Configuring the server
 
@@ -94,6 +115,7 @@ The settings are in `src/Server/appsettings.json`. Any of them can be overridden
 | `ConnectionStrings:PostgreSql`, `:SqlServer`, `:Sqlite` | the provider's default (below) | one per provider, so changing `Database:Provider` is enough to switch |
 | `ConnectionStrings:YPool` | not set | if set, used whatever the provider |
 | `Server:Port` / `Server:BindAddress` | `11998` / `0.0.0.0` | the game protocol (TCP) |
+| `Server:CertificatePath` | empty | the game port's TLS certificate: a `.pfx`/`.p12` (with `Server:CertificatePassword`) or a PEM certificate (with `Server:CertificateKeyPath`, and the password if its key is encrypted). Empty: the web side's `Kestrel:Certificates:Default`, if set. With neither, the game port is plain TCP. Desktop clients then need `--tls true`. |
 | `Urls` | `http://0.0.0.0:5080` | the account endpoints (HTTP); also `--urls` |
 | `Server:RequiredClientHash` | empty (off) | a SHA-256 the client must report in its agent string |
 | `WebClient:Enabled` | `true` | serve the browser client (when its files are in `WebClient:Folder`) |
@@ -127,11 +149,17 @@ Requests are only served once the database is ready.
 `UPDATE accounts SET flags = flags | 4 WHERE name = 'alice';`. Admins get the moderation panel in player information.
 
 **Accounts over HTTP.** The client calls `POST /applet/login`, `/applet/register` and `/applet/change-password`.
-The original Java applet works against them too when its `login_url`, `register_url` and `change_password_url`
-parameters point at them (as `tools/applet-test` and `tools/ui-reference` do). `GET /` shows a status line.
+The original Java applet's sign-in works against them when its `login_url`, `register_url` and `change_password_url`
+parameters point at them (as `tools/ui-reference` does). `GET /` shows a status line.
 
 **Game socket.** `/game` is a WebSocket that carries the game protocol, byte for byte as on the TCP port, for the
 browser client. Behind a reverse proxy, forward WebSocket upgrades for it; on an `https` site the client uses `wss`.
+
+**TLS.** With a certificate (`Server:CertificatePath`, or the web side's `Kestrel:Certificates:Default`) the game
+port speaks TLS 1.2 or 1.3, and desktop clients connect with `--tls true`, checking the certificate strictly (it
+must be trusted and name the host). HTTPS on the web side (Kestrel's own settings, or a reverse proxy) puts the
+browser client and its `/game` socket under TLS too. Without a certificate everything is unencrypted, which is fine
+on a LAN; the protocol has no encryption of its own.
 
 ### Players outside your network
 
@@ -168,6 +196,7 @@ dotnet run --project src/Client/Client.Desktop -- --host games.example.com --web
 | Option | Default | Notes |
 |---|---|---|
 | `--host` / `--port` | `127.0.0.1` / `11998` | the game server (env `YPOOL_HOST`, `YPOOL_PORT`) |
+| `--tls` | off | `true` when the game server has a certificate (env `YPOOL_TLS`) |
 | `--web` | `http://127.0.0.1:5080/` | the server's HTTP address, used to sign in, register and change password |
 | `--intl_code` | `us` | the language (any of the 50 dictionary codes, e.g. `de`, `fr`, `es`) |
 | `--smooth on` / `off` | the saved setting (off) | smooth motion: moving balls are drawn between engine steps. **Ctrl+M** (Cmd+M on macOS) toggles it in the game; the choice is saved in `settings.json` in the user's application-data folder (`%APPDATA%\YPool` on Windows). Env `YPOOL_SMOOTH`. |
@@ -423,15 +452,14 @@ then commands on stdin (`chat`, `create`, `sit`, `start`, `leave`, ...; see the 
 
 ### Tools that use the original Java code
 
-`tools/applet-test`, `tools/ui-reference` and the scripts in `baselines/` run the original applet or Java code. They
-need the legacy Java repo (`ygames`): set `YPOOL_LEGACY_REPO` to its folder, or put it next to this one
-(`..\ygames`).
+`tools/ui-reference` and the scripts in `baselines/` run the original applet or Java code. They need the legacy Java
+repo (`ygames`): set `YPOOL_LEGACY_REPO` to its folder, or put it next to this one (`..\ygames`).
 
-- `tools\applet-test\start_csharp_test.cmd` (Windows) builds and starts the server (game port 12998, HTTP 5080), a
-  recording proxy and two applet windows, and saves the session to `baselines\protocol\`.
-- `baselines/java-harness/run-traces.sh` (or `.ps1`) regenerates the golden physics traces;
-  `baselines/capture/start_capture.cmd` records a session against the original Java server.
+- `baselines/java-harness/run-traces.sh` (or `.ps1`) regenerates the golden physics traces.
 - `tools/ui-reference` screenshots the applet for the pixel comparisons (its README has the setup).
+
+(The tools that ran the original applet against this server and recorded sessions went with the legacy protocol;
+the recordings they made stay in `baselines/protocol/` and are still replayed.)
 
 ### Tests
 
@@ -441,17 +469,26 @@ The tests check the code against the original wherever there's a reference to ch
   bit, every tick, including hidden vector caches, plus the rules outcome after every shot.
 - **Game state and Java behaviour (`GameStateTests`, `JavaCompatTests`):** serialised state, `java.util.Random`, the
   turn RNG, modified UTF-8, `DataOutput`, float casts and 4,000 fixed-point maths samples, against the Java runtime.
+- **Protocol (`ProtocolScenarioTests`):** seven scripted sessions of several players (the room, logins,
+  moderation, tables, rated 8-ball, 9-ball and training, a game to the end) record every event the clients raise,
+  with its arguments and timing, the clients' final state and the database's writes. The transcripts in
+  `baselines/protocol/transcripts` were recorded on the original protocol before it was replaced, and the game
+  protocol must reproduce them exactly. The codec, frames and every message are tested on their own too, malformed
+  and truncated input included (`WireCodecTests`, `ClientMessageTests`, `FrameCodecTests`, `ConnectionTests`,
+  `TlsTests`).
 - **Server (`CaptureReplayTests`, `LobbyTests`, `TcpServerTests`):** a recorded two-player session against the
-  original server is replayed into this one, and all 332 messages it sends back must be byte-identical. Logins,
-  bans, floods, permissions, the table lifecycle, ratings, and the real TCP listener.
+  original server is replayed into this one, translated to the game protocol's messages, and everything it sends
+  back must mean what the original sent (compared message by message, in the original's terms). Logins, bans,
+  floods, permissions, the table lifecycle, ratings, and the real TCP listener.
 - **Accounts and the whole server (`AccountEndpointTests`):** the HTTP endpoints, and signing in over HTTP then
   joining a room over TCP on the same server, on each database provider.
 - **Database (`DatabaseTests`, `DatabaseProviderTests`):** creation and seeding, accounts and passwords, profiles,
   results, bans, preferences, exact name comparison, UTC timestamps on every provider; settings, and migrations
   that match the model.
-- **Client core (`ClientReplayTests`, `RoomClientTests`, `EndToEndTests`, `TcpEndToEndTests`):** given what the
-  server sent the recorded clients, this client must send exactly what they sent, and its own physics must agree
-  with the server's on every shot. Two clients play against the real server, in process and over TCP.
+- **Client core (`ClientReplayTests`, `RoomClientTests`, `EndToEndTests`, `TcpEndToEndTests`, `TlsEndToEndTests`):**
+  given what the server sent the recorded clients (translated), this client must send what they sent (less what the
+  game protocol dropped), and its own physics must agree with the server's on every shot. Two clients play against
+  the real server, in process, over TCP and over TLS.
 - **Client UI (`YPool.Client.Tests`):** every widget, dialog, lobby and table scene is compared pixel for pixel
   with screenshots of the original applet, and two headless clients play a table against the real server.
 - **Shot recorder (`TraceReplayTests`, `ShotReplayTests`, `ShotRecorderTests`, `ShotRecorderWindowTests`):** the
@@ -460,8 +497,6 @@ The tests check the code against the original wherever there's a reference to ch
   players' tables, the sliding window, export and import, the reported fix-ups and the desync above, and the
   window itself (Options button, before/after, replay, step, export, open, clear).
 
-`baselines/capture/replay_tcp.py` replays a recorded session against a running server over TCP and diffs the
-replies.
 
 ## License
 

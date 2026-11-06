@@ -1,10 +1,10 @@
-namespace YPool.Common.Protocol;
+namespace YPool.Server.Tests;
 
 /// <summary>
-/// Reads the big-endian fields of frames for <see cref="YahooFrameCodec"/>, from one buffer or from several. A read
+/// Reads the big-endian fields of frames for <see cref="LegacyFrameCodec"/>, from one buffer or from several. A read
 /// that fails (too few bytes) may leave the cursor anywhere: the parser goes back to the frame's start.
 /// </summary>
-internal interface IFrameCursor
+internal interface ILegacyFrameCursor
 {
     /// <summary>The bytes read so far.</summary>
     long Consumed { get; }

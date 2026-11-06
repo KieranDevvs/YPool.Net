@@ -2,10 +2,10 @@ using System;
 using System.Buffers.Binary;
 using YPool.Common.Protocol.Wire;
 
-namespace YPool.Common.Protocol;
+namespace YPool.Server.Tests;
 
 /// <summary>Frame fields from one buffer.</summary>
-internal ref struct SpanCursor(ReadOnlySpan<byte> data) : IFrameCursor
+internal ref struct LegacySpanCursor(ReadOnlySpan<byte> data) : ILegacyFrameCursor
 {
     private readonly ReadOnlySpan<byte> _data = data;
     private int _position;

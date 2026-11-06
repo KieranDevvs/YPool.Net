@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using YPool.Common.Protocol;
 using YPool.Server.Rooms;
 
 namespace YPool.Server.Tests;
@@ -67,7 +66,7 @@ internal sealed class CaptureReplay
         }
     }
 
-    public void Deliver(int connection, YahooFrame frame)
+    public void Deliver(int connection, LegacyFrame frame)
     {
         if (!_ports.TryGetValue(connection, out var ports))
         {
@@ -81,7 +80,7 @@ internal sealed class CaptureReplay
 
         switch (frame.Kind)
         {
-            case FrameKind.Open:
+            case LegacyFrameKind.Open:
                 var session = Lobby.OpenSession(frame.Name!, index =>
                 {
                     Transport.Add($"{connection} open {frame.Name} -> {index}");
@@ -98,8 +97,8 @@ internal sealed class CaptureReplay
                 }
 
                 break;
-            case FrameKind.Data:
-            case FrameKind.LargeData:
+            case LegacyFrameKind.Data:
+            case LegacyFrameKind.LargeData:
                 // The recording's messages are in the legacy layout: delivered as the messages they mean.
                 var login = _loggedIn.Add((connection, frame.Port));
 
@@ -109,7 +108,7 @@ internal sealed class CaptureReplay
                 }
 
                 break;
-            case FrameKind.Exit:
+            case LegacyFrameKind.Exit:
                 foreach (var portSession in ports.Values)
                 {
                     portSession.Close();

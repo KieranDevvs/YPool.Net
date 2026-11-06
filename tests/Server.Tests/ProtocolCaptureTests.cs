@@ -4,16 +4,15 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Xunit;
-using YPool.Common.Protocol;
 using YPool.Common.Protocol.Wire;
-using static YPool.Common.Tests.TestData;
+using static YPool.Server.Tests.TestData;
 
-namespace YPool.Common.Tests;
+namespace YPool.Server.Tests;
 
 /// <summary>
-/// Decodes the reference session captured from the original client/server (baselines/protocol/*.ycap) with
-/// the C# handshake, keystream and frame codec, and compares it frame-by-frame with the independent
-/// Python decoder's output (*.frames.txt).
+/// Decodes the reference session captured from the original client/server (baselines/protocol/*.ycap) with the
+/// tests' decoder of the legacy protocol (its handshake, keystream and frames, which the capture replays rely on),
+/// and compares it frame by frame with the independent Python decoder's output (*.frames.txt).
 /// </summary>
 public class ProtocolCaptureTests
 {
@@ -54,17 +53,17 @@ public class ProtocolCaptureTests
         {
             byte[] s2c = [.. down];
             byte[] c2s = [.. up];
-            Assert.True(s2c.AsSpan(0, 6).SequenceEqual(YahooFrameCodec.ServerHello));
-            Assert.Equal(YahooFrameCodec.ClientHello, c2s[0]);
+            Assert.True(s2c.AsSpan(0, 6).SequenceEqual(LegacyFrameCodec.ServerHello));
+            Assert.Equal(LegacyFrameCodec.ClientHello, c2s[0]);
             var clientKey = BinaryPrimitives.ReadInt32BigEndian(s2c.AsSpan(6));
             var serverKey = BinaryPrimitives.ReadInt32BigEndian(s2c.AsSpan(10));
             actual.Add($"keys {id} {clientKey} {serverKey}");
 
             foreach (var (dir, data, key) in new[] { (FrameDirection.ClientToServer, c2s[1..], clientKey), (FrameDirection.ServerToClient, s2c[14..], serverKey) })
             {
-                new Keystream(key).Apply(data);
-                var frames = new List<YahooFrame>();
-                var consumed = YahooFrameCodec.Parse(data, dir, frames);
+                new LegacyKeystream(key).Apply(data);
+                var frames = new List<LegacyFrame>();
+                var consumed = LegacyFrameCodec.Parse(data, dir, frames);
                 Assert.Equal(data.Length, consumed);
                 var tag = dir == FrameDirection.ClientToServer ? "C>S" : "S>C";
 
@@ -90,10 +89,10 @@ public class ProtocolCaptureTests
     [InlineData("630000ffff", 65535)]
     public void ServerCloseFrameIsReadInBothForms(string hex, int port)
     {
-        var frames = new List<YahooFrame>();
+        var frames = new List<LegacyFrame>();
         var data = Convert.FromHexString(hex);
-        Assert.Equal(data.Length, YahooFrameCodec.Parse(data, FrameDirection.ServerToClient, frames));
-        Assert.Equal((FrameKind.Close, port), (frames.Single().Kind, frames.Single().Port));
+        Assert.Equal(data.Length, LegacyFrameCodec.Parse(data, FrameDirection.ServerToClient, frames));
+        Assert.Equal((LegacyFrameKind.Close, port), (frames.Single().Kind, frames.Single().Port));
     }
 
     [Fact]
@@ -101,16 +100,16 @@ public class ProtocolCaptureTests
     {
         var plain = Enumerable.Range(0, 300).Select(index => (byte)(index * 7)).ToArray();
         var whole = (byte[])plain.Clone();
-        new Keystream(94).Apply(whole);
+        new LegacyKeystream(94).Apply(whole);
 
         var chunked = (byte[])plain.Clone();
-        var keystream = new Keystream(94);
+        var keystream = new LegacyKeystream(94);
         keystream.Apply(chunked.AsSpan(0, 1));
         keystream.Apply(chunked.AsSpan(1, 150));
         keystream.Apply(chunked.AsSpan(151));
         Assert.Equal(whole, chunked);
 
-        new Keystream(94).Apply(whole);
+        new LegacyKeystream(94).Apply(whole);
         Assert.Equal(plain, whole);
     }
 
@@ -118,20 +117,20 @@ public class ProtocolCaptureTests
     public void PartialFramesAreLeftUnconsumed()
     {
         var writer = new JavaDataWriter();
-        YahooFrameCodec.WriteOpen(writer, "beginner_lounge");
-        YahooFrameCodec.WriteData(writer, 33, [1, 2, 3, 4]);
+        LegacyFrameCodec.WriteOpen(writer, "beginner_lounge");
+        LegacyFrameCodec.WriteData(writer, 33, [1, 2, 3, 4]);
         var bytes = writer.ToArray();
 
         for (var cut = 0; cut < bytes.Length; cut++)
         {
-            var frames = new List<YahooFrame>();
-            var consumed = YahooFrameCodec.Parse(bytes.AsSpan(0, cut), FrameDirection.ClientToServer, frames);
+            var frames = new List<LegacyFrame>();
+            var consumed = LegacyFrameCodec.Parse(bytes.AsSpan(0, cut), FrameDirection.ClientToServer, frames);
             var openLength = 1 + 2 + "beginner_lounge".Length;
             Assert.Equal(cut >= openLength ? openLength : 0, consumed);
         }
 
-        var all = new List<YahooFrame>();
-        Assert.Equal(bytes.Length, YahooFrameCodec.Parse(bytes, FrameDirection.ClientToServer, all));
+        var all = new List<LegacyFrame>();
+        Assert.Equal(bytes.Length, LegacyFrameCodec.Parse(bytes, FrameDirection.ClientToServer, all));
         Assert.Equal(2, all.Count);
         Assert.Equal("open 'beginner_lounge'", all[0].ToString());
         Assert.Equal([1, 2, 3, 4], all[1].Payload.ToArray());
@@ -151,9 +150,9 @@ public class ProtocolCaptureTests
 
             foreach (var (dir, data, key) in new[] { (FrameDirection.ClientToServer, c2s[1..], clientKey), (FrameDirection.ServerToClient, s2c[14..], serverKey) })
             {
-                new Keystream(key).Apply(data);
-                var whole = new List<YahooFrame>();
-                Assert.Equal(data.Length, YahooFrameCodec.Parse(data, dir, whole));
+                new LegacyKeystream(key).Apply(data);
+                var whole = new List<LegacyFrame>();
+                Assert.Equal(data.Length, LegacyFrameCodec.Parse(data, dir, whole));
 
                 // Buffers of 1 to 40 bytes, so fields straddle them; and every prefix, so partial frames are left.
                 var cuts = new List<int>();
@@ -163,16 +162,16 @@ public class ProtocolCaptureTests
                     cuts.Add(at);
                 }
 
-                var split = new List<YahooFrame>();
-                Assert.Equal(data.Length, YahooFrameCodec.Parse(BufferChain.Split(data, cuts), dir, split));
+                var split = new List<LegacyFrame>();
+                Assert.Equal(data.Length, LegacyFrameCodec.Parse(BufferChain.Split(data, cuts), dir, split));
                 Assert.Equal(Describe(whole), Describe(split));
 
                 foreach (var end in cuts.Where((_, index) => index % 7 == 0))
                 {
                     var prefix = data[..end];
-                    var expected = new List<YahooFrame>();
-                    var actual = new List<YahooFrame>();
-                    Assert.Equal(YahooFrameCodec.Parse(prefix, dir, expected), YahooFrameCodec.Parse(BufferChain.Split(prefix, cuts.Where(cut => cut < end)), dir, actual));
+                    var expected = new List<LegacyFrame>();
+                    var actual = new List<LegacyFrame>();
+                    Assert.Equal(LegacyFrameCodec.Parse(prefix, dir, expected), LegacyFrameCodec.Parse(BufferChain.Split(prefix, cuts.Where(cut => cut < end)), dir, actual));
                     Assert.Equal(Describe(expected), Describe(actual));
                 }
             }
@@ -188,12 +187,12 @@ public class ProtocolCaptureTests
 
         for (var cut = 1; cut < data.Length; cut++)
         {
-            var frames = new List<YahooFrame>();
-            Assert.Equal(data.Length, YahooFrameCodec.Parse(BufferChain.Split(data, [cut]), FrameDirection.ServerToClient, frames));
-            Assert.Equal((FrameKind.Close, port), (frames.Single().Kind, frames.Single().Port));
+            var frames = new List<LegacyFrame>();
+            Assert.Equal(data.Length, LegacyFrameCodec.Parse(BufferChain.Split(data, [cut]), FrameDirection.ServerToClient, frames));
+            Assert.Equal((LegacyFrameKind.Close, port), (frames.Single().Kind, frames.Single().Port));
         }
     }
 
-    private static string[] Describe(List<YahooFrame> frames) =>
+    private static string[] Describe(List<LegacyFrame> frames) =>
         [.. frames.Select(frame => $"{frame} {Convert.ToHexStringLower(frame.Payload.Span)}")];
 }

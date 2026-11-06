@@ -2,7 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 
-namespace YPool.Common.Tests;
+namespace YPool.Server.Tests;
 
 /// <summary>Bytes split into several buffers, as a pipe hands them over.</summary>
 internal sealed class BufferChain : ReadOnlySequenceSegment<byte>

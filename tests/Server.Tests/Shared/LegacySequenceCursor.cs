@@ -2,10 +2,10 @@ using System;
 using System.Buffers;
 using YPool.Common.Protocol.Wire;
 
-namespace YPool.Common.Protocol;
+namespace YPool.Server.Tests;
 
 /// <summary>Frame fields from bytes in several buffers; a field may straddle two.</summary>
-internal ref struct SequenceCursor(ReadOnlySequence<byte> data) : IFrameCursor
+internal ref struct LegacySequenceCursor(ReadOnlySequence<byte> data) : ILegacyFrameCursor
 {
     private SequenceReader<byte> _reader = new(data);
 

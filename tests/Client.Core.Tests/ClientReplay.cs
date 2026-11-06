@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using YPool.Client.Core.Room;
 using YPool.Common.Pool;
-using YPool.Common.Protocol;
 using YPool.Common.Protocol.Wire;
 using YPool.Server.Tests;
 
@@ -56,9 +55,9 @@ internal sealed class ClientReplay
 
     private void RunCore(List<CapturedFrame> frames)
     {
-        var yport = frames.First(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == FrameKind.Open).Frame.Name!;
-        var c2s = frames.Where(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == FrameKind.Data).ToList();
-        var s2c = frames.Where(frame => frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == FrameKind.Data).ToList();
+        var yport = frames.First(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == LegacyFrameKind.Open).Frame.Name!;
+        var c2s = frames.Where(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == LegacyFrameKind.Data).ToList();
+        var s2c = frames.Where(frame => frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == LegacyFrameKind.Data).ToList();
 
         var login = c2s[0].Frame.Payload.ToArray();
         var loginReader = new JavaDataReader(login);

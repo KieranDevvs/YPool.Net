@@ -1,16 +1,16 @@
 using System;
-namespace YPool.Common.Protocol;
+namespace YPool.Server.Tests;
 
 /// <summary>
 /// The XOR keystream applied to every byte after the
 /// handshake (<c>key *= 83; b ^= (byte)key</c>). Encrypting and decrypting are the same operation.
 /// The keys are 0–255, so this is obfuscation, not security.
 /// </summary>
-public sealed class Keystream
+internal sealed class LegacyKeystream
 {
     private int _key;
 
-    public Keystream(int key) => _key = key;
+    public LegacyKeystream(int key) => _key = key;
 
     public void Apply(Span<byte> data)
     {

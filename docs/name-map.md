@@ -22,10 +22,10 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `common.yutils.Game` / `GameHandler` | `Games.Game` / `IGameHandler` | |
 | `common.utils.Buffer` | `Games.IntBuffer` | |
 | `common.utils.ByteArrayData` | `Games.ByteArrayData` | |
-| `common.yutils.Translater` | `Protocol.Keystream` | |
+| `common.yutils.Translater` | (gone with the legacy protocol; `LegacyKeystream` in the tests decodes the recordings) | |
 | `common.io.YData` | `Protocol.Wire.IWireSerializable` | |
 | `java.util.Random` | `Numerics.Lcg48Random` | bit-exact port (same 48-bit LCG sequence) |
-| `DataInputStream` / `DataOutputStream` | `Protocol.Wire.WireReader` / `WireWriter` (`readUTF`/`writeUTF` are `ReadString`/`WriteString`) | modified UTF-8 in `WireText` |
+| `DataInputStream` / `DataOutputStream` | `Protocol.Wire.JavaDataReader` / `JavaDataWriter` (`readUTF`/`writeUTF` are `ReadString`/`WriteString`), for stored data; the game protocol uses `WireReader` / `WireWriter` | modified UTF-8 in `JavaModifiedUtf8` |
 | `Math.abs`, `/`, `Math.round` (Java integer and rounding semantics) | `Numerics.WrappingMath` (`Abs`, `Divide`, `Rem`, `RoundHalfUp`) | `Math.rint` is `Math.Round` |
 | statics of `PoolBall`, `PoolEngine`, `PoolSetup`, `Obstacle` | `PoolContext` | see divergences |
 | `java.awt.Event` (one class, an int `id`) | `Client.Toolkit.Input.UiEvent` and its typed events: `MouseEvent` (`MouseEventKind`), `KeyEvent` (`KeyEventKind`), `ActionEvent`, `ListSelectEvent`, `FocusEvent`, `WindowCloseEvent`, `DragDropEvent`, `ScrollEvent` | ids map to types/kinds: `MOUSE_DOWN`… → `MouseEventKind`, `KEY_PRESS`/`KEY_ACTION` → `KeyEventKind.Press`/`ActionPress`, `ACTION_EVENT` → `ActionEvent`, `LIST_SELECT` → `ListSelectEvent`, `GOT_FOCUS`/`LOST_FOCUS` → `FocusEvent.Gained`, `WINDOW_DESTROY` → `WindowCloseEvent`, the toolkit's 605 → `ScrollEvent`, its drop → `DragDropEvent` |
@@ -90,7 +90,7 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | Java | C# |
 |---|---|
 | `server.net.YahooServer` / `YahooPoolServer` | `Rooms.Lobby` (rooms, profiles, logins, physics tick) and `GameServerService` (listener) |
-| `server.net.YahooServerConnection` / `YahooSocket` / `server.io.*` streams | `Net.LegacyConnection` (handshake, keystreams, frames); each open room is a `PortLink : IClientLink` |
+| `server.net.YahooServerConnection` / `YahooSocket` / `server.io.*` streams | `Net.GameConnection` (the game protocol's handshake and frames; `docs/protocol.md`); each open room is a `PortLink : IClientLink` |
 | `server.io.YahooConnectionId` | `Rooms.ClientSession` |
 | `server.yutils.YahooRoom` / `server.po.YahooPoolRoom` | `Rooms.Room` |
 | `server.yutils.YahooTable` | `Rooms.Table` |

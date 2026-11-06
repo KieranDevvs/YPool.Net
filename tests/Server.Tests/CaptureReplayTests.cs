@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using Xunit;
 using Xunit.Abstractions;
-using YPool.Common.Protocol;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Tests;
@@ -19,7 +18,7 @@ public class CaptureReplayTests(ITestOutputHelper output)
     {
         var database = new FakePersistence();
 
-        foreach (var frame in frames.Where(captured => captured.Direction == FrameDirection.ClientToServer && captured.Frame.Kind == FrameKind.Data))
+        foreach (var frame in frames.Where(captured => captured.Direction == FrameDirection.ClientToServer && captured.Frame.Kind == LegacyFrameKind.Data))
         {
             var reader = new JavaDataReader(frame.Frame.Payload);
 
@@ -54,7 +53,7 @@ public class CaptureReplayTests(ITestOutputHelper output)
 
     /// <summary>
     /// The reference session recorded from the original must replay identically. The <c>csharp_session_*</c> recordings
-    /// were made with the original applet against the C# server (tools/applet-test): they guard against regressions.
+    /// were made with the original applet against the C# server, when it still spoke the original protocol: they guard against regressions.
     /// </summary>
     [Theory]
     [InlineData(Capture.ReferenceSession)]
@@ -77,7 +76,7 @@ public class CaptureReplayTests(ITestOutputHelper output)
             var legacy = new MessageText();
             var current = new MessageText();
             var expected = frames
-                .Where(frame => frame.Connection == connection && frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == FrameKind.Data)
+                .Where(frame => frame.Connection == connection && frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == LegacyFrameKind.Data)
                 .SelectMany(frame => legacy.Legacy(frame.Frame.Payload)).ToList();
             var actual = replay.Sent[connection].SelectMany(message => current.Current(message)).ToList();
             report.AppendLine($"connection {connection}: expected {expected.Count} messages, got {actual.Count}");

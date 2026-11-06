@@ -3,7 +3,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using YPool.Common.Protocol.Wire;
 
-namespace YPool.Common.Protocol;
+namespace YPool.Server.Tests;
 
 /// <summary>
 /// Frame codec for the legacy protocol.
@@ -13,7 +13,7 @@ namespace YPool.Common.Protocol;
 /// <c>'c' int32</c> (the original server wrote a stray uint16 4 first; both forms are accepted), <c>'d' int32 uint16-len payload</c>,
 /// <c>'e' int32 int32-len payload</c>, <c>'X'</c>.</para>
 /// </summary>
-public static class YahooFrameCodec
+internal static class LegacyFrameCodec
 {
     public static readonly byte[] ServerHello = "YAHOO!"u8.ToArray();
     public const byte ClientHello = (byte)'Y';
@@ -22,38 +22,38 @@ public static class YahooFrameCodec
     /// Parses as many complete frames as possible from already-decrypted bytes.
     /// Returns the number of bytes consumed; a trailing partial frame is left unconsumed.
     /// </summary>
-    public static int Parse(ReadOnlySpan<byte> data, FrameDirection direction, List<YahooFrame> frames)
+    public static int Parse(ReadOnlySpan<byte> data, FrameDirection direction, List<LegacyFrame> frames)
     {
-        var cursor = new SpanCursor(data);
+        var cursor = new LegacySpanCursor(data);
 
         return (int)Parse(ref cursor, direction, frames);
     }
 
-    /// <summary>As <see cref="Parse(ReadOnlySpan{byte}, FrameDirection, List{YahooFrame})"/>, over bytes in several buffers (a pipe's).</summary>
-    public static long Parse(ReadOnlySequence<byte> data, FrameDirection direction, List<YahooFrame> frames)
+    /// <summary>As <see cref="Parse(ReadOnlySpan{byte}, FrameDirection, List{LegacyFrame})"/>, over bytes in several buffers (a pipe's).</summary>
+    public static long Parse(ReadOnlySequence<byte> data, FrameDirection direction, List<LegacyFrame> frames)
     {
         if (data.IsSingleSegment)
         {
             return Parse(data.FirstSpan, direction, frames);
         }
 
-        var cursor = new SequenceCursor(data);
+        var cursor = new LegacySequenceCursor(data);
 
         return Parse(ref cursor, direction, frames);
     }
 
-    private static long Parse<TCursor>(ref TCursor data, FrameDirection direction, List<YahooFrame> frames)
-        where TCursor : IFrameCursor, allows ref struct
+    private static long Parse<TCursor>(ref TCursor data, FrameDirection direction, List<LegacyFrame> frames)
+        where TCursor : ILegacyFrameCursor, allows ref struct
     {
         while (data.Remaining > 0)
         {
             var start = data.Consumed;
-            var kind = (FrameKind)data.ReadByte();
-            YahooFrame frame;
+            var kind = (LegacyFrameKind)data.ReadByte();
+            LegacyFrame frame;
 
             switch (kind)
             {
-                case FrameKind.Open:
+                case LegacyFrameKind.Open:
                     if (!TryUtf(ref data, out var name))
                     {
                         return start;
@@ -69,17 +69,17 @@ public static class YahooFrameCodec
                         }
                     }
 
-                    frame = new YahooFrame(kind, name, port, default);
+                    frame = new LegacyFrame(kind, name, port, default);
                     break;
-                case FrameKind.Fail:
+                case LegacyFrameKind.Fail:
                     if (!TryUtf(ref data, out var reason))
                     {
                         return start;
                     }
 
-                    frame = new YahooFrame(kind, reason, -1, default);
+                    frame = new LegacyFrame(kind, reason, -1, default);
                     break;
-                case FrameKind.Close:
+                case LegacyFrameKind.Close:
                     if (direction == FrameDirection.ServerToClient)
                     {
                         // The original server wrote a stray short 4 before the port;
@@ -100,10 +100,10 @@ public static class YahooFrameCodec
                         return start;
                     }
 
-                    frame = new YahooFrame(kind, null, closed, default);
+                    frame = new LegacyFrame(kind, null, closed, default);
                     break;
-                case FrameKind.Data:
-                case FrameKind.LargeData:
+                case LegacyFrameKind.Data:
+                case LegacyFrameKind.LargeData:
                     if (!data.TryReadInt(out var dataPort))
                     {
                         return start;
@@ -111,7 +111,7 @@ public static class YahooFrameCodec
 
                     int length;
 
-                    if (kind == FrameKind.Data)
+                    if (kind == LegacyFrameKind.Data)
                     {
                         if (!data.TryReadShort(out length))
                         {
@@ -136,10 +136,10 @@ public static class YahooFrameCodec
                         return start;
                     }
 
-                    frame = new YahooFrame(kind, null, dataPort, data.ReadBytes(length));
+                    frame = new LegacyFrame(kind, null, dataPort, data.ReadBytes(length));
                     break;
-                case FrameKind.Exit:
-                    frame = new YahooFrame(kind, null, -1, default);
+                case LegacyFrameKind.Exit:
+                    frame = new LegacyFrame(kind, null, -1, default);
                     break;
                 default:
                     throw new FormatException($"unknown frame type 0x{(byte)kind:x2} at offset {start}");
@@ -153,7 +153,7 @@ public static class YahooFrameCodec
 
     public static void WriteOpen(JavaDataWriter writer, string yport)
     {
-        writer.WriteByte((byte)FrameKind.Open);
+        writer.WriteByte((byte)LegacyFrameKind.Open);
         writer.WriteString(yport);
     }
 
@@ -161,13 +161,13 @@ public static class YahooFrameCodec
     {
         if (payload.Length > short.MaxValue)
         {
-            writer.WriteByte((byte)FrameKind.LargeData);
+            writer.WriteByte((byte)LegacyFrameKind.LargeData);
             writer.WriteInt(port);
             writer.WriteInt(payload.Length);
         }
         else
         {
-            writer.WriteByte((byte)FrameKind.Data);
+            writer.WriteByte((byte)LegacyFrameKind.Data);
             writer.WriteInt(port);
             writer.WriteShort(payload.Length);
         }
@@ -176,7 +176,7 @@ public static class YahooFrameCodec
     }
 
     private static bool TryUtf<TCursor>(ref TCursor data, out string? value)
-        where TCursor : IFrameCursor, allows ref struct
+        where TCursor : ILegacyFrameCursor, allows ref struct
     {
         value = null;
 
