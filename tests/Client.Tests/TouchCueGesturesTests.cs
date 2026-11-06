@@ -248,6 +248,64 @@ public class TouchCueGesturesTests
     }
 
     [Fact]
+    public void AFingerMovesTheEnglishMarkByHalfItsOwnMove()
+    {
+        var (headless, table, _, _) = Start();
+
+        using (headless)
+        {
+            var english = table.Area.English;
+            var left = english.GetWorldLeft(headless.Container);
+            var top = english.GetWorldTop(headless.Container);
+
+            // Down anywhere on the control (here off the ball): the mark stays in the centre (23, 23) until the finger moves.
+            headless.Touch(MouseEventKind.Down, left + 40, top + 70);
+            Assert.Equal((23F, 23F), (english.Tip.X, english.Tip.Y));
+
+            headless.Touch(MouseEventKind.Drag, left + 40 + 6, top + 70 - 10);
+            headless.Touch(MouseEventKind.Up, left + 40 + 6, top + 70 - 10);
+            Assert.Equal((26F, 18F), (english.Tip.X, english.Tip.Y));
+            Assert.True(english.IsChanged);
+
+            // From where it was; and pushed beyond its reach, along the edge (13 from the centre).
+            headless.Touch(MouseEventKind.Down, left + 10, top + 10);
+            headless.Touch(MouseEventKind.Drag, left + 10 + 60, top + 10);
+            headless.Touch(MouseEventKind.Up, left + 10 + 60, top + 10);
+            Assert.InRange(english.Tip.X - 23F, 11F, 13F);
+            Assert.True(english.Tip.Y < 23F);
+            Assert.InRange(MathF.Sqrt((english.Tip.X - 23F) * (english.Tip.X - 23F) + (english.Tip.Y - 23F) * (english.Tip.Y - 23F)), 12F, 13F);
+
+            // A double tap: back to the centre.
+            headless.Touch(MouseEventKind.Down, left + 25, top + 43);
+            headless.Touch(MouseEventKind.Up, left + 25, top + 43);
+            headless.Touch(MouseEventKind.Down, left + 25, top + 43, clickCount: 2);
+            headless.Touch(MouseEventKind.Up, left + 25, top + 43, clickCount: 2);
+            Assert.Equal((23F, 23F), (english.Tip.X, english.Tip.Y));
+            Assert.Equal((0F, 0F), (english.GetPosition().X, english.GetPosition().Y));
+        }
+    }
+
+    [Fact]
+    public void NotOurTurnTheEnglishMarkStays()
+    {
+        var (headless, table, _, _) = Start();
+
+        using (headless)
+        {
+            var english = table.Area.English;
+            var left = english.GetWorldLeft(headless.Container);
+            var top = english.GetWorldTop(headless.Container);
+            table.Area.Deactivate();
+
+            headless.Touch(MouseEventKind.Down, left + 25, top + 43);
+            headless.Touch(MouseEventKind.Drag, left + 45, top + 43);
+            headless.Touch(MouseEventKind.Up, left + 45, top + 43);
+
+            Assert.Equal((23F, 23F), (english.Tip.X, english.Tip.Y));
+        }
+    }
+
+    [Fact]
     public void WhenThereIsNothingToAimAFingerIsAMouse()
     {
         var (headless, table, aimerX, aimerY) = Start();

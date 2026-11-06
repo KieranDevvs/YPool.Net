@@ -359,8 +359,14 @@ public class PoolAreaBehaviourTests
             Assert.True(english.IsChanged);
             Assert.Equal((33F, 18F), (english.Tip.X, english.Tip.Y));
             Assert.Equal((5F, -2F), (english.GetPosition().X, english.GetPosition().Y)); // half the offset, truncated
-            // beyond the reach: ignored
-            headless.Send(MouseEventKind.Down, englishX + 25 + 14, englishY + 43);
+            // beyond the reach (anywhere on the control): on its edge, towards the pointer
+            headless.Send(MouseEventKind.Down, englishX + 25 + 20, englishY + 43);
+            Assert.Equal((36F, 23F), (english.Tip.X, english.Tip.Y));
+            headless.Send(MouseEventKind.Drag, englishX + 25 - 20, englishY + 43 - 20);
+            Assert.InRange(english.Tip.X, 23 - 10, 23 - 9);
+            Assert.InRange(english.Tip.Y, 23 - 10, 23 - 9);
+            headless.Send(MouseEventKind.Drag, englishX + 25 + 9, englishY + 43 - 6);
+            headless.Send(MouseEventKind.Up, englishX + 25 + 10, englishY + 43 - 5);
             Assert.Equal((33F, 18F), (english.Tip.X, english.Tip.Y));
             // on the wire: 8, then the tip in 16.16
             var writer = new JavaDataWriter();

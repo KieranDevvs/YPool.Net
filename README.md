@@ -295,7 +295,10 @@ At the table, with your finger:
 - **Shoot:** drag the cue back along its length, or drag down the power bar, and let go. Slide back to where you
   started to take the shot back.
 - **Ball in hand:** drag the cue ball; it's held just off your finger, so you can see where it goes.
-- **Call a pocket, English:** tap, as you'd click.
+- **English (spin):** drag anywhere on the English ball. The mark moves half as far as your finger, from wherever it
+  was, so it's easy to place and never under your finger; double-tap the ball to put it back in the middle. With a
+  mouse, the mark follows the pointer, and stops at the edge of its circle rather than ignoring the drag.
+- **Call a pocket:** tap, as you'd click.
 
 A mouse keeps the original's controls everywhere, touch screen or not.
 

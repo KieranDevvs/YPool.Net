@@ -11,6 +11,12 @@ namespace YPool.Client.Pool;
 /// The spin control, a big cue ball on which the player drags the cue-tip mark (within
 /// 3/5 of the radius from the centre). Sent to watchers as the offset (16.16).
 /// </summary>
+/// <remarks>
+/// The original only took presses and drags inside the mark's reach, a circle 26 pixels across, and ignored the rest.
+/// Here a press or drag anywhere on the control moves the mark, kept to the edge of its reach when the pointer is
+/// beyond it. A finger moves the mark by half as far as it moves, from wherever it was (it doesn't jump to the finger,
+/// which would hide it), and a double tap puts it back in the centre.
+/// </remarks>
 public class English : YahooControl, IWireSerializable
 {
     // The original's three unused colours (white, red, red) and one other unused field are left out.
@@ -62,6 +68,15 @@ public class English : YahooControl, IWireSerializable
     /// <summary>Scratch point.</summary>
     private readonly YPoint _scratch;
 
+    /// <summary>A finger moves the mark this much of the way it moves.</summary>
+    private const float TouchGain = 0.5F;
+
+    /// <summary>A finger's drag: where it went down, and where the mark was then (ball coordinates).</summary>
+    private float _touchStartX;
+    private float _touchStartY;
+    private float _touchTipX;
+    private float _touchTipY;
+
     public English()
         : base(50, 100)
     {
@@ -98,20 +113,22 @@ public class English : YahooControl, IWireSerializable
 
     public override bool OnMouseDown(MouseEvent e)
     {
-        var x = e.X;
-        var y = e.Y;
-
-        if (e.Modifiers == ModifierKeys.Meta)
+        if (_active)
         {
-            _scratch.SetCoordinates(x - _ballX, y - _ballY);
-            _center.Distance(_scratch);
-        }
-
-        _scratch.SetCoordinates(x - _ballX, y - _ballY);
-
-        if (_active && _center.Distance(_scratch) <= _reach)
-        {
-            SetPosition(x - _ballX, y - _ballY);
+            if (!e.IsTouch)
+            {
+                MoveTo(e.X - _ballX, e.Y - _ballY, wholePixels: true);
+            }
+            else if (e.ClickCount >= 2)
+            {
+                // A double tap: no spin.
+                MoveTo(_center.X, _center.Y, wholePixels: true);
+            }
+            else
+            {
+                (_touchStartX, _touchStartY) = (e.X, e.Y);
+                (_touchTipX, _touchTipY) = (_tipPosition.X, _tipPosition.Y);
+            }
         }
 
         Invalidate();
@@ -121,16 +138,7 @@ public class English : YahooControl, IWireSerializable
 
     public override bool OnMouseDrag(MouseEvent e)
     {
-        var x = e.X;
-        var y = e.Y;
-
-        _scratch.SetCoordinates(x - _ballX, y - _ballY);
-
-        if (_active && _center.Distance(_scratch) <= _reach)
-        {
-            SetPosition(x - _ballX, y - _ballY);
-        }
-
+        Follow(e);
         Invalidate();
 
         return true;
@@ -138,19 +146,56 @@ public class English : YahooControl, IWireSerializable
 
     public override bool OnMouseUp(MouseEvent e)
     {
-        var x = e.X;
-        var y = e.Y;
-
-        _scratch.SetCoordinates(x - _ballX, y - _ballY);
-
-        if (_active && _center.Distance(_scratch) <= _reach)
-        {
-            SetPosition(x - _ballX, y - _ballY);
-        }
-
+        Follow(e);
         Invalidate();
 
         return true;
+    }
+
+    /// <summary>A drag: the mouse puts the mark at the pointer, a finger moves it by half its own movement.</summary>
+    private void Follow(MouseEvent mouse)
+    {
+        if (!_active)
+        {
+            return;
+        }
+
+        if (!mouse.IsTouch)
+        {
+            MoveTo(mouse.X - _ballX, mouse.Y - _ballY, wholePixels: true);
+        }
+        else if (mouse.ClickCount < 2)
+        {
+            MoveTo(_touchTipX + (mouse.X - _touchStartX) * TouchGain, _touchTipY + (mouse.Y - _touchStartY) * TouchGain, wholePixels: false);
+        }
+    }
+
+    /// <summary>
+    /// Puts the mark at (x, y) (ball coordinates), or where the line from the centre to it crosses the edge of the
+    /// mark's reach when it's beyond (in whole pixels as the mouse always put it, or anywhere for a finger's fine moves).
+    /// </summary>
+    private void MoveTo(float x, float y, bool wholePixels)
+    {
+        _scratch.SetCoordinates(x, y);
+        var distance = _center.Distance(_scratch);
+
+        if (distance > _reach)
+        {
+            var scale = _reach / distance;
+            x = _center.X + (x - _center.X) * scale;
+            y = _center.Y + (y - _center.Y) * scale;
+            wholePixels = true;
+        }
+
+        if (wholePixels)
+        {
+            // Towards the centre, so the edge's pixel stays within the reach.
+            x = x >= _center.X ? System.MathF.Floor(x) : System.MathF.Ceiling(x);
+            y = y >= _center.Y ? System.MathF.Floor(y) : System.MathF.Ceiling(y);
+        }
+
+        _tipPosition.SetCoordinates(x, y);
+        _changed = true;
     }
 
     /// <summary>The same as <see cref="GetOffset"/>.</summary>
