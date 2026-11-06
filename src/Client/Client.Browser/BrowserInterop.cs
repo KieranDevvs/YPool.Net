@@ -49,9 +49,16 @@ internal static partial class BrowserInterop
     [JSImport("isFullscreen", Module)]
     public static partial bool IsFullscreen();
 
-    /// <summary>Fills the screen on the next tap (browsers only allow it in answer to the user), or stops filling it.</summary>
-    [JSImport("setFullscreen", Module)]
-    public static partial void SetFullscreen(bool on);
+    /// <summary>
+    /// Fills the screen now when answering a tap (browsers only allow it then), or else at the next tap; and again at
+    /// the next tap whenever it's lost, until <see cref="LeaveFullscreen"/>.
+    /// </summary>
+    [JSImport("enterFullscreen", Module)]
+    public static partial void EnterFullscreen();
+
+    /// <summary>Stops filling the screen, and asking to.</summary>
+    [JSImport("leaveFullscreen", Module)]
+    public static partial void LeaveFullscreen();
 
     /// <summary>Brings up the on-screen keyboard, typing into the page's own text input (see <see cref="PageKeyboard"/>).</summary>
     [JSImport("showKeyboard", Module)]

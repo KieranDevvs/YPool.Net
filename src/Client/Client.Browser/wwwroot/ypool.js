@@ -95,7 +95,8 @@ export function reload() {
 
 // ---- small touch screens ----
 
-// The page fills the screen on the next tap while this is on (browsers only allow it in answer to the user).
+// The page fills the screen at every tap that finds it not filling it, while this is on (browsers only allow it in
+// answer to the user). Only leaving it from the menu turns it off: a phone drops full screen by itself at times.
 let wantFullscreen = false;
 
 export function isTouchScreen() {
@@ -111,31 +112,43 @@ export function isFullscreen() {
   return document.fullscreenElement != null;
 }
 
-export function setFullscreen(on) {
-  wantFullscreen = on && canFullscreen();
+function requestFullscreen() {
+  return document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    // A table is wider than it's tall: turn the screen sideways where the browser allows it.
+    .then(() => screen.orientation?.lock?.('landscape'))
+    .catch(() => {});
+}
 
-  if (!on && document.fullscreenElement) {
+// Called while answering a tap (the menu): fills the screen at once. Already filling it, the browser may still have
+// brought its bars back over the page (Android does, after the keyboard or a swipe from the edge): leaving and
+// entering again hides them.
+export function enterFullscreen() {
+  wantFullscreen = canFullscreen();
+
+  if (!wantFullscreen) {
+    return;
+  }
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().then(requestFullscreen, requestFullscreen);
+  } else {
+    requestFullscreen();
+  }
+}
+
+export function leaveFullscreen() {
+  wantFullscreen = false;
+
+  if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   }
 }
 
 document.addEventListener('pointerup', () => {
-  if (!wantFullscreen || document.fullscreenElement) {
-    return;
+  if (wantFullscreen && !document.fullscreenElement) {
+    requestFullscreen();
   }
-
-  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-    // A table is wider than it's tall: turn the screen sideways where the browser allows it.
-    .then(() => screen.orientation?.lock?.('landscape'))
-    .catch(() => {});
 }, { capture: true });
-
-// Leaving full screen (the back gesture, say) is the user's choice: it's not asked for again until they ask.
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement) {
-    wantFullscreen = false;
-  }
-});
 
 // ---- the on-screen keyboard ----
 

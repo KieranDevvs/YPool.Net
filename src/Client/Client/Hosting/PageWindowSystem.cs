@@ -82,8 +82,11 @@ public sealed class PageWindowSystem : IWindowSystem
     /// <summary>Which windows are screens, on a page that fills the screen (by default none: they're all dialogs).</summary>
     public Func<YahooFrame, PageWindowRole> Role { get; set; } = _ => PageWindowRole.Dialog;
 
-    /// <summary>More entries for the screens' menu (its title bar's ☰), after the list of screens.</summary>
-    public List<(string Header, Action Action)> MenuActions { get; } = [];
+    /// <summary>
+    /// More entries for the screens' menus (the ☰ in a title bar, and over a table's game), after the list of screens;
+    /// asked for their header each time a menu opens (null: not offered now).
+    /// </summary>
+    public List<(Func<string?> Header, Action Action)> MenuActions { get; } = [];
 
     /// <summary>The screens showing, front first.</summary>
     public PageWindow[] Screens => [.. Windows.Where(window => window.Role != PageWindowRole.Dialog)];

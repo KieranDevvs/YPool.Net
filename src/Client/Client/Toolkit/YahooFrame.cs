@@ -97,6 +97,9 @@ public class YahooFrame : EventOwner
     /// </summary>
     public virtual Drawing.PixelRectangle? FocusArea => null;
 
+    /// <summary>What the window's buttons outside <see cref="FocusArea"/> do, for when only that area is shown.</summary>
+    public virtual System.Collections.Generic.IReadOnlyList<FrameCommand> Commands => [];
+
     /// <summary>Gives the keyboard focus to what <see cref="FocusArea"/> shows (on-screen keys over it are for it).</summary>
     public virtual void FocusGame()
     {

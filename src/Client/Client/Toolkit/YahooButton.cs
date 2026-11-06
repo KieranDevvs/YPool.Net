@@ -151,6 +151,9 @@ public class YahooButton : YahooControl
         }
     }
 
+    /// <summary>The caption's text (empty for a button showing something else, an image).</summary>
+    public string Caption => CaptionComponent is YahooLabel label ? label.Caption : "";
+
     public void SetCaption(string caption)
     {
         if (CaptionComponent is YahooLabel label)

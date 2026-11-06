@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
@@ -43,6 +45,56 @@ public class YahooTableFrame : YahooFrame
             }
 
             return new PixelRectangle(left, top, right - left, bottom - top);
+        }
+    }
+
+    /// <summary>
+    /// The buttons beside the game (Start Game, Play Robot, Stand Up, Resign, Invite, Boot, Options, Help, Quit), those
+    /// this table has, each enabled as its button is; running one presses the button.
+    /// </summary>
+    public override IReadOnlyList<FrameCommand> Commands
+    {
+        get
+        {
+            if (_table is not { } table || Container is not { } container)
+            {
+                return [];
+            }
+
+            var commands = new List<FrameCommand>();
+            YahooButton?[] buttons =
+            [
+                table.StartGameButton, table.AutoButton, table.StandButton, table.ResignButton, table.InviteButton,
+                table.BootButton, table.OptionsButton, table.HelpButton, table.QuitButton,
+            ];
+
+            foreach (var button in buttons)
+            {
+                if (button is not null && button.Caption.Length > 0 && IsIn(button, container))
+                {
+                    commands.Add(new FrameCommand(button.Caption, button.IsEnabled, () => Press(button)));
+                }
+            }
+
+            return commands;
+        }
+    }
+
+    /// <summary>What a click on the button does.</summary>
+    private void Press(YahooButton button)
+    {
+        if (!button.IsEnabled)
+        {
+            return;
+        }
+
+        try
+        {
+            button.DoEvent(new ActionEvent(button));
+        }
+        catch (System.Exception exception)
+        {
+            Processor.HandleError(exception);
         }
     }
 

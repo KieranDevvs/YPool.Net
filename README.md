@@ -269,10 +269,13 @@ to enter the room again.
 **On a phone or tablet.** On a touch screen the windows fill the screen instead of floating on the page: the room
 covers it, laid out for its size, each table covers it in turn, and smaller windows (private chats, player
 information) are centred over them. The **☰** at the left of the title bar switches between the room and your
-tables. A table shows its game alone, zoomed to fill the screen; the **☰** at its top left shows the whole window
-(the chat, Start Game, Stand Up and the other buttons), and the corner button in the title bar goes back to the
-game. The page goes full screen at the first tap where the browser allows it (Android), and turns sideways, which
-is the best way round for a table; on an iPhone, **Add to Home Screen** opens it full screen. Tapping a text box
+tables. A table shows its game alone, zoomed to fill the screen. The **☰** at its top left opens a menu with the
+table's buttons (Start Game, Play Robot, Stand Up, Resign, Invite, Options, Quit...), so there's no need to leave the
+game for them, and **Exit full screen** to see the whole window (the chat, the players); the corner button in its
+title bar goes back to the game. The page goes full screen at the first tap where the browser allows it (Android),
+and turns sideways, which is the best way round for a table; if it drops out of full screen by itself, the next tap
+fills the screen again, and **Full screen** in the menu hides the browser's bars when they've come back over it
+(**Leave full screen** stops it). On an iPhone, **Add to Home Screen** opens it full screen. Tapping a text box
 brings up the keyboard. `?mobile=1` gives a desktop browser the touch layout, and `?mobile=0` turns it off.
 
 For phones, run the server's Release build (`dotnet run -c Release --project src/Server -- --Database:Provider Sqlite`,

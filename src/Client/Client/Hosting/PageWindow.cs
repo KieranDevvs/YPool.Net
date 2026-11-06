@@ -114,7 +114,7 @@ public sealed class PageWindow : INativeWindow
 
             _screensButton = TitleButton(Icon(MenuIcon), touch);
             ToolTip.SetTip(_screensButton, "Switch window");
-            _screensButton.Click += (_, _) => ShowScreensMenu(_screensButton);
+            _screensButton.Click += (_, _) => ShowMenu(_screensButton, focus: false);
             DockPanel.SetDock(_screensButton, Dock.Left);
             TitleBar.Children.Add(_screensButton);
         }
@@ -247,7 +247,7 @@ public sealed class PageWindow : INativeWindow
         var whole = OverlayButton(MenuIcon, HorizontalAlignment.Left, VerticalAlignment.Top);
         whole.PointerReleased += (_, args) =>
         {
-            ShowFocus(false);
+            ShowMenu(whole, focus: true);
             args.Handled = true;
         };
         overlay.Children.Add(whole);
@@ -337,27 +337,72 @@ public sealed class PageWindow : INativeWindow
         Fit();
     }
 
-    private void ShowScreensMenu(Control anchor)
+    /// <summary>
+    /// The screens' menu: over a table's game (<paramref name="focus"/>), the way back to the whole window and the
+    /// window's buttons beside the game first; then the other screens, and the page's own entries (full screen).
+    /// </summary>
+    private void ShowMenu(Control anchor, bool focus)
     {
         var menu = new MenuFlyout();
 
-        foreach (var window in _windows.Screens)
-        {
-            var item = new MenuItem { Header = window.Title, FontFamily = _windows.TitleFont, IsEnabled = window != this };
-            item.Click += (_, _) => window.ToFront();
-            menu.Items.Add(item);
-        }
-
-        foreach (var (header, action) in _windows.MenuActions)
+        void Group()
         {
             if (menu.Items.Count > 0 && menu.Items[^1] is not Separator)
             {
                 menu.Items.Add(new Separator());
             }
+        }
 
-            var item = new MenuItem { Header = header, FontFamily = _windows.TitleFont };
+        void Add(string header, bool enabled, Action action)
+        {
+            var item = new MenuItem
+            {
+                Header = header,
+                FontFamily = _windows.TitleFont,
+                FontSize = _windows.FillScreen ? 16 : 12,
+                MinHeight = _windows.FillScreen ? 40 : 0,
+                IsEnabled = enabled,
+            };
             item.Click += (_, _) => action();
             menu.Items.Add(item);
+        }
+
+        if (focus)
+        {
+            Add("Exit full screen", true, () => ShowFocus(false));
+            Group();
+
+            foreach (var command in _frame.Commands)
+            {
+                Add(command.Label, command.Enabled, command.Run);
+            }
+        }
+
+        var screens = _windows.Screens;
+
+        if (screens.Length > 1)
+        {
+            Group();
+
+            foreach (var window in screens)
+            {
+                Add(window.Title, window != this, window.ToFront);
+            }
+        }
+
+        Group();
+
+        foreach (var (header, action) in _windows.MenuActions)
+        {
+            if (header() is { } text)
+            {
+                Add(text, true, action);
+            }
+        }
+
+        if (menu.Items.Count > 0 && menu.Items[^1] is Separator separator)
+        {
+            menu.Items.Remove(separator);
         }
 
         menu.ShowAt(anchor);

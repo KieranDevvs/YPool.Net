@@ -67,9 +67,11 @@ internal sealed class BrowserApp : Application
 
             if (touch && BrowserInterop.CanFullscreen())
             {
-                // Full screen from the first tap (the browser's bars take a lot of a phone's screen), and from the menu again.
-                BrowserInterop.SetFullscreen(true);
-                _windows.MenuActions.Add(("Full screen on / off", () => BrowserInterop.SetFullscreen(!BrowserInterop.IsFullscreen())));
+                // Full screen from the first tap (the browser's bars take a lot of a phone's screen), again at the next tap
+                // whenever it's lost, and from the menu (which also hides bars the browser brought back over it).
+                BrowserInterop.EnterFullscreen();
+                _windows.MenuActions.Add((() => "Full screen (hide the browser's bars)", BrowserInterop.EnterFullscreen));
+                _windows.MenuActions.Add((() => BrowserInterop.IsFullscreen() ? "Leave full screen" : null, BrowserInterop.LeaveFullscreen));
             }
 
             YahooFrame.WindowSystem = _windows;

@@ -137,6 +137,47 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
         output.WriteLine(Rendering.SaveComparison(bitmap, bitmap, name));
     }
 
+    /// <summary>
+    /// The table's buttons as commands (for the menu over the game on a phone, where the buttons can't be seen): each
+    /// enabled as its button is, and running one is pressing it.
+    /// </summary>
+    [Fact]
+    public void TheTablesButtonsAreCommandsForTheMenu() => PumpedContext.Run(context =>
+    {
+        var alice = Start("alice", "ta");
+        var bob = Start("bob", "tb");
+        TickUntil(context, () => alice.MyId == "alice" && bob.MyId == "bob" && alice.GetId("bob") is not null, "both in the room");
+        alice.MakeTable(new TableOptions { Rated = false });
+        TickUntil(context, () => WindowOf(alice) is not null, "alice's table window");
+        var aliceWindow = WindowOf(alice)!;
+        var aliceFrame = aliceWindow.Listeners.OfType<TableTitle>().Single().Frame!;
+        bob.JoinTable(aliceWindow.Number);
+        TickUntil(context, () => WindowOf(bob) is not null, "bob's table window");
+        var bobWindow = WindowOf(bob)!;
+        var bobFrame = bobWindow.Listeners.OfType<TableTitle>().Single().Frame!;
+
+        FrameCommand StartGame(YahooFrame frame, PoolTableWindow window) =>
+            Assert.Single(frame.Commands, command => command.Label == window.StartGameButton.Caption);
+
+        // Every button beside the game, named as it is; Start Game is there but not yet enabled.
+        var labels = aliceFrame.Commands.Select(command => command.Label).ToArray();
+        Assert.Contains(aliceWindow.StartGameButton.Caption, labels);
+        Assert.Contains(aliceWindow.StandButton.Caption, labels);
+        Assert.Contains(aliceWindow.QuitButton.Caption, labels);
+        Assert.Contains(aliceWindow.HelpButton.Caption, labels);
+        Assert.False(StartGame(aliceFrame, aliceWindow).Enabled);
+
+        aliceWindow.Sit(0);
+        TickUntil(context, () => aliceWindow.MySitIndex == 0, "alice seated");
+        bobWindow.Sit(1);
+        TickUntil(context, () => bobWindow.MySitIndex == 1 && aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
+
+        Assert.True(StartGame(aliceFrame, aliceWindow).Enabled);
+        StartGame(aliceFrame, aliceWindow).Run();
+        StartGame(bobFrame, bobWindow).Run();
+        TickUntil(context, () => aliceWindow.Client.IsRunning && bobWindow.Client.IsRunning, "game running");
+    });
+
     [Fact]
     public void TwoPlayersSitStartAndShoot() => PumpedContext.Run(context =>
     {
