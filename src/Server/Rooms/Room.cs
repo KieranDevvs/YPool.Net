@@ -243,7 +243,7 @@ public sealed class Room
     // ---- commands ----
 
     /// <summary>One command from a player in the room.</summary>
-    internal void ParseData(ClientSession id, WireReader input)
+    internal void ParseData(ClientSession id, JavaDataReader input)
     {
         int command = input.ReadByte();
 
@@ -374,7 +374,7 @@ public sealed class Room
     }
 
     /// <summary>Reads a short count and UTF key/value pairs, keeping the original <c>Hashtable</c>'s order for writing back.</summary>
-    internal static Dictionary<string, string> ReadHashtable(WireReader input)
+    internal static Dictionary<string, string> ReadHashtable(JavaDataReader input)
     {
         int length = input.ReadShort();
         var entries = new List<KeyValuePair<string, string>>(Math.Max(length, 0));

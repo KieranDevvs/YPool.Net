@@ -33,23 +33,23 @@ internal sealed class TestClient
             writer.WriteString("us");
         });
 
-    public void Send(Action<WireWriter> write)
+    public void Send(Action<JavaDataWriter> write)
     {
-        var writer = new WireWriter();
+        var writer = new JavaDataWriter();
         write(writer);
         Session.Receive(writer.ToArray());
         _scheduler.RunPending();
     }
 
     /// <summary>A room command: command byte then its body.</summary>
-    public void Command(char command, Action<WireWriter>? body = null) => Send(writer =>
+    public void Command(char command, Action<JavaDataWriter>? body = null) => Send(writer =>
     {
         writer.WriteByte(command);
         body?.Invoke(writer);
     });
 
     /// <summary>A table command: <c>'+' table command body</c>.</summary>
-    public void TableCommand(int table, int command, Action<WireWriter>? body = null) => Send(writer =>
+    public void TableCommand(int table, int command, Action<JavaDataWriter>? body = null) => Send(writer =>
     {
         writer.WriteByte('+');
         writer.WriteByte(table);
@@ -67,7 +67,7 @@ internal sealed class TestClient
     }
 
     /// <summary>Texts of the alerts (<c>'a'</c>) received since the last drain.</summary>
-    public List<string> Alerts() => Drain().Where(message => message[0] == 'a').Select(message => new WireReader(message.AsMemory(1)).ReadString()).ToList();
+    public List<string> Alerts() => Drain().Where(message => message[0] == 'a').Select(message => new JavaDataReader(message.AsMemory(1)).ReadString()).ToList();
 
     public static bool IsRoomMessage(byte[] message, char command) => message.Length > 0 && message[0] == command;
 

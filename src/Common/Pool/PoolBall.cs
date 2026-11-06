@@ -471,7 +471,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
     public void SetOpeningBreak(bool value) => OpeningBreak = value;
 
-    public override void Read(WireReader input)
+    public override void Read(IWireReader input)
     {
         Index = input.ReadInt();
         X0 = Fixed.FromRaw(input.ReadInt());
@@ -972,7 +972,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         }
     }
 
-    public override void Write(WireWriter output)
+    public override void Write(IWireWriter output)
     {
         output.WriteInt(Index);
         output.WriteInt(X0.Raw);

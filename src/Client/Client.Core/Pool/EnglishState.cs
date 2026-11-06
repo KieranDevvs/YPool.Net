@@ -11,14 +11,14 @@ public sealed class EnglishState : IWireSerializable
 
     public static EnglishState FromFloats(float x, float y) => new() { X = Fixed.FromFloat(x).Raw, Y = Fixed.FromFloat(y).Raw };
 
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         input.ReadInt();
         X = input.ReadInt();
         Y = input.ReadInt();
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteInt(8);
         output.WriteInt(X);

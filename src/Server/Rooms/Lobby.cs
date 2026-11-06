@@ -160,7 +160,7 @@ public sealed class Lobby
     /// (with the client hash), language. Checks the account and token, loads the profile, refuses banned players,
     /// then replies <c>0 + name</c> and enters the room.
     /// </summary>
-    internal void HandleLogin(ClientSession session, WireReader input)
+    internal void HandleLogin(ClientSession session, JavaDataReader input)
     {
         input.ReadByte();
         var cookie = input.ReadString();

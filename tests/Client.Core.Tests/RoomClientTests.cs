@@ -27,7 +27,7 @@ public class RoomClientTests
 
     private static ServerMessage Room(int command) => ServerMessage.Room(command);
 
-    private static WireReader Read(byte[] message) => new(message);
+    private static JavaDataReader Read(byte[] message) => new(message);
 
     private RoomClient LoggedIn(params string[] others)
     {

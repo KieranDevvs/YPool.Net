@@ -53,7 +53,7 @@ public class LobbyTests
     public void OpeningARoomSendsTheGamesBanner()
     {
         var client = Connect();
-        var reader = new WireReader(client.Drain().Single());
+        var reader = new JavaDataReader(client.Drain().Single());
         Assert.Equal(("GAMES", "t", "i"), (reader.ReadString(), reader.ReadString(), reader.ReadString()));
     }
 
@@ -257,7 +257,7 @@ public class LobbyTests
         Connect("bob");
         alice.Drain();
         alice.Command('I', writer => writer.WriteString("bob"));
-        var reader = new WireReader(alice.Drain().Single(message => message[0] == 'y').AsMemory(1));
+        var reader = new JavaDataReader(alice.Drain().Single(message => message[0] == 'y').AsMemory(1));
         Assert.Equal("bob", reader.ReadString());
         Assert.Equal("Rating: 1200\r\n\r\nWins: 3\r\nLosses: 2\r\nAborted Games: 0\r\nTotal: 5\r\n\r\nStreak: 0", reader.ReadString());
     }
@@ -405,7 +405,7 @@ public class LobbyTests
                 writer.WriteString("");
             }
         });
-        var reader = new WireReader(alice.Drain().First(message => message[0] == 'n').AsMemory(2));
+        var reader = new JavaDataReader(alice.Drain().First(message => message[0] == 'n').AsMemory(2));
         int count = reader.ReadShort();
         var written = new List<string>();
 

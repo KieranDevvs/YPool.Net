@@ -38,9 +38,9 @@ internal sealed class LegacyClient : IAsyncDisposable
         _decoder = new Keystream(BinaryPrimitives.ReadInt32BigEndian(keys.AsSpan(4)));
     }
 
-    public async Task SendAsync(Action<WireWriter> write)
+    public async Task SendAsync(Action<JavaDataWriter> write)
     {
-        var writer = new WireWriter();
+        var writer = new JavaDataWriter();
         write(writer);
         var bytes = writer.ToArray();
         _encoder.Apply(bytes);
@@ -49,9 +49,9 @@ internal sealed class LegacyClient : IAsyncDisposable
 
     public Task OpenAsync(string room) => SendAsync(writer => YahooFrameCodec.WriteOpen(writer, room));
 
-    public Task DataAsync(int port, Action<WireWriter> payload)
+    public Task DataAsync(int port, Action<JavaDataWriter> payload)
     {
-        var payloadWriter = new WireWriter();
+        var payloadWriter = new JavaDataWriter();
         payload(payloadWriter);
 
         return SendAsync(writer => YahooFrameCodec.WriteData(writer, port, payloadWriter.WrittenSpan));

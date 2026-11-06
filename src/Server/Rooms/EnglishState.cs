@@ -8,13 +8,13 @@ public sealed class EnglishState : IWireSerializable
 {
     public YIPoint Position { get; } = new();
 
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         input.ReadInt();
         Position.Read(input);
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteInt(8);
         Position.Write(output);

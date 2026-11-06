@@ -1,11 +1,28 @@
 using System;
+using System.Buffers;
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace YPool.Common.Protocol.Wire;
 
-/// <summary>Big-endian writer for the wire format (strings in modified UTF-8, see <see cref="WireText"/>).</summary>
-public sealed class WireWriter
+/// <summary>
+/// Writes the game protocol's encoding (read by <see cref="WireReader"/>):
+/// <list type="bullet">
+/// <item>bytes and booleans as one byte;</item>
+/// <item>the compact integers (<see cref="WriteShort"/>, <see cref="WriteInt"/>, <see cref="WriteLong"/>) zig-zag
+/// encoded (so small negative numbers stay small) as LEB128 variable-length integers: 7 bits a byte, the high bit set
+/// on all but the last. A value under 64 in magnitude takes one byte, a 16.16 table coordinate at most four;</item>
+/// <item>the fixed-width ones (<see cref="WriteInt32"/>, <see cref="WriteInt64"/>, <see cref="WriteFloat"/>)
+/// little-endian;</item>
+/// <item>text as its byte count (a variable-length integer) then <see cref="WireUtf8"/>.</item>
+/// </list>
+/// A writer is reused by clearing it; it is not thread-safe.
+/// </summary>
+public sealed class WireWriter : IWireWriter, IBufferWriter<byte>
 {
+    /// <summary>The most bytes one string may take.</summary>
+    public const int MaxStringBytes = 0xFFFF;
+
     private byte[] _buffer;
     private int _length;
 
@@ -15,69 +32,156 @@ public sealed class WireWriter
 
     public ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, _length);
 
-    /// <summary>
-    /// The bytes written so far, writable in place (for encrypting a finished batch before sending it). Valid
-    /// until the next write or <see cref="Clear"/>.
-    /// </summary>
-    public Memory<byte> WrittenMemory => _buffer.AsMemory(0, _length);
+    /// <summary>The bytes written so far. Valid until the next write or <see cref="Clear"/>.</summary>
+    public ReadOnlyMemory<byte> WrittenMemory => _buffer.AsMemory(0, _length);
 
     public byte[] ToArray() => WrittenSpan.ToArray();
 
     public void Clear() => _length = 0;
 
-    private Span<byte> Reserve(int count)
+    /// <summary>Drops everything after the first <paramref name="length"/> bytes.</summary>
+    public void Truncate(int length) => _length = Math.Clamp(length, 0, _length);
+
+    /// <summary>Room for <paramref name="count"/> more bytes at <see cref="Length"/> (not yet counted as written).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Ensure(int count)
     {
-        if (_length + count > _buffer.Length)
+        if (_buffer.Length - _length < count)
         {
-            Array.Resize(ref _buffer, Math.Max(_buffer.Length * 2, _length + count));
+            Grow(count);
         }
-
-        var span = _buffer.AsSpan(_length, count);
-        _length += count;
-
-        return span;
     }
 
-    public void WriteBoolean(bool value) => Reserve(1)[0] = value ? (byte)1 : (byte)0;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void Grow(int count) => Array.Resize(ref _buffer, Math.Max(_buffer.Length * 2, _length + count));
 
-    /// <summary>Writes the low 8 bits.</summary>
-    public void WriteByte(int value) => Reserve(1)[0] = (byte)value;
+    public void WriteBoolean(bool value)
+    {
+        Ensure(1);
+        _buffer[_length++] = value ? (byte)1 : (byte)0;
+    }
 
-    /// <summary>Writes the low 16 bits.</summary>
-    public void WriteShort(int value) => BinaryPrimitives.WriteInt16BigEndian(Reserve(2), (short)value);
+    public void WriteByte(int value)
+    {
+        Ensure(1);
+        _buffer[_length++] = (byte)value;
+    }
 
-    public void WriteChar(int value) => BinaryPrimitives.WriteUInt16BigEndian(Reserve(2), (ushort)value);
+    public void WriteShort(int value) => WriteVarUInt(ZigZag((short)value));
 
-    public void WriteInt(int value) => BinaryPrimitives.WriteInt32BigEndian(Reserve(4), value);
+    public void WriteInt(int value) => WriteVarUInt(ZigZag(value));
 
-    public void WriteLong(long value) => BinaryPrimitives.WriteInt64BigEndian(Reserve(8), value);
+    public void WriteLong(long value) => WriteVarUInt64((ulong)((value << 1) ^ (value >> 63)));
 
-    public void WriteFloat(float value) => WriteInt(FloatBits(value));
+    public void WriteInt32(int value)
+    {
+        Ensure(4);
+        BinaryPrimitives.WriteInt32LittleEndian(_buffer.AsSpan(_length), value);
+        _length += 4;
+    }
 
-    public void WriteDouble(double value) => WriteLong(DoubleBits(value));
+    public void WriteInt64(long value)
+    {
+        Ensure(8);
+        BinaryPrimitives.WriteInt64LittleEndian(_buffer.AsSpan(_length), value);
+        _length += 8;
+    }
 
-    public void Write(ReadOnlySpan<byte> bytes) => bytes.CopyTo(Reserve(bytes.Length));
+    public void WriteFloat(float value) => WriteInt32(FloatBits(value));
 
-    /// <summary>Unsigned 16-bit byte length, then modified UTF-8.</summary>
+    public void Write(ReadOnlySpan<byte> bytes)
+    {
+        Ensure(bytes.Length);
+        bytes.CopyTo(_buffer.AsSpan(_length));
+        _length += bytes.Length;
+    }
+
+    /// <summary>An unsigned variable-length integer: 1 byte under 128, at most 5.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void WriteVarUInt(uint value)
+    {
+        Ensure(5);
+        var buffer = _buffer;
+        var position = _length;
+
+        while (value >= 0x80)
+        {
+            buffer[position++] = (byte)(value | 0x80);
+            value >>= 7;
+        }
+
+        buffer[position++] = (byte)value;
+        _length = position;
+    }
+
+    public void WriteVarUInt64(ulong value)
+    {
+        Ensure(10);
+        var buffer = _buffer;
+        var position = _length;
+
+        while (value >= 0x80)
+        {
+            buffer[position++] = (byte)(value | 0x80);
+            value >>= 7;
+        }
+
+        buffer[position++] = (byte)value;
+        _length = position;
+    }
+
+    /// <summary>A count or index that can't be negative (written as an unsigned variable-length integer).</summary>
+    public void WriteCount(int value)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(value);
+        WriteVarUInt((uint)value);
+    }
+
     public void WriteString(string value)
     {
-        var count = WireText.GetByteCount(value);
+        var count = WireUtf8.GetByteCount(value);
 
-        if (count > 0xFFFF)
+        if (count > MaxStringBytes)
         {
             throw new FormatException($"encoded string too long: {count} bytes");
         }
 
-        var span = Reserve(2 + count);
-        BinaryPrimitives.WriteUInt16BigEndian(span, (ushort)count);
-        WireText.Encode(value, span[2..]);
+        WriteVarUInt((uint)count);
+        Ensure(count);
+        WireUtf8.Encode(value, _buffer.AsSpan(_length, count));
+        _length += count;
     }
 
-    public void Write(IWireSerializable value) => value.Write(this);
+    // ---- IBufferWriter ----
+
+    public void Advance(int count) => _length += count;
+
+    public Memory<byte> GetMemory(int sizeHint = 0)
+    {
+        Ensure(Math.Max(sizeHint, 1));
+
+        return _buffer.AsMemory(_length);
+    }
+
+    public Span<byte> GetSpan(int sizeHint = 0)
+    {
+        Ensure(Math.Max(sizeHint, 1));
+
+        return _buffer.AsSpan(_length);
+    }
+
+    /// <summary>The bytes written so far, writable in place. Valid until the next write or <see cref="Clear"/>.</summary>
+    public Memory<byte> WrittenWritableMemory => _buffer.AsMemory(0, _length);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static uint ZigZag(int value) => (uint)((value << 1) ^ (value >> 31));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int UnZigZag(uint value) => (int)(value >> 1) ^ -(int)(value & 1);
+
+    /// <summary>How many bytes <see cref="WriteVarUInt"/> takes for <paramref name="value"/>.</summary>
+    public static int VarUIntLength(uint value) => value < 1u << 7 ? 1 : value < 1u << 14 ? 2 : value < 1u << 21 ? 3 : value < 1u << 28 ? 4 : 5;
 
     /// <summary>A float's bits as the wire carries them: the raw bits, except that every NaN is 0x7fc00000.</summary>
     public static int FloatBits(float value) => float.IsNaN(value) ? 0x7fc00000 : BitConverter.SingleToInt32Bits(value);
-
-    /// <summary>A double's bits as the wire carries them: the raw bits, except that every NaN is 0x7ff8000000000000.</summary>
-    public static long DoubleBits(double value) => double.IsNaN(value) ? 0x7ff8000000000000L : BitConverter.DoubleToInt64Bits(value);
 }

@@ -91,10 +91,10 @@ public class NumericsBaselineTests
             var parts = line.Split(' ');
             var units = parts[1] == "-" ? "" : parts[1];
             string text = new(Enumerable.Range(0, units.Length / 4).Select(unitIndex => (char)Convert.ToUInt16(units.Substring(unitIndex * 4, 4), 16)).ToArray());
-            var writer = new WireWriter();
+            var writer = new JavaDataWriter();
             writer.WriteString(text);
             Assert.Equal(parts[3], Convert.ToHexStringLower(writer.WrittenSpan));
-            Assert.Equal(text, new WireReader(writer.ToArray()).ReadString());
+            Assert.Equal(text, new JavaDataReader(writer.ToArray()).ReadString());
         }
     }
 
@@ -106,7 +106,7 @@ public class NumericsBaselineTests
             var parts = line.Split(' ');
             var value = Hex32(parts[1]);
 
-            var writer = new WireWriter();
+            var writer = new JavaDataWriter();
             writer.WriteInt(value);
             writer.WriteShort(value);
             writer.WriteChar(value);
@@ -118,7 +118,7 @@ public class NumericsBaselineTests
 
             Assert.Equal(parts[3], Convert.ToHexStringLower(writer.WrittenSpan));
 
-            var reader = new WireReader(writer.ToArray());
+            var reader = new JavaDataReader(writer.ToArray());
             Assert.Equal(value, reader.ReadInt());
             Assert.Equal((short)value, reader.ReadShort());
             Assert.Equal((char)value, reader.ReadChar());

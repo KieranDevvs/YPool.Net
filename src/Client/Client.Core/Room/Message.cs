@@ -7,7 +7,7 @@ namespace YPool.Client.Core.Room;
 /// <summary>Builds one client → server message (everything written up to one flush).</summary>
 public sealed class Message
 {
-    private readonly WireWriter _writer = new(32);
+    private readonly JavaDataWriter _writer = new(32);
 
     public Message Byte(int value)
     {
@@ -64,7 +64,7 @@ public sealed class Message
         return this;
     }
 
-    public Message With(Action<WireWriter> write)
+    public Message With(Action<JavaDataWriter> write)
     {
         write(_writer);
         return this;

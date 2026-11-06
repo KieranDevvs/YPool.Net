@@ -697,10 +697,10 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
     public bool IsSameTurn(int turn) => Turn == turn;
 
-    public override void Read(WireReader input)
+    public override void Read(IWireReader input)
     {
         Running = input.ReadBoolean();
-        _seed = input.ReadLong();
+        _seed = input.ReadInt64();
         Turn = input.ReadInt();
         _lastBreaker = input.ReadInt();
         Phase = (GamePhase)input.ReadInt();
@@ -865,10 +865,10 @@ public sealed partial class PoolGame : Game, IPoolEngineHandler, IPoolParams
 
     public void SetInitialAimState(bool value) => InitialAimState = value;
 
-    public override void Write(WireWriter output)
+    public override void Write(IWireWriter output)
     {
         output.WriteBoolean(Running);
-        output.WriteLong(_seed);
+        output.WriteInt64(_seed);
         output.WriteInt(Turn);
         output.WriteInt(_lastBreaker);
         output.WriteInt((int)Phase);

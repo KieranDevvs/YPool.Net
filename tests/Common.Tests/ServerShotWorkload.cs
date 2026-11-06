@@ -23,7 +23,7 @@ public sealed class ServerShotWorkload
     private readonly Random _random;
     private readonly string _game;
     private readonly IncrementalHash? _digest;
-    private readonly WireWriter _state = new(16 * 80);
+    private readonly JavaDataWriter _state = new(16 * 80);
     private PoolGame _pool = null!;
 
     /// <param name="game"><c>8ball</c>, <c>9ball</c>, <c>training</c> or <c>9training</c>.</param>

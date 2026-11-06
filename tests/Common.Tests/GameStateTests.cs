@@ -23,9 +23,9 @@ public class GameStateTests
     private static string Record(string game, string what) =>
         Golden.Single(line => line.StartsWith($"game {game} {what} = ", StringComparison.Ordinal)).Split(" = ", 2)[1];
 
-    private static string Bytes(Action<WireWriter> write)
+    private static string Bytes(Action<JavaDataWriter> write)
     {
-        var writer = new WireWriter();
+        var writer = new JavaDataWriter();
         write(writer);
 
         return Convert.ToHexStringLower(writer.WrittenSpan);
@@ -82,7 +82,7 @@ public class GameStateTests
 
         var pool = new PoolGame(new PoolContext(new Lcg48Random(1).NextDouble));
         pool.Initialize(props, new NullPoolHandler(), 2);
-        pool.Read(new WireReader(original));
+        pool.Read(new JavaDataReader(original));
         Assert.Equal(Convert.ToHexStringLower(original), Bytes(pool.Write));
     }
 
@@ -91,7 +91,7 @@ public class GameStateTests
     {
         var original = Convert.FromHexString(Record("8ball", "result"));
         var result = new ShotResult();
-        result.Read(new WireReader(original));
+        result.Read(new JavaDataReader(original));
         Assert.Equal(Convert.ToHexStringLower(original), Bytes(result.Write));
         Assert.False(result.Cleared);
     }

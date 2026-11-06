@@ -107,7 +107,7 @@ internal static class Capture
             return "(empty)";
         }
 
-        var reader = new WireReader(message);
+        var reader = new JavaDataReader(message);
         int command = message[0];
         var head = command == '=' && message.Length >= 3 ? $"table {message[1]} cmd 0x{message[2]:x2}" : $"cmd 0x{command:x2} '{(command is >= 32 and < 127 ? (char)command : '?')}'";
         _ = reader;

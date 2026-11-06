@@ -46,8 +46,8 @@ public sealed class LegacyConnection
     private readonly Channel<bool> _outgoingSignal = Channel.CreateBounded<bool>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
 
-    private WireWriter _outgoing = new(1024);
-    private WireWriter _sending = new(1024);
+    private JavaDataWriter _outgoing = new(1024);
+    private JavaDataWriter _sending = new(1024);
     private bool _portsClosed; // game loop only
     private readonly CancellationTokenSource _cancellation = new();
     private int _closed;
@@ -226,7 +226,7 @@ public sealed class LegacyConnection
             while (await signal.WaitToReadAsync(cancellationToken))
             {
                 signal.TryRead(out _);
-                WireWriter batch;
+                JavaDataWriter batch;
 
                 lock (_outgoingLock)
                 {

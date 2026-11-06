@@ -16,7 +16,7 @@ internal static class PoolState
             return "(not loaded)";
         }
 
-        var writer = new WireWriter();
+        var writer = new JavaDataWriter();
         pool.Write(writer);
 
         return Convert.ToHexStringLower(writer.WrittenSpan);

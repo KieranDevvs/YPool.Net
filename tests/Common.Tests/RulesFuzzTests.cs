@@ -199,7 +199,7 @@ public class RulesFuzzTests
             return "state none";
         }
 
-        var writer = new WireWriter(4096);
+        var writer = new JavaDataWriter(4096);
         pool.Write(writer);
         var balls = string.Join(",", pool.Balls.Select(ball => string.Create(CultureInfo.InvariantCulture, $"{(int)ball.Group}:{ball.X.Raw}:{ball.Y.Raw}:{ball.PocketIndex}")));
 
@@ -220,7 +220,7 @@ public class RulesFuzzTests
 
         public override void OnGameOver(IWireSerializable result)
         {
-            var writer = new WireWriter(64);
+            var writer = new JavaDataWriter(64);
             result.Write(writer);
             log.Add($"gameOver {Convert.ToHexString(writer.WrittenMemory.Span)}");
         }

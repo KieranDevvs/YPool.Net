@@ -32,7 +32,7 @@ public sealed class GameHistory : IWireSerializable
 
     public int[]? Result { get; set; }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteLong(TimeMilliseconds);
         output.WriteLong(Flags);
@@ -53,5 +53,5 @@ public sealed class GameHistory : IWireSerializable
         output.Write(stackalloc byte[BufferSize]);
     }
 
-    public void Read(WireReader input) => throw new NotSupportedException("The server only writes game histories.");
+    public void Read(IWireReader input) => throw new NotSupportedException("The server only writes game histories.");
 }

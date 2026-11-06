@@ -11,7 +11,7 @@ public sealed class CueState : IWireSerializable
     public YIPoint TipOffset { get; } = new();
     public int Power { get; private set; }
 
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         input.ReadInt();
         Tip.Read(input);
@@ -19,7 +19,7 @@ public sealed class CueState : IWireSerializable
         Power = Math.Clamp(input.ReadInt(), 0, 120);
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteInt(20);
         Tip.Write(output);

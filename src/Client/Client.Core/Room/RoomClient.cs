@@ -170,7 +170,7 @@ public sealed class RoomClient
             return;
         }
 
-        var input = new WireReader(payload);
+        var input = new JavaDataReader(payload);
 
         switch (State)
         {
@@ -231,9 +231,9 @@ public sealed class RoomClient
         }
     }
 
-    private Player? GetPlayer(WireReader input) => _players.GetValueOrDefault(input.ReadString());
+    private Player? GetPlayer(JavaDataReader input) => _players.GetValueOrDefault(input.ReadString());
 
-    private void ParseData(int command, WireReader input)
+    private void ParseData(int command, JavaDataReader input)
     {
         Player? player;
         int table;
@@ -509,7 +509,7 @@ public sealed class RoomClient
     }
 
     // Filled in the order received (the original read them into a hash table of initial capacity 7).
-    private static Dictionary<string, string> ReadProperties(WireReader input)
+    private static Dictionary<string, string> ReadProperties(JavaDataReader input)
     {
         int count = input.ReadShort();
         var entries = new List<KeyValuePair<string, string>>(Math.Max(count, 0));

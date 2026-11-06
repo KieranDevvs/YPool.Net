@@ -44,7 +44,7 @@ public abstract partial class PoolSetup : ISetup
 
     public abstract bool CanPlaceBall(PoolBall ball);
 
-    public virtual void Read(WireReader input)
+    public virtual void Read(IWireReader input)
     {
     }
 
@@ -56,7 +56,7 @@ public abstract partial class PoolSetup : ISetup
 
     public virtual bool WhiteBallPocketed() => false;
 
-    public virtual void Write(WireWriter output)
+    public virtual void Write(IWireWriter output)
     {
     }
 

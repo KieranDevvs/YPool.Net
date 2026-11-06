@@ -171,7 +171,7 @@ public sealed partial class NineBallSetup : PoolSetup
 
     public override bool CanPlaceBall(PoolBall ball) => IsWhiteBall(ball) && Pool.GetInitialAimState();
 
-    public override void Read(WireReader input)
+    public override void Read(IWireReader input)
     {
         Fouls0 = input.ReadInt();
         Fouls1 = input.ReadInt();
@@ -198,7 +198,7 @@ public sealed partial class NineBallSetup : PoolSetup
 
     public override bool WhiteBallPocketed() => Pool.TurnPocketed.Contains(_whiteBall);
 
-    public override void Write(WireWriter output)
+    public override void Write(IWireWriter output)
     {
         output.WriteInt(Fouls0);
         output.WriteInt(Fouls1);

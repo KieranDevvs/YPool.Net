@@ -363,9 +363,9 @@ public class PoolAreaBehaviourTests
             headless.Send(MouseEventKind.Down, englishX + 25 + 14, englishY + 43);
             Assert.Equal((33F, 18F), (english.Tip.X, english.Tip.Y));
             // on the wire: 8, then the tip in 16.16
-            var writer = new WireWriter();
+            var writer = new JavaDataWriter();
             english.Write(writer);
-            var reader = new WireReader(writer.ToArray());
+            var reader = new JavaDataReader(writer.ToArray());
             Assert.Equal(8, reader.ReadInt());
             Assert.Equal(Fixed.FromFloat(33F).Raw, reader.ReadInt());
             Assert.Equal(Fixed.FromFloat(18F).Raw, reader.ReadInt());
@@ -553,9 +553,9 @@ public class PoolAreaBehaviourTests
         {
             var cue = table.Area.CueSprite;
             // what the shooter sends
-            var writer = new WireWriter();
+            var writer = new JavaDataWriter();
             cue.Write(writer);
-            var reader = new WireReader(writer.ToArray());
+            var reader = new JavaDataReader(writer.ToArray());
             Assert.Equal(20, reader.ReadInt());
             Assert.Equal(Fixed.FromFloat(cue.Tip.X).Raw, reader.ReadInt());
             Assert.Equal(Fixed.FromFloat(cue.Tip.Y).Raw, reader.ReadInt());

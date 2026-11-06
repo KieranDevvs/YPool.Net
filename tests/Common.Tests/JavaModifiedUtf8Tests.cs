@@ -4,8 +4,8 @@ using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Tests;
 
-/// <summary>Modified UTF-8 (length-prefixed) encodings, on both the all-ASCII fast path and the general one.</summary>
-public sealed class WireTextTests
+/// <summary>Java modified UTF-8 (length-prefixed, as stored data and the Java baselines use it), on both the all-ASCII fast path and the general one.</summary>
+public sealed class JavaModifiedUtf8Tests
 {
     [Theory]
     [InlineData("", "")]
@@ -18,18 +18,18 @@ public sealed class WireTextTests
     public void EncodesLikeTheBaseline(string text, string hex)
     {
         var expected = hex.Length == 0 ? [] : Convert.FromHexString(hex.Replace(" ", ""));
-        var encoded = new byte[WireText.GetByteCount(text)];
+        var encoded = new byte[JavaModifiedUtf8.GetByteCount(text)];
 
-        Assert.Equal(encoded.Length, WireText.Encode(text, encoded));
+        Assert.Equal(encoded.Length, JavaModifiedUtf8.Encode(text, encoded));
         Assert.Equal(expected, encoded);
-        Assert.Equal(text, WireText.Decode(expected));
+        Assert.Equal(text, JavaModifiedUtf8.Decode(expected));
     }
 
     [Fact]
     public void DecodesAPlainZeroByteAsZero()
     {
         // readUTF accepts a bare 0x00 (writeUTF never writes one).
-        Assert.Equal("a\0", WireText.Decode([0x61, 0x00]));
+        Assert.Equal("a\0", JavaModifiedUtf8.Decode([0x61, 0x00]));
     }
 
     [Theory]
@@ -40,6 +40,6 @@ public sealed class WireTextTests
     [InlineData("F0 9F 98 80")]
     public void RejectsMalformedInput(string hex)
     {
-        Assert.Throws<FormatException>(() => WireText.Decode(Convert.FromHexString(hex.Replace(" ", ""))));
+        Assert.Throws<FormatException>(() => JavaModifiedUtf8.Decode(Convert.FromHexString(hex.Replace(" ", ""))));
     }
 }

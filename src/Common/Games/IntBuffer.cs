@@ -45,10 +45,16 @@ public sealed partial class IntBuffer : IWireSerializable
         Count--;
     }
 
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         Clear();
         var count = input.ReadInt();
+
+        // Every value takes at least a byte: a count beyond what is left is malformed (and mustn't be allocated).
+        if (count < 0 || count > input.Remaining)
+        {
+            throw new FormatException($"{count} values in {input.Remaining} bytes");
+        }
 
         for (var i = 0; i < count; i++)
         {
@@ -56,7 +62,7 @@ public sealed partial class IntBuffer : IWireSerializable
         }
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteInt(Count);
 

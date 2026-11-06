@@ -185,7 +185,7 @@ public class English : YahooControl, IWireSerializable
         }
     }
 
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         input.ReadInt();
         Remote.X = Fixed.FromRaw(input.ReadInt()).ToFloat();
@@ -226,7 +226,7 @@ public class English : YahooControl, IWireSerializable
         Invalidate();
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         byte byte0 = 8;
         output.WriteInt(byte0);

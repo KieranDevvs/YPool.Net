@@ -133,7 +133,7 @@ public sealed class ClientSession
 
         try
         {
-            var input = new WireReader(payload);
+            var input = new JavaDataReader(payload);
 
             if (State == 0)
             {

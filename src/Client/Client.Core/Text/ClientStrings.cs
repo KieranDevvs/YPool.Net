@@ -40,7 +40,7 @@ public sealed class ClientStrings
     public static ClientStrings Parse(ReadOnlyMemory<byte> data)
     {
         var result = new ClientStrings();
-        var input = new WireReader(data);
+        var input = new JavaDataReader(data);
 
         // Read (int16, modified-UTF-8) pairs until EOF; negative ids are skipped.
         while (input.Remaining >= 2)

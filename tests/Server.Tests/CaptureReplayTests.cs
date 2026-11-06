@@ -21,7 +21,7 @@ public class CaptureReplayTests(ITestOutputHelper output)
 
         foreach (var frame in frames.Where(captured => captured.Direction == FrameDirection.ClientToServer && captured.Frame.Kind == FrameKind.Data))
         {
-            var reader = new WireReader(frame.Frame.Payload);
+            var reader = new JavaDataReader(frame.Frame.Payload);
 
             if (frame.Frame.Payload.Length < 3 || frame.Frame.Payload.Span[0] != 0 || frame.Frame.Payload.Span[1] != 0)
             {

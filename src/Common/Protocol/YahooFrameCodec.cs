@@ -151,13 +151,13 @@ public static class YahooFrameCodec
         return data.Consumed;
     }
 
-    public static void WriteOpen(WireWriter writer, string yport)
+    public static void WriteOpen(JavaDataWriter writer, string yport)
     {
         writer.WriteByte((byte)FrameKind.Open);
         writer.WriteString(yport);
     }
 
-    public static void WriteData(WireWriter writer, int port, ReadOnlySpan<byte> payload)
+    public static void WriteData(JavaDataWriter writer, int port, ReadOnlySpan<byte> payload)
     {
         if (payload.Length > short.MaxValue)
         {

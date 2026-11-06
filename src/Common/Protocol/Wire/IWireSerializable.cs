@@ -1,9 +1,12 @@
 namespace YPool.Common.Protocol.Wire;
 
-/// <summary>An object that reads and writes itself in the wire format (<see cref="WireReader"/>/<see cref="WireWriter"/>).</summary>
+/// <summary>
+/// An object that writes itself to an <see cref="IWireWriter"/> and reads itself back from an <see cref="IWireReader"/>:
+/// in the game protocol (<see cref="WireWriter"/>) or the original's layout (<see cref="JavaDataWriter"/>).
+/// </summary>
 public interface IWireSerializable
 {
-    void Read(WireReader input);
+    void Read(IWireReader input);
 
-    void Write(WireWriter output);
+    void Write(IWireWriter output);
 }

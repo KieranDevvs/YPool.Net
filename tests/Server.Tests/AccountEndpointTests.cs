@@ -117,7 +117,7 @@ public abstract class AccountEndpointTests<TFixture>(TFixture database) : IClass
             });
             var reply = await client.NextAsync();
             var welcomed = reply.Kind == FrameKind.Data && reply.Payload.Span[0] == 0
-                && new WireReader(reply.Payload[1..]).ReadString() == "tcpuser";
+                && new JavaDataReader(reply.Payload[1..]).ReadString() == "tcpuser";
             Assert.Equal(accepted, welcomed);
         }
     }

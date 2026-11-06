@@ -32,7 +32,8 @@ public sealed partial class TurnRandom : IWireSerializable
     /// <summary>A value in [0, <paramref name="bound"/>): note this is a plain modulo, without the rejection loop of <c>Lcg48Random.NextInt(int)</c>.</summary>
     public int NextIndex(int bound) => (NextInt() & 0x7fffffff) % bound;
 
-    public void Read(WireReader input) => _seed = input.ReadLong();
+    public void Read(IWireReader input) => _seed = input.ReadInt64() & Mask;
 
-    public void Write(WireWriter output) => output.WriteLong(_seed);
+    // The state is 48 random bits: nothing for a compact encoding to save.
+    public void Write(IWireWriter output) => output.WriteInt64(_seed);
 }

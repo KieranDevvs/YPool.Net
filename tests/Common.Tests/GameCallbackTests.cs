@@ -86,7 +86,7 @@ public class GameCallbackTests
                 return;
             }
 
-            var writer = new WireWriter(4096);
+            var writer = new JavaDataWriter(4096);
             pool.Write(writer);
             var balls = string.Join(",", pool.Balls.Select(ball => ((int)ball.Group).ToString(CultureInfo.InvariantCulture)));
             Add(string.Create(CultureInfo.InvariantCulture,
@@ -140,7 +140,7 @@ public class GameCallbackTests
 
         public override void OnGameOver(IWireSerializable result)
         {
-            var writer = new WireWriter(256);
+            var writer = new JavaDataWriter(256);
             result.Write(writer);
             Add($"gameOver {Convert.ToHexString(writer.WrittenMemory.Span)}");
         }

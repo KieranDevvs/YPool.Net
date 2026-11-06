@@ -62,7 +62,7 @@ public class TableTitle : IYahooGamesTableListener
     {
     }
 
-    public bool HandleParseData(byte code, WireReader input) => false;
+    public bool HandleParseData(byte code, JavaDataReader input) => false;
 
     public void HandleSetProperties(IReadOnlyDictionary<string, string> properties)
     {

@@ -64,7 +64,7 @@ public sealed class ShotResult : IWireSerializable
     }
 
     /// <summary>Note it appends to the buffers without clearing, as in the original.</summary>
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         TurnCollided = input.ReadBoolean();
         SideCollided = input.ReadBoolean();
@@ -112,7 +112,7 @@ public sealed class ShotResult : IWireSerializable
         Cleared = true;
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteBoolean(TurnCollided);
         output.WriteBoolean(SideCollided);

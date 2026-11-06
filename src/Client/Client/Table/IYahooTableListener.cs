@@ -22,7 +22,7 @@ public interface IYahooTableListener
     void HandleIterate();
 
     /// <summary>A table message (code, then its body); true if consumed.</summary>
-    bool HandleParseData(byte code, WireReader input);
+    bool HandleParseData(byte code, JavaDataReader input);
 
     void HandleSetProperties(IReadOnlyDictionary<string, string> properties);
 

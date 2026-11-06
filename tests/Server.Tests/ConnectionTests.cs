@@ -230,9 +230,9 @@ public sealed class ConnectionTests : IAsyncLifetime
 
     private static (FrameKind Kind, string? Name) Brief(YahooFrame frame) => (frame.Kind, frame.Name);
 
-    private static byte[] Frame(Action<WireWriter> write)
+    private static byte[] Frame(Action<JavaDataWriter> write)
     {
-        var writer = new WireWriter();
+        var writer = new JavaDataWriter();
         write(writer);
 
         return writer.ToArray();

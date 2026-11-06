@@ -292,7 +292,7 @@ public sealed class PoolTableClient : IPoolHandler
 
     internal void OnInvited() => Invited?.Invoke();
 
-    internal void ParseData(int command, WireReader input)
+    internal void ParseData(int command, JavaDataReader input)
     {
         if (_closed)
         {
@@ -533,7 +533,7 @@ public sealed class PoolTableClient : IPoolHandler
     }
 
     // GameHistory.read: long time, long flags, int n (or -1), n × (UTF, int, int, int), then the IOBuffer.
-    private static void SkipGameHistory(WireReader input)
+    private static void SkipGameHistory(JavaDataReader input)
     {
         input.ReadLong();
         input.ReadLong();

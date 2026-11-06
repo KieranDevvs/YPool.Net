@@ -103,7 +103,7 @@ internal sealed class PoolSim
 
     public byte[] StateBytes()
     {
-        var writer = new WireWriter(Pool.Balls.Length * 80);
+        var writer = new JavaDataWriter(Pool.Balls.Length * 80);
 
         foreach (var ball in Pool.Balls)
         {
@@ -126,7 +126,7 @@ internal sealed class PoolSim
         return writer.ToArray();
     }
 
-    private static void WriteCache(WireWriter writer, YIVector vector)
+    private static void WriteCache(JavaDataWriter writer, YIVector vector)
     {
         var (cos, sin, abs, flags) = vector.CacheState;
         writer.WriteInt(cos);

@@ -78,7 +78,7 @@ public abstract partial class Game : IWireSerializable
 
     public virtual bool IsCurrentTurn(int turn) => false;
 
-    public abstract void Read(WireReader input);
+    public abstract void Read(IWireReader input);
 
     public virtual void Refresh()
     {
@@ -120,5 +120,5 @@ public abstract partial class Game : IWireSerializable
 
     public bool Stop() => DoStop();
 
-    public abstract void Write(WireWriter output);
+    public abstract void Write(IWireWriter output);
 }

@@ -4,11 +4,11 @@ using System.Text;
 namespace YPool.Common.Protocol.Wire;
 
 /// <summary>
-/// The wire format's "modified UTF-8" strings:
+/// Java's "modified UTF-8" strings (<c>DataOutputStream.writeUTF</c>), as the original's protocol and stored data used:
 /// U+0000 is encoded as C0 80 and every UTF-16 code unit (including each half of a surrogate pair)
 /// is encoded separately, so supplementary characters take 6 bytes.
 /// </summary>
-public static class WireText
+public static class JavaModifiedUtf8
 {
     public static int GetByteCount(string value)
     {

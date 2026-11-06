@@ -109,7 +109,7 @@ public sealed class PoolTable : Table, IPoolHandler
         }
     }
 
-    internal override void ParseData(ClientSession id, int command, WireReader input)
+    internal override void ParseData(ClientSession id, int command, JavaDataReader input)
     {
         var pool = Pool;
         int seat;

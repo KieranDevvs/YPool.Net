@@ -10,7 +10,7 @@ namespace YPool.Server.Rooms;
 /// </summary>
 public sealed class Message
 {
-    private readonly WireWriter _writer = new(32);
+    private readonly JavaDataWriter _writer = new(32);
 
     private Message()
     {
@@ -94,7 +94,7 @@ public sealed class Message
         return this;
     }
 
-    public Message With(Action<WireWriter> write)
+    public Message With(Action<JavaDataWriter> write)
     {
         write(_writer);
         return this;

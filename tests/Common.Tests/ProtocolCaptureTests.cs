@@ -117,7 +117,7 @@ public class ProtocolCaptureTests
     [Fact]
     public void PartialFramesAreLeftUnconsumed()
     {
-        var writer = new WireWriter();
+        var writer = new JavaDataWriter();
         YahooFrameCodec.WriteOpen(writer, "beginner_lounge");
         YahooFrameCodec.WriteData(writer, 33, [1, 2, 3, 4]);
         var bytes = writer.ToArray();

@@ -62,13 +62,13 @@ internal ref struct SequenceCursor(ReadOnlySequence<byte> data) : IFrameCursor
 
         if (_reader.UnreadSpan.Length >= length)
         {
-            text = WireText.Decode(_reader.UnreadSpan[..length]);
+            text = JavaModifiedUtf8.Decode(_reader.UnreadSpan[..length]);
         }
         else
         {
             var bytes = ArrayPool<byte>.Shared.Rent(length);
             _reader.TryCopyTo(bytes.AsSpan(0, length));
-            text = WireText.Decode(bytes.AsSpan(0, length));
+            text = JavaModifiedUtf8.Decode(bytes.AsSpan(0, length));
             ArrayPool<byte>.Shared.Return(bytes);
         }
 

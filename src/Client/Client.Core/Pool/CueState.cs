@@ -24,7 +24,7 @@ public sealed class CueState : IWireSerializable
         Power = power,
     };
 
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         input.ReadInt();
         TipX = input.ReadInt();
@@ -34,7 +34,7 @@ public sealed class CueState : IWireSerializable
         Power = input.ReadInt();
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteInt(20);
         output.WriteInt(TipX);

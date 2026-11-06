@@ -67,7 +67,7 @@ internal ref struct SpanCursor(ReadOnlySpan<byte> data) : IFrameCursor
 
     public string ReadText(int length)
     {
-        var text = WireText.Decode(_data.Slice(_position, length));
+        var text = JavaModifiedUtf8.Decode(_data.Slice(_position, length));
         _position += length;
 
         return text;

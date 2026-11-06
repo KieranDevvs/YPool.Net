@@ -12,7 +12,7 @@ namespace YPool.Client.Pool;
 /// The cue. An overlay on the window's container, positioned over the
 /// <see cref="PoolAimer"/>. Drag it (left button) to aim; drag with the right button (or shift) to pull it back and
 /// release to strike; arrow keys turn it and pull it, space strikes, Esc resets. Also shows the shooter's cue to
-/// watchers (<see cref="Read(WireReader)"/>, <see cref="Update"/>, <see cref="ApplyRemoteState"/>).
+/// watchers (<see cref="Read(IWireReader)"/>, <see cref="Update"/>, <see cref="ApplyRemoteState"/>).
 /// </summary>
 /// <remarks>
 /// Coordinates: <see cref="RestTip"/>, <see cref="Tip"/> and <see cref="Cue"/> are in the aimer's pixels; the
@@ -821,7 +821,7 @@ public class CueSprite : YahooComponent, IWireSerializable
     }
 
     /// <summary>The shooter's cue (applied by <see cref="Update"/>).</summary>
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         input.ReadInt();
         var f1 = Fixed.FromRaw(input.ReadInt()).ToFloat();
@@ -1148,7 +1148,7 @@ public class CueSprite : YahooComponent, IWireSerializable
         UpdatePosition();
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         byte byte0 = 20;
         output.WriteInt(byte0);

@@ -27,7 +27,7 @@ internal sealed class TestGame : Game
 
     public override bool HasPartner => Partner;
 
-    public override void Read(WireReader input)
+    public override void Read(IWireReader input)
     {
     }
 
@@ -35,7 +35,7 @@ internal sealed class TestGame : Game
     {
     }
 
-    public override void Write(WireWriter output)
+    public override void Write(IWireWriter output)
     {
     }
 }

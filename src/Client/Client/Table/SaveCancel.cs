@@ -89,7 +89,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     }
 
     /// <summary>'=' (seat, save?): a player asked to cancel (and save) the game.</summary>
-    public bool HandleParseData(byte code, WireReader input)
+    public bool HandleParseData(byte code, JavaDataReader input)
     {
         if (code == '=')
         {

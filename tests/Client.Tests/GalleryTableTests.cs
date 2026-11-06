@@ -203,7 +203,7 @@ public class GalleryTableTests(ITestOutputHelper output)
                 Sit(table, host, 0, "me", 2);
                 Sit(table, host, 1, "Sharpshooter", 5);
                 byte[] body = [1, (byte)(scene == "table_savereq" ? 1 : 0)];
-                table.Listener<SaveCancel>()!.HandleParseData((byte)'=', new WireReader(body));
+                table.Listener<SaveCancel>()!.HandleParseData((byte)'=', new JavaDataReader(body));
 
                 break;
             }

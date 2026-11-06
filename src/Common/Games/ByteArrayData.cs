@@ -22,7 +22,7 @@ public sealed partial class ByteArrayData : IWireSerializable
 
     public void Clear() => Array.Clear(_items);
 
-    public void Read(WireReader input)
+    public void Read(IWireReader input)
     {
         int count = input.ReadByte();
         _items = new sbyte[count];
@@ -33,7 +33,7 @@ public sealed partial class ByteArrayData : IWireSerializable
         }
     }
 
-    public void Write(WireWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteByte(_items.Length);
 

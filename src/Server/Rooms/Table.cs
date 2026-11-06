@@ -364,7 +364,7 @@ public abstract class Table : IGameHandler
     // ---- commands ----
 
     /// <summary>A table command (<paramref name="command"/> is the signed command byte).</summary>
-    internal virtual void ParseData(ClientSession id, int command, WireReader input)
+    internal virtual void ParseData(ClientSession id, int command, JavaDataReader input)
     {
         switch (command)
         {
@@ -814,9 +814,9 @@ public abstract class Table : IGameHandler
     /// <summary>Pool rated games had no minimum length (the original's other games required 30 s).</summary>
     protected virtual long MinimumRatedGameDurationMilliseconds => 30_000;
 
-    private static byte[] Blob(Action<WireWriter> write)
+    private static byte[] Blob(Action<JavaDataWriter> write)
     {
-        var writer = new WireWriter();
+        var writer = new JavaDataWriter();
         write(writer);
 
         return writer.ToArray();

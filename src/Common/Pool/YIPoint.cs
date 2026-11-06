@@ -39,7 +39,7 @@ public partial class YIPoint : IWireSerializable
 
     public YIPoint NewCopy() => new(X, Y);
 
-    public virtual void Read(WireReader input)
+    public virtual void Read(IWireReader input)
     {
         X = Fixed.FromRaw(input.ReadInt());
         Y = Fixed.FromRaw(input.ReadInt());
@@ -62,7 +62,7 @@ public partial class YIPoint : IWireSerializable
 
     public YVector ToFloatVector() => new(X.ToFloat(), Y.ToFloat());
 
-    public virtual void Write(WireWriter output)
+    public virtual void Write(IWireWriter output)
     {
         output.WriteInt(X.Raw);
         output.WriteInt(Y.Raw);
