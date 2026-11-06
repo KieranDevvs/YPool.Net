@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using YPool.Client.Core;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
+using YPool.Client.Core.Transport;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
@@ -1163,6 +1164,13 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         _port = int.TryParse(GetParameter("port"), out var port) ? port : 0;
         _yport = GetParameter("yport") ?? "undefined";
         _host = GetParameter("host") ?? "127.0.0.1";
+
+        // "tls": the game server has a certificate (the browser's WebSocket follows its page's https instead).
+        if (GetParameter("tls") is "1" or "true" or "yes" && _clientOptions.Transports is TcpTransportFactory { UseTls: false })
+        {
+            _clientOptions.Transports = new TcpTransportFactory { UseTls = true };
+        }
+
         _login.AccountMode = GetParameter("account_mode");
 
         ExitButton = new YahooButton(LookupString(TextId.ExitGames));

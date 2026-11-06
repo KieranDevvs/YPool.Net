@@ -97,7 +97,8 @@ file sealed class App : Application
 
     /// <summary>
     /// Applet parameters: defaults, then <c>YPOOL_&lt;NAME&gt;</c> environment variables, then <c>--name value</c>
-    /// arguments (e.g. <c>--host games.example.com --port 11998 --web https://games.example.com/ --intl_code de</c>).
+    /// arguments (e.g. <c>--host games.example.com --port 11998 --tls true --web https://games.example.com/ --intl_code de</c>; <c>tls</c> when the game
+    /// server has a certificate).
     /// </summary>
     private static Dictionary<string, string> Parameters()
     {

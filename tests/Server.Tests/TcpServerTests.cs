@@ -29,38 +29,29 @@ public sealed class TcpServerTests : IAsyncLifetime
     [Fact]
     public async Task HandshakeOpenLoginAndExit()
     {
-        await using var client = new LegacyClient();
+        await using var client = new ProtocolClient();
         await client.ConnectAsync(_server.BoundPort);
 
         await client.OpenAsync("no_such_room");
-        var fail = await client.NextAsync();
-        Assert.Equal(FrameKind.Fail, fail.Kind);
-        Assert.Contains("no_such_room", fail.Name);
+        var fail = (await client.NextAsync()).Control;
+        Assert.Equal(ControlMessageId.Failed, fail.Id);
+        Assert.Contains("no_such_room", fail.Text);
 
         await client.OpenAsync("beginner_lounge");
-        var open = await client.NextAsync();
-        Assert.Equal((FrameKind.Open, "beginner_lounge", 33), (open.Kind, open.Name, open.Port));
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
         var banner = await client.NextAsync();
-        Assert.Equal(FrameKind.Data, banner.Kind);
+        Assert.Equal(33, banner.Port);
         Assert.Equal("GAMES", new JavaDataReader(banner.Payload).ReadString());
 
-        await client.DataAsync(33, writer =>
-        {
-            writer.WriteByte(0);
-            writer.WriteString("id=alice");
-            writer.WriteString("token");
-            writer.WriteString("agent");
-            writer.WriteString("us");
-        });
+        await client.DataAsync(33, Login("alice"));
         var welcome = await client.NextAsync();
         var reader = new JavaDataReader(welcome.Payload);
         Assert.Equal(0, reader.ReadByte());
         Assert.Equal("alice", reader.ReadString());
-        await client.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'f'); // flags: the last of the room state
+        await client.NextAsync(frame => !frame.IsControl && frame.Payload[0] == 'f'); // flags: the last of the room state
 
-        await client.DataAsync(33, writer => writer.WriteByte('X'));
-        var closed = await client.NextAsync(frame => frame.Kind != FrameKind.Data);
-        Assert.Equal((FrameKind.Close, 33), (closed.Kind, closed.Port));
+        await client.DataAsync(33, [(byte)'X']);
+        Assert.Equal(ControlMessage.Close(33), (await client.NextAsync(frame => frame.IsControl)).Control);
         Assert.Contains("occupancy beginner_lounge 0", _database.Writes);
     }
 
@@ -68,35 +59,40 @@ public sealed class TcpServerTests : IAsyncLifetime
     public async Task DroppedConnectionsLeaveTheRoom()
     {
         _database.Add("bob");
-        await using var alice = new LegacyClient();
-        await using var bob = new LegacyClient();
+        await using var alice = new ProtocolClient();
+        await using var bob = new ProtocolClient();
 
         foreach (var (client, name) in new[] { (alice, "alice"), (bob, "bob") })
         {
             await client.ConnectAsync(_server.BoundPort);
             await client.OpenAsync("beginner_lounge");
-            await client.DataAsync(33, writer =>
-            {
-                writer.WriteByte(0);
-                writer.WriteString($"id={name}");
-                writer.WriteString("token");
-                writer.WriteString("agent");
-                writer.WriteString("us");
-            });
-            await client.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'f');
+            await client.DataAsync(33, Login(name));
+            await client.NextAsync(frame => !frame.IsControl && frame.Payload[0] == 'f');
         }
 
         // A command sent right before disconnecting is still handled.
-        await alice.DataAsync(33, writer =>
-        {
-            writer.WriteByte('C');
-            writer.WriteString("bye");
-        });
+        var chatCommand = new JavaDataWriter();
+        chatCommand.WriteByte('C');
+        chatCommand.WriteString("bye");
+        await alice.DataAsync(33, chatCommand.WrittenSpan);
         await alice.DisposeAsync();
-        var chat = await bob.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'c');
-        var chatReader = new JavaDataReader(chat.Payload[1..]);
+        var chat = await bob.NextAsync(frame => !frame.IsControl && frame.Payload[0] == 'c');
+        var chatReader = new JavaDataReader(chat.Payload.AsMemory(1));
         Assert.Equal(("alice", "bye"), (chatReader.ReadString(), chatReader.ReadString()));
-        var exit = await bob.NextAsync(frame => frame.Kind == FrameKind.Data && frame.Payload.Span[0] == 'x');
-        Assert.Equal("alice", new JavaDataReader(exit.Payload[1..]).ReadString());
+        var exit = await bob.NextAsync(frame => !frame.IsControl && frame.Payload[0] == 'x');
+        Assert.Equal("alice", new JavaDataReader(exit.Payload.AsMemory(1)).ReadString());
+    }
+
+    /// <summary>The login message.</summary>
+    internal static byte[] Login(string name)
+    {
+        var writer = new JavaDataWriter();
+        writer.WriteByte(0);
+        writer.WriteString($"id={name}");
+        writer.WriteString("token");
+        writer.WriteString("agent");
+        writer.WriteString("us");
+
+        return writer.ToArray();
     }
 }

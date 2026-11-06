@@ -1,6 +1,10 @@
 using System;
+using System.IO;
 using System.IO.Pipelines;
 using System.Net;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Connections;
@@ -9,6 +13,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using YPool.Common.Protocol;
 using YPool.Server.Net;
 using YPool.Server.Persistence;
 using YPool.Server.Rooms;
@@ -16,7 +21,7 @@ using YPool.Server.Rooms;
 namespace YPool.Server;
 
 /// <summary>
-/// Loads the rooms, starts the game loop and accepts legacy-protocol connections on the game port. The port is
+/// Loads the rooms, starts the game loop and accepts game protocol connections on the game port (TLS when a certificate is configured). The port is
 /// served by a Kestrel server of its own, whose connections are pipes: the web side's Kestrel serves the addresses
 /// in <c>Urls</c>, which an extra endpoint there would replace.
 /// </summary>
@@ -30,7 +35,7 @@ public sealed class GameServerService(
     /// How much a connection's transport reads ahead of the parser: more than a frame may hold, so a frame at the
     /// limit can always arrive in full.
     /// </summary>
-    private const long ReadAhead = 2L * LegacyConnection.MaxFrameLength;
+    private const long ReadAhead = 2L * GameProtocol.MaxClientFrameLength;
 
     private readonly ILogger _log = loggers.CreateLogger<GameServerService>();
     private GameLoop? _loop;
@@ -40,6 +45,9 @@ public sealed class GameServerService(
 
     /// <summary>The port actually listened on (useful when configured as 0).</summary>
     public int BoundPort { get; private set; }
+
+    /// <summary>The game port speaks TLS (a certificate is configured).</summary>
+    public bool UsesTls { get; private set; }
 
     public Lobby? Lobby => _lobby;
 
@@ -55,11 +63,13 @@ public sealed class GameServerService(
         _loop.Start(_lobby.Tick);
 
         ListenOptions? endpoint = null;
+        var certificate = LoadCertificate(serverOptions);
+        UsesTls = certificate is not null;
         var kestrelOptions = new KestrelServerOptions();
         kestrelOptions.Listen(IPAddress.Parse(serverOptions.BindAddress), serverOptions.Port, listen =>
         {
             endpoint = listen;
-            listen.Run(RunTcpConnectionAsync);
+            listen.Run(certificate is null ? RunTcpConnectionAsync : connection => RunTlsConnectionAsync(connection, certificate));
         });
         var socketOptions = new SocketTransportOptions
         {
@@ -76,17 +86,71 @@ public sealed class GameServerService(
         _kestrel = new KestrelServer(Options.Create(kestrelOptions), transport, loggers);
         await _kestrel.StartAsync(new NoHttpApplication(), cancellationToken);
         BoundPort = endpoint!.IPEndPoint!.Port;
-        _log.LogInformation("Pool server listening on {Address}:{Port}", serverOptions.BindAddress, BoundPort);
+        _log.LogInformation("Pool server listening on {Address}:{Port}{Tls}", serverOptions.BindAddress, BoundPort, UsesTls ? " (TLS)" : "");
+    }
+
+    /// <summary>The game port's certificate (<see cref="ServerOptions.CertificatePath"/>), or null for plain TCP.</summary>
+    internal static X509Certificate2? LoadCertificate(ServerOptions options)
+    {
+        var path = options.CertificatePath;
+
+        if (path.Length == 0)
+        {
+            return null;
+        }
+
+        var password = options.CertificatePassword.Length == 0 ? null : options.CertificatePassword;
+
+        if (Path.GetExtension(path).ToLowerInvariant() is ".pfx" or ".p12")
+        {
+            return X509CertificateLoader.LoadPkcs12FromFile(path, password);
+        }
+
+        var keyPath = options.CertificateKeyPath.Length == 0 ? null : options.CertificateKeyPath;
+        using var pem = password is null ? X509Certificate2.CreateFromPemFile(path, keyPath) : X509Certificate2.CreateFromEncryptedPemFile(path, password, keyPath);
+
+        // A PEM key is ephemeral, which Windows' TLS can't use: give it the key as a PKCS#12 blob would.
+        return X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pkcs12), null);
     }
 
     /// <summary>One connection to the game port.</summary>
     private async Task RunTcpConnectionAsync(ConnectionContext connection)
     {
-        var remote = (connection.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "0.0.0.0";
+        var remote = RemoteOf(connection);
         _log.LogDebug("Connection from {Remote}", remote);
 
-        await new LegacyConnection(connection.Transport, () => connection.Abort(), remote, _lobby!, _loop!, _log).RunAsync(_stopping.Token);
+        await new GameConnection(connection.Transport, () => connection.Abort(), remote, _lobby!, _loop!, _log).RunAsync(_stopping.Token);
     }
+
+    /// <summary>One connection to the game port, inside TLS.</summary>
+    private async Task RunTlsConnectionAsync(ConnectionContext connection, X509Certificate2 certificate)
+    {
+        var remote = RemoteOf(connection);
+        await using var tls = new SslStream(new PipeStream(connection.Transport), leaveInnerStreamOpen: false);
+
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token);
+            timeout.CancelAfter(GameConnection.HandshakeTimeout);
+            await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+            {
+                ServerCertificate = certificate,
+                ClientCertificateRequired = false,
+                EnabledSslProtocols = SslProtocols.None, // the platform's choice: TLS 1.2 or 1.3
+            }, timeout.Token);
+        }
+        catch (Exception exception) when (exception is AuthenticationException or IOException or OperationCanceledException)
+        {
+            _log.LogDebug("TLS handshake with {Remote} failed: {Reason}", remote, exception.Message);
+
+            return;
+        }
+
+        _log.LogDebug("TLS connection from {Remote} ({Protocol})", remote, tls.SslProtocol);
+        await new GameConnection(new StreamTransport(tls), () => connection.Abort(), remote, _lobby!, _loop!, _log).RunAsync(_stopping.Token);
+    }
+
+    private static string RemoteOf(ConnectionContext connection) => (connection.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "0.0.0.0";
 
     /// <summary>
     /// Runs one game connection over <paramref name="transport"/> until it closes or the server stops: the same
@@ -104,7 +168,7 @@ public sealed class GameServerService(
         }
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
-        var connection = new LegacyConnection(transport, abort, remoteAddress, _lobby, _loop, _log);
+        var connection = new GameConnection(transport, abort, remoteAddress, _lobby, _loop, _log);
         _log.LogDebug("WebSocket connection from {Remote}", remoteAddress);
 
         await connection.RunAsync(linked.Token);

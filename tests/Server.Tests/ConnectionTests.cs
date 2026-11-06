@@ -1,6 +1,4 @@
 using System;
-using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -18,14 +16,13 @@ using YPool.Server.Rooms;
 namespace YPool.Server.Tests;
 
 /// <summary>
-/// How a connection reads, writes and ends, byte for byte over loopback TCP: how frames split across reads are
-/// put together, the frame size limit, what ends a connection, and dropping a client that stopped reading.
+/// How a connection reads, writes and ends, byte for byte over loopback TCP: the handshake, how frames split across
+/// reads are put together, the frame size limit, what ends a connection, and dropping a client that stopped reading.
 /// </summary>
 [Collection(nameof(WriteTimeoutCollection))]
 public sealed class ConnectionTests : IAsyncLifetime
 {
-    /// <summary>The longest frame a client may send (its type byte, header and payload).</summary>
-    private const int FrameLimit = 16 * 1024 * 1024;
+    private const int FrameLimit = GameProtocol.MaxClientFrameLength;
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
@@ -41,116 +38,94 @@ public sealed class ConnectionTests : IAsyncLifetime
 
     public async Task DisposeAsync() => await _server.StopAsync(CancellationToken.None);
 
-    [Fact]
-    public async Task FramesSentOneByteAtATimeArePutTogether()
+    private async Task<ProtocolClient> ConnectAsync()
     {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
-        var open = Frame(writer => YahooFrameCodec.WriteOpen(writer, "beginner_lounge"));
+        var client = new ProtocolClient();
+        await client.ConnectAsync(_server.BoundPort);
 
-        for (var i = 0; i < open.Length; i++)
+        return client;
+    }
+
+    private static byte[] Open(string room) => ProtocolClient.Control(ControlMessage.Open(room));
+
+    /// <summary>A frame of <paramref name="length"/> bytes in all (its length field included) on a closed room's channel.</summary>
+    private static byte[] Filler(int length)
+    {
+        const int channel = 200; // port 199: not open
+        var payload = length - 1 - WireWriter.VarUIntLength(1 + (uint)length);
+
+        // The length field's own size depends on the length: find the payload that makes the total exact.
+        while (FrameCodec.FramedLength(channel, payload) > length)
         {
-            await client.SendAsync(open.AsMemory(i, 1));
-            await Task.Delay(2);
+            payload--;
         }
 
-        var reply = await client.NextAsync();
-        Assert.Equal((FrameKind.Open, "beginner_lounge", 33), (reply.Kind, reply.Name, reply.Port));
-    }
-
-    [Fact]
-    public async Task SeveralFramesInOneWriteAreAllHandled()
-    {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
-        var frames = Frame(writer =>
+        while (FrameCodec.FramedLength(channel, payload) < length)
         {
-            YahooFrameCodec.WriteOpen(writer, "nowhere");
-            YahooFrameCodec.WriteOpen(writer, "beginner_lounge");
-            YahooFrameCodec.WriteOpen(writer, "elsewhere");
-        });
+            payload++;
+        }
 
-        await client.SendAsync(frames);
-
-        Assert.Equal((FrameKind.Fail, "Room nowhere does not exist"), Brief(await client.NextAsync()));
-        Assert.Equal((FrameKind.Open, "beginner_lounge"), Brief(await client.NextAsync()));
-        await client.NextAsync(frame => frame.Kind != FrameKind.Data);
+        return ProtocolClient.Frame(channel, new byte[payload]);
     }
 
     [Fact]
-    public async Task AFrameAtTheSizeLimitIsAccepted()
+    public async Task TheHandshakeIsAnsweredWithTheVersion()
     {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
+        await using var client = new ProtocolClient();
+        await client.ConnectRawAsync(_server.BoundPort);
+        await client.SendAsync(GameProtocol.ClientHello());
+        var answer = new byte[GameProtocol.ServerHelloLength];
+        await client.Stream.ReadExactlyAsync(answer);
 
-        // Data for a channel that isn't open is ignored; the connection carries on.
-        await client.SendAsync(LargeData(99, FrameLimit));
-        await client.SendAsync(Frame(writer => YahooFrameCodec.WriteOpen(writer, "beginner_lounge")));
-
-        Assert.Equal((FrameKind.Open, "beginner_lounge"), Brief(await client.NextAsync()));
+        Assert.Equal("YPNET"u8.ToArray(), answer[..5]);
+        Assert.Equal([GameProtocol.Version, GameProtocol.Accepted], answer[5..]);
     }
 
     [Fact]
-    public async Task TheLimitIsPerFrame()
+    public async Task AnotherVersionIsToldSoAndDropped()
     {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
-        var frame = LargeData(99, FrameLimit * 3 / 5);
+        await using var client = new ProtocolClient();
+        await client.ConnectRawAsync(_server.BoundPort);
+        await client.SendAsync(GameProtocol.ClientHello(GameProtocol.Version + 1));
+        var answer = new byte[GameProtocol.ServerHelloLength];
+        await client.Stream.ReadExactlyAsync(answer);
 
-        await client.SendAsync(frame.Concat(frame).ToArray());
-        await client.SendAsync(Frame(writer => YahooFrameCodec.WriteOpen(writer, "beginner_lounge")));
-
-        Assert.Equal((FrameKind.Open, "beginner_lounge"), Brief(await client.NextAsync()));
-    }
-
-    [Fact]
-    public async Task AFrameOverTheLimitDropsTheConnection()
-    {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
-
-        // All but the last byte of the frame: the limit is reached before the frame is complete.
-        var frame = LargeData(99, FrameLimit + 1);
-        await client.SendAsync(frame.AsMemory(0, FrameLimit));
-
+        Assert.Equal(GameProtocol.ServerHello(GameProtocol.UnsupportedVersion), answer);
         Assert.True(await client.ClosedAsync(Patience));
     }
 
-    [Fact]
-    public async Task ExitEndsTheConnectionAndWhatFollowsIsIgnored()
+    [Theory]
+    [InlineData("YAHOO!")] // the legacy server's hello, from a client that expects to speak second
+    [InlineData("GET / HTTP/1.1\r\n\r\n")]
+    [InlineData("YPNEt\u0001")]
+    public async Task AnythingButTheProtocolIsDroppedUnanswered(string greeting)
     {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
+        await using var client = new ProtocolClient();
+        await client.ConnectRawAsync(_server.BoundPort);
+        await client.SendAsync(System.Text.Encoding.ASCII.GetBytes(greeting));
 
-        await client.SendAsync(Frame(writer =>
+        Assert.Equal(0, await ReadToEndAsync(client.Stream));
+    }
+
+    [Fact]
+    public async Task ASilentClientIsDropped()
+    {
+        var timeout = GameConnection.HandshakeTimeout;
+        GameConnection.HandshakeTimeout = TimeSpan.FromMilliseconds(300);
+
+        try
         {
-            YahooFrameCodec.WriteOpen(writer, "nowhere");
-            writer.WriteByte((byte)FrameKind.Exit);
-            YahooFrameCodec.WriteOpen(writer, "beginner_lounge");
-        }));
+            await using var client = new ProtocolClient();
+            await client.ConnectRawAsync(_server.BoundPort);
+            // Most of a hello, never finished.
+            await client.SendAsync("YPN"u8.ToArray());
 
-        // The connection closes at once, so a reply to what came before may or may not get out.
-        Assert.True(await client.ClosedAsync(Patience));
-        Assert.DoesNotContain(client.Unread, frame => frame.Kind == FrameKind.Open);
-    }
-
-    [Fact]
-    public async Task AnUnknownFrameDropsTheConnection()
-    {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
-
-        await client.SendAsync(new byte[] { 0x7a, 1, 2, 3 });
-
-        Assert.True(await client.ClosedAsync(Patience));
-    }
-
-    [Fact]
-    public async Task AWrongHelloDropsTheConnectionBeforeTheKeys()
-    {
-        using var tcp = new TcpClient();
-        await tcp.ConnectAsync("127.0.0.1", _server.BoundPort);
-        var stream = tcp.GetStream();
-        var hello = new byte[6];
-        await stream.ReadExactlyAsync(hello);
-        Assert.Equal(YahooFrameCodec.ServerHello, hello);
-
-        await stream.WriteAsync(new[] { (byte)'Z' });
-
-        Assert.Equal(0, await ReadToEndAsync(stream));
+            Assert.True(await client.ClosedAsync(Patience));
+        }
+        finally
+        {
+            GameConnection.HandshakeTimeout = timeout;
+        }
     }
 
     [Fact]
@@ -159,22 +134,166 @@ public sealed class ConnectionTests : IAsyncLifetime
         using (var tcp = new TcpClient())
         {
             await tcp.ConnectAsync("127.0.0.1", _server.BoundPort);
-            var hello = new byte[6];
-            await tcp.GetStream().ReadExactlyAsync(hello);
+            await tcp.GetStream().WriteAsync("YP"u8.ToArray());
         }
 
         // The server carries on.
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
-        await client.SendAsync(Frame(writer => YahooFrameCodec.WriteOpen(writer, "beginner_lounge")));
-        Assert.Equal((FrameKind.Open, "beginner_lounge"), Brief(await client.NextAsync()));
+        await using var client = await ConnectAsync();
+        await client.SendAsync(Open("beginner_lounge"));
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+    }
+
+    [Fact]
+    public async Task TheHelloAndTheFirstFramesMayArriveTogether()
+    {
+        await using var client = new ProtocolClient();
+        await client.ConnectRawAsync(_server.BoundPort);
+        await client.SendAsync(GameProtocol.ClientHello().Concat(Open("beginner_lounge")).ToArray());
+        var answer = new byte[GameProtocol.ServerHelloLength];
+        await client.Stream.ReadExactlyAsync(answer);
+
+        Assert.Equal(GameProtocol.ServerHello(GameProtocol.Accepted), answer);
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+    }
+
+    [Fact]
+    public async Task FramesSentOneByteAtATimeArePutTogether()
+    {
+        await using var client = await ConnectAsync();
+        var open = Open("beginner_lounge");
+
+        for (var i = 0; i < open.Length; i++)
+        {
+            await client.SendAsync(open.AsMemory(i, 1));
+            await Task.Delay(2);
+        }
+
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+    }
+
+    [Fact]
+    public async Task SeveralFramesInOneWriteAreAllHandled()
+    {
+        await using var client = await ConnectAsync();
+
+        await client.SendAsync(Open("nowhere").Concat(Open("beginner_lounge")).Concat(Open("elsewhere")).ToArray());
+
+        Assert.Equal(ControlMessage.Failed("Room nowhere does not exist"), (await client.NextAsync()).Control);
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+        Assert.Equal(ControlMessage.Failed("Room elsewhere does not exist"), (await client.NextAsync(frame => frame.IsControl)).Control);
+    }
+
+    [Fact]
+    public async Task OpeningARoomTwiceFails()
+    {
+        await using var client = await ConnectAsync();
+        await client.SendAsync(Open("beginner_lounge").Concat(Open("beginner_lounge")).ToArray());
+
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+        Assert.Equal(ControlMessage.Failed("Room beginner_lounge is already open"), (await client.NextAsync(frame => frame.IsControl)).Control);
+    }
+
+    [Fact]
+    public async Task AFrameAtTheSizeLimitIsAccepted()
+    {
+        await using var client = await ConnectAsync();
+        var frame = Filler(FrameLimit + WireWriter.VarUIntLength(FrameLimit));
+        Assert.Equal(FrameLimit + WireWriter.VarUIntLength(FrameLimit), frame.Length);
+
+        // Data for a channel that isn't open is ignored; the connection carries on.
+        await client.SendAsync(frame);
+        await client.SendAsync(Open("beginner_lounge"));
+
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+    }
+
+    [Fact]
+    public async Task TheLimitIsPerFrame()
+    {
+        await using var client = await ConnectAsync();
+        var frame = Filler(FrameLimit * 3 / 5);
+
+        await client.SendAsync(frame.Concat(frame).Concat(frame).ToArray());
+        await client.SendAsync(Open("beginner_lounge"));
+
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+    }
+
+    [Fact]
+    public async Task AFrameOverTheLimitDropsTheConnectionAsSoonAsItsLengthArrives()
+    {
+        await using var client = await ConnectAsync();
+        var length = new WireWriter();
+        length.WriteVarUInt(FrameLimit + 1);
+
+        // Just the length: nothing of the frame itself needs to arrive.
+        await client.SendAsync(length.ToArray());
+
+        Assert.True(await client.ClosedAsync(Patience));
+    }
+
+    [Theory]
+    [InlineData("00")] // an empty frame (no channel)
+    [InlineData("8000")] // an overlong length
+    [InlineData("ffffffff7f")] // a length over 32 bits
+    [InlineData("02ff80")] // a channel that runs past the frame's end
+    [InlineData("0200ff")] // an unknown control message
+    [InlineData("020001")] // an open without its room name
+    [InlineData("0100")] // a control frame with no message
+    public async Task AMalformedFrameDropsTheConnection(string hex)
+    {
+        await using var client = await ConnectAsync();
+
+        await client.SendAsync(Convert.FromHexString(hex));
+
+        Assert.True(await client.ClosedAsync(Patience));
+    }
+
+    [Fact]
+    public async Task DataOnAChannelNotOpenIsIgnored()
+    {
+        await using var client = await ConnectAsync();
+        await client.DataAsync(33, [1, 2, 3]);
+        await client.DataAsync(0x7FFFFFFE, [1]);
+        await client.SendAsync(Open("beginner_lounge"));
+
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+    }
+
+    [Fact]
+    public async Task ExitEndsTheConnectionAndWhatFollowsIsIgnored()
+    {
+        await using var client = await ConnectAsync();
+
+        await client.SendAsync(Open("nowhere").Concat(ProtocolClient.Control(ControlMessage.Exit())).Concat(Open("beginner_lounge")).ToArray());
+
+        // The connection closes at once, so a reply to what came before may or may not get out.
+        Assert.True(await client.ClosedAsync(Patience));
+        Assert.DoesNotContain(client.Unread, frame => frame.IsControl && frame.Control.Id == ControlMessageId.Opened);
+    }
+
+    [Fact]
+    public async Task AClientMayCloseItsRoom()
+    {
+        _database.Add("alice");
+        await using var client = await ConnectAsync();
+        await client.SendAsync(Open("beginner_lounge"));
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
+
+        await client.SendAsync(ProtocolClient.Control(ControlMessage.Close(33)));
+
+        Assert.Equal(ControlMessage.Close(33), (await client.NextAsync(frame => frame.IsControl)).Control);
+        // And open it again.
+        await client.SendAsync(Open("beginner_lounge"));
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync(frame => frame.IsControl)).Control);
     }
 
     [Fact]
     public async Task StoppingTheServerClosesConnections()
     {
-        await using var client = await RawClient.ConnectAsync(_server.BoundPort);
-        await client.SendAsync(Frame(writer => YahooFrameCodec.WriteOpen(writer, "beginner_lounge")));
-        Assert.Equal((FrameKind.Open, "beginner_lounge"), Brief(await client.NextAsync()));
+        await using var client = await ConnectAsync();
+        await client.SendAsync(Open("beginner_lounge"));
+        Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync()).Control);
         var watch = Stopwatch.StartNew();
 
         await _server.StopAsync(CancellationToken.None);
@@ -186,22 +305,16 @@ public sealed class ConnectionTests : IAsyncLifetime
     [Fact]
     public async Task AClientThatStopsReadingIsDropped()
     {
-        var timeout = LegacyConnection.WriteTimeout;
-        LegacyConnection.WriteTimeout = TimeSpan.FromSeconds(1);
+        var timeout = GameConnection.WriteTimeout;
+        GameConnection.WriteTimeout = TimeSpan.FromSeconds(1);
 
         try
         {
-            await using var client = await RawClient.ConnectAsync(_server.BoundPort);
+            await using var client = await ConnectAsync();
 
             // Each unknown room comes back as a failure quoting its name: far more than the socket buffers hold.
             var name = new string('r', 60_000);
-            var opens = Frame(writer =>
-            {
-                for (var i = 0; i < 20; i++)
-                {
-                    YahooFrameCodec.WriteOpen(writer, name);
-                }
-            });
+            var opens = Enumerable.Repeat(Open(name), 15).SelectMany(frame => frame).ToArray();
             using var sending = new CancellationTokenSource(Patience);
 
             try
@@ -217,36 +330,15 @@ public sealed class ConnectionTests : IAsyncLifetime
             }
 
             // Not reading for a while: the server's writes stall, and it gives up on the client.
-            await Task.Delay(LegacyConnection.WriteTimeout * 3);
+            await Task.Delay(GameConnection.WriteTimeout * 3);
 
             Assert.True(await client.ClosedAsync(Patience), "the server kept a client that stopped reading");
-            Assert.True(client.Unread.Count < 800, "the server sent everything");
+            Assert.True(client.Unread.Count < 600, "the server sent everything");
         }
         finally
         {
-            LegacyConnection.WriteTimeout = timeout;
+            GameConnection.WriteTimeout = timeout;
         }
-    }
-
-    private static (FrameKind Kind, string? Name) Brief(YahooFrame frame) => (frame.Kind, frame.Name);
-
-    private static byte[] Frame(Action<JavaDataWriter> write)
-    {
-        var writer = new JavaDataWriter();
-        write(writer);
-
-        return writer.ToArray();
-    }
-
-    /// <summary>An <c>'e'</c> frame of <paramref name="length"/> bytes in all.</summary>
-    private static byte[] LargeData(int port, int length)
-    {
-        var frame = new byte[length];
-        frame[0] = (byte)FrameKind.LargeData;
-        BinaryPrimitives.WriteInt32BigEndian(frame.AsSpan(1), port);
-        BinaryPrimitives.WriteInt32BigEndian(frame.AsSpan(5), length - 9);
-
-        return frame;
     }
 
     private static async Task<int> ReadToEndAsync(Stream stream)
@@ -272,135 +364,6 @@ public sealed class ConnectionTests : IAsyncLifetime
         catch (IOException)
         {
             return total;
-        }
-    }
-
-    /// <summary>A client with byte-level control of what it sends.</summary>
-    private sealed class RawClient : IAsyncDisposable
-    {
-        private readonly TcpClient _tcp;
-        private readonly NetworkStream _stream;
-        private readonly Keystream _encoder;
-        private readonly Keystream _decoder;
-        private readonly List<byte> _pending = [];
-        private readonly Queue<YahooFrame> _frames = new();
-
-        private RawClient(TcpClient tcp, Keystream encoder, Keystream decoder)
-        {
-            _tcp = tcp;
-            _stream = tcp.GetStream();
-            _encoder = encoder;
-            _decoder = decoder;
-        }
-
-        /// <summary>Frames received but not yet taken.</summary>
-        public IReadOnlyCollection<YahooFrame> Unread => _frames;
-
-        public static async Task<RawClient> ConnectAsync(int port)
-        {
-            var tcp = new TcpClient { NoDelay = true };
-            await tcp.ConnectAsync("127.0.0.1", port);
-            var stream = tcp.GetStream();
-            var hello = new byte[6];
-            await stream.ReadExactlyAsync(hello);
-            Assert.Equal(YahooFrameCodec.ServerHello, hello);
-            await stream.WriteAsync(new[] { YahooFrameCodec.ClientHello });
-            var keys = new byte[8];
-            await stream.ReadExactlyAsync(keys);
-
-            return new RawClient(tcp, new Keystream(BinaryPrimitives.ReadInt32BigEndian(keys)),
-                new Keystream(BinaryPrimitives.ReadInt32BigEndian(keys.AsSpan(4))));
-        }
-
-        public async Task SendAsync(ReadOnlyMemory<byte> plain, CancellationToken cancellationToken = default)
-        {
-            var bytes = plain.ToArray();
-            _encoder.Apply(bytes);
-            await _stream.WriteAsync(bytes, cancellationToken);
-        }
-
-        public async Task<YahooFrame> NextAsync()
-        {
-            using var timeout = new CancellationTokenSource(Patience);
-            var buffer = new byte[64 * 1024];
-
-            while (_frames.Count == 0)
-            {
-                var count = await _stream.ReadAsync(buffer, timeout.Token);
-
-                if (count == 0)
-                {
-                    throw new EndOfStreamException();
-                }
-
-                Received(buffer.AsSpan(0, count));
-            }
-
-            return _frames.Dequeue();
-        }
-
-        public async Task<YahooFrame> NextAsync(Func<YahooFrame, bool> match)
-        {
-            while (true)
-            {
-                var frame = await NextAsync();
-
-                if (match(frame))
-                {
-                    return frame;
-                }
-            }
-        }
-
-        /// <summary>Reads (keeping any frames) until the server closes the connection; false if it doesn't.</summary>
-        public async Task<bool> ClosedAsync(TimeSpan within)
-        {
-            using var timeout = new CancellationTokenSource(within);
-            var buffer = new byte[64 * 1024];
-
-            try
-            {
-                while (true)
-                {
-                    var count = await _stream.ReadAsync(buffer, timeout.Token);
-
-                    if (count == 0)
-                    {
-                        return true;
-                    }
-
-                    Received(buffer.AsSpan(0, count));
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                return false;
-            }
-            catch (IOException)
-            {
-                return true;
-            }
-        }
-
-        private void Received(Span<byte> bytes)
-        {
-            _decoder.Apply(bytes);
-            _pending.AddRange(bytes.ToArray());
-            var frames = new List<YahooFrame>();
-            var used = YahooFrameCodec.Parse(_pending.ToArray(), FrameDirection.ServerToClient, frames);
-            _pending.RemoveRange(0, used);
-
-            foreach (var frame in frames)
-            {
-                _frames.Enqueue(frame);
-            }
-        }
-
-        public ValueTask DisposeAsync()
-        {
-            _tcp.Dispose();
-
-            return ValueTask.CompletedTask;
         }
     }
 }

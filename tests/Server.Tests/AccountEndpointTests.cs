@@ -101,23 +101,22 @@ public abstract class AccountEndpointTests<TFixture>(TFixture database) : IClass
         // The token from the HTTP sign-in opens a game session on the same server's TCP port.
         foreach (var (token, accepted) in new[] { ("not-the-token", false), (reg["ycookie"], true) })
         {
-            await using var client = new LegacyClient();
+            await using var client = new ProtocolClient();
             await client.ConnectAsync(port);
             await client.OpenAsync("beginner_lounge");
-            var open = await client.NextAsync();
-            Assert.Equal((FrameKind.Open, "beginner_lounge"), (open.Kind, open.Name));
+            var open = (await client.NextAsync()).Control;
+            Assert.Equal((ControlMessageId.Opened, "beginner_lounge"), (open.Id, open.Text));
             await client.NextAsync(); // banner
-            await client.DataAsync(open.Port, writer =>
-            {
-                writer.WriteByte(0);
-                writer.WriteString("id=tcpuser");
-                writer.WriteString(token);
-                writer.WriteString("agent");
-                writer.WriteString("us");
-            });
+            var login = new JavaDataWriter();
+            login.WriteByte(0);
+            login.WriteString("id=tcpuser");
+            login.WriteString(token);
+            login.WriteString("agent");
+            login.WriteString("us");
+            await client.DataAsync(open.Port, login.WrittenSpan);
             var reply = await client.NextAsync();
-            var welcomed = reply.Kind == FrameKind.Data && reply.Payload.Span[0] == 0
-                && new JavaDataReader(reply.Payload[1..]).ReadString() == "tcpuser";
+            var welcomed = !reply.IsControl && reply.Payload[0] == 0
+                && new JavaDataReader(reply.Payload.AsMemory(1)).ReadString() == "tcpuser";
             Assert.Equal(accepted, welcomed);
         }
     }

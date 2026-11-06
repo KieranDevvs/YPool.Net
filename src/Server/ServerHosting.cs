@@ -26,6 +26,7 @@ public static class ServerHosting
     public static IServiceCollection AddYPoolServer(this IServiceCollection services, IConfiguration configuration)
     {
         services.ConfigureFrom<ServerOptions>(configuration.GetSection(ServerOptions.Section), ServerOptions.Bind);
+        services.PostConfigure<ServerOptions>(options => ServerOptions.UseWebCertificate(options, configuration));
         services.ConfigureFrom<WebClientOptions>(configuration.GetSection(WebClientOptions.Section), WebClientOptions.Bind);
 
         // Browser pages on other sites (a separately hosted web client) may call the account endpoints.
@@ -63,7 +64,7 @@ public static class ServerHosting
 
         application.MapGet(webClient == "" ? "/status" : "/", (GameServerService game, IOptions<ServerOptions> options, UpnpPortForwarding forwarding) => Results.Text(
             $"YPool server is running.\n"
-            + $"Game protocol: TCP port {(game.BoundPort != 0 ? game.BoundPort : options.Value.Port)}, and WebSocket /{GameRoutes.Socket}.\n"
+            + $"Game protocol: TCP port {(game.BoundPort != 0 ? game.BoundPort : options.Value.Port)}{(game.UsesTls ? " (TLS)" : "")}, and WebSocket /{GameRoutes.Socket}.\n"
             + $"Account endpoints: /{AccountRoutes.Login}, /{AccountRoutes.Register}, /{AccountRoutes.ChangePassword}\n"
             + $"Web client: {webClientStatus}\n"
             + $"Port forwarding (UPnP): {forwarding.Status ?? "off"}\n"));

@@ -16,6 +16,7 @@ using Microsoft.Extensions.Options;
 using Xunit;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Transport;
+using YPool.Common.Protocol;
 using YPool.Server;
 using YPool.Server.Http;
 using YPool.Server.Rooms;
@@ -164,11 +165,17 @@ public sealed class WebSocketEndToEndTests : IAsyncLifetime
         {
             await connect;
 
-            // The server's half of the handshake: "YAHOO!".
-            var hello = new byte[6];
-            var received = await socket.ReceiveAsync(hello, CancellationToken.None);
+            // The handshake: the client's hello, and the server's answer.
+            await socket.SendAsync(GameProtocol.ClientHello(), WebSocketMessageType.Binary, true, CancellationToken.None);
+            var hello = new byte[GameProtocol.ServerHelloLength];
+            var received = 0;
 
-            Assert.Equal("YAHOO!", System.Text.Encoding.ASCII.GetString(hello, 0, received.Count));
+            while (received < hello.Length)
+            {
+                received += (await socket.ReceiveAsync(hello.AsMemory(received), CancellationToken.None)).Count;
+            }
+
+            Assert.Equal(GameProtocol.ServerHello(GameProtocol.Accepted), hello);
         }
         else
         {

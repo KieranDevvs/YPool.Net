@@ -14,7 +14,7 @@ using YPool.Server.Tests;
 
 namespace YPool.Client.Core.Tests;
 
-/// <summary>The C# client's real connection stack (TCP, handshake, keystreams, frames) against the real server.</summary>
+/// <summary>The C# client's real connection stack (TCP, handshake, frames) against the real server.</summary>
 public sealed class TcpEndToEndTests : IAsyncLifetime
 {
     private readonly FakePersistence _database = new();
