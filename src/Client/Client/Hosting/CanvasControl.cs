@@ -27,6 +27,9 @@ public sealed class CanvasControl : Control
 
     private readonly KeyboardClient _keyboardClient;
 
+    /// <summary>The text box the platform's keyboard is typing into (<see cref="SoftKeyboard"/>), while it's up.</summary>
+    private YahooTextBox? _keyboardBox;
+
     public CanvasControl(CanvasSurface surface)
     {
         _surface = surface;
@@ -37,6 +40,9 @@ public sealed class CanvasControl : Control
         surface.LayoutInvalidated += InvalidateMeasure;
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.None);
         _keyboardClient = new KeyboardClient(this);
+
+        // Not a text input until a text box is tapped (Avalonia takes every control for one).
+        InputMethod.SetIsInputMethodEnabled(this, false);
 
         // Touch screens show their keyboard only for a text input: the canvas is one while a toolkit text box has the focus.
         AddHandler(TextInputMethodClientRequestedEvent, (_, args) =>
@@ -78,6 +84,12 @@ public sealed class CanvasControl : Control
 
         InvalidateVisual();
     }
+
+    /// <summary>
+    /// A touch screen's keyboard typing through a text input of the platform's own (the browser's): set by the
+    /// platform. Without one, the keyboard types through Avalonia's text input, which only takes whole characters.
+    /// </summary>
+    public static ISoftKeyboard? SoftKeyboard { get; set; }
 
     /// <summary>Logical pixels to device-independent pixels (the user's zoom).</summary>
     public double Zoom
@@ -297,12 +309,97 @@ public sealed class CanvasControl : Control
     {
         var wanted = pressed
             ? IsTextFocused && _surface.Container.PressedComponent == _surface.Container.FocusedComponent
-            : IsTextFocused && InputMethod.GetIsInputMethodEnabled(this);
+            : IsTextFocused && (SoftKeyboard is null ? InputMethod.GetIsInputMethodEnabled(this) : _keyboardBox is not null);
+
+        if (SoftKeyboard is { } keyboard)
+        {
+            UpdateSoftKeyboard(keyboard, wanted);
+
+            return;
+        }
 
         // The platform asks for the text input again when this changes.
         if (wanted != InputMethod.GetIsInputMethodEnabled(this))
         {
             InputMethod.SetIsInputMethodEnabled(this, wanted);
+        }
+    }
+
+    /// <summary>The platform's keyboard comes up for the focused text box, or goes away.</summary>
+    private void UpdateSoftKeyboard(ISoftKeyboard keyboard, bool wanted)
+    {
+        var box = wanted ? _surface.Container.FocusedComponent as YahooTextBox : null;
+
+        if (box == _keyboardBox)
+        {
+            return;
+        }
+
+        _keyboardBox = box;
+
+        if (box is null)
+        {
+            keyboard.Hide();
+
+            return;
+        }
+
+        var container = _surface.Container;
+        var top = Viewport?.Y ?? 0;
+        var page = TopLevel.GetTopLevel(this);
+        var boxTop = new Point(0, (box.GetWorldTop(container) - top) * Zoom);
+        var boxBottom = new Point(0, (box.GetWorldTop(container) + box.Height - top) * Zoom);
+        var pageTop = page is null ? boxTop : this.TranslatePoint(boxTop, page) ?? boxTop;
+        var pageBottom = page is null ? boxBottom : this.TranslatePoint(boxBottom, page) ?? boxBottom;
+
+        keyboard.Show(box.GetText(), box.EchoChar != '\0', pageTop.Y, pageBottom.Y,
+            text =>
+            {
+                if (_keyboardBox == box)
+                {
+                    Run(() => box.SetTypedText(text));
+                }
+            },
+            () =>
+            {
+                if (_keyboardBox != box)
+                {
+                    return;
+                }
+
+                DispatchKey(KeyEventKind.Press, KeyCode.Enter, ModifierKeys.None);
+                DispatchKey(KeyEventKind.Release, KeyCode.Enter, ModifierKeys.None);
+
+                // Enter often empties the box (the chat sends its line) or moves on (the login): the keyboard follows.
+                if (_keyboardBox == box && box == _surface.Container.FocusedComponent)
+                {
+                    keyboard.SetText(box.GetText());
+                }
+                else
+                {
+                    _keyboardBox = null;
+                    keyboard.Hide();
+                }
+            },
+            () =>
+            {
+                if (_keyboardBox == box)
+                {
+                    _keyboardBox = null;
+                }
+            });
+    }
+
+    /// <summary>Runs toolkit work from outside its events (the platform's keyboard), as an event's would be.</summary>
+    private void Run(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception exception)
+        {
+            _surface.Container.Processor.HandleError(exception);
         }
     }
 

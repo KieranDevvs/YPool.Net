@@ -563,6 +563,18 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         Invalidate();
     }
 
+    /// <summary>
+    /// The text as typed on a touch screen's keyboard (see <see cref="Hosting.ISoftKeyboard"/>): replaced whole, the
+    /// caret at its end and in sight, no selection.
+    /// </summary>
+    public void SetTypedText(string text)
+    {
+        SetText(text);
+        SelectionAnchor = -1;
+        ScrollToCaret();
+        Invalidate();
+    }
+
     /// <summary>Selects all the text, the caret at its end (as Ctrl+A does).</summary>
     public void SelectAll()
     {

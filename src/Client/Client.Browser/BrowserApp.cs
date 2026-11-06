@@ -73,6 +73,14 @@ internal sealed class BrowserApp : Application
             }
 
             YahooFrame.WindowSystem = _windows;
+
+            // A phone's keyboard composes words: it types into a text input of the page's own, not Avalonia's (a desktop's
+            // keys keep going straight to the client, arrows and shortcuts included).
+            if (touch)
+            {
+                CanvasControl.SoftKeyboard = new PageKeyboard();
+            }
+
             YahooContainer.AdaptiveRepaint = false;
             BrowserInterop.SetTitle(Parameters.GetValueOrDefault("page_title") ?? "YPool.Net");
 

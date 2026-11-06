@@ -52,4 +52,17 @@ internal static partial class BrowserInterop
     /// <summary>Fills the screen on the next tap (browsers only allow it in answer to the user), or stops filling it.</summary>
     [JSImport("setFullscreen", Module)]
     public static partial void SetFullscreen(bool on);
+
+    /// <summary>Brings up the on-screen keyboard, typing into the page's own text input (see <see cref="PageKeyboard"/>).</summary>
+    [JSImport("showKeyboard", Module)]
+    public static partial void ShowKeyboard(string text, bool password, double top, double bottom,
+        [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> changed,
+        [JSMarshalAs<JSType.Function>] Action enter,
+        [JSMarshalAs<JSType.Function>] Action closed);
+
+    [JSImport("setKeyboardText", Module)]
+    public static partial void SetKeyboardText(string text);
+
+    [JSImport("hideKeyboard", Module)]
+    public static partial void HideKeyboard();
 }

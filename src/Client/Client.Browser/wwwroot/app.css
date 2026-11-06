@@ -35,3 +35,18 @@ html, body {
 #avalonia-splash.splash-close {
   display: none;
 }
+
+/* The on-screen keyboard's text input: focused, but out of sight (16px so iOS doesn't zoom in to it). */
+.ypool-keyboard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  pointer-events: none;
+  caret-color: transparent;
+}

@@ -188,6 +188,100 @@ public sealed class FillScreenPageTests : IDisposable
         Assert.False(InputMethod.GetIsInputMethodEnabled(canvas));
     }
 
+    [AvaloniaFact]
+    public void ThePagesKeyboardTypesWholeWordsIntoTheTappedTextBox()
+    {
+        var keyboard = new FakeKeyboard();
+        CanvasControl.SoftKeyboard = keyboard;
+
+        try
+        {
+            var processor = new Processor();
+            var frame = new YahooFrame("Login", false, processor);
+            var text = new YahooTextBox(processor.Timers, 20);
+            text.SetText("ali");
+            frame.Container!.Add(text, 1, 1, 0, 0);
+            frame.Container.Add(new YahooComponent(200, 40), 1, 1, 0, 1);
+            frame.Show();
+            _page.Show();
+            Settle();
+            var canvas = WindowOf(frame).CanvasControl;
+
+            Point At(YahooComponent component) => canvas.TranslatePoint(
+                new Point((component.GetWorldLeft(frame.Container) + 4) * canvas.Zoom, (component.GetWorldTop(frame.Container) + 4) * canvas.Zoom), _page)!.Value;
+
+            _page.MouseDown(At(text), MouseButton.Left);
+            _page.MouseUp(At(text), MouseButton.Left);
+
+            // Up for the box, with its text, and where the box is on the page (to keep it above the keyboard).
+            Assert.Equal("ali", keyboard.Text);
+            Assert.False(keyboard.Password);
+            Assert.True(keyboard.Bottom > keyboard.Top);
+            Assert.False(InputMethod.GetIsInputMethodEnabled(canvas));
+
+            // The keyboard composes and corrects in its own input: its whole text lands in the box.
+            keyboard.Changed!("alice ");
+            keyboard.Changed("alice");
+            Assert.Equal("alice", text.GetText());
+
+            // Enter reaches the box as the key; the keyboard stays, with the box's text.
+            keyboard.Enter!();
+            Assert.Equal(1, keyboard.Shows);
+            Assert.Equal("alice", keyboard.Text);
+
+            // A press anywhere else puts it away; the box again brings it back.
+            var below = frame.Container.Children[1];
+            _page.MouseDown(At(below), MouseButton.Left);
+            _page.MouseUp(At(below), MouseButton.Left);
+            Assert.True(keyboard.Hidden);
+            _page.MouseDown(At(text), MouseButton.Left);
+            _page.MouseUp(At(text), MouseButton.Left);
+            Assert.Equal(2, keyboard.Shows);
+
+            // Closed by its own key: the next press on the box brings it up again.
+            keyboard.Closed!();
+            _page.MouseDown(At(text), MouseButton.Left);
+            _page.MouseUp(At(text), MouseButton.Left);
+            Assert.Equal(3, keyboard.Shows);
+        }
+        finally
+        {
+            CanvasControl.SoftKeyboard = null;
+        }
+    }
+
+    private sealed class FakeKeyboard : ISoftKeyboard
+    {
+        public string? Text { get; private set; }
+
+        public bool Password { get; private set; }
+
+        public double Top { get; private set; }
+
+        public double Bottom { get; private set; }
+
+        public int Shows { get; private set; }
+
+        public bool Hidden { get; private set; }
+
+        public Action<string>? Changed { get; private set; }
+
+        public Action? Enter { get; private set; }
+
+        public Action? Closed { get; private set; }
+
+        public void Show(string text, bool password, double top, double bottom, Action<string> changed, Action enter, Action closed)
+        {
+            (Text, Password, Top, Bottom, Changed, Enter, Closed) = (text, password, top, bottom, changed, enter, closed);
+            Shows++;
+            Hidden = false;
+        }
+
+        public void SetText(string text) => Text = text;
+
+        public void Hide() => Hidden = true;
+    }
+
     private sealed class RoomFrame() : YahooFrame("Room", false, new Processor());
 
     /// <summary>A 640 × 480 table whose game is the 400 × 200 at (100, 50).</summary>
