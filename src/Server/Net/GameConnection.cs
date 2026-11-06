@@ -246,7 +246,10 @@ public sealed class GameConnection : IGameWork, IGameFlush
     {
         if (!_ports.TryGetValue(port, out var session))
         {
-            _log.LogDebug("{Remote} sent data for unopened port {Port}", RemoteAddress, port);
+            if (_log.IsEnabled(LogLevel.Debug))
+            {
+                _log.LogDebug("{Remote} sent data for unopened port {Port}", RemoteAddress, port);
+            }
 
             return;
         }
@@ -283,7 +286,9 @@ public sealed class GameConnection : IGameWork, IGameFlush
         if (room is null || _ports.ContainsKey(room.Index))
         {
             // The original ignored an open for an unknown room, leaving the client waiting for ever.
-            EnqueueControl(ControlMessage.Failed(room is null ? $"Room {yport} does not exist" : $"Room {yport} is already open"));
+            // (A name that long names no room: cut it, so the reason stays within a string's limit.)
+            var shown = yport.Length > 100 ? $"{yport[..100]}..." : yport;
+            EnqueueControl(ControlMessage.Failed(room is null ? $"Room {shown} does not exist" : $"Room {shown} is already open"));
 
             return;
         }
@@ -334,7 +339,8 @@ public sealed class GameConnection : IGameWork, IGameFlush
 
         try
         {
-            while (await _outgoingSignal.WaitAsync(cancellationToken))
+            // Shutdown completes the signal (before it cancels), which ends the wait.
+            while (await _outgoingSignal.WaitAsync())
             {
                 WireWriter batch;
 

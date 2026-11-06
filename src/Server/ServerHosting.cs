@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using YPool.Common.Protocol;
 using YPool.Data;
@@ -26,7 +27,14 @@ public static class ServerHosting
     public static IServiceCollection AddYPoolServer(this IServiceCollection services, IConfiguration configuration)
     {
         services.ConfigureFrom<ServerOptions>(configuration.GetSection(ServerOptions.Section), ServerOptions.Bind);
-        services.PostConfigure<ServerOptions>(options => ServerOptions.UseWebCertificate(options, configuration));
+        services.AddOptions<ServerOptions>().PostConfigure<IServiceProvider>((options, provider) =>
+        {
+            ServerOptions.UseWebCertificate(options, configuration);
+            // Relative to the content root, as Kestrel resolves its own certificate paths.
+            var root = provider.GetService<IHostEnvironment>()?.ContentRootPath ?? System.IO.Directory.GetCurrentDirectory();
+            options.CertificatePath = ServerOptions.Resolve(options.CertificatePath, root);
+            options.CertificateKeyPath = ServerOptions.Resolve(options.CertificateKeyPath, root);
+        });
         services.ConfigureFrom<WebClientOptions>(configuration.GetSection(WebClientOptions.Section), WebClientOptions.Bind);
 
         // Browser pages on other sites (a separately hosted web client) may call the account endpoints.

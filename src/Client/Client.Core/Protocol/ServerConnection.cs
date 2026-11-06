@@ -242,7 +242,8 @@ public sealed class ServerConnection : IAsyncDisposable
         {
             var signal = _outgoingSignal.Reader;
 
-            while (await signal.WaitToReadAsync(_cancellation.Token))
+            // Uncancellable (a cancellable wait allocates): closing completes the signal, which ends it.
+            while (await signal.WaitToReadAsync(CancellationToken.None))
             {
                 signal.TryRead(out _);
                 await FlushAsync();

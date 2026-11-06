@@ -66,7 +66,8 @@ public sealed class ServerOptionsBindingTests
         var webClient = Options<WebClientOptions>(services);
         var upnp = Options<UpnpOptions>(services);
 
-        Assert.Equal((12000, "127.0.0.1", "abc", "game.pem", "game.key", "secret"),
+        // Relative certificate paths come out resolved (from the content root, here the working directory).
+        Assert.Equal((12000, "127.0.0.1", "abc", System.IO.Path.GetFullPath("game.pem"), System.IO.Path.GetFullPath("game.key"), "secret"),
             (server.Port, server.BindAddress, server.RequiredClientHash, server.CertificatePath, server.CertificateKeyPath, server.CertificatePassword));
         Assert.Equal((false, "/", "site"), (webClient.Enabled, webClient.Path, webClient.Folder));
         Assert.Equal(["https://a.example", "https://b.example"], webClient.AllowedOrigins!);
@@ -80,7 +81,7 @@ public sealed class ServerOptionsBindingTests
         using var services = Services(new() { ["server:port"] = "1234", ["SERVER:CERTIFICATEPATH"] = "q.pfx", ["Server:NoSuchSetting"] = "1" });
         var server = Options<ServerOptions>(services);
 
-        Assert.Equal((1234, "q.pfx"), (server.Port, server.CertificatePath));
+        Assert.Equal((1234, System.IO.Path.GetFullPath("q.pfx")), (server.Port, server.CertificatePath));
     }
 
     [Fact]

@@ -69,7 +69,9 @@ public sealed class GameServerService(
         kestrelOptions.Listen(IPAddress.Parse(serverOptions.BindAddress), serverOptions.Port, listen =>
         {
             endpoint = listen;
-            listen.Run(certificate is null ? RunTcpConnectionAsync : connection => RunTlsConnectionAsync(connection, certificate));
+            // The certificate's chain, built once rather than at every handshake.
+            var context = certificate is null ? null : SslStreamCertificateContext.Create(certificate, null);
+            listen.Run(context is null ? RunTcpConnectionAsync : connection => RunTlsConnectionAsync(connection, context));
         });
         var socketOptions = new SocketTransportOptions
         {
@@ -101,16 +103,30 @@ public sealed class GameServerService(
 
         var password = options.CertificatePassword.Length == 0 ? null : options.CertificatePassword;
 
+        X509Certificate2 certificate;
+
         if (Path.GetExtension(path).ToLowerInvariant() is ".pfx" or ".p12")
         {
-            return X509CertificateLoader.LoadPkcs12FromFile(path, password);
+            certificate = X509CertificateLoader.LoadPkcs12FromFile(path, password);
+        }
+        else
+        {
+            var keyPath = options.CertificateKeyPath.Length == 0 ? null : options.CertificateKeyPath;
+            using var pem = password is null ? X509Certificate2.CreateFromPemFile(path, keyPath) : X509Certificate2.CreateFromEncryptedPemFile(path, password, keyPath);
+
+            // A PEM key is ephemeral, which Windows' TLS can't use: give it the key as a PKCS#12 blob would.
+            certificate = X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pkcs12), null);
         }
 
-        var keyPath = options.CertificateKeyPath.Length == 0 ? null : options.CertificateKeyPath;
-        using var pem = password is null ? X509Certificate2.CreateFromPemFile(path, keyPath) : X509Certificate2.CreateFromEncryptedPemFile(path, password, keyPath);
+        // Without its key it could never complete a handshake: refuse it now, not at every connection.
+        if (!certificate.HasPrivateKey)
+        {
+            certificate.Dispose();
 
-        // A PEM key is ephemeral, which Windows' TLS can't use: give it the key as a PKCS#12 blob would.
-        return X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pkcs12), null);
+            throw new InvalidOperationException($"The game port's certificate {path} has no private key.");
+        }
+
+        return certificate;
     }
 
     /// <summary>One connection to the game port.</summary>
@@ -123,7 +139,7 @@ public sealed class GameServerService(
     }
 
     /// <summary>One connection to the game port, inside TLS.</summary>
-    private async Task RunTlsConnectionAsync(ConnectionContext connection, X509Certificate2 certificate)
+    private async Task RunTlsConnectionAsync(ConnectionContext connection, SslStreamCertificateContext certificate)
     {
         var remote = RemoteOf(connection);
         await using var tls = new SslStream(new PipeStream(connection.Transport), leaveInnerStreamOpen: false);
@@ -134,7 +150,7 @@ public sealed class GameServerService(
             timeout.CancelAfter(GameConnection.HandshakeTimeout);
             await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
             {
-                ServerCertificate = certificate,
+                ServerCertificateContext = certificate,
                 ClientCertificateRequired = false,
                 EnabledSslProtocols = SslProtocols.None, // the platform's choice: TLS 1.2 or 1.3
             }, timeout.Token);

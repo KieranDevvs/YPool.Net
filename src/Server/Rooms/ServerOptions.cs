@@ -46,6 +46,9 @@ public sealed class ServerOptions
         options.CertificatePassword = SettingsBinding.Text(web, "Password", "");
     }
 
+    /// <summary><paramref name="path"/> made absolute against <paramref name="root"/> (empty stays empty).</summary>
+    internal static string Resolve(string path, string root) => path.Length == 0 ? path : System.IO.Path.GetFullPath(path, root);
+
     internal static void Bind(ServerOptions options, IConfiguration section)
     {
         options.Port = SettingsBinding.Integer(section, nameof(Port), options.Port);

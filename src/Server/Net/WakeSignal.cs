@@ -28,10 +28,10 @@ internal sealed class WakeSignal
     /// <summary>No more work: the waiter's next wait returns false.</summary>
     public void Complete() => _wake.Writer.TryComplete();
 
-    /// <summary>Waits until set (and clears it); false once completed.</summary>
-    public async ValueTask<bool> WaitAsync(CancellationToken cancellationToken)
+    /// <summary>Waits until set (and clears it); false once completed. Ends only by completion: a cancellable wait would allocate.</summary>
+    public async ValueTask<bool> WaitAsync()
     {
-        if (!await _wake.Reader.WaitToReadAsync(cancellationToken))
+        if (!await _wake.Reader.WaitToReadAsync(CancellationToken.None))
         {
             return false;
         }

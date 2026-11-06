@@ -184,6 +184,18 @@ public sealed class ConnectionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnAbsurdlyLongRoomNameStillGetsAnAnswer()
+    {
+        await using var client = await ConnectAsync();
+        await client.SendAsync(Open(new string('r', 65_535)));
+
+        var failed = (await client.NextAsync()).Control;
+        Assert.Equal(ControlMessageId.Failed, failed.Id);
+        Assert.StartsWith("Room rrrr", failed.Text);
+        Assert.True(failed.Text!.Length < 200);
+    }
+
+    [Fact]
     public async Task OpeningARoomTwiceFails()
     {
         await using var client = await ConnectAsync();
@@ -310,18 +322,22 @@ public sealed class ConnectionTests : IAsyncLifetime
 
         try
         {
+            _database.Add("alice");
             await using var client = await ConnectAsync();
+            await client.SendAsync(Open("beginner_lounge"));
+            await client.DataAsync(33, TcpServerTests.Login("alice"));
 
-            // Each unknown room comes back as a failure quoting its name: far more than the socket buffers hold.
-            var name = new string('r', 60_000);
-            var opens = Enumerable.Repeat(Open(name), 15).SelectMany(frame => frame).ToArray();
+            // Each preference comes back as an echo: far more than the socket buffers hold (under the flood limit).
+            var value = new string('v', 60_000);
+            var preference = ProtocolClient.Frame(GameProtocol.ChannelOf(33), new YPool.Common.Protocol.Messages.ClientMessage.SetPreference("pool_table_color", value).ToArray());
+            var burst = Enumerable.Repeat(preference, 10).SelectMany(frame => frame).ToArray();
             using var sending = new CancellationTokenSource(Patience);
 
             try
             {
-                for (var i = 0; i < 40; i++)
+                for (var i = 0; i < 28; i++)
                 {
-                    await client.SendAsync(opens, sending.Token);
+                    await client.SendAsync(burst, sending.Token);
                 }
             }
             catch (IOException)
@@ -333,7 +349,7 @@ public sealed class ConnectionTests : IAsyncLifetime
             await Task.Delay(GameConnection.WriteTimeout * 3);
 
             Assert.True(await client.ClosedAsync(Patience), "the server kept a client that stopped reading");
-            Assert.True(client.Unread.Count < 600, "the server sent everything");
+            Assert.True(client.Unread.Count < 250, "the server sent everything");
         }
         finally
         {

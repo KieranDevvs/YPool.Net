@@ -96,6 +96,29 @@ public sealed class TlsTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public void ACertificateWithoutItsKeyIsRefusedAtStartup()
+    {
+        // A PKCS#12 file holding only the certificate.
+        var path = System.IO.Path.ChangeExtension(_certificate.PfxPath, ".nokey.pfx");
+
+        using (var publicOnly = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificateFromFile(_certificate.PemPath))
+        {
+            System.IO.File.WriteAllBytes(path, publicOnly.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pkcs12));
+        }
+
+        Assert.Throws<InvalidOperationException>(() => GameServerService.LoadCertificate(new ServerOptions { CertificatePath = path }));
+    }
+
+    [Fact]
+    public void RelativeCertificatePathsAreFromTheContentRoot()
+    {
+        var root = System.IO.Path.GetTempPath();
+        Assert.Equal(System.IO.Path.Combine(root, "certs", "game.pfx"), ServerOptions.Resolve(System.IO.Path.Combine("certs", "game.pfx"), root));
+        Assert.Equal(_certificate.PfxPath, ServerOptions.Resolve(_certificate.PfxPath, root));
+        Assert.Equal("", ServerOptions.Resolve("", root));
+    }
+
+    [Fact]
     public void WithoutItsOwnCertificateTheGamePortUsesTheWebOne()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new System.Collections.Generic.Dictionary<string, string?>
