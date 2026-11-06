@@ -139,8 +139,13 @@ public class PoolArea : YahooControl
         }
 
         CueSprite = new CueSprite(this, PoolAimer, _handler, 120, 10);
+        Touch = new TouchCueGestures(this, _handler);
+        _powerBar.Touch = Touch;
         _slots = _handler.GetPool().Context.Geometry.Pockets;
     }
+
+    /// <summary>Aiming and shooting with a finger.</summary>
+    public TouchCueGestures Touch { get; }
 
     /// <summary>The power bar (for tests).</summary>
     public PowerBar PowerBar => _powerBar;
@@ -298,6 +303,11 @@ public class PoolArea : YahooControl
             return true;
         }
 
+        if (e.IsTouch && Touch.Down(e, x, y))
+        {
+            return true;
+        }
+
         return e.Modifiers == ModifierKeys.Meta ? HandleRightMouseDown(e, x, y) : HandleMouseDown(e, x, y);
     }
 
@@ -308,6 +318,13 @@ public class PoolArea : YahooControl
 
         if (!Ready)
         {
+            return true;
+        }
+
+        if (Touch.IsActive)
+        {
+            Touch.Drag(e, x, y);
+
             return true;
         }
 
@@ -330,6 +347,13 @@ public class PoolArea : YahooControl
 
         if (!Ready)
         {
+            return true;
+        }
+
+        if (Touch.IsActive)
+        {
+            Touch.Up(e, x, y);
+
             return true;
         }
 

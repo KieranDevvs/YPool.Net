@@ -488,7 +488,8 @@ public class CueSprite : YahooComponent, IWireSerializable
         var x = e.X;
         var y = e.Y;
 
-        if (!IsActive)
+        // A finger on the cue: the table's touch gestures (see TouchCueGestures) decide what it does.
+        if (!IsActive || e.IsTouch)
         {
             ForwardToAimer(e);
             return true;
@@ -505,7 +506,8 @@ public class CueSprite : YahooComponent, IWireSerializable
         var x = e.X;
         var y = e.Y;
 
-        if (!IsActive)
+        // A finger on the cue: the table's touch gestures (see TouchCueGestures) decide what it does.
+        if (!IsActive || e.IsTouch)
         {
             ForwardToAimer(e);
             return true;
@@ -534,7 +536,8 @@ public class CueSprite : YahooComponent, IWireSerializable
         var x = e.X;
         var y = e.Y;
 
-        if (!IsActive)
+        // A finger on the cue: the table's touch gestures (see TouchCueGestures) decide what it does.
+        if (!IsActive || e.IsTouch)
         {
             ForwardToAimer(e);
             return true;
@@ -675,6 +678,53 @@ public class CueSprite : YahooComponent, IWireSerializable
         _pullDrag = true;
 
         return true;
+    }
+
+    /// <summary>How far the tip is pulled back from its rest (the shot's power), in pixels.</summary>
+    public float PullDistance => RestTip.Distance(Tip);
+
+    /// <summary>The furthest the tip can be pulled back.</summary>
+    public int MaxPower => _maxPower;
+
+    /// <summary>
+    /// A finger starts pulling the cue back from (x, y) (aimer pixels): as <see cref="HandleBeginPull"/>, without the
+    /// right button.
+    /// </summary>
+    public void BeginPullAt(float x, float y)
+    {
+        if (SelectedBall is not null && !SelectedBall.InSlot)
+        {
+            SetPulled(true);
+            _pullStart.SetCoordinates(x, y);
+            _stroke = false;
+        }
+    }
+
+    /// <summary>
+    /// The pulling finger is at (x, y) (aimer pixels): pulled by how far it moved back along the cue, scaled by
+    /// <paramref name="gain"/> (back to rest when it moved forwards), as <see cref="ReleasePowerBar"/>.
+    /// </summary>
+    public void PullTowards(float x, float y, float gain)
+    {
+        if (!IsPulled)
+        {
+            return;
+        }
+
+        _scratchPoint.SetCoordinates(x, y);
+        _pull.SetCoordinates(_pullStart, _scratchPoint);
+
+        if (Cue.Angle(_pull) < Math.PI / 2)
+        {
+            PullCue(Math.Min(_pull.Projection(Cue) * gain, _maxPower));
+        }
+        else
+        {
+            ReturnToRest();
+            UpdatePosition();
+        }
+
+        Invalidate();
     }
 
     public bool IsActive => _active;

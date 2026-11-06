@@ -37,4 +37,19 @@ internal static partial class BrowserInterop
 
     [JSImport("reload", Module)]
     public static partial void Reload();
+
+    /// <summary>The page is on a touch screen (a phone or a tablet): the windows fill the screen.</summary>
+    [JSImport("isTouchScreen", Module)]
+    public static partial bool IsTouchScreen();
+
+    /// <summary>The page can be made to fill the screen (it isn't already an installed, full-screen app).</summary>
+    [JSImport("canFullscreen", Module)]
+    public static partial bool CanFullscreen();
+
+    [JSImport("isFullscreen", Module)]
+    public static partial bool IsFullscreen();
+
+    /// <summary>Fills the screen on the next tap (browsers only allow it in answer to the user), or stops filling it.</summary>
+    [JSImport("setFullscreen", Module)]
+    public static partial void SetFullscreen(bool on);
 }

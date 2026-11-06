@@ -1,6 +1,7 @@
 using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Pool;
 
@@ -58,6 +59,9 @@ public class PowerBar : YahooComponent
         _maxPower = 120;
     }
 
+    /// <summary>A finger on the bar pulls the cue (null: the bar only shows the pull).</summary>
+    public TouchCueGestures? Touch { get; set; }
+
     /// <summary>The filled height in pixels (for tests).</summary>
     public int Level => _level;
 
@@ -102,6 +106,32 @@ public class PowerBar : YahooComponent
         g.SetColor(RgbColor.Black);
         g.SetFont(CaptionFont);
         g.DrawString(_handler.LookupString(TextId.Power), 5, 210);
+    }
+
+    public override bool OnMouseDown(MouseEvent e) => e.IsTouch && Touch?.PowerBarDown(e.Y) == true;
+
+    public override bool OnMouseDrag(MouseEvent e)
+    {
+        if (!e.IsTouch || Touch is null)
+        {
+            return false;
+        }
+
+        Touch.PowerBarDrag(e.Y);
+
+        return true;
+    }
+
+    public override bool OnMouseUp(MouseEvent e)
+    {
+        if (!e.IsTouch || Touch is null)
+        {
+            return false;
+        }
+
+        Touch.PowerBarUp();
+
+        return true;
     }
 
     public void Reset()

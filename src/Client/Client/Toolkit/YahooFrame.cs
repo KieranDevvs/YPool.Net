@@ -91,6 +91,17 @@ public class YahooFrame : EventOwner
 
     public (int Width, int Height) Size => (Surface.Width, Surface.Height);
 
+    /// <summary>
+    /// The part of the window worth filling a small screen with (the game, at a table), in canvas pixels; null when the
+    /// whole window is.
+    /// </summary>
+    public virtual Drawing.PixelRectangle? FocusArea => null;
+
+    /// <summary>Gives the keyboard focus to what <see cref="FocusArea"/> shows (on-screen keys over it are for it).</summary>
+    public virtual void FocusGame()
+    {
+    }
+
     public void SetLocation(int x, int y) => Window.SetLocation(x, y);
 
     public (int X, int Y) Location => _window?.Location ?? (0, 0);

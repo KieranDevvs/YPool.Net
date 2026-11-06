@@ -14,6 +14,11 @@ namespace YPool.Client.Hosting;
 /// browser). Each frame gets a title bar to drag it by and a close button; clicking a window brings it to the
 /// front. The view scrolls when the windows don't fit.
 /// </summary>
+/// <remarks>
+/// On a small touch screen (<see cref="FillScreen"/>) there's no room for windows side by side: the room and the
+/// tables are screens that cover the page (one at a time, switched from their title bars) and the other windows are
+/// dialogs centred over them, everything zoomed to fit.
+/// </remarks>
 public sealed class PageWindowSystem : IWindowSystem
 {
     /// <summary>How far each new window is placed from the previous one.</summary>
@@ -24,14 +29,16 @@ public sealed class PageWindowSystem : IWindowSystem
     private int _topZIndex;
     private int _cascade;
 
-    public PageWindowSystem()
+    public PageWindowSystem(bool fillScreen = false)
     {
-        Desktop = new PageDesktop();
+        FillScreen = fillScreen;
+        Desktop = new PageDesktop(fillScreen);
+        var scrolling = fillScreen ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
         View = new ScrollViewer
         {
             Content = Desktop,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = scrolling,
+            VerticalScrollBarVisibility = scrolling,
             Background = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x66)),
         };
 
@@ -46,6 +53,14 @@ public sealed class PageWindowSystem : IWindowSystem
 
         View.SizeChanged += (_, _) =>
         {
+            if (FillScreen && HasSize)
+            {
+                foreach (var chrome in Desktop.Children.OfType<PageWindowChrome>())
+                {
+                    chrome.Window.Fit();
+                }
+            }
+
             if (HasSize && _waitingForLayout.Count > 0)
             {
                 foreach (var window in _waitingForLayout.ToArray())
@@ -60,6 +75,21 @@ public sealed class PageWindowSystem : IWindowSystem
 
     /// <summary>What the page shows: the windows over a background, scrolling when they don't fit.</summary>
     public ScrollViewer View { get; }
+
+    /// <summary>The page fills a small screen: screens and dialogs instead of windows (see the remarks).</summary>
+    public bool FillScreen { get; }
+
+    /// <summary>Which windows are screens, on a page that fills the screen (by default none: they're all dialogs).</summary>
+    public Func<YahooFrame, PageWindowRole> Role { get; set; } = _ => PageWindowRole.Dialog;
+
+    /// <summary>More entries for the screens' menu (its title bar's ☰), after the list of screens.</summary>
+    public List<(string Header, Action Action)> MenuActions { get; } = [];
+
+    /// <summary>The screens showing, front first.</summary>
+    public PageWindow[] Screens => [.. Windows.Where(window => window.Role != PageWindowRole.Dialog)];
+
+    /// <summary>The page's size, in device-independent pixels.</summary>
+    public Size ViewportSize => View.Bounds.Size;
 
     /// <summary>The panel the windows are on.</summary>
     public Canvas Desktop { get; }
@@ -103,6 +133,17 @@ public sealed class PageWindowSystem : IWindowSystem
 
     internal int NextZIndex() => ++_topZIndex;
 
+    /// <summary>A window was shown, hidden or closed: the screens' menus follow.</summary>
+    internal void ScreensChanged()
+    {
+        var count = Screens.Length;
+
+        foreach (var chrome in Desktop.Children.OfType<PageWindowChrome>())
+        {
+            chrome.Window.UpdateScreensButton(count);
+        }
+    }
+
     /// <summary>The next window's step in the cascade (0-7).</summary>
     internal int NextCascade() => _cascade++ % 8;
 
@@ -136,11 +177,18 @@ public sealed class PageWindowSystem : IWindowSystem
     }
 
     /// <summary>The windows' panel: as big as the windows reach, so the view scrolls to all of them.</summary>
-    private sealed class PageDesktop : Canvas
+    private sealed class PageDesktop(bool fillScreen) : Canvas
     {
         protected override Size MeasureOverride(Size availableSize)
         {
             base.MeasureOverride(availableSize);
+
+            // Filling the screen, the windows are kept on it: nothing to scroll to.
+            if (fillScreen && double.IsFinite(availableSize.Width) && double.IsFinite(availableSize.Height))
+            {
+                return availableSize;
+            }
+
             var width = 0.0;
             var height = 0.0;
 

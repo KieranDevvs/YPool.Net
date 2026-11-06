@@ -47,6 +47,10 @@ internal sealed class Headless : EventOwner, IDisposable
     public void Send(MouseEventKind kind, int x, int y, ModifierKeys modifiers = ModifierKeys.None) =>
         Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y, modifiers));
 
+    /// <summary>A finger on a touch screen.</summary>
+    public void Touch(MouseEventKind kind, int x, int y) =>
+        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y) { IsTouch = true });
+
     public void Send(KeyEventKind kind, KeyCode key, ModifierKeys modifiers = ModifierKeys.None) =>
         Container.DispatchEvent(new KeyEvent(Container, Environment.TickCount64, kind, key, modifiers));
 

@@ -17,6 +17,9 @@ public sealed class MouseEvent(object? target, long timestamp, MouseEventKind ki
     /// <summary>For a press: 1 for a single click, 2 for a double click, and so on.</summary>
     public int ClickCount { get; init; }
 
+    /// <summary>The event comes from a finger (or a pen) on a touch screen, not a mouse.</summary>
+    public bool IsTouch { get; init; }
+
     /// <summary>For a drag while dragging an image (<c>StartDrag</c>): the image.</summary>
     public object? DraggedImage { get; set; }
 

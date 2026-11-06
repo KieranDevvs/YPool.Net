@@ -266,6 +266,28 @@ The shot recorder's **Export** downloads the file, and **Open** uses the browser
 your first click or key press, as browsers require. Closing the room, or **Exit Games**, shows a page with a button
 to enter the room again.
 
+**On a phone or tablet.** On a touch screen the windows fill the screen instead of floating on the page: the room
+covers it, laid out for its size, each table covers it in turn, and smaller windows (private chats, player
+information) are centred over them. The **☰** at the left of the title bar switches between the room and your
+tables. A table shows its game alone, zoomed to fill the screen; the **☰** at its top left shows the whole window
+(the chat, Start Game, Stand Up and the other buttons), and the corner button in the title bar goes back to the
+game. The page goes full screen at the first tap where the browser allows it (Android), and turns sideways, which
+is the best way round for a table; on an iPhone, **Add to Home Screen** opens it full screen. Tapping a text box
+brings up the keyboard. `?mobile=1` gives a desktop browser the touch layout, and `?mobile=0` turns it off.
+
+At the table, with your finger:
+
+- **Aim:** drag anywhere on the cloth. The cue turns round the cue ball as your finger goes round it, so it doesn't
+  jump to your finger, and the further from the ball you drag, the finer it turns. Dragging across the cue turns it
+  too. The **⟲** and **⟳** buttons in the bottom corners turn it a little at a time (faster while held), as the
+  arrow keys do.
+- **Shoot:** drag the cue back along its length, or drag down the power bar, and let go. Slide back to where you
+  started to take the shot back.
+- **Ball in hand:** drag the cue ball; it's held just off your finger, so you can see where it goes.
+- **Call a pocket, English:** tap, as you'd click.
+
+A mouse keeps the original's controls everywhere, touch screen or not.
+
 ## Shot recorder
 
 The shot recorder keeps every shot played at the tables you're at, yours and other players', so you can look at a

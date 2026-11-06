@@ -92,3 +92,47 @@ export function download(name, contentType, data) {
 export function reload() {
   location.reload();
 }
+
+// ---- small touch screens ----
+
+// The page fills the screen on the next tap while this is on (browsers only allow it in answer to the user).
+let wantFullscreen = false;
+
+export function isTouchScreen() {
+  return navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+}
+
+export function canFullscreen() {
+  return typeof document.documentElement.requestFullscreen === 'function'
+    && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+}
+
+export function isFullscreen() {
+  return document.fullscreenElement != null;
+}
+
+export function setFullscreen(on) {
+  wantFullscreen = on && canFullscreen();
+
+  if (!on && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+document.addEventListener('pointerup', () => {
+  if (!wantFullscreen || document.fullscreenElement) {
+    return;
+  }
+
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    // A table is wider than it's tall: turn the screen sideways where the browser allows it.
+    .then(() => screen.orientation?.lock?.('landscape'))
+    .catch(() => {});
+}, { capture: true });
+
+// Leaving full screen (the back gesture, say) is the user's choice: it's not asked for again until they ask.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    wantFullscreen = false;
+  }
+});

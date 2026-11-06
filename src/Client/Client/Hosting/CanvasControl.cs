@@ -2,10 +2,12 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Media;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using SkiaSharp;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -23,6 +25,8 @@ public sealed class CanvasControl : Control
     private int _lastX;
     private int _lastY;
 
+    private readonly KeyboardClient _keyboardClient;
+
     public CanvasControl(CanvasSurface surface)
     {
         _surface = surface;
@@ -32,6 +36,16 @@ public sealed class CanvasControl : Control
         surface.FocusRequested += () => Focus();
         surface.LayoutInvalidated += InvalidateMeasure;
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.None);
+        _keyboardClient = new KeyboardClient(this);
+
+        // Touch screens show their keyboard only for a text input: the canvas is one while a toolkit text box has the focus.
+        AddHandler(TextInputMethodClientRequestedEvent, (_, args) =>
+        {
+            if (IsTextFocused)
+            {
+                args.Client = _keyboardClient;
+            }
+        });
         AttachedToVisualTree += (_, _) => FrameClock.FlushRepaints += FlushRepaints;
         DetachedFromVisualTree += (_, _) => FrameClock.FlushRepaints -= FlushRepaints;
     }
@@ -77,6 +91,29 @@ public sealed class CanvasControl : Control
         }
     } = 1;
 
+    /// <summary>
+    /// The part of the canvas shown, in logical pixels (null: all of it). The rest is still laid out and painted, just
+    /// not shown, and the pointer is mapped through it.
+    /// </summary>
+    public PixelRectangle? Viewport
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            InvalidateMeasure();
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>The canvas's logical size: the viewport's, or the whole surface's.</summary>
+    public (int Width, int Height) ShownSize => Viewport is { } viewport ? (viewport.Width, viewport.Height) : (_surface.Width, _surface.Height);
+
     /// <summary>Antialiased text instead of the applet's exact pixels.</summary>
     public bool SmoothText
     {
@@ -89,7 +126,7 @@ public sealed class CanvasControl : Control
     }
 
     protected override Size MeasureOverride(Size availableSize) =>
-        new(_surface.Width * Zoom, _surface.Height * Zoom);
+        new(ShownSize.Width * Zoom, ShownSize.Height * Zoom);
 
     public override void Render(DrawingContext context)
     {
@@ -131,7 +168,8 @@ public sealed class CanvasControl : Control
         }
 
         MotionProbe.OnRendered(_surface, ClientTime.NowMillisecondsExact);
-        var bounds = new Rect(0, 0, _surface.Width * Zoom, _surface.Height * Zoom);
+        var (left, top) = Viewport is { } viewport ? (viewport.X, viewport.Y) : (0, 0);
+        var bounds = new Rect(-left * Zoom, -top * Zoom, _surface.Width * Zoom, _surface.Height * Zoom);
         context.Custom(new DrawImage(bounds, image));
     }
 
@@ -171,7 +209,9 @@ public sealed class CanvasControl : Control
     private (int X, int Y) Logical(PointerEventArgs args)
     {
         var position = args.GetPosition(this);
-        return ((int)Math.Floor(position.X / Zoom), (int)Math.Floor(position.Y / Zoom));
+        var (left, top) = Viewport is { } viewport ? (viewport.X, viewport.Y) : (0, 0);
+
+        return ((int)Math.Floor(position.X / Zoom) + left, (int)Math.Floor(position.Y / Zoom) + top);
     }
 
     private static ModifierKeys Modifiers(KeyModifiers keyModifiers, PointerPointProperties? props = null)
@@ -227,11 +267,44 @@ public sealed class CanvasControl : Control
         }
     }
 
-    private void DispatchMouse(MouseEventKind kind, int x, int y, ModifierKeys modifiers, int clickCount = 0) =>
-        Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, x, y, modifiers) { ClickCount = clickCount });
+    private void DispatchMouse(MouseEventKind kind, int x, int y, ModifierKeys modifiers, int clickCount = 0, bool touch = false)
+    {
+        Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, x, y, modifiers) { ClickCount = clickCount, IsTouch = touch });
+
+        if (kind == MouseEventKind.Down)
+        {
+            CheckTextFocus(pressed: true);
+        }
+    }
 
     private void DispatchKey(KeyEventKind kind, KeyCode key, ModifierKeys modifiers) =>
         Dispatch(new KeyEvent(_surface.Container, ClientTime.NowMilliseconds, kind, key, modifiers));
+
+    /// <summary>Presses (or releases) a key as if typed: for on-screen buttons standing in for keys.</summary>
+    public void SendKey(KeyEventKind kind, KeyCode key) => DispatchKey(kind, key, ModifierKeys.None);
+
+    private static bool IsTouchPointer(PointerEventArgs args) => args.Pointer.Type is PointerType.Touch or PointerType.Pen;
+
+    /// <summary>A toolkit text box has the focus.</summary>
+    private bool IsTextFocused => IsFocused && _surface.Container.FocusedComponent is YahooTextBox;
+
+    /// <summary>
+    /// Whether the platform's text input (a touch screen's keyboard) is wanted: once a press lands on a text box with
+    /// the focus, until a press lands anywhere else or the focus leaves it. A text box given the focus without a press
+    /// (the room's chat box, as the room opens) doesn't bring the keyboard up over the screen.
+    /// </summary>
+    private void CheckTextFocus(bool pressed = false)
+    {
+        var wanted = pressed
+            ? IsTextFocused && _surface.Container.PressedComponent == _surface.Container.FocusedComponent
+            : IsTextFocused && InputMethod.GetIsInputMethodEnabled(this);
+
+        // The platform asks for the text input again when this changes.
+        if (wanted != InputMethod.GetIsInputMethodEnabled(this))
+        {
+            InputMethod.SetIsInputMethodEnabled(this, wanted);
+        }
+    }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -240,7 +313,7 @@ public sealed class CanvasControl : Control
         var (x, y) = Logical(e);
         _buttonDown = true;
         e.Pointer.Capture(this);
-        DispatchMouse(MouseEventKind.Down, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount);
+        DispatchMouse(MouseEventKind.Down, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount, IsTouchPointer(e));
         e.Handled = true;
     }
 
@@ -250,7 +323,7 @@ public sealed class CanvasControl : Control
         var (x, y) = Logical(e);
         _buttonDown = false;
         e.Pointer.Capture(null);
-        DispatchMouse(MouseEventKind.Up, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
+        DispatchMouse(MouseEventKind.Up, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), touch: IsTouchPointer(e));
         e.Handled = true;
     }
 
@@ -266,7 +339,8 @@ public sealed class CanvasControl : Control
 
         _lastX = x;
         _lastY = y;
-        DispatchMouse(_buttonDown ? MouseEventKind.Drag : MouseEventKind.Move, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
+        DispatchMouse(_buttonDown ? MouseEventKind.Drag : MouseEventKind.Move, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties),
+            touch: IsTouchPointer(e));
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)
@@ -287,12 +361,14 @@ public sealed class CanvasControl : Control
     {
         base.OnGotFocus(e);
         Dispatch(new FocusEvent(_surface.Container, gained: true));
+        CheckTextFocus();
     }
 
     protected override void OnLostFocus(FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
         Dispatch(new FocusEvent(_surface.Container, gained: false));
+        CheckTextFocus();
     }
 
     /// <summary>The original's key codes for keys that aren't characters (KEY_ACTION).</summary>
@@ -391,5 +467,24 @@ public sealed class CanvasControl : Control
         }
 
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// What the platform's text input sees while a toolkit text box has the focus: enough for a touch screen to show its
+    /// keyboard, whose keys come back as text input and key presses. The text box keeps its own text.
+    /// </summary>
+    private sealed class KeyboardClient(CanvasControl canvas) : TextInputMethodClient
+    {
+        public override Visual TextViewVisual => canvas;
+
+        public override bool SupportsPreedit => false;
+
+        public override bool SupportsSurroundingText => false;
+
+        public override string SurroundingText => "";
+
+        public override Rect CursorRectangle => default;
+
+        public override TextSelection Selection { get; set; }
     }
 }

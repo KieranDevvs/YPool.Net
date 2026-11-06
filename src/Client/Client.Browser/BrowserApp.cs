@@ -51,12 +51,27 @@ internal sealed class BrowserApp : Application
     {
         if (ApplicationLifetime is ISingleViewApplicationLifetime page)
         {
-            _windows = new PageWindowSystem
+            var touch = IsTouchLayout();
+            _windows = new PageWindowSystem(touch)
             {
                 Zoom = double.TryParse(Parameters.GetValueOrDefault("zoom"), CultureInfo.InvariantCulture, out var zoom) && zoom > 0 ? zoom : 1,
                 TitleFont = new FontFamily(FontFamilyName),
                 TitleIcon = TitleIcon(),
+                Role = frame => frame switch
+                {
+                    RoomFrame => PageWindowRole.ResizableScreen,
+                    YahooTableFrame or ShotRecorderFrame => PageWindowRole.FixedScreen,
+                    _ => PageWindowRole.Dialog,
+                },
             };
+
+            if (touch && BrowserInterop.CanFullscreen())
+            {
+                // Full screen from the first tap (the browser's bars take a lot of a phone's screen), and from the menu again.
+                BrowserInterop.SetFullscreen(true);
+                _windows.MenuActions.Add(("Full screen on / off", () => BrowserInterop.SetFullscreen(!BrowserInterop.IsFullscreen())));
+            }
+
             YahooFrame.WindowSystem = _windows;
             YahooContainer.AdaptiveRepaint = false;
             BrowserInterop.SetTitle(Parameters.GetValueOrDefault("page_title") ?? "YPool.Net");
@@ -98,6 +113,14 @@ internal sealed class BrowserApp : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    /// <summary>The windows fill the screen: on a touch screen, unless the page's <c>mobile</c> parameter says (<c>1</c> or <c>0</c>).</summary>
+    private static bool IsTouchLayout() => Parameters.GetValueOrDefault("mobile") switch
+    {
+        "1" or "true" => true,
+        "0" or "false" => false,
+        _ => BrowserInterop.IsTouchScreen(),
+    };
 
     private static bool ReadSetting(string key, bool fallback) => BrowserInterop.GetSetting(key) switch
     {
