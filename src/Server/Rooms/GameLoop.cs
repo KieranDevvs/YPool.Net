@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,6 +23,13 @@ public sealed class GameLoop : IGameScheduler, IDisposable
     private long _busyTimestamps;
     private long _workCount;
 
+    // Output queued during the current burst of work, sent when it ends (loop thread only).
+    private readonly List<IGameFlush> _flushes = [];
+    private int _sinceFlush;
+
+    /// <summary>The most work items run before queued output is sent anyway, however busy the loop is.</summary>
+    private const int FlushEvery = 64;
+
     public GameLoop(ILogger<GameLoop> log, TimeSpan? tick = null)
     {
         _log = log;
@@ -43,6 +51,26 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
     /// <summary>Measure <see cref="BusyTime"/> (off by default: it reads the clock twice per work item).</summary>
     public bool MeasureBusyTime { get; set; }
+
+    /// <summary>
+    /// On the loop: <paramref name="target"/> has output queued; flush it when the current burst of work ends (the
+    /// queue is empty, or <see cref="FlushEvery"/> items have run). Messages from consecutive work items then go out
+    /// in one write per connection instead of one each, in the same order. Each target is added once per burst.
+    /// </summary>
+    public void FlushAfterWork(IGameFlush target) => _flushes.Add(target);
+
+    private void FlushPending()
+    {
+        _sinceFlush = 0;
+
+        // A flush only signals a connection's writer, so the list can't change while it runs.
+        foreach (var target in _flushes)
+        {
+            target.Flush();
+        }
+
+        _flushes.Clear();
+    }
 
     public void Start(Action onTick)
     {
@@ -132,6 +160,7 @@ public sealed class GameLoop : IGameScheduler, IDisposable
             if (now >= nextTick)
             {
                 RunSafely(new WorkItem(_onTick, null, 0, null));
+                FlushIfIdle();
                 nextTick += _tick;
 
                 // After a stall, don't try to catch up with a burst of ticks.
@@ -145,10 +174,25 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
             var wait = (int)Math.Ceiling((nextTick - now).TotalMilliseconds);
 
-            if (_queue.TryTake(out var work, wait))
+            // Output waiting to go means no waiting here: send it first, then wait.
+            if (_queue.TryTake(out var work, _flushes.Count > 0 ? 0 : wait))
             {
                 RunSafely(work);
+                FlushIfIdle();
             }
+            else if (_flushes.Count > 0)
+            {
+                FlushPending();
+            }
+        }
+    }
+
+    /// <summary>Sends queued output once nothing else is waiting to run (or after a long burst).</summary>
+    private void FlushIfIdle()
+    {
+        if (_flushes.Count > 0 && (_queue.Count == 0 || ++_sinceFlush >= FlushEvery))
+        {
+            FlushPending();
         }
     }
 

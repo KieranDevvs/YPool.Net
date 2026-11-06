@@ -24,7 +24,7 @@ namespace YPool.Server.Net;
 /// buffer that the write loop swaps out and writes in one go, so a burst of messages costs one write, and a broadcast
 /// is the same bytes for everyone (no per-connection encryption).</para>
 /// </summary>
-public sealed class GameConnection : IGameWork
+public sealed class GameConnection : IGameWork, IGameFlush
 {
     private readonly IDuplexPipe _transport;
     private readonly Action _abort;
@@ -41,6 +41,7 @@ public sealed class GameConnection : IGameWork
     private WireWriter _outgoing = new(1024);
     private WireWriter _sending = new(1024);
     private bool _portsClosed; // game loop only
+    private bool _flushRequested; // game loop only
     private readonly CancellationTokenSource _cancellation = new();
     private int _closed;
 
@@ -384,7 +385,31 @@ public sealed class GameConnection : IGameWork
 
     private bool IsClosed => Volatile.Read(ref _closed) != 0;
 
-    private void SignalOutgoing() => _outgoingSignal.Set();
+    /// <summary>
+    /// Wakes the write loop: at once off the game loop, or (on it) when the loop's current burst of work ends, so the
+    /// messages of several work items go out in one write.
+    /// </summary>
+    private void SignalOutgoing()
+    {
+        if (_loop is GameLoop { IsOnLoop: true } gameLoop)
+        {
+            if (!_flushRequested)
+            {
+                _flushRequested = true;
+                gameLoop.FlushAfterWork(this);
+            }
+
+            return;
+        }
+
+        _outgoingSignal.Set();
+    }
+
+    void IGameFlush.Flush()
+    {
+        _flushRequested = false;
+        _outgoingSignal.Set();
+    }
 
     /// <summary>Closes the socket (from any thread); open room channels are closed on the game loop.</summary>
     public void Shutdown()

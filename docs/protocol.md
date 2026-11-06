@@ -115,9 +115,44 @@ another version with its own and closes the connection, and the client reports t
 
 ## What it saves
 
-`tools/YPool.ProtocolBench` (see the README) measured, before and after, on one machine:
-see [the numbers](#measurements) below.
+Measured with `tools/YPool.ProtocolBench` on one machine (Windows 11, .NET 10, Release), on the commit before the
+change and after it: 150 tables of four players (two seated, two watching), 600 clients in one room, 300 rounds of
+aim updates and 100 room chats.
 
-### Measurements
+**The server's work alone** (`-- loop`: one thread, real clients wired straight to the server's sessions, tiered
+compilation off for steady numbers; three runs each):
 
-Filled in from the benchmark runs that accompanied the change.
+| | legacy | game protocol |
+|---|---:|---:|
+| 600 players entering the room | 210–228 ms, 161 MB allocated | 34–44 ms, 9.7 MB |
+| queued to their clients | 16.2 MB | 4.1 MB |
+| 94,500 aim updates and chats | 370–600 ns each, 16.6 MB allocated | 222–231 ns each, 7.2 MB |
+| queued to the tables | 8.3 MB | 5.4 MB |
+
+**End to end** (the real server and clients over loopback TCP; three runs each):
+
+| | legacy | game protocol |
+|---|---:|---:|
+| entering: game loop busy | 762–810 ms | 83–84 ms |
+| entering: process CPU (server and clients) | 6.6–8.1 s | 0.6–0.9 s |
+| entering: bytes to clients | 26.1 MB | 4.4 MB |
+| entering: allocated | 689–760 MB | 157 MB |
+| tables, seats, start: game loop busy | 231–464 ms | 134–145 ms |
+| tables, seats, start: process CPU | 3.2–4.0 s | 0.8–1.2 s |
+| tables, seats, start: bytes to clients / to the server | 11.6 MB / 97 KB | 7.5 MB / 7 KB |
+| aim and chat: bytes to clients / to the server | 12.6 MB / 2.6 MB | 7.4 MB / 1.4 MB |
+| aim and chat: allocated | 134–141 MB | 98–109 MB |
+
+The aim phase's game-loop time end to end is the same within noise (it is bound by the benchmark's one thread
+polling 600 clients); the server-only run is the measure of its cost. Codec hot paths (`-- codec`): decoding an aim
+update 84 ns, building its relay 45 ns (no allocation).
+
+Where it comes from:
+
+- **No keystream:** the original XORed every byte, separately for every recipient of a broadcast.
+- **Encode once, copy into each connection's batch:** server messages are built into pooled writers, and a
+  connection's messages from one burst of the game loop's work go out in one write.
+- **Decode off the game loop:** a connection decodes and checks each message on its read loop; the game loop gets
+  typed messages through closure-free work items.
+- **Fewer, smaller messages:** varint frames (2–3 bytes instead of 7), compact fields, one snapshot on entering a
+  room, and nothing the other side ignored.

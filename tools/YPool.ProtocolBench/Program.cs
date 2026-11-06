@@ -55,11 +55,14 @@ var measurements = new List<Measurement>();
 void Pump()
 {
     var now = clock.ElapsedMilliseconds;
+    var start = Stopwatch.GetTimestamp();
 
     foreach (var client in clients)
     {
         client.Poll(now);
     }
+
+    Measurement.ClientTimestamps += Stopwatch.GetTimestamp() - start;
 }
 
 void PumpUntil(string what, Func<bool> done, int timeoutSeconds = 120)
@@ -232,8 +235,8 @@ await server.StopAsync(CancellationToken.None);
 server.Dispose();
 
 Console.WriteLine();
-Console.WriteLine("| phase | wall ms | loop busy ms | loop items | process CPU ms | KB to clients | KB to server | MB allocated |");
-Console.WriteLine("|---|---:|---:|---:|---:|---:|---:|---:|");
+Console.WriteLine("| phase | wall ms | loop busy ms | loop items | process CPU ms | client polls ms | KB to clients | KB to server | MB allocated |");
+Console.WriteLine("|---|---:|---:|---:|---:|---:|---:|---:|---:|");
 
 foreach (var measurement in measurements)
 {
