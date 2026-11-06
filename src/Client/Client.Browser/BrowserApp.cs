@@ -83,9 +83,7 @@ internal sealed class BrowserApp : Application
 
             YahooContainer.AdaptiveRepaint = false;
 
-            // No whole-window copy per frame (see CanvasSurface); on a phone, painted at no more than twice its size.
-            CanvasSurface.TwoBuffers = true;
-
+            // Without a graphics card (WebGL) to paint with, a phone paints at no more than twice its size.
             if (touch)
             {
                 CanvasControl.MaxRenderScale = 2;

@@ -14,9 +14,10 @@ using YPool.Client.Toolkit.Input;
 namespace YPool.Client.Hosting;
 
 /// <summary>
-/// Shows a toolkit container (a <see cref="CanvasSurface"/>) in Avalonia and feeds it events in the original applet's event model. The toolkit
-/// paints on the UI thread at device resolution (logical size × zoom × the screen's scaling); the render thread only
-/// draws the resulting snapshot.
+/// Shows a toolkit container (a <see cref="CanvasSurface"/>) in Avalonia and feeds it events in the original applet's
+/// event model. The toolkit paints on the UI thread at device resolution (logical size × zoom × the screen's
+/// scaling), recorded rather than drawn; the render thread plays the recordings into buffers on the graphics card and
+/// draws them (<see cref="CanvasPlayback"/>).
 /// </summary>
 public sealed class CanvasControl : Control
 {
@@ -33,6 +34,7 @@ public sealed class CanvasControl : Control
     private (int X, int Y, ModifierKeys Modifiers)? _pendingTouchDrag;
 
     private readonly KeyboardClient _keyboardClient;
+    private readonly CanvasPlayback _playback;
 
     /// <summary>The text box the platform's keyboard is typing into (<see cref="SoftKeyboard"/>), while it's up.</summary>
     private YahooTextBox? _keyboardBox;
@@ -59,8 +61,16 @@ public sealed class CanvasControl : Control
                 args.Client = _keyboardClient;
             }
         });
+
+        // The buffers were lost on the render thread: a frame painting everything, from the UI thread.
+        _playback = new CanvasPlayback(surface, () =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual, Avalonia.Threading.DispatcherPriority.Render));
         AttachedToVisualTree += (_, _) => FrameClock.FlushRepaints += FlushRepaints;
-        DetachedFromVisualTree += (_, _) => FrameClock.FlushRepaints -= FlushRepaints;
+        DetachedFromVisualTree += (_, _) =>
+        {
+            FrameClock.FlushRepaints -= FlushRepaints;
+            _playback.Release();
+        };
     }
 
     /// <summary>At the end of a display frame's ticks: pending repaints go out, so this frame draws them.</summary>
@@ -94,9 +104,10 @@ public sealed class CanvasControl : Control
     }
 
     /// <summary>
-    /// The most device pixels the canvas is painted at per logical pixel (set by the platform). A phone's screen has
-    /// three or more per device-independent pixel: painting the window at that resolution costs more than twice what
-    /// two does, and the difference can't be seen at that density. Above it, the painting is stretched to fit.
+    /// The most device pixels the canvas is painted at per logical pixel when there's no graphics card to paint with
+    /// (set by the platform). A phone's screen has three or more per device-independent pixel: painting the window at
+    /// that resolution in memory costs more than twice what two does, and the difference can't be seen at that
+    /// density. Above it, the painting is stretched to fit.
     /// </summary>
     public static double MaxRenderScale { get; set; } = double.PositiveInfinity;
 
@@ -159,8 +170,8 @@ public sealed class CanvasControl : Control
     {
         var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         var exact = Zoom * scaling;
-        var scale = (float)Math.Min(exact, MaxRenderScale);
-        SKImage? image;
+        var scale = (float)(_playback.OnGraphicsCard ? exact : Math.Min(exact, MaxRenderScale));
+        RecordedPaint? frame;
         _inRender = true;
         var paintStart = ClientTime.NowMillisecondsExact;
 
@@ -172,7 +183,7 @@ public sealed class CanvasControl : Control
                 _surface.SetSettings(settings with { Scale = scale, TextAntialias = SmoothText });
             }
 
-            image = _surface.Paint();
+            frame = _surface.Record();
         }
         finally
         {
@@ -185,10 +196,12 @@ public sealed class CanvasControl : Control
             Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual, Avalonia.Threading.DispatcherPriority.Background);
         }
 
-        if (image is null)
+        if (frame is null)
         {
             return;
         }
+
+        _playback.Enqueue(frame);
 
         if (ReferenceEquals(_surface, MotionProbe.Surface))
         {
@@ -199,14 +212,12 @@ public sealed class CanvasControl : Control
         var (left, top) = Viewport is { } viewport ? (viewport.X, viewport.Y) : (0, 0);
         var bounds = new Rect(-left * Zoom, -top * Zoom, _surface.Width * Zoom, _surface.Height * Zoom);
         // Painted at less than the screen's resolution: stretched smoothly rather than in uneven blocks.
-        context.Custom(new DrawImage(bounds, image, smooth: scale < exact - 0.01));
+        context.Custom(new DrawPlayback(bounds, _playback, smooth: scale < exact - 0.01));
     }
 
-    /// <summary>Draws a snapshot on the render thread; owns it, and releases it when Avalonia drops the operation.</summary>
-    private sealed class DrawImage(Rect bounds, SKImage image, bool smooth) : ICustomDrawOperation
+    /// <summary>On the render thread: plays the frames recorded since, and draws the canvas's buffer.</summary>
+    private sealed class DrawPlayback(Rect bounds, CanvasPlayback playback, bool smooth) : ICustomDrawOperation
     {
-        private SKImage? _image = image;
-
         public Rect Bounds => bounds;
 
         public bool HitTest(Point p) => bounds.Contains(p);
@@ -215,21 +226,18 @@ public sealed class CanvasControl : Control
 
         public void Render(ImmediateDrawingContext context)
         {
-            if (_image is null || context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature)
+            if (context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature)
             {
                 return;
             }
 
             using var lease = feature.Lease();
-            var canvas = lease.SkCanvas;
             var destination = new SKRect((float)bounds.Left, (float)bounds.Top, (float)bounds.Right, (float)bounds.Bottom);
-            canvas.DrawImage(_image, destination, new SKSamplingOptions(smooth ? SKFilterMode.Linear : SKFilterMode.Nearest));
+            playback.Draw(lease.SkCanvas, lease.GrContext, destination, new SKSamplingOptions(smooth ? SKFilterMode.Linear : SKFilterMode.Nearest));
         }
 
         public void Dispose()
         {
-            _image?.Dispose();
-            _image = null;
         }
     }
 

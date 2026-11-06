@@ -11,35 +11,22 @@ namespace YPool.Client.Toolkit;
 /// algorithm is unchanged at any scale.
 /// </summary>
 /// <remarks>
-/// The snapshot shown is still held while the next frame paints, and painting into the buffer it was taken from makes
-/// Skia copy the whole buffer first: every frame, megabytes at a phone's resolution. In a browser
-/// (<see cref="TwoBuffers"/>) what's shown is instead one of two copies of the secondary buffer, used in turn: each
-/// catches up on what the secondary buffer changed since it was last shown, so it's always the same as the secondary
-/// buffer, whose own snapshot is never kept.
+/// <see cref="Record"/> is the same painting recorded instead of drawn, for buffers kept elsewhere (on the graphics
+/// card): a surface is either painted or recorded, not both.
 /// </remarks>
 public sealed class CanvasSurface : ICanvasHost, IDisposable
 {
     private SKSurface? _primary;
     private SKSurface? _secondary;
-
-    /// <summary>The copies of the secondary buffer shown in turn (with <see cref="TwoBuffers"/>).</summary>
-    private readonly SKSurface?[] _shown = new SKSurface?[2];
-
-    /// <summary>The logical area each copy is behind the secondary buffer by.</summary>
-    private readonly SKRectI[] _behind = new SKRectI[2];
-    private int _next;
-
-    /// <summary>
-    /// New surfaces show copies of their secondary buffer, two used in turn, instead of the buffer itself (set by the
-    /// platform: the browser, where copying the whole buffer every frame is what costs most). What's shown is the same.
-    /// </summary>
-    public static bool TwoBuffers { get; set; }
-
-    /// <summary>This surface shows copies of its secondary buffer (see <see cref="TwoBuffers"/>).</summary>
-    internal bool AlternateBuffers { get; set; } = TwoBuffers;
     private RenderSettings _settings;
     private SKRectI _pending;      // logical area requested since the last paint
     private bool _hasPending;
+
+    /// <summary>Recording: the device size the last frame was recorded at (null: none yet, or start over).</summary>
+    private (int Width, int Height)? _recordedSize;
+
+    /// <summary>Recording: the buffers the frames are played into were lost; the next frame starts over.</summary>
+    private volatile bool _restartRecording;
 
     public CanvasSurface(YahooContainer container, RenderSettings? settings = null)
     {
@@ -100,9 +87,8 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
     {
         _primary?.Dispose();
         _secondary?.Dispose();
-        _shown[0]?.Dispose();
-        _shown[1]?.Dispose();
-        _primary = _secondary = _shown[0] = _shown[1] = null;
+        _primary = _secondary = null;
+        _recordedSize = null;
     }
 
     public void Repaint(int x, int y, int width, int height)
@@ -143,18 +129,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
         {
             var info = new SKImageInfo(deviceWidth, deviceHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
             _primary = SKSurface.Create(info) ?? throw new InvalidOperationException("cannot create surface");
-
             _secondary = SKSurface.Create(info) ?? throw new InvalidOperationException("cannot create surface");
-
-            if (AlternateBuffers)
-            {
-                for (var index = 0; index < _shown.Length; index++)
-                {
-                    _shown[index] = SKSurface.Create(info) ?? throw new InvalidOperationException("cannot create surface");
-                    _behind[index] = new SKRectI(0, 0, Width, Height);
-                }
-            }
-
             _primary.Canvas.Clear(SKColors.White);
             Container.MarkDirty();
             _pending = new SKRectI(0, 0, Width, Height);
@@ -191,7 +166,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
                 overlay.Dispose();
             }
 
-            image = _shown[0] is null ? _secondary!.Snapshot() : ShowCopy(area);
+            image = _secondary!.Snapshot();
         }
         else
         {
@@ -204,57 +179,75 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
     }
 
     /// <summary>
-    /// The next copy of the secondary buffer, caught up on what changed in it since that copy was shown (while the
-    /// other was, as well as this frame), and its snapshot.
+    /// The painting of <see cref="Paint"/>, recorded: the primary buffer's (only what's dirty, as always), and the
+    /// overlay over the area to refresh. The first frame, and the first after a new size or settings, or after
+    /// <see cref="RestartRecording"/>, paints everything onto a cleared buffer. The caller owns the frame.
     /// </summary>
-    private SKImage ShowCopy(SKRectI changed)
+    public RecordedPaint? Record()
     {
-        var target = _next;
-        var other = 1 - target;
-        _next = other;
-        var copy = Union(changed, _behind[target]);
-        _behind[target] = SKRectI.Empty;
-        _behind[other] = Union(_behind[other], changed);
-        var shown = _shown[target]!;
-
-        if (!copy.IsEmpty)
+        if (Width <= 0 || Height <= 0)
         {
-            var scale = _settings.Scale;
-            var canvas = shown.Canvas;
-            canvas.Save();
-            canvas.ClipRect(new SKRect(MathF.Round(copy.Left * scale), MathF.Round(copy.Top * scale), MathF.Round(copy.Right * scale), MathF.Round(copy.Bottom * scale)));
+            return null;
+        }
 
-            // Released at once: the secondary buffer is painted next frame without being copied first.
-            using (var snapshot = _secondary!.Snapshot())
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var scale = _settings.Scale;
+        var deviceWidth = (int)MathF.Round(Width * scale);
+        var deviceHeight = (int)MathF.Round(Height * scale);
+        var fresh = _restartRecording || _recordedSize != (deviceWidth, deviceHeight);
+
+        if (fresh)
+        {
+            _restartRecording = false;
+            _recordedSize = (deviceWidth, deviceHeight);
+            Container.MarkDirty();
+            _pending = new SKRectI(0, 0, Width, Height);
+            _hasPending = true;
+        }
+
+        var bounds = new SKRect(0, 0, deviceWidth, deviceHeight);
+        using var recorder = new SKPictureRecorder();
+        RecordedPaint frame;
+
+        if (Container.HasFocus || !Container.PaintOnlyWhenFocused)
+        {
+            var primary = new Graphics(recorder.BeginRecording(bounds), _settings, Width, Height);
+            Container.PaintAll(new YahooGraphics { Graphics = primary });
+            primary.Dispose();
+            var primaryPicture = recorder.EndRecording();
+            var area = _hasPending ? _pending : new SKRectI(0, 0, 1, 1);
+            area.Intersect(new SKRectI(0, 0, Width, Height));
+            _hasPending = false;
+            SKPicture? overlayPicture = null;
+            var device = SKRect.Empty;
+
+            if (!area.IsEmpty)
             {
-                canvas.DrawImage(snapshot, 0, 0);
+                device = new SKRect(MathF.Round(area.Left * scale), MathF.Round(area.Top * scale), MathF.Round(area.Right * scale), MathF.Round(area.Bottom * scale));
+                var overlay = new Graphics(recorder.BeginRecording(bounds), _settings, Width, Height);
+                var overlayGraphics = new YahooGraphics { Graphics = overlay.Create(area.Left, area.Top, area.Width, area.Height) };
+                Container.PaintOverlayArea(overlayGraphics, area.Left, area.Top, area.Right - 1, area.Bottom - 1);
+                overlay.Dispose();
+                overlayPicture = recorder.EndRecording();
             }
 
-            canvas.Restore();
+            frame = new RecordedPaint(deviceWidth, deviceHeight, fresh, primaryPicture, device, overlayPicture, showPrimary: false);
+        }
+        else
+        {
+            frame = new RecordedPaint(deviceWidth, deviceHeight, fresh, null, SKRect.Empty, null, showPrimary: true);
         }
 
-        return shown.Snapshot();
+        Container.RecordPaintTime((int)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+
+        return frame;
     }
 
-    /// <summary>The secondary buffer as it is (for tests: what <see cref="ShowCopy"/> must match).</summary>
-    internal SKImage SecondarySnapshot() => _secondary!.Snapshot();
-
-    private static SKRectI Union(SKRectI first, SKRectI second)
-    {
-        if (first.IsEmpty)
-        {
-            return second;
-        }
-
-        if (second.IsEmpty)
-        {
-            return first;
-        }
-
-        first.Union(second);
-
-        return first;
-    }
+    /// <summary>
+    /// The frames' buffers were lost (a new graphics card context): the next frame paints everything. Any thread (the
+    /// caller asks for that frame).
+    /// </summary>
+    public void RestartRecording() => _restartRecording = true;
 
     public void Dispose() => DropBuffers();
 }

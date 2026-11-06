@@ -278,8 +278,13 @@ brings up the keyboard. `?mobile=1` gives a desktop browser the touch layout, an
 For phones, run the server's Release build (`dotnet run -c Release --project src/Server -- --Database:Provider Sqlite`,
 or publish it). Release builds of the browser client are compiled ahead of time to WebAssembly, which takes a few
 minutes and makes the download about 7 MB bigger, and they run several times faster than the interpreted Debug build:
-a phone needs it to keep up. The client paints its own pixels (the browser's graphics card only shows them), at no
-more than twice the page's size on a touch screen.
+a phone needs it to keep up.
+
+**Rendering.** Every window is drawn on the graphics card (WebGL in a browser, the platform's graphics API on the
+desktop): the client records what each frame paints, the parts that changed, as drawing commands, and the
+render thread plays them into the window's buffers on the graphics card. The pixels are the same as drawing in
+memory, which is what happens when there's no graphics card to use (the tests, or a browser without WebGL; a touch
+screen then paints at no more than twice the page's size).
 
 At the table, with your finger:
 
