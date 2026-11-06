@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
 
@@ -10,6 +11,7 @@ namespace YPool.Server.Tests;
 internal sealed class TestClient
 {
     private readonly ManualScheduler _scheduler;
+    private readonly MessageText _text = new();
     private int _read;
 
     public TestClient(Lobby lobby, ManualScheduler scheduler, string room = "beginner_lounge", string ip = "127.0.0.1")
@@ -24,53 +26,46 @@ internal sealed class TestClient
     public ClientSession Session { get; }
 
     public void Login(string name, string token = "token", string agent = "test-agent") =>
-        Send(writer =>
-        {
-            writer.WriteByte(0);
-            writer.WriteString($"id={name}");
-            writer.WriteString(token);
-            writer.WriteString(agent);
-            writer.WriteString("us");
-        });
+        Send(new ClientMessage.Login($"id={name}", token, agent, "us"));
 
-    public void Send(Action<JavaDataWriter> write)
+    /// <summary>Sends a message as the client would (encoded, then decoded by the session).</summary>
+    public void Send(ClientMessage message) => SendBytes(message.ToArray());
+
+    /// <summary>Sends whatever bytes (to see what the server makes of a malformed message).</summary>
+    public void SendBytes(byte[] message)
     {
-        var writer = new JavaDataWriter();
-        write(writer);
-        Session.Receive(writer.ToArray());
+        Session.Receive(message);
         _scheduler.RunPending();
     }
 
-    /// <summary>A room command: command byte then its body.</summary>
-    public void Command(char command, Action<JavaDataWriter>? body = null) => Send(writer =>
-    {
-        writer.WriteByte(command);
-        body?.Invoke(writer);
-    });
-
-    /// <summary>A table command: <c>'+' table command body</c>.</summary>
-    public void TableCommand(int table, int command, Action<JavaDataWriter>? body = null) => Send(writer =>
-    {
-        writer.WriteByte('+');
-        writer.WriteByte(table);
-        writer.WriteByte(command);
-        body?.Invoke(writer);
-    });
-
     /// <summary>Messages received since the last call.</summary>
-    public List<byte[]> Drain()
+    public List<byte[]> Drain() => DrainBoth().Messages;
+
+    /// <summary>
+    /// The messages received since the last drain, as the lines of the legacy messages they stand for (see
+    /// <see cref="MessageText"/>).
+    /// </summary>
+    public List<string> DrainLines() => DrainBoth().Lines;
+
+    // Every message is described as it is drained (the description follows the channel's state).
+    private (List<byte[]> Messages, List<string> Lines) DrainBoth()
     {
-        var result = Link.Sent.Skip(_read).ToList();
+        var messages = Link.Sent.Skip(_read).ToList();
         _read = Link.Sent.Count;
 
-        return result;
+        return (messages, messages.SelectMany(message => _text.Current(message)).ToList());
     }
 
-    /// <summary>Texts of the alerts (<c>'a'</c>) received since the last drain.</summary>
-    public List<string> Alerts() => Drain().Where(message => message[0] == 'a').Select(message => new JavaDataReader(message.AsMemory(1)).ReadString()).ToList();
+    /// <summary>Texts of the alerts received since the last drain.</summary>
+    public List<string> Alerts() => Drain().Where(message => Is(message, ServerMessageId.Alert)).Select(message => Reader(message).ReadString()).ToList();
 
-    public static bool IsRoomMessage(byte[] message, char command) => message.Length > 0 && message[0] == command;
+    public static bool Is(byte[] message, ServerMessageId id) => message.Length > 0 && message[0] == (byte)id;
 
-    public static bool IsTableMessage(byte[] message, int table, int command) =>
-        message.Length >= 3 && message[0] == '=' && message[1] == table && (sbyte)message[2] == (sbyte)command;
+    public static bool IsTable(byte[] message, int table, ServerMessageId id) => message.Length >= 2 && message[0] == (byte)id && message[1] == table;
+
+    /// <summary>A reader at a room message's first field.</summary>
+    public static WireReader Reader(byte[] message) => new(message.AsMemory(1));
+
+    /// <summary>A reader at a table message's first field (after the table's number).</summary>
+    public static WireReader TableReader(byte[] message) => new(message.AsMemory(2));
 }

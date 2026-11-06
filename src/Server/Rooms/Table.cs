@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using YPool.Common.Games;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 using YPool.Data;
 
@@ -70,15 +71,18 @@ public abstract class Table : IGameHandler
     public bool IsHost(ClientSession id) => id.Name == _host;
 
     /// <summary>Sends <paramref name="message"/> to everyone at the table (sending never changes who is at it).</summary>
-    protected void BroadcastTable(ReadOnlyMemory<byte> message)
+    protected void BroadcastTable(ServerMessage message)
     {
+        var bytes = message.Span;
+
         foreach (var id in _ids)
         {
-            id.Send(message);
+            id.Send(bytes);
         }
     }
 
-    protected Message Header(int command) => Message.Table(Number, command);
+
+    protected ServerMessage Header(ServerMessageId id) => ServerMessage.Create(id, Number);
 
     // ---- lifecycle ----
 
@@ -107,7 +111,11 @@ public abstract class Table : IGameHandler
                 return true;
             }
 
-            Room.Broadcast(Room.MakeTableMessage(Number, properties, false));
+            using (var made = Room.MakeTableMessage(Number, properties))
+            {
+                Room.Broadcast(made);
+            }
+
 
             JoinId(host);
 
@@ -138,7 +146,11 @@ public abstract class Table : IGameHandler
         IsFree = true;
         _privacy = 0;
 
-        Room.Broadcast(Room.DoneTableMessage(Number));
+        using (var done = Room.DoneTableMessage(Number))
+        {
+            Room.Broadcast(done);
+        }
+
 
         _host = null;
         _bootedNames.Clear();
@@ -215,15 +227,13 @@ public abstract class Table : IGameHandler
                 continue;
             }
 
-            BroadcastTable(StandMessage(seat));
-            Room.Broadcast(Room.SeatMessage(Number, seat, ""));
+            BroadcastStand(seat);
         }
 
         if (nextHost is not null)
         {
             _host = nextHost;
-            var change = ChangeHostMessage(_host);
-            BroadcastTable(change);
+            BroadcastHost(_host);
         }
     }
 
@@ -267,7 +277,10 @@ public abstract class Table : IGameHandler
         _ids.Add(id);
         id.Tables.Add(this);
 
-        Room.Broadcast(Room.JoinTableMessage(name, Number));
+        using (var joined = Room.JoinTableMessage(name, Number))
+        {
+            Room.Broadcast(joined);
+        }
 
         _invitedNames.Remove(name);
         _host ??= name;
@@ -276,11 +289,16 @@ public abstract class Table : IGameHandler
         {
             if (Sits[i] is { } sit)
             {
-                id.Send(SitMessage(i, sit.Avatar, sit.Name!));
+                using var sat = SitMessage(i, sit.Avatar, sit.Name!);
+                id.Send(sat);
             }
         }
 
-        id.Send(ChangeHostMessage(_host));
+        using (var host = Header(ServerMessageId.Host).Text(_host))
+        {
+            id.Send(host);
+        }
+
         DoUpdateGame(id);
 
         return true;
@@ -304,7 +322,10 @@ public abstract class Table : IGameHandler
         _ids.Remove(id);
         id.Tables.Remove(this);
 
-        Room.Broadcast(Room.LeaveTableMessage(id.Name!, Number));
+        using (var left = Room.LeaveTableMessage(id.Name!, Number))
+        {
+            Room.Broadcast(left);
+        }
 
         if (_ids.Count == 0)
         {
@@ -313,7 +334,7 @@ public abstract class Table : IGameHandler
         else if (IsHost(id))
         {
             _host = _ids[0].Name;
-            BroadcastTable(ChangeHostMessage(_host!));
+            BroadcastHost(_host!);
         }
 
         return true;
@@ -321,33 +342,51 @@ public abstract class Table : IGameHandler
 
     // ---- messages ----
 
-    private byte[] StandMessage(int seat) => Header('d').Byte(seat).ToArray();
+    /// <summary>A seat emptied: the table and the room are told.</summary>
+    private void BroadcastStand(int seat)
+    {
+        using (var stood = Header(ServerMessageId.Stood).Byte(seat))
+        {
+            BroadcastTable(stood);
+        }
 
-    private byte[] ChangeHostMessage(string host) => Header('5').Text(host).ToArray();
+        using var empty = Room.SeatMessage(Number, seat, "");
+        Room.Broadcast(empty);
+    }
 
-    private byte[] SitMessage(int seat, byte avatar, string name) => Header('t').Byte(seat).Byte(avatar).Text(name).ToArray();
+    private void BroadcastHost(string host)
+    {
+        using var message = Header(ServerMessageId.Host).Text(host);
+        BroadcastTable(message);
+    }
 
-    private byte[] SitBeginMessage(int seat) => Header('9').Byte(seat).ToArray();
+    private ServerMessage SitMessage(int seat, byte avatar, string name) => Header(ServerMessageId.Sat).Byte(seat).Byte(avatar).Text(name);
 
-    protected void TableLog(string message) => BroadcastTable(Header('1').Text(message).ToArray());
+    private ServerMessage SitBeginMessage(int seat) => Header(ServerMessageId.SitBegin).Byte(seat);
 
-    internal void DoChangeAvatar(int seat, byte avatar) => BroadcastTable(Header('8').Byte(seat).Byte(avatar).ToArray());
+    private void BroadcastSitBegin(int seat)
+    {
+        using var message = SitBeginMessage(seat);
+        BroadcastTable(message);
+    }
 
-    /// <summary>The full game state for a new watcher.</summary>
+    protected void TableLog(string message)
+    {
+        using var log = Header(ServerMessageId.TableLog).Text(message);
+        BroadcastTable(log);
+    }
+
+    internal void DoChangeAvatar(int seat, byte avatar)
+    {
+        using var message = Header(ServerMessageId.SeatAvatar).Byte(seat).Byte(avatar);
+        BroadcastTable(message);
+    }
+
+    /// <summary>The full game state for a new watcher, and how many games the table has finished.</summary>
     protected void SendGameState(ClientSession id, Game game)
     {
-        var message = Header('a').Data(game).Int(_finishedGameCount);
-
-        if (CurrentGameLogEntry is not null)
-        {
-            message.Bool(true).Data(CurrentGameLogEntry);
-        }
-        else
-        {
-            message.Bool(false);
-        }
-
-        id.Send(message.ToArray());
+        using var message = Header(ServerMessageId.GameState).Data(game).Int(_finishedGameCount);
+        id.Send(message);
     }
 
     protected virtual void DoUpdateGame(ClientSession id)
@@ -363,72 +402,65 @@ public abstract class Table : IGameHandler
 
     // ---- commands ----
 
-    /// <summary>A table command (<paramref name="command"/> is the signed command byte).</summary>
-    internal virtual void ParseData(ClientSession id, int command, JavaDataReader input)
+    /// <summary>A command to this table.</summary>
+    internal virtual void Handle(ClientSession id, ClientMessage.TableCommand command)
     {
         switch (command)
         {
-            case '0': // lost focus
-            case '1': // got focus
+            case ClientMessage.Focus focus:
                 var seat = SeatOf(id);
 
                 if (seat >= 0)
                 {
-                    DoFocus(id, seat, command == '1');
+                    DoFocus(id, seat, focus.Focused);
                 }
 
                 break;
-            case 'A': // robot
+            case ClientMessage.Robot:
                 Room.Alert(id, "Bots not allowed for this game.");
                 break;
-            case 'B': // start game
+            case ClientMessage.StartGame:
                 DoStartGame(id);
                 break;
-            case 'C': // chat
-                DoChat(id, input.ReadString());
+            case ClientMessage.TableChat chat:
+                DoChat(id, chat.Text);
                 break;
-            case 'D': // stand
+            case ClientMessage.Stand:
                 DoStand(id);
                 break;
-            case 'Q': // boot
-                DoBoot(id, input.ReadString());
+            case ClientMessage.Boot boot:
+                DoBoot(id, boot.Name);
                 break;
-            case 'T': // sit
-                DoSit(id, input.ReadByte());
+            case ClientMessage.Sit sit:
+                DoSit(id, sit.Seat);
                 break;
-            case 'X': // cancel response
-                var accept = input.ReadBoolean();
-                var save = input.ReadBoolean();
-
+            case ClientMessage.CancelResponse response:
                 if (SeatOf(id) >= 0)
                 {
-                    DoCancelResponse(id, accept, save, id.Name!);
+                    DoCancelResponse(id, response.Accept, response.Save, id.Name!);
                 }
 
                 break;
-            case '^': // invite
-                DoInvite(id, input.ReadString());
+            case ClientMessage.Invite invite:
+                DoInvite(id, invite.Name);
                 break;
-            case '{': // resign
-                DoResign(input.ReadByte());
+            case ClientMessage.Resign resign:
+                DoResign(resign.Seat);
                 break;
-            case '%': // privacy
-                DoChangeTablePrivacy(id, input.ReadByte());
+            case ClientMessage.Privacy privacy:
+                DoChangeTablePrivacy(id, privacy.Level);
                 break;
-            case '(': // "notify empty time per move": ignored
-                break;
-            case '!': // cancel request
-                var saveRequest = input.ReadBoolean();
+            case ClientMessage.CancelRequest request:
                 var requester = SeatOf(id);
 
                 if (requester >= 0)
                 {
-                    DoCancelRequest(id, requester, saveRequest);
+                    DoCancelRequest(id, requester, request.Save);
                 }
 
                 break;
             default:
-                throw new InvalidDataException($"Illegal table command: {command} ({(char)(command & 0xff)})");
+                throw new InvalidDataException($"Illegal table command: {command.Id}");
         }
     }
 
@@ -439,7 +471,8 @@ public abstract class Table : IGameHandler
             return;
         }
 
-        BroadcastTable(Header('2').Byte(seat).Bool(focused).ToArray());
+        using var message = Header(ServerMessageId.Focus).Byte(seat).Bool(focused);
+        BroadcastTable(message);
     }
 
     private bool DoChat(ClientSession id, string message)
@@ -455,13 +488,14 @@ public abstract class Table : IGameHandler
         }
 
         var name = id.Name!;
-        var packet = Header('c').Text(name).Text(message).ToArray();
+        using var packet = Header(ServerMessageId.TableChat).Text(name).Text(message);
+        var bytes = packet.Span;
 
         foreach (var other in _ids)
         {
             if (!other.IsIgnored(name))
             {
-                other.Send(packet);
+                other.Send(bytes);
             }
         }
 
@@ -522,9 +556,13 @@ public abstract class Table : IGameHandler
         Sits[seat] = id;
         RefreshStartedPlayerReference(id);
 
-        Room.Broadcast(Room.SeatMessage(Number, seat, name));
+        using (var seatTaken = Room.SeatMessage(Number, seat, name))
+        {
+            Room.Broadcast(seatTaken);
+        }
 
-        BroadcastTable(SitMessage(seat, id.Avatar, name));
+        using var sat = SitMessage(seat, id.Avatar, name);
+        BroadcastTable(sat);
 
         return true;
     }
@@ -539,9 +577,7 @@ public abstract class Table : IGameHandler
         }
 
         Sits[seat] = null;
-        BroadcastTable(StandMessage(seat));
-
-        Room.Broadcast(Room.SeatMessage(Number, seat, ""));
+        BroadcastStand(seat);
 
         return true;
     }
@@ -576,7 +612,7 @@ public abstract class Table : IGameHandler
 
             _sitState[i] = true;
             mySeat = i;
-            BroadcastTable(SitBeginMessage(mySeat));
+            BroadcastSitBegin(mySeat);
         }
 
         if (allSeated && mySeat != -1)
@@ -586,8 +622,8 @@ public abstract class Table : IGameHandler
                 DoStart();
                 game.SetRunning(true);
                 Array.Clear(_sitState);
-                var begin = Header('b').ToArray();
-                var noneReady = SitBeginMessage(-1);
+                using var begin = Header(ServerMessageId.Begin);
+                using var noneReady = SitBeginMessage(-1);
 
                 foreach (var other in _ids)
                 {
@@ -601,7 +637,7 @@ public abstract class Table : IGameHandler
             return false;
         }
 
-        BroadcastTable(SitBeginMessage(-1));
+        BroadcastSitBegin(-1);
 
         return false;
     }
@@ -618,7 +654,8 @@ public abstract class Table : IGameHandler
             return;
         }
 
-        BroadcastTable(Header('=').Byte(seat).Bool(save).ToArray());
+        using var message = Header(ServerMessageId.CancelRequested).Byte(seat).Bool(save);
+        BroadcastTable(message);
     }
 
     private void DoCancelResponse(ClientSession id, bool accept, bool save, string name)
@@ -636,7 +673,8 @@ public abstract class Table : IGameHandler
         // The original never implemented refusing a cancel request.
         if (accept)
         {
-            BroadcastTable(Header('x').Bool(save).Text(name).ToArray());
+            using var message = Header(ServerMessageId.Cancelled).Bool(save).Text(name);
+            BroadcastTable(message);
         }
     }
 
@@ -669,7 +707,12 @@ public abstract class Table : IGameHandler
         }
 
         game.DoResign(seat);
-        BroadcastTable(Header('[').Byte(seat).ToArray());
+
+        using (var message = Header(ServerMessageId.Resigned).Byte(seat))
+        {
+            BroadcastTable(message);
+        }
+
 
         return true;
     }

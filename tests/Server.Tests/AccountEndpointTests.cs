@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using YPool.Common.Protocol;
-using YPool.Common.Protocol.Wire;
+using YPool.Common.Protocol.Messages;
 using YPool.Data.Tests;
 
 namespace YPool.Server.Tests;
@@ -107,16 +107,10 @@ public abstract class AccountEndpointTests<TFixture>(TFixture database) : IClass
             var open = (await client.NextAsync()).Control;
             Assert.Equal((ControlMessageId.Opened, "beginner_lounge"), (open.Id, open.Text));
             await client.NextAsync(); // banner
-            var login = new JavaDataWriter();
-            login.WriteByte(0);
-            login.WriteString("id=tcpuser");
-            login.WriteString(token);
-            login.WriteString("agent");
-            login.WriteString("us");
-            await client.DataAsync(open.Port, login.WrittenSpan);
+            await client.DataAsync(open.Port, new ClientMessage.Login("id=tcpuser", token, "agent", "us").ToArray());
             var reply = await client.NextAsync();
-            var welcomed = !reply.IsControl && reply.Payload[0] == 0
-                && new JavaDataReader(reply.Payload.AsMemory(1)).ReadString() == "tcpuser";
+            var welcomed = !reply.IsControl && TestClient.Is(reply.Payload, ServerMessageId.LoggedIn)
+                && TestClient.Reader(reply.Payload).ReadString() == "tcpuser";
             Assert.Equal(accepted, welcomed);
         }
     }

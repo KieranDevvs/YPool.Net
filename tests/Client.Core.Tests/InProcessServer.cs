@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using YPool.Client.Core.Room;
 using YPool.Common.Numerics;
+using YPool.Common.Protocol.Messages;
+using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
 using YPool.Server.Tests;
 
@@ -51,13 +53,15 @@ internal sealed class InProcessServer
         /// <summary>Everything this client sent, with the client time.</summary>
         public List<(long TimeMs, byte[] Message)> Sent { get; } = [];
 
-        /// <summary>Table commands this client sent to <paramref name="table"/> (the byte after <c>'+' table</c>).</summary>
-        public IEnumerable<(long TimeMs, byte[] Message)> TableCommands(int table, int command) =>
-            Sent.Where(sentMessage => sentMessage.Message.Length >= 3 && sentMessage.Message[0] == '+' && sentMessage.Message[1] == table && sentMessage.Message[2] == (byte)command);
+        /// <summary>The messages of type <typeparamref name="T"/> this client sent, with the client time.</summary>
+        public IEnumerable<(long TimeMs, T Message)> Commands<T>()
+            where T : ClientMessage =>
+            Sent.Select(sent => (sent.TimeMs, Message: ClientMessage.Read(sent.Message))).Where(sent => sent.Message is T).Select(sent => (sent.TimeMs, (T)sent.Message));
 
-        /// <summary>Table messages the server sent this client (<c>'=' table command …</c>).</summary>
-        public IEnumerable<byte[]> Received(int table, int command) => Link.Sent.Where(message =>
-            message.Length >= 3 && message[0] == '=' && message[1] == table && message[2] == (byte)command);
+        /// <summary>Table messages <paramref name="id"/> the server sent this client about <paramref name="table"/>: their fields, after the table's number.</summary>
+        public IEnumerable<WireReader> Received(int table, ServerMessageId id) => Link.Sent
+            .Where(message => message.Length >= 2 && message[0] == (byte)id && message[1] == table)
+            .Select(message => new WireReader(message.AsMemory(2)));
     }
 
     /// <param name="name">The account (created with token <c>tok-name</c> unless it already exists).</param>

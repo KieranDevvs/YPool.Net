@@ -227,7 +227,6 @@ public class ProtocolScenarioTests
         });
         Step("statuses and error reports", () =>
         {
-            Room("alice").SendStatus("RESOLUTION 1024x768");
             Room("bob").ReportError("something broke é");
         });
         Step("a late arrival sees everyone", () => Join("carol"));

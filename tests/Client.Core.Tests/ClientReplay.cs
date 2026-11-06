@@ -68,16 +68,10 @@ internal sealed class ClientReplay
         var agent = loginReader.ReadString();
         var internationalCode = loginReader.ReadString();
 
-        var resolution = c2s.Select(frame => Utf(frame.Frame.Payload.ToArray(), 1, '~')).FirstOrDefault(text => text?.StartsWith("RESOLUTION ", StringComparison.Ordinal) == true);
-        var precision = c2s.Select(frame => frame.Frame.Payload.ToArray()).Where(payload => payload.Length > 3 && payload[0] == '+' && payload[2] == 0x9f)
-            .Select(payload => new JavaDataReader(payload.AsMemory(3)).ReadString()).FirstOrDefault();
-
         var options = new ClientOptions
         {
             InternationalCode = internationalCode,
             ReportedAgent = agent,
-            ScreenSizeStatus = resolution?["RESOLUTION ".Length..],
-            PrecisionReport = precision,
         };
         Room = new RoomClient(yport, new GameCredentials(cookie, token), message => Actual.Add(new Sent(_now, message)), options);
         Room.JoinedTable += table =>
@@ -92,22 +86,18 @@ internal sealed class ClientReplay
             table.ShotStarted += _ => _stopped = false;
         };
 
-        foreach (var frame in c2s)
+        // What the original client sent, as the messages it means (what the game protocol no longer carries, the
+        // statuses, self-test, shot reports and clock notices the servers ignored, isn't expected).
+        for (var i = 0; i < c2s.Count; i++)
         {
-            var payload = frame.Frame.Payload.ToArray();
-
-            if (payload[0] == '~' && Utf(payload, 1, '~')!.StartsWith("ENDAD", StringComparison.Ordinal))
+            if (LegacyCommands.Translate(c2s[i].Frame.Payload, login: i == 0) is { } expected)
             {
-                continue; // advertising status: the C# client has no ads
+                Expected.Add(expected.ToArray());
             }
-
-            if (IsShotReport(payload))
-            {
-                continue; // timing-dependent: checked separately (see ShotReports)
-            }
-
-            Expected.Add(payload);
         }
+
+        // The recorded server's messages, as the game protocol's.
+        var translator = new LegacyServerMessages();
 
         // Server messages first when both happen in the same millisecond: client actions react to what arrived. Aim
         // updates are throttled by the client's timer (at most once a second, but the original's timer caught up in
@@ -141,7 +131,10 @@ internal sealed class ClientReplay
                     }
                 }
 
-                Room.Receive(entry.Frame.Frame.Payload);
+                foreach (var message in translator.Translate(entry.Frame.Frame.Payload))
+                {
+                    Room.Receive(message);
+                }
             }
             else
             {
@@ -152,17 +145,6 @@ internal sealed class ClientReplay
         AdvanceTo(_now + 10_000);
     }
 
-    private static bool IsAimUpdate(CapturedFrame frame)
-    {
-        var payload = frame.Frame.Payload.Span;
-        return payload.Length >= 3 && payload[0] == '+' && (payload[2] == 0x80 || payload[2] == 0x81);
-    }
-
-    /// <summary>
-    /// <c>0x85</c>, the client's own view of a finished shot. It is only sent if the local simulation settles before
-    /// the server's result arrives, a race the replay can't reproduce exactly, so these are compared separately.
-    /// </summary>
-    public static bool IsShotReport(byte[] payload) => payload.Length >= 3 && payload[0] == '+' && payload[2] == 0x85;
 
     private void AdvanceTo(long time)
     {
@@ -177,8 +159,6 @@ internal sealed class ClientReplay
         Room.SetTime(time);
     }
 
-    private static string? Utf(byte[] payload, int at, char command) =>
-        payload.Length > at + 1 && payload[0] == command ? new JavaDataReader(payload.AsMemory(at)).ReadString() : null;
 
     /// <summary>Replays one recorded client message through the C# client's API.</summary>
     private void Act(byte[] payload)
@@ -278,15 +258,13 @@ internal sealed class ClientReplay
         switch (unchecked((byte)command))
         {
             case 0x80:
-                var cue = new CueState();
-                cue.Read(reader);
-                table.SetCue(cue);
+                reader.ReadInt(); // the legacy layout's constant 20
+                table.SetCue(new CueState { TipX = reader.ReadInt(), TipY = reader.ReadInt(), OffsetX = reader.ReadInt(), OffsetY = reader.ReadInt(), Power = reader.ReadInt() });
                 table.FlushAimNow();
                 return;
             case 0x81:
-                var english = new EnglishState();
-                english.Read(reader);
-                table.SetEnglish(english);
+                reader.ReadInt(); // the legacy layout's constant 8
+                table.SetEnglish(new EnglishState { X = reader.ReadInt(), Y = reader.ReadInt() });
                 table.FlushAimNow();
                 return;
             case 0x82:

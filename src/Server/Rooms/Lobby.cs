@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using YPool.Common.Protocol.Wire;
+using YPool.Common.Protocol.Messages;
 using YPool.Data;
 using YPool.Server.Persistence;
 
@@ -87,7 +87,8 @@ public sealed class Lobby
 
         var link = createLink(room.Index);
         var session = new ClientSession(this, room, link);
-        session.Send(Message.Raw().Text("GAMES").Text(_options.RoomVersion).Text(_options.TableVersion).ToArray());
+        using var ready = ServerMessage.Create(ServerMessageId.RoomReady);
+        session.Send(ready);
 
         return session;
     }
@@ -156,17 +157,17 @@ public sealed class Lobby
     }
 
     /// <summary>
-    /// Legacy login (first message on a room channel): byte, cookie <c>id=&lt;name&gt;</c>, session token, agent
-    /// (with the client hash), language. Checks the account and token, loads the profile, refuses banned players,
-    /// then replies <c>0 + name</c> and enters the room.
+    /// The login (the first message on a room channel): cookie <c>id=&lt;name&gt;</c>, session token, agent (with
+    /// the client hash), language. Checks the account and token, loads the profile, refuses banned players, then
+    /// replies with the name and enters the room.
     /// </summary>
-    internal void HandleLogin(ClientSession session, JavaDataReader input)
+    internal void HandleLogin(ClientSession session, ClientMessage message)
     {
-        input.ReadByte();
-        var cookie = input.ReadString();
-        var token = input.ReadString();
-        var agent = input.ReadString();
-        var internationalCode = input.ReadString();
+        if (message is not ClientMessage.Login (var cookie, var token, var agent, var internationalCode))
+        {
+            throw new System.IO.InvalidDataException($"Expected the login, got {message.Id}");
+        }
+
         session.Cookie = cookie;
         session.InternationalCode = internationalCode;
         var room = session.Room!;
@@ -283,7 +284,11 @@ public sealed class Lobby
             return;
         }
 
-        session.Send(Message.Raw().Byte(0).Text(name).ToArray());
+        using (var loggedIn = ServerMessage.Create(ServerMessageId.LoggedIn).Text(name))
+        {
+            session.Send(loggedIn);
+        }
+
         room.AddId(session, data.Preferences);
         session.State = 1;
         session.ResumeInput();

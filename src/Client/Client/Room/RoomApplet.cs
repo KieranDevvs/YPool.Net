@@ -594,7 +594,6 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         roomClient.AvatarChanged += player => { if (GetId(player.Name) is { } id) { DoChangeAvatar(player.Avatar, id); } };
         roomClient.TablePrivacyChanged += table => DoChangeTablePrivacy(table.Number, table.Privacy);
         roomClient.Booted += CloseTable;
-        roomClient.ShowOptionsRequested += DoShowOptions;
         roomClient.SeatChanged += (table, seat, name) => DoIdSit(table.Number, seat, name);
         roomClient.PlayerLeft += player => { if (GetId(player.Name) is { } id) { DoIdExit(id); } };
         roomClient.InvitationDeclined += (player, reason) => { if (GetId(player.Name) is { } id) { DoDeclineInvite(id, reason); } };
@@ -604,7 +603,6 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         roomClient.PrivateMessage += DoPrivateChat;
         roomClient.IgnoredAdded += DoIgnore;
         roomClient.InstantMessagesFromFriendsOnlyChanged += DoInstantMessagesFromFriendsOnly;
-        roomClient.TablePropertiesChanged += table => DoChangeTableProperties(table.Number, table.Properties);
         roomClient.PreferenceChanged += (key, value) =>
         {
             IdProperties[key] = value;
@@ -612,7 +610,6 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         };
         roomClient.Invited += (table, player) => { if (GetId(player.Name) is { } id) { ActionInvite(table.Number, id); } };
         roomClient.RatingChanged += player => { if (GetId(player.Name) is { } id) { DoChangeRating(id, player.Rating); } };
-        roomClient.GameRunningPrompt += DoGameRunning;
         roomClient.JoinedTable += OnJoinedTable;
         roomClient.LeftTable += OnLeftTable;
     }
@@ -677,16 +674,6 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         (table.YahooTable as IRoomTableWindow)?.NotifyChangePrivacy(value);
     }
 
-    private void DoChangeTableProperties(int number, IReadOnlyDictionary<string, string> properties)
-    {
-        if (Closed || Tables[number] is not { } table)
-        {
-            return;
-        }
-
-        TableList.NotifyChangeProperties(table, properties);
-        (table.YahooTable as IRoomTableWindow)?.NotifyChangeProperties(properties);
-    }
 
     private void DoChat(Id id, string message)
     {
@@ -947,7 +934,6 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
             + $"{LookupString(TextId.NetDelaySecondsAndMyDelay)}{Formater.FormatFloat(myDelay, 1000)}{LookupString(TextId.NetDelaySeconds)}");
     }
 
-    private void DoShowOptions() => OptionsDialogBox.Show();
 
     private void DoSystemMessage(string line)
     {
@@ -966,10 +952,8 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
 
             if (GetParameter("follow") is { } follow)
             {
-                SendStatus("GAMEPROWLER FOLLOW");
                 Watch(follow);
             }
-            // RESOLUTION is sent by RoomClient (ClientOptions.ScreenSizeStatus).
         }
     }
 
@@ -1414,7 +1398,6 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         Ping(frame.IdName);
     }
 
-    public void SendStatus(string status) => RoomClient?.SendStatus(status);
 
     public void SetInstantMessagesFromFriendsOnly(bool on)
     {
@@ -1691,13 +1674,6 @@ public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHand
         }
     }
 
-    private void DoGameRunning(int number, string message)
-    {
-        if (!Closed)
-        {
-            new YesNoDialog(this, Container, message, this, number).Show();
-        }
-    }
 
     /// <summary>Invite (table &lt; 256) or boot (table + 256) the player with that caption.</summary>
     public void InviteOrBoot(string caption, int table)

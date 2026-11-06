@@ -68,6 +68,4 @@ public static class HostServices
         return memory.ToArray();
     }
 
-    /// <summary>The screen size as the client reports it to the server: <c>1024x768</c>.</summary>
-    public static string ScreenSizeStatus(int width, int height) => $"{width}x{height}";
 }

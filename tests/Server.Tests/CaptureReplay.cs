@@ -17,6 +17,7 @@ internal sealed class CaptureReplay
     public static readonly DateTimeOffset CaptureStart = new(2026, 10, 24, 23, 12, 43, TimeSpan.Zero);
 
     private readonly Dictionary<int, Dictionary<int, ClientSession>> _ports = [];
+    private readonly HashSet<(int Connection, int Port)> _loggedIn = [];
     private long _nextTick = 15;
 
     public CaptureReplay(FakePersistence database)
@@ -38,7 +39,7 @@ internal sealed class CaptureReplay
 
     public long NowMilliseconds { get; private set; }
 
-    /// <summary>Messages the server sent, per capture connection, in order.</summary>
+    /// <summary>Messages the server sent (in the game protocol), per capture connection, in order.</summary>
     public Dictionary<int, List<byte[]>> Sent { get; } = [];
 
     /// <summary>Port open replies (connection, port) and failures.</summary>
@@ -99,7 +100,14 @@ internal sealed class CaptureReplay
                 break;
             case FrameKind.Data:
             case FrameKind.LargeData:
-                ports[frame.Port].Receive(frame.Payload.ToArray());
+                // The recording's messages are in the legacy layout: delivered as the messages they mean.
+                var login = _loggedIn.Add((connection, frame.Port));
+
+                if (LegacyCommands.Translate(frame.Payload, login) is { } message)
+                {
+                    ports[frame.Port].Receive(message);
+                }
+
                 break;
             case FrameKind.Exit:
                 foreach (var portSession in ports.Values)
@@ -136,7 +144,7 @@ internal sealed class CaptureReplay
 
         public string RemoteAddress => "127.0.0.1";
 
-        public void Send(ReadOnlyMemory<byte> message)
+        public void Send(ReadOnlySpan<byte> message)
         {
             if (!_closed)
             {

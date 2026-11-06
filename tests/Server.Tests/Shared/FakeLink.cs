@@ -13,7 +13,7 @@ internal sealed class FakeLink(string remoteAddress = "127.0.0.1") : IClientLink
 
     public string RemoteAddress => remoteAddress;
 
-    public void Send(ReadOnlyMemory<byte> message) => Sent.Add(message.ToArray());
+    public void Send(ReadOnlySpan<byte> message) => Sent.Add(message.ToArray());
 
     public void Close() => Closed = true;
 }

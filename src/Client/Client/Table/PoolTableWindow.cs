@@ -324,9 +324,6 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         client.FocusChanged += focus;
         _unsubscribe.Add(() => client.FocusChanged -= focus);
 
-        Action<string, bool> voice = DoVoice;
-        client.Voice += voice;
-        _unsubscribe.Add(() => client.Voice -= voice);
 
         On<string>(DoChangeHost, handler => client.HostChanged += handler, handler => client.HostChanged -= handler);
         On<string>(message => LogMessage(message, RgbColor.Blue), handler => client.TableMessage += handler, handler => client.TableMessage -= handler);
@@ -953,22 +950,6 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         UpdateSitButtons();
     }
 
-    private void DoVoice(string name, bool on)
-    {
-        if (_tableControlContainer is not { } container || GetId(name) is not { } id || container.IdList.Find(id.Caption, 0) is not { } item)
-        {
-            return;
-        }
-
-        if (on)
-        {
-            container.IdList.PutComponent(new YahooImage(Applet.VoiceImage), item, 0, 0);
-        }
-        else
-        {
-            container.IdList.RemoveComponent(item, 0, 0);
-        }
-    }
 
     /// <summary>Refreshes every seat.</summary>
     private void RefreshSeats()

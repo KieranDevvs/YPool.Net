@@ -14,7 +14,7 @@ namespace YPool.Server.Rooms;
 /// </summary>
 public sealed class GameLoop : IGameScheduler, IDisposable
 {
-    private readonly BlockingCollection<Action> _queue = new();
+    private readonly BlockingCollection<WorkItem> _queue = new();
     private readonly ILogger _log;
     private readonly TimeSpan _tick;
     private Action? _onTick;
@@ -51,17 +51,37 @@ public sealed class GameLoop : IGameScheduler, IDisposable
         _thread.Start();
     }
 
-    public void Post(Action work)
+    public void Post(Action work) => Enqueue(new WorkItem(work, null, 0, null));
+
+    public void Post(IGameWork work, int argument, object? state) => Enqueue(new WorkItem(null, work, argument, state));
+
+    private void Enqueue(WorkItem item)
     {
         if (!_queue.IsAddingCompleted)
         {
             try
             {
-                _queue.Add(work);
+                _queue.Add(item);
             }
             catch (InvalidOperationException)
             {
                 // Shutting down.
+            }
+        }
+    }
+
+    /// <summary>Either a closure or a work object with its argument (stored by value: posting one allocates nothing).</summary>
+    private readonly record struct WorkItem(Action? Action, IGameWork? Work, int Argument, object? State)
+    {
+        public void Run()
+        {
+            if (Action is not null)
+            {
+                Action();
+            }
+            else
+            {
+                Work!.Run(Argument, State);
             }
         }
     }
@@ -111,7 +131,7 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
             if (now >= nextTick)
             {
-                RunSafely(_onTick);
+                RunSafely(new WorkItem(_onTick, null, 0, null));
                 nextTick += _tick;
 
                 // After a stall, don't try to catch up with a burst of ticks.
@@ -132,9 +152,9 @@ public sealed class GameLoop : IGameScheduler, IDisposable
         }
     }
 
-    private void RunSafely(Action? work)
+    private void RunSafely(WorkItem work)
     {
-        if (work is null)
+        if (work.Action is null && work.Work is null)
         {
             return;
         }
@@ -143,7 +163,7 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
         try
         {
-            work();
+            work.Run();
         }
         catch (Exception exception)
         {

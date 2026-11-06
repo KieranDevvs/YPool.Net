@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 using YPool.Data;
 
@@ -57,17 +58,21 @@ public sealed class Room
     /// <remarks>
     /// Iterates the live list: sending only queues bytes and never changes who is in the room.
     /// </remarks>
-    public void Broadcast(ReadOnlyMemory<byte> message)
+    public void Broadcast(ServerMessage message)
     {
+        var bytes = message.Span;
+
         foreach (var id in _ids)
         {
-            id.Send(message);
+            id.Send(bytes);
         }
     }
 
     /// <summary>
-    /// A logged-in player enters. They're told about everyone (and every table), everyone is
-    /// told about them, then they get their welcome, ratings, lists, preferences and flags.
+    /// A logged-in player enters. They're told about everyone and every table, then get their welcome, the ratings,
+    /// their lists, preferences and flags, all in one <see cref="ServerMessageId.RoomSnapshot"/>; everyone else gets
+    /// one <see cref="ServerMessageId.PlayerArrived"/>. The client applies them as the separate messages the original
+    /// sent, in the same order.
     /// </summary>
     internal void AddId(ClientSession id, IReadOnlyList<KeyValuePair<string, string>> preferences)
     {
@@ -95,298 +100,305 @@ public sealed class Room
             welcome += $"\r\n{extra}";
         }
 
+        // Tables whose watchers or players left without leaving them are tidied first, so the snapshot shows them as
+        // everyone else now sees them. (The original tidied each table as it described it to the newcomer.)
+        for (var i = 1; i < Tables.Length; i++)
+        {
+            Tables[i].PruneStaleState();
+        }
+
+        using var snapshot = ServerMessage.Create(ServerMessageId.RoomSnapshot);
+
+        // Everyone already here: name, avatar and public flags.
+        snapshot.Count(_ids.Count);
+
         foreach (var other in _ids)
         {
-            var otherName = other.Name!;
-            EnterId(id, otherName, otherName);
-
-            if (other.IsAllStarMember)
-            {
-                id.Send(PublicFlagsMessage(otherName, other.MoreFlags));
-            }
-
-            id.Send(AvatarMessage(other.Avatar, otherName));
+            snapshot.Text(other.Name!).Byte(other.Avatar);
+            PublicFlags(snapshot, other);
         }
 
         _ids.Add(id);
         _idTable[name] = id;
         _lobby.Database.SetRoomOccupancy(Yport, _ids.Count);
 
-        var avatar = id.Avatar;
+        // Themselves.
+        snapshot.Byte(id.Avatar);
+        PublicFlags(snapshot, id);
 
-        var enter = EnterMessage(name, name);
-        var publicFlags = id.IsAllStarMember ? PublicFlagsMessage(name, id.MoreFlags) : null;
-        var avatarChange = AvatarMessage(avatar, name);
-
-        foreach (var other in _ids)
+        // Everyone else hears of them (and their rating) in one message.
+        using (var arrived = ServerMessage.Create(ServerMessageId.PlayerArrived).Text(name).Byte(id.Avatar))
         {
-            other.Send(enter);
+            PublicFlags(arrived, id);
+            arrived.Int(RatingOnTheWire(id.Rating));
+            var bytes = arrived.Span;
 
-            if (publicFlags is not null)
+            foreach (var other in _ids)
             {
-                other.Send(publicFlags);
+                if (!ReferenceEquals(other, id))
+                {
+                    other.Send(bytes);
+                }
             }
-
-            other.Send(avatarChange);
         }
+
+        // The tables in play: number, properties, watchers, then who sits where.
+        var tablesInPlay = 0;
+
+        for (var i = 1; i < Tables.Length; i++)
+        {
+            tablesInPlay += Tables[i].IsFree ? 0 : 1;
+        }
+
+        snapshot.Count(tablesInPlay);
 
         for (var i = 1; i < Tables.Length; i++)
         {
             var table = Tables[i];
-            table.PruneStaleState();
 
             if (table.IsFree)
             {
                 continue;
             }
 
-            var number = table.Number;
-            MakeTable(id, number, table.Properties!, false);
+            snapshot.Byte(table.Number).Properties(table.Properties!);
+            snapshot.Count(table.Ids.Count);
 
             foreach (var member in table.Ids)
             {
-                JoinTable(id, member.Name!, number);
+                snapshot.Text(member.Name!);
             }
 
             var sits = table.Sits;
+            var seated = 0;
 
-            for (var j = 0; j < sits.Length; j++)
+            foreach (var sit in sits)
             {
-                if (sits[j]?.Name is { } sitName)
+                seated += sit?.Name is null ? 0 : 1;
+            }
+
+            snapshot.Count(seated);
+
+            for (var seat = 0; seat < sits.Length; seat++)
+            {
+                if (sits[seat]?.Name is { } sitName)
                 {
-                    Sit(id, number, j, sitName);
+                    snapshot.Byte(seat).Text(sitName);
                 }
             }
         }
 
-        BlueMessage(id, welcome);
-
-        var myRating = RatingMessage(name, id.Rating);
-
-        foreach (var other in _ids)
-        {
-            other.Send(myRating);
-        }
+        // The welcome; their rating; everyone's ratings (theirs last); their lists, preferences and flags.
+        snapshot.Text(welcome).Int(RatingOnTheWire(id.Rating));
 
         foreach (var other in _ids)
         {
-            id.Send(RatingMessage(other.Name!, other.Rating));
+            snapshot.Int(RatingOnTheWire(other.Rating));
         }
 
-        id.Send(Message.Room('1').Vector(id.Friends).ToArray());
-        id.Send(Message.Room('4').Vector(id.IgnoredNames).ToArray());
+        snapshot.Names(id.Friends).Names(id.IgnoredNames).Count(preferences.Count);
 
         foreach (var (key, value) in preferences)
         {
-            ChangeIdProperty(id, key, value);
+            snapshot.Text(key).Text(value);
         }
 
-        ChangeFlags(id, id.Flags);
+        snapshot.Long(id.Flags);
+        id.Send(snapshot);
+    }
+
+    /// <summary>Whether the player's public flags are shown (All-Star members), and if so the flags.</summary>
+    private static void PublicFlags(ServerMessage message, ClientSession id)
+    {
+        message.Bool(id.IsAllStarMember);
+
+        if (id.IsAllStarMember)
+        {
+            message.Int(id.MoreFlags);
+        }
     }
 
     // ---- messages to one player ----
 
-    public void Alert(ClientSession id, string message) => id.Send(Message.Room('a').Text(message).ToArray());
+    public void Alert(ClientSession id, string message)
+    {
+        using var alert = ServerMessage.Create(ServerMessageId.Alert).Text(message);
+        id.Send(alert);
+    }
 
-    public void BlueMessage(ClientSession id, string message) => id.Send(Message.Room('m').Text(message).ToArray());
+    public void BlueMessage(ClientSession id, string message)
+    {
+        using var blue = ServerMessage.Create(ServerMessageId.SystemMessage).Text(message);
+        id.Send(blue);
+    }
 
-    public void Boot(ClientSession id, int number, string name) => id.Send(Message.Room('q').Byte(number).Text(name).ToArray());
+    public void Boot(ClientSession id, int number, string name)
+    {
+        using var boot = ServerMessage.Create(ServerMessageId.Booted, number).Text(name);
+        id.Send(boot);
+    }
 
-    public static byte[] RatingMessage(string name, int rating) => Message.Room('t').Text(name).Short(rating).ToArray();
+    public static ServerMessage RatingMessage(string name, int rating) => ServerMessage.Create(ServerMessageId.Rating).Text(name).Int(RatingOnTheWire(rating));
 
-    public static byte[] AvatarMessage(byte avatar, string name) => Message.Room('o').Byte(avatar).Text(name).ToArray();
+    /// <summary>A rating as clients are told it: 16 bits, as the original sent it (ratings never need more).</summary>
+    private static int RatingOnTheWire(int rating) => (short)rating;
 
-    public static byte[] PublicFlagsMessage(string name, int flags) => Message.Room('w').Text(name).Int(flags).ToArray();
+    public static ServerMessage AvatarMessage(byte avatar, string name) => ServerMessage.Create(ServerMessageId.Avatar).Byte(avatar).Text(name);
 
-    public void ChangeFlags(ClientSession id, long value) => id.Send(Message.Room('f').Long(value).ToArray());
+    public static ServerMessage PublicFlagsMessage(string name, int flags) => ServerMessage.Create(ServerMessageId.PublicFlags).Text(name).Int(flags);
 
-    public void ChangeIdProperty(ClientSession id, string key, string value) =>
-        id.Send(Message.Room(20).Text(key).Text(value).ToArray());
+    public void ChangeFlags(ClientSession id, long value)
+    {
+        using var flags = ServerMessage.Create(ServerMessageId.Flags).Long(value);
+        id.Send(flags);
+    }
 
-    public void DeclineInvite(ClientSession id, string name, string reason) =>
-        id.Send(Message.Room('v').Text(name).Text(reason).ToArray());
+    public void ChangeIdProperty(ClientSession id, string key, string value)
+    {
+        using var preference = ServerMessage.Create(ServerMessageId.Preference).Text(key).Text(value);
+        id.Send(preference);
+    }
+
+    public void DeclineInvite(ClientSession id, string name, string reason)
+    {
+        using var declined = ServerMessage.Create(ServerMessageId.InvitationDeclined).Text(name).Text(reason);
+        id.Send(declined);
+    }
 
     // Room-wide notices are built once and sent to everyone (the same bytes for each player).
 
-    public static byte[] DoneTableMessage(int table) => Message.Room('d').Byte(table).ToArray();
+    public static ServerMessage DoneTableMessage(int table) => ServerMessage.Create(ServerMessageId.TableClosed, table);
 
-    public static byte[] EnterMessage(string name, string caption) => Message.Room('e').Text(name).Text(caption).ToArray();
+    public static ServerMessage JoinTableMessage(string name, int table) => ServerMessage.Create(ServerMessageId.PlayerJoinedTable).Text(name).Byte(table);
 
-    public static byte[] JoinTableMessage(string name, int table) => Message.Room('j').Text(name).Byte(table).ToArray();
+    public static ServerMessage LeaveTableMessage(string name, int table) => ServerMessage.Create(ServerMessageId.PlayerLeftTable).Text(name).Byte(table);
 
-    public static byte[] LeaveTableMessage(string name, int table) => Message.Room('l').Text(name).Byte(table).ToArray();
+    public static ServerMessage MakeTableMessage(int number, IReadOnlyDictionary<string, string> properties) =>
+        ServerMessage.Create(ServerMessageId.TableOpened, number).Properties(properties);
 
-    public static byte[] MakeTableMessage(int number, IReadOnlyDictionary<string, string> properties, bool flag) =>
-        Message.Room('n').Byte(number).Hashtable(properties).Bool(flag).ToArray();
+    public static ServerMessage SeatMessage(int number, int sitIndex, string name) =>
+        ServerMessage.Create(ServerMessageId.Seat, number).Byte(sitIndex).Text(name);
 
-    public static byte[] SeatMessage(int number, int sitIndex, string name) =>
-        Message.Room('s').Byte(number).Byte(sitIndex).Text(name).ToArray();
+    public void SendInstantMessagesFromFriendsOnly(ClientSession id, bool flag)
+    {
+        using var friendsOnly = ServerMessage.Create(ServerMessageId.FriendsOnly).Bool(flag);
+        id.Send(friendsOnly);
+    }
 
-    public void DoneTable(ClientSession id, int table) => id.Send(DoneTableMessage(table));
+    public void Information(ClientSession id, string name, string profile, int idle)
+    {
+        using var information = ServerMessage.Create(ServerMessageId.Information).Text(name).Text(profile).Int(idle);
+        id.Send(information);
+    }
 
-    public void EnterId(ClientSession id, string name, string caption) => id.Send(EnterMessage(name, caption));
-
-    public void SendInstantMessagesFromFriendsOnly(ClientSession id, bool flag) => id.Send(Message.Room('6').Bool(flag).ToArray());
-
-    public void Information(ClientSession id, string name, string profile, int idle) =>
-        id.Send(Message.Room('y').Text(name).Text(profile).Int(idle).ToArray());
-
-    public void Invite(ClientSession id, string name, int table) => id.Send(Message.Room('i').Byte(table).Text(name).ToArray());
-
-    public void JoinTable(ClientSession id, string name, int table) => id.Send(JoinTableMessage(name, table));
-
-    public void MakeTable(ClientSession id, int number, IReadOnlyDictionary<string, string> properties, bool flag) =>
-        id.Send(MakeTableMessage(number, properties, flag));
-
-    public void Sit(ClientSession id, int number, int sitIndex, string name) => id.Send(SeatMessage(number, sitIndex, name));
+    public void Invite(ClientSession id, string name, int table)
+    {
+        using var invite = ServerMessage.Create(ServerMessageId.Invited, table).Text(name);
+        id.Send(invite);
+    }
 
     // ---- commands ----
 
     /// <summary>One command from a player in the room.</summary>
-    internal void ParseData(ClientSession id, JavaDataReader input)
+    internal void Handle(ClientSession id, ClientMessage message)
     {
-        int command = input.ReadByte();
-
-        if (command != 'H')
+        if (message is not ClientMessage.Pong)
         {
             id.LastRequestTime = _lobby.NowMilliseconds;
         }
 
-        string name;
-        int table;
-
-        switch (command)
+        // Table commands first: they are most of what arrives (every aim update).
+        if (message is ClientMessage.TableCommand command)
         {
-            case '!': // keep-alive
-                break;
-            case 'C': // chat
-                DoChat(id, input.ReadString());
-                break;
-            case 'E': // client error report, NUL-terminated
-                var error = new System.Text.StringBuilder();
+            var table = Tables[command.Table];
 
-                while (input.Remaining > 0)
-                {
-                    var character = input.ReadUnsignedByte();
+            // Commands for a table the player isn't at go to the placeholder, which ignores most of them.
+            if (!table.IsFree)
+            {
+                (table.Ids.Contains(id) ? table : Tables[0]).Handle(id, command);
+            }
 
-                    if (character == 0)
-                    {
-                        break;
-                    }
+            return;
+        }
 
-                    error.Append((char)character);
-                }
-
-                _lobby.LogClientError(id, error.ToString());
+        switch (message)
+        {
+            case ClientMessage.Chat chat:
+                DoChat(id, chat.Text);
                 break;
-            case 'F': // change avatar
-                DoSetAvatar(id, (byte)input.ReadByte());
+            case ClientMessage.ErrorReport report:
+                _lobby.LogClientError(id, report.Text);
                 break;
-            case 'G': // ping
-                DoPing(id, input.ReadString());
+            case ClientMessage.SetAvatar avatar:
+                DoSetAvatar(id, avatar.Avatar);
                 break;
-            case 'H': // ping response
-                DoPong(id, input.ReadString());
+            case ClientMessage.Ping ping:
+                DoPing(id, ping.Name);
                 break;
-            case 'I': // information
-                DoInformation(id, input.ReadString());
+            case ClientMessage.Pong pong:
+                DoPong(id, pong.Name);
                 break;
-            case 'J': // join table
-                DoJoinTable(id, input.ReadUnsignedByte());
+            case ClientMessage.Information information:
+                DoInformation(id, information.Name);
                 break;
-            case 'L': // leave table
-                DoLeaveTable(id, input.ReadUnsignedByte());
+            case ClientMessage.JoinTable join:
+                DoJoinTable(id, join.Table);
                 break;
-            case 'N': // new table
-                DoMakeTable(id, ReadHashtable(input));
+            case ClientMessage.LeaveTable leave:
+                DoLeaveTable(id, leave.Table);
                 break;
-            case 'P': // watch
-                DoWatch(id, input.ReadString());
+            case ClientMessage.NewTable newTable:
+                DoMakeTable(id, TableProperties(newTable.Properties));
                 break;
-            case 'Q': // play now
+            case ClientMessage.Watch watch:
+                DoWatch(id, watch.Name);
+                break;
+            case ClientMessage.PlayNow:
                 DoPlayNow(id);
                 break;
-            case 'V': // decline invite
-                name = input.ReadString();
-                DoDeclineInvite(id, name, input.ReadString());
+            case ClientMessage.DeclineInvitation decline:
+                DoDeclineInvite(id, decline.Name, decline.Reason);
                 break;
-            case 'X': // exit
+            case ClientMessage.Exit:
                 id.Close();
                 break;
-            case '+': // table command
-                table = input.ReadUnsignedByte();
 
-                if (Tables[table].IsFree)
-                {
-                    break;
-                }
-
-                int tableCommand = input.ReadByte();
-
-                if (Tables[table].Ids.Contains(id))
-                {
-                    Tables[table].ParseData(id, tableCommand, input);
-                }
-                else
-                {
-                    Tables[0].ParseData(id, tableCommand, input);
-                }
-
+            case ClientMessage.PrivateChat privateChat:
+                DoPrivateChat(id, privateChat.Name, privateChat.Text);
                 break;
-            case '#': // private chat
-                name = input.ReadString();
-                DoPrivateChat(id, name, input.ReadString());
+            case ClientMessage.Ban ban:
+                DoBan(id, ban.Name, ban.Minutes, ban.Reason);
                 break;
-            case '~': // client status (ignored)
-                input.ReadString();
+            case ClientMessage.DeclineAllInvitations decline:
+                id.DeclineAllInvitations = decline.Decline;
                 break;
-            case '_': // ban
-                name = input.ReadString();
-                var banTime = input.ReadInt();
-                DoBan(id, name, banTime, input.ReadString());
+            case ClientMessage.Ignore ignore:
+                id.IgnoredNames.Add(ignore.Name);
                 break;
-            case '&': // decline all invitations
-                id.DeclineAllInvitations = input.ReadBoolean();
+            case ClientMessage.Unignore unignore:
+                id.IgnoredNames.Remove(unignore.Name);
                 break;
-            case '$': // ignore
-                id.IgnoredNames.Add(input.ReadString());
+            case ClientMessage.Mute mute:
+                DoMute(id, mute.Name, mute.Minutes, mute.Reason);
                 break;
-            case '%': // stop ignoring
-                id.IgnoredNames.Remove(input.ReadString());
+            case ClientMessage.FriendsOnly friendsOnly:
+                id.InstantMessagesFromFriendsOnly = friendsOnly.Enabled;
+                SendInstantMessagesFromFriendsOnly(id, friendsOnly.Enabled);
                 break;
-            case '(': // mute
-                name = input.ReadString();
-                var muteTime = input.ReadInt();
-                DoMute(id, name, muteTime, input.ReadString());
-                break;
-            case '^': // IMs from friends only
-                var friendsOnly = input.ReadBoolean();
-                id.InstantMessagesFromFriendsOnly = friendsOnly;
-                SendInstantMessagesFromFriendsOnly(id, friendsOnly);
-                break;
-            case 20: // change id property
-                var key = input.ReadString();
-                DoChangeIdProperty(id, key, input.ReadString());
+            case ClientMessage.SetPreference preference:
+                DoChangeIdProperty(id, preference.Key, preference.Value);
                 break;
             default:
-                throw new InvalidDataException($"Illegal command: {command} ({(char)(command & 0xff)})");
+                throw new InvalidDataException($"Unexpected command in the room: {message.Id}");
         }
     }
 
-    /// <summary>Reads a short count and UTF key/value pairs, keeping the original <c>Hashtable</c>'s order for writing back.</summary>
-    internal static Dictionary<string, string> ReadHashtable(JavaDataReader input)
-    {
-        int length = input.ReadShort();
-        var entries = new List<KeyValuePair<string, string>>(Math.Max(length, 0));
-
-        for (var i = 0; i < length; i++)
-        {
-            var key = input.ReadString();
-            entries.Add(KeyValuePair.Create(key, input.ReadString()));
-        }
-
-        return WirePropertyOrder.Create(entries, Math.Max(length, 0));
-    }
+    /// <summary>
+    /// A new table's properties, in the order the original server kept them: the enumeration order of a
+    /// <c>Hashtable</c> they were read into (its capacity their count), which is the order tables list them in.
+    /// </summary>
+    internal static Dictionary<string, string> TableProperties(IReadOnlyCollection<KeyValuePair<string, string>> properties) =>
+        WirePropertyOrder.Create(properties, properties.Count);
 
     private bool Flooded(ClientSession id, FloodRecord record, string what, bool mute = false)
     {
@@ -426,13 +438,14 @@ public sealed class Room
         }
 
         var idName = id.Name!;
-        var packet = Message.Room('c').Text(idName).Text(message).ToArray();
+        using var packet = ServerMessage.Create(ServerMessageId.Chat).Text(idName).Text(message);
+        var bytes = packet.Span;
 
         foreach (var other in _ids)
         {
             if (!other.IsIgnored(idName))
             {
-                other.Send(packet);
+                other.Send(bytes);
             }
         }
     }
@@ -467,8 +480,13 @@ public sealed class Room
             return;
         }
 
-        id.Send(Message.Room('k').Text(name).ToArray());
-        target.Send(Message.Room('g').Text(id.Name!).ToArray());
+        using (var dispatched = ServerMessage.Create(ServerMessageId.PingDispatched).Text(name))
+        {
+            id.Send(dispatched);
+        }
+
+        using var pinged = ServerMessage.Create(ServerMessageId.Pinged).Text(id.Name!);
+        target.Send(pinged);
     }
 
     private void DoPong(ClientSession id, string name)
@@ -478,7 +496,11 @@ public sealed class Room
             return;
         }
 
-        GetId(name)?.Send(Message.Room('h').Text(id.Name!).ToArray());
+        if (GetId(name) is { } target)
+        {
+            using var answered = ServerMessage.Create(ServerMessageId.PingAnswered).Text(id.Name!);
+            target.Send(answered);
+        }
     }
 
     /// <summary>
@@ -622,7 +644,8 @@ public sealed class Room
             return;
         }
 
-        target.Send(Message.Room('3').Text(idName).Text(message).ToArray());
+        using var privateChat = ServerMessage.Create(ServerMessageId.PrivateChat).Text(idName).Text(message);
+        target.Send(privateChat);
     }
 
     private void DoBan(ClientSession id, string name, int minutes, string reason)
@@ -720,8 +743,11 @@ public sealed class Room
         }
     }
 
-    internal void DoChangeTablePrivacy(int number, int privacy) =>
-        Broadcast(Message.Room('p').Byte(number).Byte(privacy).ToArray());
+    internal void DoChangeTablePrivacy(int number, int privacy)
+    {
+        using var message = ServerMessage.Create(ServerMessageId.TablePrivacy, number).Byte(privacy);
+        Broadcast(message);
+    }
 
     /// <summary>A player leaves the room (closing, or replaced by a new login).</summary>
     internal void DoExitId(ClientSession id)
@@ -743,13 +769,8 @@ public sealed class Room
             DoLeaveTable(id, table.Number);
         }
 
-        var exit = Message.Room('x').Text(name).ToArray();
-
-        foreach (var other in _ids)
-        {
-            other.Send(exit);
-        }
-
+        using var exit = ServerMessage.Create(ServerMessageId.PlayerLeft).Text(name);
+        Broadcast(exit);
         _lobby.Database.SetRoomOccupancy(Yport, _ids.Count);
     }
 

@@ -30,6 +30,9 @@ public sealed class WireWriter : IWireWriter, IBufferWriter<byte>
 
     public int Length => _length;
 
+    /// <summary>How many bytes fit before the writer grows.</summary>
+    public int Capacity => _buffer.Length;
+
     public ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, _length);
 
     /// <summary>The bytes written so far. Valid until the next write or <see cref="Clear"/>.</summary>

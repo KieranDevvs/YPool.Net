@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace YPool.Common.Protocol.Wire;
 
@@ -12,21 +13,35 @@ namespace YPool.Common.Protocol.Wire;
 /// </summary>
 public sealed class WireReader : IWireReader
 {
-    private ReadOnlyMemory<byte> _data;
+    // The bytes as an array and a range of it: reading a byte is then an array access, not a Memory's Span.
+    private byte[] _array = [];
+    private int _start;
+    private int _end;
     private int _position;
 
-    public WireReader(ReadOnlyMemory<byte> data) => _data = data;
+    public WireReader(ReadOnlyMemory<byte> data) => Reset(data);
 
     /// <summary>Starts again on other bytes (so one reader can serve many messages).</summary>
     public void Reset(ReadOnlyMemory<byte> data)
     {
-        _data = data;
-        _position = 0;
+        if (MemoryMarshal.TryGetArray(data, out var segment))
+        {
+            _array = segment.Array!;
+            _start = segment.Offset;
+        }
+        else
+        {
+            _array = data.ToArray();
+            _start = 0;
+        }
+
+        _end = _start + data.Length;
+        _position = _start;
     }
 
-    public int Position => _position;
+    public int Position => _position - _start;
 
-    public int Remaining => _data.Length - _position;
+    public int Remaining => _end - _position;
 
     private ReadOnlySpan<byte> Take(int count)
     {
@@ -35,7 +50,7 @@ public sealed class WireReader : IWireReader
             throw count < 0 ? new FormatException($"negative length {count}") : new EndOfStreamException($"needed {count} bytes, {Remaining} remaining");
         }
 
-        var span = _data.Span.Slice(_position, count);
+        var span = new ReadOnlySpan<byte>(_array, _position, count);
         _position += count;
 
         return span;
@@ -44,14 +59,12 @@ public sealed class WireReader : IWireReader
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private byte Next()
     {
-        var span = _data.Span;
-
-        if ((uint)_position >= (uint)span.Length)
+        if (_position >= _end)
         {
             throw new EndOfStreamException("needed 1 byte, 0 remaining");
         }
 
-        return span[_position++];
+        return _array[_position++];
     }
 
     public bool ReadBoolean() => Next() switch
@@ -88,7 +101,19 @@ public sealed class WireReader : IWireReader
     public float ReadFloat() => BitConverter.Int32BitsToSingle(ReadInt32());
 
     /// <summary>An unsigned variable-length integer (at most 5 bytes, the last holding at most 4 bits).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public uint ReadVarUInt()
+    {
+        // The usual case: a small value, one byte.
+        if (_position < _end && _array[_position] < 0x80)
+        {
+            return _array[_position++];
+        }
+
+        return ReadLongerVarUInt();
+    }
+
+    private uint ReadLongerVarUInt()
     {
         uint value = 0;
 

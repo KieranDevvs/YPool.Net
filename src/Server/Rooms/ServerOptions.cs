@@ -31,11 +31,6 @@ public sealed class ServerOptions
     /// </summary>
     public string RequiredClientHash { get; set; } = "";
 
-    /// <summary>Room protocol version sent to clients (the original pool server's: "t").</summary>
-    public string RoomVersion { get; set; } = "t";
-
-    /// <summary>Table protocol version sent to clients (the original pool server's: "i").</summary>
-    public string TableVersion { get; set; } = "i";
 
     /// <summary>When no certificate of its own is set, the game port uses the web side's default certificate.</summary>
     internal static void UseWebCertificate(ServerOptions options, IConfiguration configuration)
@@ -59,7 +54,6 @@ public sealed class ServerOptions
         options.CertificateKeyPath = SettingsBinding.Text(section, nameof(CertificateKeyPath), options.CertificateKeyPath);
         options.CertificatePassword = SettingsBinding.Text(section, nameof(CertificatePassword), options.CertificatePassword);
         options.RequiredClientHash = SettingsBinding.Text(section, nameof(RequiredClientHash), options.RequiredClientHash);
-        options.RoomVersion = SettingsBinding.Text(section, nameof(RoomVersion), options.RoomVersion);
-        options.TableVersion = SettingsBinding.Text(section, nameof(TableVersion), options.TableVersion);
+
     }
 }

@@ -73,10 +73,13 @@ public class CaptureReplayTests(ITestOutputHelper output)
 
         foreach (var connection in frames.Select(frame => frame.Connection).Distinct().Order())
         {
+            // Compared by meaning: the recording holds the legacy layout, the server now speaks the game protocol.
+            var legacy = new MessageText();
+            var current = new MessageText();
             var expected = frames
                 .Where(frame => frame.Connection == connection && frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == FrameKind.Data)
-                .Select(frame => frame.Frame.Payload.ToArray()).ToList();
-            var actual = replay.Sent[connection];
+                .SelectMany(frame => legacy.Legacy(frame.Frame.Payload)).ToList();
+            var actual = replay.Sent[connection].SelectMany(message => current.Current(message)).ToList();
             report.AppendLine($"connection {connection}: expected {expected.Count} messages, got {actual.Count}");
             var (differences, text) = Compare(expected, actual);
             mismatches += differences;
@@ -95,10 +98,10 @@ public class CaptureReplayTests(ITestOutputHelper output)
     /// </summary>
     internal const int ReorderWindow = 3;
 
-    internal static (int Count, string Text) Compare(List<byte[]> expected, List<byte[]> actual)
+    internal static (int Count, string Text) Compare(List<string> expected, List<string> actual)
     {
-        var expectedKeys = expected.Select(Key).ToArray();
-        var actualKeys = actual.Select(Key).ToArray();
+        var expectedKeys = expected.ToArray();
+        var actualKeys = actual.ToArray();
         var longestCommonSubsequence = new int[expectedKeys.Length + 1, actualKeys.Length + 1];
 
         for (var i = expectedKeys.Length - 1; i >= 0; i--)
@@ -142,29 +145,21 @@ public class CaptureReplayTests(ITestOutputHelper output)
                 continue;
             }
 
-            report.AppendLine($"  ~ [{removedIndex}->{added[match]}] reordered {Capture.Describe(expected[removedIndex])}");
+            report.AppendLine($"  ~ [{removedIndex}->{added[match]}] reordered {expected[removedIndex]}");
             added.RemoveAt(match);
             removed.Remove(removedIndex);
         }
 
         foreach (var addedIndex in added)
         {
-            report.AppendLine($"  + [{addedIndex}] {Capture.Describe(actual[addedIndex])}");
+            report.AppendLine($"  + [{addedIndex}] {actual[addedIndex]}");
         }
 
         foreach (var removedIndex in removed)
         {
-            report.AppendLine($"  - [{removedIndex}] {Capture.Describe(expected[removedIndex])}");
+            report.AppendLine($"  - [{removedIndex}] {expected[removedIndex]}");
         }
 
         return (added.Count + removed.Count, report.ToString());
     }
-
-    internal static string Key(byte[] message) => Convert.ToHexStringLower(MessageMask.Apply(message));
-}
-
-/// <summary>Blanks the parts of a message that legitimately differ between runs (wall-clock times).</summary>
-file static class MessageMask
-{
-    public static byte[] Apply(byte[] message) => message;
 }

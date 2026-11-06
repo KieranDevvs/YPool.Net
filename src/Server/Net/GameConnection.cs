@@ -7,10 +7,10 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Threading;
-using System.Threading.Channels;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
 
@@ -24,7 +24,7 @@ namespace YPool.Server.Net;
 /// buffer that the write loop swaps out and writes in one go, so a burst of messages costs one write, and a broadcast
 /// is the same bytes for everyone (no per-connection encryption).</para>
 /// </summary>
-public sealed class GameConnection
+public sealed class GameConnection : IGameWork
 {
     private readonly IDuplexPipe _transport;
     private readonly Action _abort;
@@ -36,8 +36,7 @@ public sealed class GameConnection
     // Outgoing frames: written under the lock into _outgoing; the write loop swaps it with _sending.
     private readonly Lock _outgoingLock = new();
 
-    private readonly Channel<bool> _outgoingSignal = Channel.CreateBounded<bool>(
-        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+    private readonly WakeSignal _outgoingSignal = new();
 
     private WireWriter _outgoing = new(1024);
     private WireWriter _sending = new(1024);
@@ -219,28 +218,45 @@ public sealed class GameConnection
             return true;
         }
 
-        // The buffer is reused once this returns: the session gets its own copy.
-        var message = payload.ToArray();
-        var messagePort = GameProtocol.PortOf(channel);
-        _loop.Post(() => Deliver(messagePort, message));
+        // Decoded here, off the game loop: the game logic only ever sees a well-formed message. Nothing decoded
+        // refers to the buffer, which is reused once this returns.
+        object input;
+
+        try
+        {
+            input = ClientMessage.Read(payload.IsSingleSegment ? payload.First : payload.ToArray());
+        }
+        catch (Exception exception) when (exception is FormatException or EndOfStreamException)
+        {
+            input = exception;
+        }
+
+        _loop.Post(this, GameProtocol.PortOf(channel), input);
 
         return true;
     }
 
-    /// <summary>A room message, on the game loop.</summary>
+    /// <summary>A room message (or the error decoding one), on the game loop.</summary>
     /// <remarks>
     /// Messages that arrived before a disconnect are still handled (as the original finished each one before
     /// reading the next): the disconnect's own cleanup is queued behind them.
     /// </remarks>
-    private void Deliver(int port, byte[] message)
+    void IGameWork.Run(int port, object? input)
     {
-        if (_ports.TryGetValue(port, out var session))
+        if (!_ports.TryGetValue(port, out var session))
+        {
+            _log.LogDebug("{Remote} sent data for unopened port {Port}", RemoteAddress, port);
+
+            return;
+        }
+
+        if (input is ClientMessage message)
         {
             session.Receive(message);
         }
         else
         {
-            _log.LogDebug("{Remote} sent data for unopened port {Port}", RemoteAddress, port);
+            session.Reject((Exception)input!);
         }
     }
 
@@ -312,15 +328,13 @@ public sealed class GameConnection
 
     private async Task WriteLoopAsync(CancellationToken cancellationToken)
     {
-        var signal = _outgoingSignal.Reader;
         // One stall timer for the connection, armed only while a write is in progress.
         using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         try
         {
-            while (await signal.WaitToReadAsync(cancellationToken))
+            while (await _outgoingSignal.WaitAsync(cancellationToken))
             {
-                signal.TryRead(out _);
                 WireWriter batch;
 
                 lock (_outgoingLock)
@@ -370,7 +384,7 @@ public sealed class GameConnection
 
     private bool IsClosed => Volatile.Read(ref _closed) != 0;
 
-    private void SignalOutgoing() => _outgoingSignal.Writer.TryWrite(true);
+    private void SignalOutgoing() => _outgoingSignal.Set();
 
     /// <summary>Closes the socket (from any thread); open room channels are closed on the game loop.</summary>
     public void Shutdown()
@@ -380,7 +394,7 @@ public sealed class GameConnection
             return;
         }
 
-        _outgoingSignal.Writer.TryComplete();
+        _outgoingSignal.Complete();
         _cancellation.Cancel();
         _loop.Post(() =>
         {
@@ -411,14 +425,14 @@ public sealed class GameConnection
 
         public string RemoteAddress => _connection.RemoteAddress;
 
-        public void Send(ReadOnlyMemory<byte> message)
+        public void Send(ReadOnlySpan<byte> message)
         {
             if (_closed)
             {
                 return;
             }
 
-            _connection.EnqueueData(_port, message.Span);
+            _connection.EnqueueData(_port, message);
         }
 
         public void Close()

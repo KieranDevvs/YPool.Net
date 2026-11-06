@@ -1,13 +1,14 @@
 using YPool.Common.Numerics;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
 /// <summary>
-/// The shooter's cue as relayed to watchers (message <c>0x80</c>): where the
-/// cue tip is, the cue's direction/length vector, and the power (0–120). Coordinates are 16.16 table pixels.
+/// The shooter's cue as relayed to watchers: where the cue tip is, the cue's direction/length vector, and the power
+/// (0–120). Coordinates are 16.16 table pixels.
 /// </summary>
-public sealed class CueState : IWireSerializable
+public sealed class CueState
 {
     public int TipX { get; set; }
     public int TipY { get; set; }
@@ -24,9 +25,9 @@ public sealed class CueState : IWireSerializable
         Power = power,
     };
 
-    public void Read(IWireReader input)
+    /// <summary>The fields of a <see cref="ServerMessageId.Cue"/> after its seat.</summary>
+    internal void Read(WireReader input)
     {
-        input.ReadInt();
         TipX = input.ReadInt();
         TipY = input.ReadInt();
         OffsetX = input.ReadInt();
@@ -34,15 +35,8 @@ public sealed class CueState : IWireSerializable
         Power = input.ReadInt();
     }
 
-    public void Write(IWireWriter output)
-    {
-        output.WriteInt(20);
-        output.WriteInt(TipX);
-        output.WriteInt(TipY);
-        output.WriteInt(OffsetX);
-        output.WriteInt(OffsetY);
-        output.WriteInt(Power > 120 ? 120 : Power);
-    }
+    /// <summary>This cue as the shooter sends it (the power at most 120, as the original sent it).</summary>
+    internal ClientMessage.Cue ToMessage(int table) => new(table, TipX, TipY, OffsetX, OffsetY, Power > 120 ? 120 : Power);
 
     public CueState Clone() => (CueState)MemberwiseClone();
 }

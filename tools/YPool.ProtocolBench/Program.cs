@@ -18,6 +18,24 @@ using YPool.Server.Rooms;
 //
 //   dotnet run -c Release --project tools/YPool.ProtocolBench -- [tables] [watchers per table] [aim updates] [room chats]
 
+//   dotnet run -c Release --project tools/YPool.ProtocolBench -- loop [tables] [watchers per table] [aim updates]
+//     the server's work alone, on one thread (see LoopBench)
+
+if (args.Length > 0 && args[0] == "codec")
+{
+    CodecBench.Run(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 5_000_000);
+
+    return;
+}
+
+if (args.Length > 0 && args[0] == "loop")
+{
+    LoopBench.Run(args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 150, args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 2,
+        args.Length > 3 ? int.Parse(args[3], CultureInfo.InvariantCulture) : 300);
+
+    return;
+}
+
 var tables = args.Length > 0 ? int.Parse(args[0], CultureInfo.InvariantCulture) : 50;
 var watchers = args.Length > 1 ? int.Parse(args[1], CultureInfo.InvariantCulture) : 2;
 var aims = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 300;
@@ -142,6 +160,18 @@ for (var table = 0; table < tables; table++)
 
 PumpUntil("starting", () => Enumerable.Range(0, tables).All(table => Enumerable.Range(0, perTable).All(member => At(table, member).IsRunning)));
 measurements.Add(setup.Stop());
+
+// 2b. A second with nothing to relay: the cost of the tables' 15 ms physics ticks on their own.
+var idle = Start("idle second (ticks only)");
+var idleEnd = clock.Elapsed + TimeSpan.FromSeconds(1);
+
+while (clock.Elapsed < idleEnd)
+{
+    Pump();
+    Thread.Sleep(1);
+}
+
+measurements.Add(idle.Stop());
 
 // 3. Play: the shooters aim (one cue update per round, relayed to the table), the tables chat, and the room chats.
 var play = Start("aim and chat");

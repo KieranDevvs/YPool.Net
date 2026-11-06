@@ -258,8 +258,7 @@ file sealed class App : Application
             ClientPlatform.PlaySound = sounds.Play;
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-            var (screenWidth, screenHeight) = windows.ScreenSize;
-            var options = new ClientOptions { ScreenSizeStatus = HostServices.ScreenSizeStatus(screenWidth, screenHeight) };
+            var options = new ClientOptions();
             // Every shot at our tables, for the table window's Options (about 5 KB a shot; 1,000 kept).
             var shots = new ShotRecorder
             {

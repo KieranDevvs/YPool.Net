@@ -20,6 +20,8 @@
     <InternalsVisibleTo Include="YPool.Server.Tests" />
     <InternalsVisibleTo Include="YPool.Client.Core.Tests" />
     <InternalsVisibleTo Include="YPool.Client.Tests" />
+    <!-- The protocol benchmark drives sessions directly (tools/YPool.ProtocolBench, its loop mode). -->
+    <InternalsVisibleTo Include="YPool.ProtocolBench" />
   </ItemGroup>
 
   <!--

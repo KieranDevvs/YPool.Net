@@ -31,7 +31,7 @@ public sealed class ServerOptionsBindingTests
         var webClient = Options<WebClientOptions>(services);
         var upnp = Options<UpnpOptions>(services);
 
-        Assert.Equal((11998, "0.0.0.0", "", "t", "i"), (server.Port, server.BindAddress, server.RequiredClientHash, server.RoomVersion, server.TableVersion));
+        Assert.Equal((11998, "0.0.0.0", "", "", "", ""), (server.Port, server.BindAddress, server.RequiredClientHash, server.CertificatePath, server.CertificateKeyPath, server.CertificatePassword));
         Assert.Equal((true, "/play", "webclient"), (webClient.Enabled, webClient.Path, webClient.Folder));
         Assert.Null(webClient.AllowedOrigins);
         Assert.Equal((false, true, 60, 3, "239.255.255.250:1900", "", "YPool"),
@@ -46,8 +46,9 @@ public sealed class ServerOptionsBindingTests
             ["Server:Port"] = "12000",
             ["Server:BindAddress"] = "127.0.0.1",
             ["Server:RequiredClientHash"] = "abc",
-            ["Server:RoomVersion"] = "r",
-            ["Server:TableVersion"] = "x",
+            ["Server:CertificatePath"] = "game.pem",
+            ["Server:CertificateKeyPath"] = "game.key",
+            ["Server:CertificatePassword"] = "secret",
             ["WebClient:Enabled"] = "false",
             ["WebClient:Path"] = "/",
             ["WebClient:Folder"] = "site",
@@ -65,7 +66,8 @@ public sealed class ServerOptionsBindingTests
         var webClient = Options<WebClientOptions>(services);
         var upnp = Options<UpnpOptions>(services);
 
-        Assert.Equal((12000, "127.0.0.1", "abc", "r", "x"), (server.Port, server.BindAddress, server.RequiredClientHash, server.RoomVersion, server.TableVersion));
+        Assert.Equal((12000, "127.0.0.1", "abc", "game.pem", "game.key", "secret"),
+            (server.Port, server.BindAddress, server.RequiredClientHash, server.CertificatePath, server.CertificateKeyPath, server.CertificatePassword));
         Assert.Equal((false, "/", "site"), (webClient.Enabled, webClient.Path, webClient.Folder));
         Assert.Equal(["https://a.example", "https://b.example"], webClient.AllowedOrigins!);
         Assert.Equal((true, false, 5, 1, "10.0.0.1:1900", "http://10.0.0.1/desc.xml", "Pool"),
@@ -75,10 +77,10 @@ public sealed class ServerOptionsBindingTests
     [Fact]
     public void KeysIgnoreCaseAndUnknownKeysAreIgnored()
     {
-        using var services = Services(new() { ["server:port"] = "1234", ["SERVER:ROOMVERSION"] = "q", ["Server:NoSuchSetting"] = "1" });
+        using var services = Services(new() { ["server:port"] = "1234", ["SERVER:CERTIFICATEPATH"] = "q.pfx", ["Server:NoSuchSetting"] = "1" });
         var server = Options<ServerOptions>(services);
 
-        Assert.Equal((1234, "q"), (server.Port, server.RoomVersion));
+        Assert.Equal((1234, "q.pfx"), (server.Port, server.CertificatePath));
     }
 
     [Fact]

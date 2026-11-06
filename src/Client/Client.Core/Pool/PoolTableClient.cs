@@ -5,6 +5,7 @@ using YPool.Client.Core.Text;
 using YPool.Common.Games;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
@@ -16,27 +17,6 @@ namespace YPool.Client.Core.Room;
 /// </summary>
 public sealed class PoolTableClient : IPoolHandler
 {
-    // Table commands (low byte of the original's '\uFFxx' command chars, as signed bytes).
-    private const int CueCommand = unchecked((sbyte)0x80);
-    private const int EnglishCommand = unchecked((sbyte)0x81);
-    private const int StrikeCommand = unchecked((sbyte)0x82);
-    private const int ResetCommand = unchecked((sbyte)0x83);
-    private const int ShotResultReport = unchecked((sbyte)0x85);
-    private const int SelectTypeEcho = unchecked((sbyte)0x86);
-    private const int SetSlotEcho = unchecked((sbyte)0x8D);
-    private const int SetSlotRequest = unchecked((sbyte)0x8E);
-    private const int Ignored8F = unchecked((sbyte)0x8F);
-    private const int TimeEmptyEcho = unchecked((sbyte)0x90);
-    private const int TimeEmptyRequest = unchecked((sbyte)0x91);
-    private const int SelectTypeRequest = unchecked((sbyte)0x95);
-    private const int ChangeTime = unchecked((sbyte)0x97);
-    private const int PlaceBallCommand = unchecked((sbyte)0x9A);
-    private const int ShotResultCommand = unchecked((sbyte)0x9B);
-    private const int PrecisionReport = unchecked((sbyte)0x9F);
-    private const int IgnoredA0 = unchecked((sbyte)0xA0);
-    private const int IgnoredA1 = unchecked((sbyte)0xA1);
-    private const int IgnoredA2 = unchecked((sbyte)0xA2);
-
     private const int BreakPowerJitter = 10;
     private const int MaxCuePower = 120;
     private const int AvatarCount = 45;
@@ -50,7 +30,6 @@ public sealed class PoolTableClient : IPoolHandler
     private long _lastAimUpdateMilliseconds;
     private int _avatarCountdown;
     private int _pendingAvatar;
-    private long _deltaTime;
 
     internal PoolTableClient(RoomClient room, TableInfo info)
     {
@@ -68,8 +47,6 @@ public sealed class PoolTableClient : IPoolHandler
         _createdMilliseconds = room.NowMilliseconds;
         _nextEngineTickMilliseconds = room.NowMilliseconds + 15;
         _lastAimUpdateMilliseconds = 0;
-        // The original sent its numeric self-test when it created the pool area; the servers only read and discard it.
-        Send(message => message.Byte(PrecisionReport).Text(room.Options.PrecisionReport ?? DefaultPrecisionReport()));
     }
 
     public RoomClient Room => _room;
@@ -202,9 +179,6 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>A seated player changed avatar: seat, avatar.</summary>
     public event Action<int, int>? SeatAvatarChanged;
 
-    /// <summary>A player's voice setting changed: name, voice on.</summary>
-    public event Action<string, bool>? Voice;
-
     /// <summary>Table message <c>'1'</c> (already prefixed with "*** ").</summary>
     public event Action<string>? TableMessage;
 
@@ -292,56 +266,51 @@ public sealed class PoolTableClient : IPoolHandler
 
     internal void OnInvited() => Invited?.Invoke();
 
-    internal void ParseData(int command, JavaDataReader input)
+    /// <summary>A table message (its id and table number already read).</summary>
+    internal void Handle(ServerMessageId id, WireReader input)
     {
         if (_closed)
         {
             return;
         }
 
-        switch (command)
+        switch (id)
         {
             // Pool table messages
-            case CueCommand:
+            case ServerMessageId.Cue:
                 int cueSeat = input.ReadByte();
                 RemoteCue.Read(input);
                 Pool.DoUpdateCue(cueSeat);
                 break;
-            case Ignored8F:
-                break;
-            case EnglishCommand:
+            case ServerMessageId.English:
                 int englishSeat = input.ReadByte();
                 RemoteEnglish.Read(input);
                 Pool.DoUpdateEnglish(englishSeat);
                 break;
-            case ResetCommand:
+            case ServerMessageId.Reset:
                 Pool.ActionReset(input.ReadByte());
                 _room.Options.ShotRecorder?.OnBallPlaced(this, -1);
                 break;
-            case SelectTypeEcho:
+            case ServerMessageId.GroupSelected:
                 Pool.SelectGroup(Pool.Turn, (BallGroup)input.ReadInt());
                 break;
-            case SetSlotEcho:
+            case ServerMessageId.PocketCalled:
                 Pool.DoSetSlot(Pool.Turn, input.ReadInt());
                 break;
-            case PlaceBallCommand:
+            case ServerMessageId.BallPlaced:
                 var ball = input.ReadInt();
                 var x = Fixed.FromRaw(input.ReadInt());
                 var y = Fixed.FromRaw(input.ReadInt());
                 Pool.DoUpdatePlacedBall(Pool.Turn, ball, x, y);
                 _room.Options.ShotRecorder?.OnBallPlaced(this, ball);
                 break;
-            case StrikeCommand:
+            case ServerMessageId.Strike:
                 int seat = input.ReadByte();
                 var index = input.ReadInt();
                 int hintBall = input.ReadByte();
-                var cueTip = new YIPoint();
-                var englishOffset = new YIPoint();
-                var firstContact = new YIPoint();
-
-                cueTip.Read(input);
-                englishOffset.Read(input);
-                firstContact.Read(input);
+                var cueTip = ReadPoint(input);
+                var englishOffset = ReadPoint(input);
+                var firstContact = ReadPoint(input);
 
                 // Our own strike was already played when we sent it.
                 if (seat != MySeat)
@@ -350,12 +319,12 @@ public sealed class PoolTableClient : IPoolHandler
                 }
 
                 break;
-            case TimeEmptyEcho:
+            case ServerMessageId.TimeExpired:
                 _shotResult.Reset();
                 _shotResult.Read(input);
                 Pool.DoNotifyTimeElapsed(_shotResult);
                 break;
-            case ShotResultCommand:
+            case ServerMessageId.ShotResult:
                 AwaitingShotResult = false;
                 _shotResult.Reset();
                 _shotResult.Read(input);
@@ -368,26 +337,9 @@ public sealed class PoolTableClient : IPoolHandler
                 }
 
                 break;
-            case ChangeTime:
-                var milliseconds = input.ReadInt();
-
-                if (Pool.Running)
-                {
-                    HandleStartTick(milliseconds);
-                }
-
-                break;
-            case IgnoredA0:
-            case IgnoredA1:
-                input.ReadInt();
-                break;
-            case IgnoredA2:
-                input.ReadInt();
-                input.ReadInt();
-                break;
 
             // Cancel/save requests
-            case '=':
+            case ServerMessageId.CancelRequested:
                 int requester = input.ReadByte();
                 var save = input.ReadBoolean();
                 CancelRequestReceived?.Invoke(requester, save);
@@ -402,7 +354,7 @@ public sealed class PoolTableClient : IPoolHandler
                 break;
 
             // Game table messages
-            case 'c':
+            case ServerMessageId.TableChat:
                 var speaker = _room.Players.GetValueOrDefault(input.ReadString());
                 var text = input.ReadString();
 
@@ -413,10 +365,10 @@ public sealed class PoolTableClient : IPoolHandler
                 }
 
                 break;
-            case '[':
+            case ServerMessageId.Resigned:
                 Pool.DoResign(input.ReadByte());
                 break;
-            case 'x':
+            case ServerMessageId.Cancelled:
                 var saved = input.ReadBoolean();
                 var name = input.ReadString();
                 Pool.DoStop();
@@ -435,10 +387,7 @@ public sealed class PoolTableClient : IPoolHandler
                 }
 
                 break;
-            case '6':
-                Pool.Stop();
-                break;
-            case '9':
+            case ServerMessageId.SitBegin:
                 int begin = input.ReadByte();
 
                 if (begin == -1)
@@ -454,42 +403,32 @@ public sealed class PoolTableClient : IPoolHandler
                 break;
 
             // Basic table messages
-            case 'a':
+            case ServerMessageId.GameState:
                 _room.Options.ShotRecorder?.OnStateReloaded(this);
                 Pool.Read(input);
                 FinishedGameCount = input.ReadInt();
-
-                if (input.ReadBoolean())
-                {
-                    SkipGameHistory(input);
-                }
-
                 Pool.Refresh();
-                ClockDeadlineMilliseconds -= _deltaTime;
                 StateUpdated?.Invoke();
                 break;
-            case 'b':
+            case ServerMessageId.Begin:
                 Pool.SetRunning(true);
                 Begun?.Invoke();
                 break;
-            case 'd':
+            case ServerMessageId.Stood:
                 DoStand(input.ReadByte());
                 break;
-            case 't':
+            case ServerMessageId.Sat:
                 int sitSeat = input.ReadByte();
                 int avatar = input.ReadByte();
                 var sitter = _room.Players.GetValueOrDefault(input.ReadString());
                 DoSit(sitSeat, avatar, sitter);
                 break;
-            case '0':
-                _deltaTime = input.ReadLong();
-                break;
-            case '1':
+            case ServerMessageId.TableLog:
                 var message = $"*** {input.ReadString()}";
                 Log?.Invoke(message, true);
                 TableMessage?.Invoke(message);
                 break;
-            case '2':
+            case ServerMessageId.Focus:
                 int focusSeat = input.ReadByte();
                 var focused = input.ReadBoolean();
 
@@ -500,11 +439,7 @@ public sealed class PoolTableClient : IPoolHandler
                 }
 
                 break;
-            case '4': // voice
-                var voiceOn = input.ReadBoolean();
-                Voice?.Invoke(input.ReadString(), voiceOn);
-                break;
-            case '5':
+            case ServerMessageId.Host:
                 Host = input.ReadString();
                 IsHost = Host == _room.MyName;
 
@@ -515,7 +450,7 @@ public sealed class PoolTableClient : IPoolHandler
 
                 HostChanged?.Invoke(Host);
                 break;
-            case '8':
+            case ServerMessageId.SeatAvatar:
                 int avatarSeat = input.ReadByte();
                 int newAvatar = input.ReadByte();
 
@@ -528,33 +463,15 @@ public sealed class PoolTableClient : IPoolHandler
 
                 break;
             default:
-                throw new InvalidDataException($"YOG protocol error: {command} {(char)(command & 0xff)}");
+                throw new InvalidDataException($"Unexpected table message: {id}");
         }
     }
 
-    // GameHistory.read: long time, long flags, int n (or -1), n × (UTF, int, int, int), then the IOBuffer.
-    private static void SkipGameHistory(JavaDataReader input)
+    private static YIPoint ReadPoint(WireReader input)
     {
-        input.ReadLong();
-        input.ReadLong();
-        var count = input.ReadInt();
+        var x = Fixed.FromRaw(input.ReadInt());
 
-        for (var i = 0; i < count; i++)
-        {
-            input.ReadString();
-            input.ReadInt();
-            input.ReadInt();
-            input.ReadInt();
-        }
-
-        var length = input.ReadInt();
-
-        if (length >= 0)
-        {
-            input.ReadInt();
-            input.ReadInt();
-            input.Skip(length);
-        }
+        return new YIPoint(x, Fixed.FromRaw(input.ReadInt()));
     }
 
     private void DoSit(int seat, int avatar, Player? player)
@@ -661,8 +578,8 @@ public sealed class PoolTableClient : IPoolHandler
 
             if (left <= 0)
             {
+                // (The original told the server, which ignored it.)
                 ClockRunning = false;
-                Send(message => message.Byte('('));
             }
         }
     }
@@ -683,13 +600,13 @@ public sealed class PoolTableClient : IPoolHandler
     {
         if (_cueChanged)
         {
-            Send(message => message.Byte(CueCommand).Data(MyCue));
+            Send(MyCue.ToMessage(Number));
             _cueChanged = false;
         }
 
         if (_englishChanged)
         {
-            Send(message => message.Byte(EnglishCommand).Data(MyEnglish));
+            Send(MyEnglish.ToMessage(Number));
             _englishChanged = false;
         }
     }
@@ -701,57 +618,86 @@ public sealed class PoolTableClient : IPoolHandler
 
         if (remainingMilliseconds == 0 && Pool.Phase == GamePhase.Aiming && Pool.UseInitialTimePerMove() && IsMyTurn)
         {
-            Send(message => message.Byte(TimeEmptyRequest).Int(Pool.TurnNumber));
+            Send(new ClientMessage.TimeExpired(Number));
         }
     }
 
     // ---- commands ----
 
-    private void Send(Action<Message> body)
+    private void Send(ClientMessage message)
     {
         if (_closed)
         {
             return;
         }
 
-        _room.Send(Number, body);
+        _room.Send(message);
     }
 
+    // The table window's commands, as the original's command characters (and their arguments as bytes).
+
     /// <summary>A table command without arguments.</summary>
-    public void SendCommand(char command) => Send(message => message.Byte(command));
+    public void SendCommand(char command) => Send(command switch
+    {
+        // As in the original: the window sends '0' when it gains focus and '1' when it loses it, and the server
+        // reads '1' as focused.
+        '0' => new ClientMessage.Focus(Number, false),
+        '1' => new ClientMessage.Focus(Number, true),
+        'A' => new ClientMessage.Robot(Number),
+        'B' => new ClientMessage.StartGame(Number),
+        'D' => new ClientMessage.Stand(Number),
+        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command"),
+    });
 
-    public void SendCommand(char command, byte argument) => Send(message => message.Byte(command).Byte(argument));
+    public void SendCommand(char command, byte argument) => Send(command switch
+    {
+        '!' => new ClientMessage.CancelRequest(Number, argument != 0),
+        'T' => new ClientMessage.Sit(Number, (sbyte)argument),
+        '{' => new ClientMessage.Resign(Number, (sbyte)argument),
+        '%' => new ClientMessage.Privacy(Number, (sbyte)argument),
+        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command with one argument"),
+    });
 
-    public void SendCommand(char command, byte firstArgument, byte secondArgument) => Send(message => message.Byte(command).Byte(firstArgument).Byte(secondArgument));
+    public void SendCommand(char command, byte firstArgument, byte secondArgument) => Send(command switch
+    {
+        'X' => new ClientMessage.CancelResponse(Number, firstArgument != 0, secondArgument != 0),
+        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command with two arguments"),
+    });
 
-    public void SendCommand(char command, string argument) => Send(message => message.Byte(command).Text(argument));
+    public void SendCommand(char command, string argument) => Send(command switch
+    {
+        'C' => new ClientMessage.TableChat(Number, argument),
+        'Q' => new ClientMessage.Boot(Number, argument),
+        '^' => new ClientMessage.Invite(Number, argument),
+        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command with text"),
+    });
 
-    public void Sit(int seat) => Send(message => message.Byte('T').Byte(seat));
+    public void Sit(int seat) => Send(new ClientMessage.Sit(Number, (sbyte)seat));
 
     /// <summary>Stands up from our seat; the cancel/forfeit prompts are the UI's job.</summary>
-    public void Stand() => Send(message => message.Byte('D'));
+    public void Stand() => Send(new ClientMessage.Stand(Number));
 
-    public void StartGame() => Send(message => message.Byte('B'));
+    public void StartGame() => Send(new ClientMessage.StartGame(Number));
 
-    public void SendChat(string text) => Send(message => message.Byte('C').Text(text));
+    public void SendChat(string text) => Send(new ClientMessage.TableChat(Number, text));
 
-    public void Resign() => Send(message => message.Byte('{').Byte(MySeat));
+    public void Resign() => Send(new ClientMessage.Resign(Number, (sbyte)MySeat));
 
     /// <summary>0 public, 1 protected, 2 private (host only).</summary>
-    public void SetPrivacy(int privacy) => Send(message => message.Byte('%').Byte(privacy));
+    public void SetPrivacy(int privacy) => Send(new ClientMessage.Privacy(Number, (sbyte)privacy));
 
     public void Invite(string name) => _room.Invite(Number, name);
 
     public void Boot(string name) => _room.Boot(Number, name);
 
     /// <summary>The table window gained or lost focus.</summary>
-    public void SetFocus(bool focused) => Send(message => message.Byte(focused ? '1' : '0'));
+    public void SetFocus(bool focused) => Send(new ClientMessage.Focus(Number, focused));
 
     /// <summary>Ask the other player to cancel the game (optionally saving it).</summary>
-    public void RequestCancel(bool save) => Send(message => message.Byte('!').Bool(save));
+    public void RequestCancel(bool save) => Send(new ClientMessage.CancelRequest(Number, save));
 
-    /// <summary>Answer a cancel request (the original sent the two flags as bytes).</summary>
-    public void AnswerCancel(bool accept, bool save) => Send(message => message.Byte('X').Byte(accept ? 1 : 0).Byte(save ? 1 : 0));
+    /// <summary>Answer a cancel request.</summary>
+    public void AnswerCancel(bool accept, bool save) => Send(new ClientMessage.CancelResponse(Number, accept, save));
 
     public void Leave() => _room.LeaveTable(Number);
 
@@ -774,7 +720,7 @@ public sealed class PoolTableClient : IPoolHandler
     {
         if (Pool.Running)
         {
-            Send(message => message.Byte(ResetCommand));
+            Send(new ClientMessage.Reset(Number));
         }
     }
 
@@ -796,7 +742,7 @@ public sealed class PoolTableClient : IPoolHandler
     {
         if (IsMyTurn && Pool.Running && Pool.Phase == GamePhase.Aiming)
         {
-            Send(message => message.Byte(PlaceBallCommand).Int(ball).Int(x).Int(y));
+            Send(new ClientMessage.PlaceBall(Number, ball, x, y));
         }
     }
 
@@ -805,7 +751,7 @@ public sealed class PoolTableClient : IPoolHandler
     {
         if (IsMyTurn && Pool.Running && Pool.Phase == GamePhase.Aiming && Pool.SelectedSlotIndex != -1)
         {
-            Send(message => message.Byte(SetSlotRequest).Int(pocket));
+            Send(new ClientMessage.CallPocket(Number, pocket));
         }
     }
 
@@ -825,7 +771,7 @@ public sealed class PoolTableClient : IPoolHandler
             group = group == BallGroup.Solids ? BallGroup.Stripes : BallGroup.Solids;
         }
 
-        Send(message => message.Byte(SelectTypeRequest).Int((int)group));
+        Send(new ClientMessage.SelectGroup(Number, (int)group));
     }
 
     /// <summary>
@@ -867,7 +813,8 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>Sends and plays a strike exactly as given.</summary>
     public void SendStrike(int index, YIPoint cueTip, YIPoint englishOffset, YIPoint firstContact, int hintBall)
     {
-        Send(message => message.Byte(StrikeCommand).Int(Pool.TurnNumber).Int(index).Byte(hintBall).Data(cueTip).Data(englishOffset).Data(firstContact));
+        Send(new ClientMessage.Strike(Number, index, (sbyte)hintBall, cueTip.X.Raw, cueTip.Y.Raw, englishOffset.X.Raw, englishOffset.Y.Raw, firstContact.X.Raw,
+            firstContact.Y.Raw));
         Pool.Engine.Active = false;
         Pool.DoStrike(MySeat, index, cueTip, englishOffset, firstContact, hintBall);
         Pool.Engine.ResetLog();
@@ -982,13 +929,9 @@ public sealed class PoolTableClient : IPoolHandler
         BallSetPosition?.Invoke(index, kind, x, y, roll, spin);
     }
 
-    /// <summary>The balls settled: report our view of the shot.</summary>
+    /// <summary>The balls settled. (The original reported its view of the shot here; the server trusted its own.)</summary>
     public void HandleShiftFromIntersect()
     {
-        if (AwaitingShotResult)
-        {
-            Send(message => message.Byte(ShotResultReport).Int(Pool.TurnNumber).Data(Pool.BuildShotResult()));
-        }
     }
 
     /// <summary>
@@ -1068,20 +1011,5 @@ public sealed class PoolTableClient : IPoolHandler
         {
             HandleStartTick(180_000);
         }
-    }
-
-    /// <summary>
-    /// The original client sent the results of some 64-bit division tests plus its runtime version. The C# client sends
-    /// the same tests with the .NET version; neither server reads it.
-    /// </summary>
-    private static string DefaultPrecisionReport()
-    {
-        var shiftedDividend = unchecked((long)0xfffffffffe386f04L) << 16;
-        var dividend = unchecked((long)0xfffffe386f040000L);
-        var narrowDivisor = unchecked((int)0xfffe9b97);
-        var wideDivisor = unchecked((long)0xfffffffffffe9b97L);
-
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"{shiftedDividend / narrowDivisor},bshift={shiftedDividend} LMAX={long.MaxValue} LMIN={long.MinValue} long/long={shiftedDividend / wideDivisor} {dividend / narrowDivisor} {dividend / wideDivisor}.NET {Environment.Version}");
     }
 }

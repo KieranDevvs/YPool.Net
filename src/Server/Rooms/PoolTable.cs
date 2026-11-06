@@ -1,6 +1,7 @@
 using YPool.Common.Games;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Rooms;
@@ -11,25 +12,6 @@ namespace YPool.Server.Rooms;
 /// </summary>
 public sealed class PoolTable : Table, IPoolHandler
 {
-    // The shooter's reported shot result is read and ignored (one reused instance, not one per shot).
-    private readonly ShotResult _ignoredShotResult = new();
-
-    // Command bytes (low byte of the original's '\uFFxx' chars, as the signed bytes clients send).
-    private const int ChangeCue = unchecked((sbyte)0x80);
-    private const int ChangeEnglish = unchecked((sbyte)0x81);
-    private const int Strike = unchecked((sbyte)0x82);
-    private const int Reset = unchecked((sbyte)0x83);
-    private const int UpdateGame = unchecked((sbyte)0x85);
-    private const int SelectTypeCommand = unchecked((sbyte)0x86);
-    private const int SetSlot = unchecked((sbyte)0x8D);
-    private const int ChangeSlot = unchecked((sbyte)0x8E);
-    private const int TimeEmpty = unchecked((sbyte)0x90);
-    private const int TimeEmptyRequest = unchecked((sbyte)0x91);
-    private const int SelectType = unchecked((sbyte)0x95);
-    private const int ChangeBall = unchecked((sbyte)0x9A);
-    private const int ShotResultCommand = unchecked((sbyte)0x9B);
-    private const int NumericPrecision = unchecked((sbyte)0x9F);
-
     private PoolContext? _context;
     private readonly CueState _cue = new();
     private readonly EnglishState _english = new();
@@ -43,9 +25,6 @@ public sealed class PoolTable : Table, IPoolHandler
     }
 
     public PoolGame? Pool => Game as PoolGame;
-
-    /// <summary>The last turn number a client reported (unused by the rules, as in the original).</summary>
-    public int TurnNumber { get; private set; }
 
     public override int GetGameId()
     {
@@ -104,123 +83,113 @@ public sealed class PoolTable : Table, IPoolHandler
 
         if (Pool is { Running: true, Phase: GamePhase.Aiming } pool && pool.Turn >= 0 && pool.Turn < Sits.Length)
         {
-            id.Send(CueMessage(pool.Turn));
-            id.Send(EnglishMessage(pool.Turn));
+            using (var cue = CueMessage(pool.Turn))
+            {
+                id.Send(cue);
+            }
+
+            using var english = EnglishMessage(pool.Turn);
+            id.Send(english);
         }
     }
 
-    internal override void ParseData(ClientSession id, int command, JavaDataReader input)
+    internal override void Handle(ClientSession id, ClientMessage.TableCommand command)
     {
         var pool = Pool;
         int seat;
 
         switch (command)
         {
-            case ChangeCue:
-                _cue.Read(input);
+            case ClientMessage.Cue cue:
+                _cue.Set(cue.TipX, cue.TipY, cue.OffsetX, cue.OffsetY, cue.Power);
                 seat = SeatOf(id);
 
                 if (seat >= 0 && pool is not null)
                 {
                     pool.DoUpdateCue(seat);
-                    BroadcastTable(CueMessage(seat));
+                    using var message = CueMessage(seat);
+                    BroadcastTable(message);
                 }
 
                 break;
-            case ChangeEnglish:
-                _english.Read(input);
+            case ClientMessage.English english:
+                _english.Set(english.X, english.Y);
                 seat = SeatOf(id);
 
                 if (seat >= 0 && pool is not null)
                 {
                     pool.DoUpdateEnglish(seat);
-                    BroadcastTable(EnglishMessage(seat));
+                    using var message = EnglishMessage(seat);
+                    BroadcastTable(message);
                 }
 
                 break;
-            case Strike:
-                TurnNumber = input.ReadInt();
-                var index = input.ReadInt();
-                int hintBall = input.ReadByte();
-                _cueTip.Read(input);
-                _englishOffset.Read(input);
-                _firstContact.Read(input);
+            case ClientMessage.Strike strike:
+                _cueTip.SetCoordinates(Fixed.FromRaw(strike.CueTipX), Fixed.FromRaw(strike.CueTipY));
+                _englishOffset.SetCoordinates(Fixed.FromRaw(strike.EnglishX), Fixed.FromRaw(strike.EnglishY));
+                _firstContact.SetCoordinates(Fixed.FromRaw(strike.ContactX), Fixed.FromRaw(strike.ContactY));
                 seat = SeatOf(id);
 
                 if (seat >= 0 && pool is not null)
                 {
-                    pool.DoStrike(seat, index, _cueTip, _englishOffset, _firstContact, hintBall);
-                    BroadcastTable(Header(Strike).Byte(seat).Int(index).Byte(hintBall)
-                        .Data(_cueTip).Data(_englishOffset).Data(_firstContact).ToArray());
+                    pool.DoStrike(seat, strike.Ball, _cueTip, _englishOffset, _firstContact, strike.HintBall);
+                    using var message = Header(ServerMessageId.Strike).Byte(seat).Int(strike.Ball).Byte(strike.HintBall)
+                        .Int(strike.CueTipX).Int(strike.CueTipY).Int(strike.EnglishX).Int(strike.EnglishY).Int(strike.ContactX).Int(strike.ContactY);
+                    BroadcastTable(message);
                 }
 
                 break;
-            case Reset:
+            case ClientMessage.Reset:
                 seat = SeatOf(id);
 
                 if (seat >= 0 && pool is not null)
                 {
                     pool.ActionReset(seat);
-                    BroadcastTable(Header(Reset).Byte(seat).ToArray());
+                    using var message = Header(ServerMessageId.Reset).Byte(seat);
+                    BroadcastTable(message);
                 }
 
                 break;
-            case UpdateGame:
-                // The shooter's own shot result. The server trusts its own simulation instead, as the original did.
-                TurnNumber = input.ReadInt();
-                _ignoredShotResult.Reset(); // Read appends to its lists
-                _ignoredShotResult.Read(input);
-                break;
-            case ChangeSlot:
-                var slot = input.ReadInt();
-
+            case ClientMessage.CallPocket call:
                 if (pool is not null && IsShooter(id, pool))
                 {
-                    pool.DoSetSlot(pool.Turn, slot);
-                    BroadcastTable(Header(SetSlot).Int(slot).ToArray());
+                    pool.DoSetSlot(pool.Turn, call.Pocket);
+                    using var message = Header(ServerMessageId.PocketCalled).Int(call.Pocket);
+                    BroadcastTable(message);
                 }
 
                 break;
-            case TimeEmptyRequest:
-                TurnNumber = input.ReadInt();
-
+            case ClientMessage.TimeExpired:
                 if (pool is not null)
                 {
                     _shotResult = pool.BuildShotResult();
                     _shotResult.Reset();
                     pool.DoNotifyTimeElapsed(_shotResult);
-                    BroadcastTable(Header(TimeEmpty).Data(_shotResult).ToArray());
+                    using var message = Header(ServerMessageId.TimeExpired).Data(_shotResult);
+                    BroadcastTable(message);
                 }
 
                 break;
-            case SelectType:
-                var type = input.ReadInt();
-
+            case ClientMessage.SelectGroup select:
                 if (pool is not null && IsShooter(id, pool))
                 {
-                    pool.SelectGroup(pool.Turn, (BallGroup)type);
-                    BroadcastTable(Header(SelectTypeCommand).Int(type).ToArray());
+                    pool.SelectGroup(pool.Turn, (BallGroup)select.Group);
+                    using var message = Header(ServerMessageId.GroupSelected).Int(select.Group);
+                    BroadcastTable(message);
                 }
 
                 break;
-            case ChangeBall:
-                var ball = input.ReadInt();
-                var x = input.ReadInt();
-                var y = input.ReadInt();
-
+            case ClientMessage.PlaceBall place:
                 if (pool is not null && IsShooter(id, pool))
                 {
-                    pool.DoUpdatePlacedBall(pool.Turn, ball, Fixed.FromRaw(x), Fixed.FromRaw(y));
-                    BroadcastTable(Header(ChangeBall).Int(ball).Int(x).Int(y).ToArray());
+                    pool.DoUpdatePlacedBall(pool.Turn, place.Ball, Fixed.FromRaw(place.X), Fixed.FromRaw(place.Y));
+                    using var message = Header(ServerMessageId.BallPlaced).Int(place.Ball).Int(place.X).Int(place.Y);
+                    BroadcastTable(message);
                 }
 
-                break;
-            case NumericPrecision:
-                // The client's numeric self-test report; the original ignored it too.
-                input.ReadString();
                 break;
             default:
-                base.ParseData(id, command, input);
+                base.Handle(id, command);
                 break;
         }
     }
@@ -231,9 +200,21 @@ public sealed class PoolTable : Table, IPoolHandler
     /// </summary>
     private bool IsShooter(ClientSession id, PoolGame pool) => SeatOf(id) == pool.Turn;
 
-    private byte[] CueMessage(int seat) => Header(ChangeCue).Byte(seat).Data(_cue).ToArray();
+    private ServerMessage CueMessage(int seat)
+    {
+        var message = Header(ServerMessageId.Cue).Byte(seat);
+        _cue.Write(message);
 
-    private byte[] EnglishMessage(int seat) => Header(ChangeEnglish).Byte(seat).Data(_english).ToArray();
+        return message;
+    }
+
+    private ServerMessage EnglishMessage(int seat)
+    {
+        var message = Header(ServerMessageId.English).Byte(seat);
+        _english.Write(message);
+
+        return message;
+    }
 
     // ---- IPoolHandler ----
 
@@ -247,7 +228,8 @@ public sealed class PoolTable : Table, IPoolHandler
 
         _shotResult = pool.BuildShotResult();
         pool.DoNotifyTStat(_shotResult, false);
-        BroadcastTable(Header(ShotResultCommand).Data(_shotResult).ToArray());
+        using var message = Header(ServerMessageId.ShotResult).Data(_shotResult);
+        BroadcastTable(message);
     }
 
     /// <summary>

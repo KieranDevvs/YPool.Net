@@ -15,11 +15,6 @@ public sealed class ClientOptions
     /// </summary>
     public string ReportedAgent { get; set; } = "undefined";
 
-    /// <summary>
-    /// If set, sent once after the welcome message as <c>~RESOLUTION &lt;value&gt;</c>, e.g. <c>1024x768</c> (the
-    /// server ignores client statuses). Null sends nothing.
-    /// </summary>
-    public string? ScreenSizeStatus { get; set; }
 
     /// <summary>
     /// How often the shooter's cue and spin are sent to watchers (the original applet's <c>update</c> page parameter,
@@ -27,8 +22,6 @@ public sealed class ClientOptions
     /// </summary>
     public int AimUpdateSeconds { get; init; } = 1;
 
-    /// <summary>The numeric self-test text sent when joining a table (<c>0x9F</c>); the servers ignore it.</summary>
-    public string? PrecisionReport { get; init; }
 
     /// <summary>The localised strings for messages the client composes itself (null = built-in English).</summary>
     public Text.ClientStrings? Strings { get; set; }

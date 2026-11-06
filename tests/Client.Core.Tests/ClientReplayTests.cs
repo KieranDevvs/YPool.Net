@@ -29,7 +29,7 @@ public class ClientReplayTests(ITestOutputHelper output)
     public void ClientSendsWhatTheOriginalClientSent(string session, int connection)
     {
         var replay = ClientReplay.Run(session, connection);
-        var sent = replay.Actual.Select(item => item.Message).Where(message => !ClientReplay.IsShotReport(message)).ToList();
+        var sent = replay.Actual.Select(item => item.Message).ToList();
         var (count, report) = Diff.Compare(replay.Expected, sent);
         output.WriteLine($"expected {replay.Expected.Count}, sent {replay.Actual.Count}, differences {count}");
         output.WriteLine(report);
@@ -41,13 +41,6 @@ public class ClientReplayTests(ITestOutputHelper output)
 
         Assert.Empty(replay.Unmapped);
         Assert.True(count == 0, report);
-
-        // Every shot result the client reported from its own simulation must equal the server's (0x85 body after
-        // the turn number vs 0x9B body).
-        var reports = replay.Actual.Select(item => item.Message).Where(ClientReplay.IsShotReport)
-            .Select(message => Convert.ToHexStringLower(message.AsSpan(7))).ToList();
-        output.WriteLine($"shot reports: {reports.Count}, matching the server: {reports.Count(replay.ServerResults.Contains)} of {replay.ServerResults.Count} results");
-        Assert.All(reports, result => Assert.Contains(result, replay.ServerResults));
     }
 
     /// <summary>

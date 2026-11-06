@@ -71,12 +71,10 @@ internal sealed class BrowserApp : Application
             ClientPlatform.SaveFile = SaveFile;
             ClientPlatform.OpenFile = () => HostServices.OpenShotFileAsync(_windows?.View);
 
-            var (screenWidth, screenHeight) = _windows.ScreenSize;
             var shots = new ShotRecorder { Enabled = ReadSetting("shotRecording", true), SmoothMotion = () => ClientSettings.SmoothMotion };
             shots.EnabledChanged += on => BrowserInterop.SetSetting("shotRecording", on ? "true" : "false");
             var options = new ClientOptions
             {
-                ScreenSizeStatus = HostServices.ScreenSizeStatus(screenWidth, screenHeight),
                 Transports = new WebSocketTransportFactory(new Uri(Parameters[WebClientParameters.GameSocket])),
                 ShotRecorder = shots,
             };
