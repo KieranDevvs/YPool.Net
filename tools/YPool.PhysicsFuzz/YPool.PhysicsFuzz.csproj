@@ -17,6 +17,9 @@
   <ItemGroup>
     <!-- The fuzzer the physics tests run a little of, so what runs for hours is what the tests check. -->
     <Compile Include="..\..\tests\Common.Tests\Fuzz\*.cs" Link="Fuzz\%(Filename)%(Extension)" />
+    <!-- The double-precision reference of the physics, for comparing the engine's ticks with the model's (its xunit
+         tests stay in the test project). -->
+    <Compile Include="..\..\tests\Common.Tests\Reference\*.cs" Exclude="..\..\tests\Common.Tests\Reference\*Tests.cs" Link="Reference\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

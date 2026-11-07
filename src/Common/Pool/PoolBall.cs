@@ -296,7 +296,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
                 for (var i = 0; i < 6; i++)
                 {
-                    if (!GameContext.PocketBoxes[i].ContainsPoint(X, Y))
+                    if (!GameContext.PocketBoxesInUse[i].ContainsPoint(X, Y))
                     {
                         continue;
                     }
@@ -513,14 +513,16 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             Fixed64 toPocketY = pocket.Y - fromY;
             var along = (toPocketX * lineX + toPocketY * lineY) / length;
 
-            // Its ends are where the pocket looks already.
-            if (along <= Fixed64.Zero || along >= Fixed64.One)
+            // Its start is where the pocket looked already. Its end is where it looks next, but the out-of-bounds fix
+            // comes first: a ball deep in a pocket's mouth, past the pocket's box, was put back on the table from
+            // inside the pocket's reach (docs/divergences.md row 58).
+            if (along <= Fixed64.Zero)
             {
                 continue;
             }
 
-            var nearestX = fromX + (Fixed)(lineX * along);
-            var nearestY = fromY + (Fixed)(lineY * along);
+            var nearestX = along >= Fixed64.One ? X : fromX + (Fixed)(lineX * along);
+            var nearestY = along >= Fixed64.One ? Y : fromY + (Fixed)(lineY * along);
 
             if (pocket.Captures(nearestX, nearestY))
             {
@@ -797,6 +799,9 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
 
         if (englishLength != Fixed.Zero)
         {
+            // Intended design, not real physics (README, "Fuzzing the physics"): these constants put on up to about
+            // twice as much roll as speed, more than a real cue can, so a spin shot ends up to about 1.4 times as fast
+            // as it was struck. That's the game's English as the original played it; keep it.
             var spin = (Fixed.FromFloat(30F) * (power * (Fixed.FromFloat(0.001F) * (Fixed.FromFloat(2.5F) * english)))) / (Fixed.FromFloat(0.157F) * Radius);
 
             var spinDir = new YIVector(englishOffset.X, -1 * englishOffset.Y);
@@ -1184,6 +1189,21 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             _velocityTransfer.Multiply(linearFriction);
             _rollTransfer.AbsoluteMultiply(context.SpinTransferFactor);
             _rollTransfer.Multiply(linearFriction);
+
+            // Below 3.3 pixels a tick, each trade is a whole friction's worth (AbsoluteMultiply makes it a unit
+            // vector): for a slow ball more than it has, so velocity and roll swapped over and grew, tick after tick
+            // (docs/divergences.md row 60). When the trade would carry them past each other, they meet halfway, and
+            // the ball rolls.
+            if (!context.LegacySpinTransfer && TradeOvershoots())
+            {
+                Velocity.Add(Roll);
+                Velocity.Multiply(context.Half);
+                Roll.SetFrom(Velocity);
+                Sliding = false;
+
+                return;
+            }
+
             Roll.SubFrom(_rollTransfer);
             Roll.Add(_velocityTransfer);
 
@@ -1197,9 +1217,34 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
                 var rollSpeed = Roll.Abs();
                 Velocity.CopyTo(Roll);
                 Roll.Normalize();
-                Roll.AbsoluteMultiply(rollSpeed);
+
+                // Turned along the velocity, keeping its speed: AbsoluteMultiply made a roll slower than a pixel a
+                // tick a pixel a tick (row 60).
+                if (context.LegacySpinTransfer)
+                {
+                    Roll.AbsoluteMultiply(rollSpeed);
+                }
+                else
+                {
+                    Roll.Multiply(rollSpeed);
+                }
             }
         }
+    }
+
+    /// <summary>
+    /// Whether trading <c>_velocityTransfer</c> and <c>_rollTransfer</c> would move velocity and roll at least as far
+    /// as they are apart: past where they meet. Each moves by the difference of the two trades.
+    /// </summary>
+    private bool TradeOvershoots()
+    {
+        Fixed64 apartX = Velocity.X - Roll.X;
+        Fixed64 apartY = Velocity.Y - Roll.Y;
+        var stepX = (Fixed64)_rollTransfer.X - _velocityTransfer.X;
+        var stepY = (Fixed64)_rollTransfer.Y - _velocityTransfer.Y;
+
+        // Each moves by the step; the gap closes by twice it.
+        return 4 * (stepX * stepX + stepY * stepY).Raw >= (apartX * apartX + apartY * apartY).Raw;
     }
 
     public override void Write(IWireWriter output)

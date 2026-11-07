@@ -81,6 +81,9 @@ public sealed partial class PoolEngine
 
     public bool Moving { get; set; }
 
+    /// <summary>The play area moved in the last step (read by the double-precision reference of the tests).</summary>
+    internal bool CurrentlyMoving => _currentlyMoving;
+
     private Obstacle[]? Obstacles => _context.EngineObstacles;
 
     private void AddPhysicsLog(string message) => PhysicsLog.Add(message);

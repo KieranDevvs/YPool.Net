@@ -33,6 +33,16 @@ public sealed class FuzzShot
 
     public required YIPoint English { get; init; }
 
+    /// <summary>
+    /// The shot this one was varied from, at the root of its line (a real game's shot, or a made-up one that came
+    /// near a limit: <see cref="ShotVariation"/>), or null for one made up from its seed and number alone. A varied
+    /// shot can't be made again from its number: a failing one is saved whole.
+    /// </summary>
+    public string? From { get; init; }
+
+    /// <summary>What a line of varied shots is known by: its root.</summary>
+    public string Root => From ?? $"seed {Seed} shot {Number}";
+
     /// <summary>The same shot with one more ball taken off the table (for shrinking a failure to its smallest form).</summary>
     public FuzzShot Without(int ball)
     {
@@ -49,6 +59,7 @@ public sealed class FuzzShot
             Off = off,
             CueTip = CueTip,
             English = English,
+            From = From,
         };
     }
 
@@ -112,5 +123,7 @@ public sealed class FuzzShot
         }
     }
 
-    public override string ToString() => $"seed {Seed} shot {Number} ({Scenario}, {OnTable} balls)";
+    public override string ToString() => From is null
+        ? $"seed {Seed} shot {Number} ({Scenario}, {OnTable} balls)"
+        : $"seed {Seed} shot {Number} ({Scenario}, {OnTable} balls, from {From})";
 }

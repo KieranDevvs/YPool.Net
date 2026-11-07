@@ -17,16 +17,17 @@ public static class ShotGenerator
     private static readonly TableGeometry Geometry = new PoolContext(() => 0.0).Geometry;
 
     // Where ball centres may be (the play area for balls), in pixels.
-    private static readonly double Left = Geometry.PlayAreaBalls.Left.ToDouble();
-    private static readonly double Top = Geometry.PlayAreaBalls.Top.ToDouble();
-    private static readonly double Right = Left + Geometry.PlayAreaBalls.Width.ToDouble() - 1.0 / 65536;
-    private static readonly double Bottom = Top + Geometry.PlayAreaBalls.Height.ToDouble() - 1.0 / 65536;
+    internal static readonly double Left = Geometry.PlayAreaBalls.Left.ToDouble();
+    internal static readonly double Top = Geometry.PlayAreaBalls.Top.ToDouble();
+    internal static readonly double Right = Left + Geometry.PlayAreaBalls.Width.ToDouble() - 1.0 / 65536;
+    internal static readonly double Bottom = Top + Geometry.PlayAreaBalls.Height.ToDouble() - 1.0 / 65536;
 
-    /// <summary>How often each kind of table comes up (out of the total).</summary>
+    /// <summary>How often each kind of table comes up (out of the total; real games' shots only when there are some).</summary>
     private static readonly (FuzzScenario Scenario, int Weight)[] Weights =
     [
         (FuzzScenario.Open, 20), (FuzzScenario.Cushions, 25), (FuzzScenario.Cluster, 20),
         (FuzzScenario.Pockets, 15), (FuzzScenario.Graze, 12), (FuzzScenario.Rack, 8),
+        (FuzzScenario.Real, ShotCorpus.Real.Count > 0 ? 20 : 0),
     ];
 
     /// <summary>Shot <paramref name="number"/> of the run seeded <paramref name="seed"/>.</summary>
@@ -34,6 +35,17 @@ public static class ShotGenerator
     {
         var random = new Random(Mix(seed, number));
         var scenario = Pick(random);
+
+        if (scenario == FuzzScenario.Real)
+        {
+            // A real game's shot: one in five as it was, the rest varied by up to a quarter of a ball's width.
+            var real = ShotCorpus.Real[random.Next(ShotCorpus.Real.Count)];
+
+            return random.Next(5) == 0
+                ? ShotVariation.Vary(real, random, 0, seed, number, real.From!)
+                : ShotVariation.Vary(real, random, 5, seed, number, real.From!);
+        }
+
         var placed = new List<(double X, double Y)>();
 
         switch (scenario)
@@ -82,7 +94,7 @@ public static class ShotGenerator
     }
 
     /// <summary>A seed of its own for each shot (SplitMix64 of the run's seed and the shot's number).</summary>
-    private static int Mix(long seed, long number)
+    internal static int Mix(long seed, long number)
     {
         var value = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + (ulong)number);
         value = unchecked((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL);
@@ -287,17 +299,20 @@ public static class ShotGenerator
             angle = random.NextDouble() * Math.PI * 2;
         }
 
-        // How far the cue tip is pulled back past the ball: the shot's power.
+        // How far the cue tip is pulled back past the ball: the shot's power. A player's cue pulls back 120 at most,
+        // but the recorded games' breaks went to 172 (baselines/fuzz/real-shots.txt), and the opening break's boost
+        // sends the rack's balls off up to a quarter faster again: so one hard shot in four goes up to 215 (41
+        // pixels a tick, about what a boosted break makes).
         var power = random.Next(10) switch
         {
             < 2 => 1 + random.NextDouble() * 10,
             < 7 => 10 + random.NextDouble() * 70,
-            _ => 80 + random.NextDouble() * 40,
+            _ => random.Next(4) == 0 ? 120 + random.NextDouble() * 95 : 80 + random.NextDouble() * 40,
         };
 
         if (scenario == FuzzScenario.Rack || scenario == FuzzScenario.Pockets)
         {
-            power = Math.Max(power, 60 + random.NextDouble() * 60);
+            power = Math.Max(power, 60 + random.NextDouble() * 112);
         }
 
         var reach = 10 + power;

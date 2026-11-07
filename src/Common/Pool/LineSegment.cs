@@ -41,18 +41,24 @@ public sealed partial class LineSegment
     /// <remarks>
     /// The slopes are 32-bit and the intercepts 64-bit; where each value is widened decides the exact result.
     /// </remarks>
-    public bool Intersect(LineSegment other, YIPoint hit) => Intersect(other, hit, steepAsVertical: false);
+    public bool Intersect(LineSegment other, YIPoint hit) => Intersect(other, hit, steepAsVertical: false, Fixed.Zero);
 
     /// <summary>
     /// As <see cref="Intersect(LineSegment, YIPoint)"/>; with <paramref name="steepAsVertical"/>, <paramref name="other"/>
     /// steeper than 1 024 to 1 is taken as vertical (its x moves less than 1/1 000 of a pixel along its height): its
     /// slope is past what 16.16 holds, and wrapped round, it missed what it crossed (docs/divergences.md row 59).
+    /// A crossing up to <paramref name="endSlack"/> past either end of this segment (in x, or in y when it's
+    /// vertical) counts too: through the point where two cushions meet, the crossing rounded just past the end of
+    /// both, and neither was hit (row 61).
     /// </summary>
-    public bool Intersect(LineSegment other, YIPoint hit, bool steepAsVertical)
+    public bool Intersect(LineSegment other, YIPoint hit, bool steepAsVertical, Fixed endSlack)
     {
+        var left = X1 - endSlack;
+        var right = X2 + endSlack;
+
         // Every case below needs the crossing's x within both segments' x ranges: segments side by side never cross
         // (said first, for speed).
-        if (other.X2 < X1 || other.X1 > X2)
+        if (other.X2 < left || other.X1 > right)
         {
             return false;
         }
@@ -81,7 +87,7 @@ public sealed partial class LineSegment
 
             var x = (Fixed)((otherIntercept - intercept) / slopeDelta);
 
-            if (x < X1 || x > X2 || x < other.X1 || x > other.X2)
+            if (x < left || x > right || x < other.X1 || x > other.X2)
             {
                 return false;
             }
@@ -106,7 +112,7 @@ public sealed partial class LineSegment
             var minY = other.Y2 < other.Y1 ? other.Y2 : other.Y1;
             var maxY = other.Y2 < other.Y1 ? other.Y1 : other.Y2;
 
-            if (y < minY || y > maxY || x < X1 || x > X2)
+            if (y < minY || y > maxY || x < left || x > right)
             {
                 return false;
             }
@@ -122,8 +128,8 @@ public sealed partial class LineSegment
             Fixed64 slope = (other.Y2 - other.Y1) / otherDeltaX;
             var intercept = (Fixed64)other.Y1 - slope * other.X1;
             var y = slope * x + intercept;
-            var minY = Y2 < Y1 ? Y2 : Y1;
-            var maxY = Y2 < Y1 ? Y1 : Y2;
+            var minY = (Y2 < Y1 ? Y2 : Y1) - endSlack;
+            var maxY = (Y2 < Y1 ? Y1 : Y2) + endSlack;
 
             if (y < minY || y > maxY || x < other.X1 || x > other.X2)
             {

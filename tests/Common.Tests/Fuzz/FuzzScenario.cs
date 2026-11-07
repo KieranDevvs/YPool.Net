@@ -20,4 +20,7 @@ public enum FuzzScenario
 
     /// <summary>A tight rack anywhere on the table, broken hard.</summary>
     Rack,
+
+    /// <summary>A shot a player took in a real game (<see cref="ShotCorpus"/>), as it was or varied a little.</summary>
+    Real,
 }

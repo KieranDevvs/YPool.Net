@@ -27,8 +27,11 @@ public static class ShotChecks
     private static readonly int InRight = (Geometry.InArea.Left + Geometry.InArea.Width).Raw;
     private static readonly int InBottom = (Geometry.InArea.Top + Geometry.InArea.Height).Raw;
 
-    /// <summary>Checks every shot in <paramref name="batch"/>, adding what's found to <paramref name="findings"/>.</summary>
-    public static void Check(ShotBatch batch, FuzzLimits limits, FuzzFindings findings)
+    /// <summary>
+    /// Checks every shot in <paramref name="batch"/>, adding what's found to <paramref name="findings"/>, and offering
+    /// each shot to <paramref name="nearMisses"/> by how near it came to each limit.
+    /// </summary>
+    public static void Check(ShotBatch batch, FuzzLimits limits, FuzzFindings findings, NearMissPool? nearMisses = null)
     {
         foreach (var shot in batch.Shots)
         {
@@ -40,7 +43,7 @@ public static class ShotChecks
                 findings.Add(new FuzzViolation(FuzzViolationKind.NeverStopped, shot.Shot, shot.Length - 1, -1, -1, 0, 0));
             }
 
-            CheckShot(batch, shot, limits, findings);
+            CheckShot(batch, shot, limits, findings, nearMisses);
         }
 
         findings.Diagnosed += batch.Diagnosed;
@@ -51,7 +54,7 @@ public static class ShotChecks
         }
     }
 
-    private static void CheckShot(ShotBatch batch, BatchShot shot, FuzzLimits limits, FuzzFindings findings)
+    private static void CheckShot(ShotBatch batch, BatchShot shot, FuzzLimits limits, FuzzFindings findings, NearMissPool? nearMisses)
     {
         var minimumSquared = Vector256.Create((float)(limits.MinimumDistance * limits.MinimumDistance));
         var jumpFactor = Vector256.Create((float)limits.JumpFactor);
@@ -65,6 +68,7 @@ public static class ShotChecks
         var closest = Vector256.Create(float.MaxValue);
         var furthestBeyond = Vector256.Create(float.MinValue);
         var fastest = Vector256<float>.Zero;
+        var nearestJump = Vector256<float>.Zero;
 
         var rowFastest = Fastest(batch, shot.Start);
 
@@ -116,6 +120,7 @@ public static class ShotChecks
                     var both = (onTable & onTableNext).AsSingle();
                     furthestBeyond = Vector256.Max(furthestBeyond, Vector256.ConditionalSelect(both, moved - speed, Vector256.Create(float.MinValue)));
                     var allowed = speed * jumpFactor + jumpSlack;
+                    nearestJump = Vector256.Max(nearestJump, Vector256.ConditionalSelect(both, moved / allowed, Vector256<float>.Zero));
 
                     for (var lanes = Lanes(Vector256.GreaterThan(moved, allowed) & both); lanes != 0; lanes &= lanes - 1)
                     {
@@ -129,12 +134,25 @@ public static class ShotChecks
             closest = Vector256.Min(closest, Overlaps(batch, shot, row, minimumSquared, limits, findings));
         }
 
-        findings.Closest = Math.Min(findings.Closest, MathF.Sqrt(Smallest(closest)));
+        var closestDistance = MathF.Sqrt(Smallest(closest));
+        findings.Closest = Math.Min(findings.Closest, closestDistance);
         findings.FurthestBeyondSpeed = Math.Max(findings.FurthestBeyondSpeed, Largest(furthestBeyond));
 
         if (strikeSpeed > 0)
         {
             findings.FastestAfterStrike = Math.Max(findings.FastestAfterStrike, MathF.Sqrt(Largest(fastest)) / strikeSpeed);
+        }
+
+        // How near each limit the shot came (1: at it).
+        if (nearMisses is not null)
+        {
+            if (closestDistance < float.MaxValue)
+            {
+                nearMisses.Offer(FuzzViolationKind.Overlap, shot.Shot, (20 - closestDistance) / (20 - limits.MinimumDistance));
+            }
+
+            nearMisses.Offer(FuzzViolationKind.Jump, shot.Shot, Largest(nearestJump));
+            nearMisses.Offer(FuzzViolationKind.SpeedUp, shot.Shot, MathF.Sqrt(Largest(fastest)) / speedLimit);
         }
     }
 
@@ -188,7 +206,7 @@ public static class ShotChecks
     /// <summary>A ball outside the cushions: fine in a pocket's mouth, broken anywhere else.</summary>
     private static void OffTable(BatchShot shot, int row, int ball, int x, int y, FuzzFindings findings)
     {
-        foreach (var box in PoolLayout.PocketBoxes)
+        foreach (var box in PoolLayout.WholePocketBoxes)
         {
             var left = box[0] * 65536L;
             var top = box[1] * 65536L;

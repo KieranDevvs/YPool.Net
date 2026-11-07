@@ -99,4 +99,13 @@ public static class PoolLayout
 
     /// <summary>Pocket bounding boxes in the order PoolBall uses them.</summary>
     public static readonly int[][] PocketBoxes = [Lb, Mb, Nb, Ob, Pb, Qb];
+
+    /// <summary>
+    /// The bottom left pocket's box down to y 246, as the bottom right's is: from 247, it left out a stretch of the
+    /// pocket's jaw (docs/divergences.md row 62).
+    /// </summary>
+    public static readonly int[] WholeMb = [30, 246, 23, 24];
+
+    /// <summary>The pocket boxes, each taking in the whole of its pocket's jaws (see <see cref="WholeMb"/>).</summary>
+    public static readonly int[][] WholePocketBoxes = [Lb, WholeMb, Nb, Ob, Pb, Qb];
 }

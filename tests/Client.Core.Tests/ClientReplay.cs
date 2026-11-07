@@ -42,9 +42,12 @@ internal sealed class ClientReplay
     /// </summary>
     public bool SettleBeforeResults { get; init; }
 
-    public static ClientReplay Run(string session, int connection, bool settleBeforeResults = false)
+    /// <summary>Records the client's shots, when set.</summary>
+    public ShotRecorder? ShotRecorder { get; init; }
+
+    public static ClientReplay Run(string session, int connection, bool settleBeforeResults = false, ShotRecorder? shotRecorder = null)
     {
-        var replay = new ClientReplay { SettleBeforeResults = settleBeforeResults };
+        var replay = new ClientReplay { SettleBeforeResults = settleBeforeResults, ShotRecorder = shotRecorder };
         replay.RunCore(Capture.Load(session).Where(frame => frame.Connection == connection).ToList());
 
         return replay;
@@ -71,6 +74,7 @@ internal sealed class ClientReplay
         {
             InternationalCode = internationalCode,
             ReportedAgent = agent,
+            ShotRecorder = ShotRecorder,
         };
         Room = new RoomClient(yport, new GameCredentials(cookie, token), message => Actual.Add(new Sent(_now, message)), options);
         Room.JoinedTable += table =>

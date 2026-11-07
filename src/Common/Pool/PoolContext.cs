@@ -18,6 +18,7 @@ public sealed partial class PoolContext
     {
         MathRandom = mathRandom ?? Random.Shared.NextDouble;
         PocketBoxes = PoolLayout.PocketBoxes.Select(box => FixedRectangle.FromPixels(box[0], box[1], box[2], box[3])).ToArray();
+        WholePocketBoxes = PoolLayout.WholePocketBoxes.Select(box => FixedRectangle.FromPixels(box[0], box[1], box[2], box[3])).ToArray();
         Geometry = new TableGeometry(this);
     }
 
@@ -158,6 +159,43 @@ public sealed partial class PoolContext
     /// </summary>
     public bool LegacyCushionCrossing { get; set; }
 
+    /// <summary>
+    /// Trade a sliding ball's velocity and roll as the original did. Off (the default), a trade never carries them
+    /// past each other, and a roll turned along the velocity keeps its speed.
+    /// <para>
+    /// Below 3.3 pixels a tick each trade was a whole friction's worth, more than a slow ball has, so its velocity and
+    /// roll swapped over and grew: a ball tapped at a tenth of a pixel a tick came back at 0.8. And a roll turned
+    /// along the velocity was made a pixel a tick when slower, speeding the ball up (docs/divergences.md row 60).
+    /// Only the comparisons with the original (the golden traces, the recorded sessions) turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacySpinTransfer { get; set; }
+
+    /// <summary>
+    /// Count a crossing of a cushion only strictly within its ends, as the original did. Off (the default), a crossing
+    /// up to 1/64 of a pixel past either end counts too.
+    /// <para>
+    /// A ball whose path went through the point where two cushions meet (a pocket's jaw and the pocket's side) had
+    /// the crossing rounded just past the end of both, so neither was hit: the ball went on behind the jaw until it
+    /// was put back on the table, 14 pixels at once (docs/divergences.md row 61). Only the comparisons with the
+    /// original (the golden traces, the recorded sessions) turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacyCushionEnds { get; set; }
+
+    /// <summary>
+    /// Go by the original's pocket boxes. Off (the default), the bottom left pocket's box takes in the whole of its
+    /// jaws, as the other pockets' do.
+    /// <para>
+    /// The bottom left pocket's box started a pixel lower than the bottom right's, leaving a stretch of the pocket's
+    /// lower jaw outside both the box and the area inside the cushions: a ball touching it there was taken to be
+    /// through the cushion and put back on the table, up to 9 pixels at once, its velocity turned round
+    /// (docs/divergences.md row 62). Only the comparisons with the original (the golden traces, the recorded sessions)
+    /// turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacyPocketBoxes { get; set; }
+
     [SnapshotIgnore]
     public TableGeometry Geometry { get; }
 
@@ -185,6 +223,16 @@ public sealed partial class PoolContext
 
     /// <summary>Pocket bounding boxes (16.16).</summary>
     internal FixedRectangle[] PocketBoxes;
+
+    /// <summary>
+    /// The pocket boxes taking in the whole of each pocket's jaws (<see cref="PoolLayout.WholePocketBoxes"/>). Not a
+    /// table's state: fixed, so not in its snapshots (one saved before it came would empty it).
+    /// </summary>
+    [SnapshotIgnore]
+    internal FixedRectangle[] WholePocketBoxes;
+
+    /// <summary>The pocket boxes the engine goes by: the original's with <see cref="LegacyPocketBoxes"/>.</summary>
+    internal FixedRectangle[] PocketBoxesInUse => LegacyPocketBoxes ? PocketBoxes : WholePocketBoxes;
 
     /// <summary>The parameters below have been loaded from the first pool.</summary>
     [SnapshotFormerName("BallParamsLoaded")]

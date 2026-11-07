@@ -545,10 +545,20 @@ The tests check the code against the original wherever there's a reference to ch
 
 There are far too many possible shots to try them all, but the physics' bugs aren't spread evenly among them: they
 live where the code takes rare turns (a ball on a cushion and another hitting it in the same tick, two balls
-touching, a ball by a pocket's jaw). `tools/YPool.PhysicsFuzz` makes up shots weighted towards those (balls lying
-against the cushions, touching clusters, the pockets' mouths, racks anywhere, shots that only just catch a ball,
-very hard and very soft shots, with and without spin) and checks every tick of every shot against rules any shot
-must keep:
+touching, a ball by a pocket's jaw). `tools/YPool.PhysicsFuzz` plays three kinds of shot:
+
+- **made up**, weighted towards those turns: balls lying against the cushions, touching clusters, the pockets'
+  mouths, racks anywhere, shots that only just catch a ball, very soft shots and very hard ones (up to 41 pixels a
+  tick, what a boosted opening break makes), with and without spin;
+- **real games' shots** (one in eight): the 116 shots in `baselines/fuzz/real-shots.txt`, taken from the recorded
+  sessions and shot recorder exports, as they were or varied a little (balls moved up to 5 pixels, the aim, power and
+  spin changed a little), so what it tries looks like what players do;
+- **near misses varied by a hair** (one in four): the shots that came nearest each limit so far (the closest two
+  balls came, the furthest a ball moved for its speed, the fastest a ball went for the strike) changed by between
+  1/10,000 of a pixel and a pixel. Bugs sit at edges, and a shot near one is where to look; at most three of one
+  shot's line are kept for each limit, so one can't crowd out the rest.
+
+Every tick of every shot is checked against rules any shot must keep:
 
 - no ball moves further in a tick than its speed could carry it (no teleports);
 - no two balls on the table overlap;
@@ -559,23 +569,65 @@ must keep:
 ```sh
 dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --shots 10000000 --out fuzz-failures
 dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --minutes 30 --seed 42   # a new seed tries new shots
-dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --seed 1 --first 29051 --shots 1   # one shot again
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --seed 1 --first 29051 --shots 1 --steer 0   # one shot again
 ```
 
-Each shot is made from the run's seed and its own number alone, so any shot of a run can be played again by itself.
+A made-up or real game's shot is made from the run's seed and its own number alone, so it can be played again by
+itself. A varied near miss depends on the shots that came before it, so a failing one is saved whole: give `--out`.
 A shot that breaks a rule is shrunk (balls taken off the table while it still breaks it) and saved, with `--out`,
 as a shot recorder file to open in the app or `tools/YPool.ShotTool`. A shot that never finishes (the engine looping
 for ever) is named and the run stops. The report says how often each of the engine's rarer paths ran (collisions,
 cushions, its fix-ups), and how close the physics came to each rule's limit.
 
-It found, and these are fixed (docs/divergences.md rows 54 to 59): balls jumping through each other as the table
+It found, and these are fixed (docs/divergences.md rows 54 to 62): balls jumping through each other as the table
 settled and when knocked into a cushion, balls passing through one another, balls flying over pockets, balls going
-through pockets' jaws, and a table that could hang the server. Over 5 million shots now no ball jumps, overlaps,
-leaves the table or keeps moving, and every shot plays the same twice. What's left, a few shots in ten million, is a
-ball wedged against a cushion put back a pixel or two into another (they part at once), and the engine's spin model:
-the game's English and follow give more speed than a real ball's spin could (a cue ball with side spin can leave a
-cushion faster than it came, and a very soft draw shot comes back faster than it went), which is how the original
-played; the fuzzer allows for it.
+through pockets' jaws and through the point where a jaw meets the pocket's side, a slow sliding ball gaining speed
+from nothing, a stretch of a pocket's jaw the table took to be off the table, and a table that could hang the
+server. Over 8 million shots now (two seeds, a quarter of them near
+misses varied) no ball jumps, overlaps, leaves the table, speeds up or keeps moving, and every shot plays the same
+twice. What may be
+left, a few shots in ten million, is a ball wedged against a cushion put back a pixel or two into another (they part
+at once).
+
+To add real games' shots, export them from the table window's Options > Export and remake the corpus (the recorded
+sessions' shots come from `YPOOL_SESSION_SHOTS=<file.json> dotnet test tests/Client.Core.Tests --filter RecordedSessionShots`):
+
+```sh
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- corpus baselines/fuzz/real-shots.txt sessions.json baselines/shots my-exports/
+```
+
+**The spin model is intended design, not real physics, and is kept as it is.** The game's English and follow give
+more speed than a real ball's spin could. A real cue ball with topspin can end up at most about 7% faster than it was
+struck (a sliding solid ball settles at (5 × speed + 2 × spin) / 7). Here a hard shot with full follow or side spin
+can end up about 1.4 times as fast within a few ticks: the strike puts on up to about twice as much roll as speed (a
+real cue miscues past about 1.25), side spin is turned into speed along a cushion (`CushionSpinFactor`), and after a
+collision roll and speed are traded evenly (`SpinTransferFactor`). The engine's sliding itself is real physics
+(`SlideFrictionFactor` 0.4 is a solid ball's 2/5), so the extra speed is the strike's tuned constants: an arcade feel
+the original was played with, and changing it would change how every spin shot plays. The fuzzer allows for it (a
+ball may go as fast as the strike's speed, rolling speed or roll, plus its side spin). In 2 million shots, 36 end up
+more than 1.5 times as fast as they were struck, the most 1.8 times (a soft shot, 0.22 to 0.40 pixels a tick).
+(Before row 60's fix, a very soft spin shot could come back 8 times as fast: that was a bug, not the design.)
+
+The rules can't see a shot that is wrong but plausible: a bounce a few degrees off, a ball that should have dropped
+and didn't. For that, `tests/Common.Tests/Reference` is the engine's model again in double precision, with exact
+trigonometry (`ReferenceTable`): the same steps, branches and constants, the 16.16 arithmetic and lookup tables
+gone. Each tick starts both from the engine's own state, so what differs is that tick's alone, and is classified by
+what caused it:
+
+```sh
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- reference 30000 5   # shots, seed
+```
+
+Over 30,000 shots (5.8 million ticks), 96.7% of ticks agree to the last bit of position and 99.9% to 0.11 pixels.
+What's left is 16.16 at work on the model, not bugs in it: the trigonometry tables (0.7 degree steps) turn a cushion
+bounce up to half a pixel a tick off (the most common); a 16.16 rounding tips a friction or rolling threshold the
+other way; a vector under a quarter of a pixel gets its direction from too few bits, so the sliding step can treat
+roll and velocity as apart when they aren't (a nearly stopped ball with heavy backspin can be sent off at 2 pixels a
+tick where the model stops it); the 1/256 pixel square root puts a slow collision due at the very end of a tick at
+the start of the next, and a ball dropping into a pocket a tick sooner or later. It found the pocket box of row 62.
+(One more, from the arithmetic: the time two balls meet squares a 64-bit value that wraps round for a pair 460
+pixels apart closing at 50 pixels a tick; both terms wrap alike, and where they don't, the pair is 9 ticks from
+meeting, so the answer, not this tick, is still right.)
 
 It runs on every core, about 100,000 shots (20 million ticks) a second on an 8-core desktop: each thread plays its
 shots into its own preallocated columns (every ball's position, velocity and slot, one row a tick), and checks them

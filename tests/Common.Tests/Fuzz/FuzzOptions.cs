@@ -27,6 +27,12 @@ public sealed record FuzzOptions
     /// <summary>Every this many shots, one counts what the engine reports (each report costs it a string; 0: none).</summary>
     public int DiagnoseEvery { get; init; } = 16;
 
+    /// <summary>
+    /// One shot in this many is a shot that came near a limit (<see cref="NearMissPool"/>) varied by a hair, not one
+    /// made up afresh (0: none). Those depend on what came before them, so they're saved whole when they fail.
+    /// </summary>
+    public int SteerEvery { get; init; } = 4;
+
     public FuzzLimits Limits { get; init; } = new();
 
     /// <summary>A shot still being played after this long is hung (the engine looping for ever).</summary>

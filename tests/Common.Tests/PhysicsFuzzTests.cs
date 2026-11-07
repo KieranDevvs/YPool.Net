@@ -53,7 +53,9 @@ public class PhysicsFuzzTests
                     continue;
                 }
 
-                Assert.True(area.ContainsPoint(Fixed.FromRaw(shot.X[ball]), Fixed.FromRaw(shot.Y[ball])), $"{shot}: ball {ball} off the table");
+                // A real game's balls are where they were (one can be at rest in a pocket's mouth).
+                Assert.True(shot.Scenario == FuzzScenario.Real || area.ContainsPoint(Fixed.FromRaw(shot.X[ball]), Fixed.FromRaw(shot.Y[ball])),
+                    $"{shot}: ball {ball} off the table");
 
                 for (var other = ball + 1; other < FuzzShot.BallCount; other++)
                 {
@@ -61,7 +63,9 @@ public class PhysicsFuzzTests
                     {
                         var apartX = (shot.X[ball] - (double)shot.X[other]) / 65536;
                         var apartY = (shot.Y[ball] - (double)shot.Y[other]) / 65536;
-                        Assert.True(Math.Sqrt(apartX * apartX + apartY * apartY) >= 19.999, $"{shot}: balls {ball} and {other} overlap");
+                        // Balls at rest in a real game touch a hair inside each other.
+                        Assert.True(Math.Sqrt(apartX * apartX + apartY * apartY) >= (shot.Scenario == FuzzScenario.Real ? 19.9 : 19.999),
+                            $"{shot}: balls {ball} and {other} overlap");
                     }
                 }
             }
@@ -169,33 +173,38 @@ public class PhysicsFuzzTests
     }
 
     /// <summary>
-    /// A short run: no shot hangs, goes on for ever, leaves the table, or plays differently a second time; and a run
-    /// finds the same again (the same shots, whatever thread played them).
+    /// A short run: no shot hangs, goes on for ever, leaves the table, or plays differently a second time; and, without
+    /// the near misses varied (they depend on which shots came first), a run finds the same again: the same shots,
+    /// whatever thread played them.
     /// </summary>
     [Fact]
     public void AShortRunHasNoShotThatHangsLeavesTheTableOrPlaysTwoWays()
     {
-        var findings = PhysicsFuzzer.Run(QuickRun with { Hung = shot => throw new TimeoutException($"{shot} hung") });
+        var made = QuickRun with { SteerEvery = 0 };
+        var findings = PhysicsFuzzer.Run(made with { Hung = shot => throw new TimeoutException($"{shot} hung") });
 
         Assert.Equal(QuickRun.Shots, findings.Shots);
+        Assert.Equal(0, findings.Varied);
+        Assert.True(findings.Real > 0, "real games' shots played");
         Assert.Equal(0, findings.Counts.GetValueOrDefault(FuzzViolationKind.NeverStopped));
         Assert.Equal(0, findings.Counts.GetValueOrDefault(FuzzViolationKind.OffTable));
         Assert.Equal(0, findings.Counts.GetValueOrDefault(FuzzViolationKind.Nondeterministic));
 
-        var again = PhysicsFuzzer.Run(QuickRun with { Threads = 3 });
+        var again = PhysicsFuzzer.Run(made with { Threads = 3 });
         Assert.Equal(findings.Ticks, again.Ticks);
         Assert.Equal(findings.Counts.OrderBy(pair => pair.Key), again.Counts.OrderBy(pair => pair.Key));
     }
 
     /// <summary>
-    /// Every rule, every shot of the short run. (Millions of shots still find a few a million: a ball wedged against a
-    /// cushion put back a pixel or two into another, and the engine's spin model making a very soft draw shot come
-    /// back faster than it went; see the README's Fuzzing the physics.)
+    /// Every rule, every shot of the short run, a quarter of them near misses varied by a hair. (Millions of shots
+    /// may still find one in a few million: a ball wedged against a cushion put back a pixel or two into another; see
+    /// the README's Fuzzing the physics.)
     /// </summary>
     [Fact]
     public void AShortRunKeepsEveryRule()
     {
         var findings = PhysicsFuzzer.Run(QuickRun);
+        Assert.True(findings.Varied > QuickRun.Shots / 8, $"{findings.Varied} near misses varied");
 
         Assert.True(findings.Total == 0, string.Join(Environment.NewLine, findings.Violations.Take(20)));
     }

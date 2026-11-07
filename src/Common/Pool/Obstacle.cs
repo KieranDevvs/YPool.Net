@@ -84,7 +84,9 @@ public sealed class Obstacle
 
         time /= 10;
 
-        if (Segment!.Intersect(_path, _hit, steepAsVertical: !ball.GameContext.LegacyCushionCrossing))
+        var context = ball.GameContext;
+
+        if (Segment!.Intersect(_path, _hit, steepAsVertical: !context.LegacyCushionCrossing, context.LegacyCushionEnds ? Fixed.Zero : EndSlack))
         {
             var distance = ball.Distance(_hit);
             time = distance / velocity.Abs();
@@ -92,6 +94,9 @@ public sealed class Obstacle
 
         return time;
     }
+
+    /// <summary>How far past either end of a cushion a crossing still hits it (1/64 of a pixel; docs/divergences.md row 61).</summary>
+    private static readonly Fixed EndSlack = Fixed.FromRaw(1024);
 
     /// <summary>How far past a cushion's line (into the cushion) a ball's centre may be and still be on it.</summary>
     private static readonly Fixed64 Past = Fixed.Two;

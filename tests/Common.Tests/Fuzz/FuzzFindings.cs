@@ -20,6 +20,15 @@ public sealed class FuzzFindings
 
     public long Ticks { get; set; }
 
+    /// <summary>How many of the shots were near misses varied (<see cref="FuzzOptions.SteerEvery"/>).</summary>
+    public long Varied { get; set; }
+
+    /// <summary>How many were real games' shots (<see cref="FuzzScenario.Real"/>).</summary>
+    public long Real { get; set; }
+
+    /// <summary>The shots that came nearest each limit.</summary>
+    public NearMissPool NearMisses { get; } = new();
+
     public Dictionary<FuzzViolationKind, long> Counts { get; } = [];
 
     public List<FuzzViolation> Violations { get; } = [];
@@ -70,6 +79,9 @@ public sealed class FuzzFindings
     {
         Shots += other.Shots;
         Ticks += other.Ticks;
+        Varied += other.Varied;
+        Real += other.Real;
+        NearMisses.TakeFrom(other.NearMisses);
         Diagnosed += other.Diagnosed;
         GenerateTime += other.GenerateTime;
         PlayTime += other.PlayTime;

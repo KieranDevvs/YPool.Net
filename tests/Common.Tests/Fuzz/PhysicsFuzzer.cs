@@ -10,7 +10,9 @@ namespace YPool.Common.Tests.Fuzz;
 /// <summary>
 /// Plays made-up shots (<see cref="ShotGenerator"/>) on every thread, each thread filling its own batch of columns
 /// (<see cref="ShotBatch"/>) and checking it whole when it's full (<see cref="ShotChecks"/>): the shots share nothing,
-/// so the threads don't wait for one another, and nothing is allocated per tick.
+/// so the threads don't wait for one another, and nothing is allocated per tick. One shot in
+/// <see cref="FuzzOptions.SteerEvery"/> is instead one that came near a limit, varied by a hair: the threads share
+/// those (<see cref="NearMissPool"/>), each batch's offered when it's checked.
 /// </summary>
 public static class PhysicsFuzzer
 {
@@ -25,6 +27,8 @@ public static class PhysicsFuzzer
         var watch = Stopwatch.StartNew();
         var played = 0L;
         var gate = new object();
+        var steering = new NearMissPool();
+        var nearMisses = Array.Empty<FuzzShot>();
 
         // Each thread's shot and when it started on it: a shot taking too long is reported as hung.
         var playing = new FuzzShot?[options.Threads];
@@ -48,6 +52,7 @@ public static class PhysicsFuzzer
             var batch = new ShotBatch(options.BatchRows);
             var again = new ShotBatch(1);
             var mine = new FuzzFindings();
+            var offered = new NearMissPool();
 
             while (true)
             {
@@ -63,13 +68,19 @@ public static class PhysicsFuzzer
                     if (batch.IsFull)
                     {
                         var checking = Stopwatch.GetTimestamp();
-                        ShotChecks.Check(batch, options.Limits, mine);
+                        ShotChecks.Check(batch, options.Limits, mine, offered);
                         mine.CheckTime += Stopwatch.GetTimestamp() - checking;
                         batch.Clear();
+
+                        lock (gate)
+                        {
+                            steering.TakeFrom(offered);
+                            Volatile.Write(ref nearMisses, steering.Shots());
+                        }
                     }
 
                     var generating = Stopwatch.GetTimestamp();
-                    var shot = ShotGenerator.Generate(options.Seed, number);
+                    var shot = Next(options, number, Volatile.Read(ref nearMisses), mine);
                     var playStart = Stopwatch.GetTimestamp();
                     mine.GenerateTime += playStart - generating;
                     Volatile.Write(ref since[thread], Stopwatch.GetTimestamp());
@@ -90,15 +101,36 @@ public static class PhysicsFuzzer
             }
 
             Volatile.Write(ref playing[thread], null);
-            ShotChecks.Check(batch, options.Limits, mine);
+            ShotChecks.Check(batch, options.Limits, mine, offered);
 
             lock (gate)
             {
+                steering.TakeFrom(offered);
                 findings.Merge(mine);
             }
         });
 
+        findings.NearMisses.TakeFrom(steering);
+
         return findings;
+    }
+
+    /// <summary>Shot <paramref name="number"/>: a near miss varied by a hair, one in <see cref="FuzzOptions.SteerEvery"/>, or made up.</summary>
+    private static FuzzShot Next(FuzzOptions options, long number, FuzzShot[] nearMisses, FuzzFindings findings)
+    {
+        if (options.SteerEvery > 0 && number % options.SteerEvery == options.SteerEvery - 1 && nearMisses.Length > 0)
+        {
+            var random = new Random(ShotGenerator.Mix(options.Seed, number) ^ 0x2545F491);
+            var parent = nearMisses[random.Next(nearMisses.Length)];
+            findings.Varied++;
+
+            return ShotVariation.Vary(parent, random, 1, options.Seed, number, parent.Root);
+        }
+
+        var shot = ShotGenerator.Generate(options.Seed, number);
+        findings.Real += shot.Scenario == FuzzScenario.Real ? 1 : 0;
+
+        return shot;
     }
 
     /// <summary>The shot just played into <paramref name="batch"/>, played again: every tick must be the same.</summary>

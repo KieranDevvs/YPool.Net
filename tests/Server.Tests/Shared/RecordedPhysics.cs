@@ -17,6 +17,9 @@ public static class RecordedPhysics
         context.LegacySettleSeparation = true;
         context.LegacyPocketSweep = true;
         context.LegacyCushionCrossing = true;
+        context.LegacySpinTransfer = true;
+        context.LegacyCushionEnds = true;
+        context.LegacyPocketBoxes = true;
     }
 
     /// <summary>
