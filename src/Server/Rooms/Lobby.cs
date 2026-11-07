@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using YPool.Common.Pool;
 using YPool.Common.Protocol.Messages;
 using YPool.Data;
 using YPool.Server.Persistence;
@@ -51,6 +52,12 @@ public sealed class Lobby
     /// it so a session plays the same every time.
     /// </summary>
     internal Func<double>? MathRandom { get; set; }
+
+    /// <summary>
+    /// Called with every table's physics as it's made (null: the defaults). Tests replaying a session recorded on the
+    /// original physics turn on the switches it had (<see cref="PoolContext.LegacyCushionBounce"/>, ...).
+    /// </summary>
+    internal Action<PoolContext>? ConfigurePhysics { get; set; }
 
     /// <summary>Creates the rooms; their order fixes each room's port index.</summary>
     public void LoadRooms(IEnumerable<PoolRoom> rows)

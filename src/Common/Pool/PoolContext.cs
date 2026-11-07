@@ -95,6 +95,19 @@ public sealed partial class PoolContext
     /// </summary>
     public bool LegacyOutOfBoundsFix { get; set; }
 
+    /// <summary>
+    /// Bounce balls off the cushions exactly as the original did. Off (the default), a ball still heading into the
+    /// cushion after the bounce has its velocity across the cushion reversed.
+    /// <para>
+    /// The bounce turns the velocity about the cushion's normal; for a ball moving all but along the cushion, the turn
+    /// through nearly a right angle can round back to where it started, leaving the ball heading into the cushion. On
+    /// the cushion's line, the tick then found it hitting the cushion again at the same instant, for ever: the table
+    /// (and the server's game loop with it) hung (docs/divergences.md row 55). Only the comparisons with recordings
+    /// of the original turn this on; ticks end either way (a tick's steps take some time after 64 that take none).
+    /// </para>
+    /// </summary>
+    public bool LegacyCushionBounce { get; set; }
+
     [SnapshotIgnore]
     public TableGeometry Geometry { get; }
 

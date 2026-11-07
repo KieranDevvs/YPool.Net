@@ -26,6 +26,13 @@ internal sealed class CaptureReplay
         Scheduler = new ManualScheduler();
         Lobby = new Lobby(Scheduler, database, Clock, new ServerOptions(), NullLogger<Lobby>.Instance);
         Lobby.LoadRooms(database.RoomRows);
+
+        // The sessions were recorded on the original physics (docs/divergences.md rows 54, 55): the server's results are what that did.
+        Lobby.ConfigurePhysics = context =>
+        {
+            context.LegacyOutOfBoundsFix = true;
+            context.LegacyCushionBounce = true;
+        };
     }
 
     public FakePersistence Database { get; }

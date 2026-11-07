@@ -23,6 +23,13 @@ public sealed class ShotCapture
         RulesBefore = rulesBefore;
     }
 
+    /// <summary>
+    /// A shot that wasn't played at a table (one made up to test the physics, say): the table's state just before it
+    /// (<paramref name="table"/>, ready for the strike) and the strike, to save and replay as a recorded shot.
+    /// </summary>
+    public static ShotCapture Made(long number, IReadOnlyDictionary<string, string> properties, int seats, PoolGame table, StrikeInfo strike) =>
+        new(number, DateTime.UtcNow, 0, properties, seats, strike, PoolSnapshot.Capture(table), ShotReplay.RulesSummary(table));
+
     /// <summary>Sequence number: 1 for the first shot recorded in this session.</summary>
     public long Number { get; }
 

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- Every core plays shots: the server collector has a heap per core, and collects them together. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Common\YPool.Common.csproj" />
+    <ProjectReference Include="..\..\src\Client\Client.Core\YPool.Client.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The fuzzer the physics tests run a little of, so what runs for hours is what the tests check. -->
+    <Compile Include="..\..\tests\Common.Tests\Fuzz\*.cs" Link="Fuzz\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

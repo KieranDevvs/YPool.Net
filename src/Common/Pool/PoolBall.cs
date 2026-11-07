@@ -599,6 +599,18 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             Roll.Shorten(spinLoss);
         }
 
+        // Moving all but along the cushion, the turn through nearly a right angle can round back, leaving the ball
+        // still heading into the cushion: then its velocity across the cushion is reversed. Otherwise the tick finds it
+        // hitting the cushion at the same instant again, for ever (docs/divergences.md row 55).
+        var into = Velocity.Dot(normal);
+
+        if (into < Fixed64.Zero && !context.LegacyCushionBounce)
+        {
+            normal.CopyTo(_direction);
+            _direction.Multiply((Fixed)(-into) * Fixed.Two);
+            Velocity.Add(_direction);
+        }
+
         Sliding = true;
         Uncollide();
     }

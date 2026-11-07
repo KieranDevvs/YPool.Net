@@ -79,6 +79,7 @@ default connection string. Then run the server without `--Database:Provider` (se
 | `tools/CodeStyle` | The code-style rules (a Roslyn analyzer the build runs) and the tool that fixes them (see [Code style](#code-style)). |
 | `tools/YPool.FontAtlas` | Writes the glyph atlas (`src/Client/Client/Assets/Fonts/glyphs.bin`): the bundled fonts' metrics, advances and glyphs as FreeType gives them, so text measures and draws the same, and as the original did, on every platform, plus the hand fixes in its `Fixes/` (BDF files, editable in bitmap font editors: see its README) to glyphs Liberation's hinting rounds badly. Rerun it if the fonts, its sizes or the fixes change. |
 | `tools/YPool.ShotTool` | Reads shot recorder exports and replays their shots from the saved state (see [Shot recorder](#shot-recorder)). |
+| `tools/YPool.PhysicsFuzz` | Fuzzes the physics: millions of made-up shots, every tick checked against rules every shot must keep; failures saved as shot recorder files (see [Fuzzing the physics](#fuzzing-the-physics)). |
 | `tools/YPool.ProtocolBench` | Times the game protocol: the real server and clients over loopback TCP, or the server's work alone (see [The game protocol](#the-game-protocol)). |
 | `tools/ui-reference` | The reference rig that screenshots the original applet for pixel comparisons (Linux, Xvfb). |
 | `baselines/` | Reference data recorded from the original Java code (physics traces, protocol sessions, UI screenshots) that the tests check against. See its README. |
@@ -530,12 +531,47 @@ The tests check the code against the original wherever there's a reference to ch
   the real server, in process, over TCP and over TLS.
 - **Client UI (`YPool.Client.Tests`):** every widget, dialog, lobby and table scene is compared pixel for pixel
   with screenshots of the original applet, and two headless clients play a table against the real server.
+- **Physics fuzzing (`PhysicsFuzzTests`):** the fuzzer's shots and checks (each rule's check finds a break planted in
+  a real shot's ticks), and a short run of it: 20,000 made-up shots, none of which hangs, goes on for ever, leaves the
+  table or plays differently twice (see [Fuzzing the physics](#fuzzing-the-physics)).
 - **Shot recorder (`TraceReplayTests`, `ShotReplayTests`, `ShotRecorderTests`, `ShotRecorderWindowTests`):** the
   golden traces still match bit for bit when the game is captured and restored into a fresh one before every shot
   and mid-shot, and replaying each shot from its captured state ends exactly as in the original. Recording at both
   players' tables, the sliding window, export and import, the reported fix-ups and the desync above, and the
   window itself (Options button, before/after, replay, step, export, open, clear).
 
+
+### Fuzzing the physics
+
+There are far too many possible shots to try them all, but the physics' bugs aren't spread evenly among them: they
+live where the code takes rare turns (a ball on a cushion and another hitting it in the same tick, two balls
+touching, a ball by a pocket's jaw). `tools/YPool.PhysicsFuzz` makes up shots weighted towards those (balls lying
+against the cushions, touching clusters, the pockets' mouths, racks anywhere, shots that only just catch a ball,
+very hard and very soft shots, with and without spin) and checks every tick of every shot against rules any shot
+must keep:
+
+- no ball moves further in a tick than its speed could carry it (no teleports);
+- no two balls on the table overlap;
+- no ball on the table is past the cushions (outside a pocket's mouth);
+- no ball goes much faster than the strike made anything go;
+- every shot stops, and the same shot always plays the same.
+
+```sh
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --shots 10000000 --out fuzz-failures
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --minutes 30 --seed 42   # a new seed tries new shots
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --seed 1 --first 29051 --shots 1   # one shot again
+```
+
+Each shot is made from the run's seed and its own number alone, so any shot of a run can be played again by itself.
+A shot that breaks a rule is shrunk (balls taken off the table while it still breaks it) and saved, with `--out`,
+as a shot recorder file to open in the app or `tools/YPool.ShotTool`. A shot that never finishes (the engine looping
+for ever) is named and the run stops. The report says how often each of the engine's rarer paths ran (collisions,
+cushions, its fix-ups), and how close the physics came to each rule's limit.
+
+It runs on every core, about 100,000 shots (20 million ticks) a second on an 8-core desktop: each thread plays its
+shots into its own preallocated columns (every ball's position, velocity and slot, one row a tick), and checks them
+once a cache-sized batch is full, eight balls an instruction (SIMD), allocating nothing per tick. A clean run of N
+shots means each rule is broken by fewer than about 3 in N shots of its mix (with 95% confidence).
 
 ## License
 

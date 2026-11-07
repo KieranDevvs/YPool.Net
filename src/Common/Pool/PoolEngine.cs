@@ -302,6 +302,13 @@ public sealed partial class PoolEngine
         }
     }
 
+    /// <summary>
+    /// The most steps of a tick that may take no time (each a cushion hit at the very start of the step): many more
+    /// than balls hitting cushions at once ever need. After them each step takes at least 1/65 536 of a tick, so a
+    /// tick always ends (docs/divergences.md row 55).
+    /// </summary>
+    private const int MaxStepsWithoutTime = 64;
+
     /// <summary>One tick of table physics. Returns whether anything is still moving.</summary>
     public bool IteratePlayArea()
     {
@@ -316,6 +323,7 @@ public sealed partial class PoolEngine
             var minTimeToBall = Fixed.One;
             var minTimeToObstacle = Fixed.One;
             var remaining = Fixed.One;
+            var stepsWithoutTime = 0;
             IterateAreaCounter++;
 
             while (remaining > Fixed.Zero)
@@ -394,6 +402,14 @@ public sealed partial class PoolEngine
                 }
 
                 var step = Fixed.Min(Fixed.Min(minTimeToBall, remaining), minTimeToObstacle);
+
+                // A cushion can be hit with no time taken (a ball on it); a ball can't be made to hit cushions at the
+                // same instant for ever: after so many steps of no time in a tick, every step of it takes some.
+                if (step == Fixed.Zero && ++stepsWithoutTime > MaxStepsWithoutTime)
+                {
+                    step = Fixed.FromRaw(1);
+                }
+
                 var anyMotion = false;
 
                 if (LogMessages && step < Fixed.One)
