@@ -36,7 +36,7 @@ public sealed class FuzzFindings
     /// <summary>The most a ball moved in a tick beyond its faster speed of the tick's two ends (pixels).</summary>
     public double FurthestBeyondSpeed { get; set; } = double.MinValue;
 
-    /// <summary>The fastest a ball went, as a multiple of the fastest right after the strike.</summary>
+    /// <summary>The fastest a ball went, as a multiple of what the strike can make it go.</summary>
     public double FastestAfterStrike { get; set; }
 
     public long Total

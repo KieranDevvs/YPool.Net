@@ -24,18 +24,14 @@ public class CushionTeleportTests
     }
 
     [Fact]
-    public void ABallKnockedIntoTheCushionIsPutBackOnIt()
+    public void ABallKnockedIntoTheCushionStaysOnIt()
     {
         var replay = Shot().Replay(recordFrames: true);
 
+        // Kept on the table by the cushion it rolled along (a hit for being on its line: row 59), or put back on it:
+        // either way touching the ball that knocked it there, never through it.
         Assert.Empty(replay.Suspicious);
-        var putBack = Assert.Single(replay.Events, replayEvent => replayEvent.What == "put back inside the cushion");
-        Assert.Equal((97, 4), (putBack.Tick, putBack.Ball));
-
-        // Back on the cushion it went into, touching the ball that knocked it there, not through it.
-        var frame = replay.Frames[97];
-        Assert.InRange(frame[3 * 4] / 65536.0, 471, 472.5);
-        Assert.Equal(45.0, frame[3 * 4 + 1] / 65536.0, 3);
+        Assert.DoesNotContain(replay.Events, replayEvent => replayEvent.What == "out-of-bounds fix");
         Assert.True(Closest(replay, 4, 9) >= 19.9, $"balls 4 and 9 came {Closest(replay, 4, 9):F2} px apart");
         Assert.True(LongestStep(replay, 4) < 3, $"ball 4 moved {LongestStep(replay, 4):F2} px in a tick");
         Assert.True(replay.Stopped);
@@ -46,7 +42,7 @@ public class CushionTeleportTests
     {
         var capture = Shot();
         var game = capture.RestoreBefore();
-        game.Context.LegacyOutOfBoundsFix = true;
+        RecordedPhysics.BeforeFuzzing(game.Context);
         var strike = capture.Strike;
         Assert.True(game.DoStrike(strike.Turn, strike.Index, strike.CueTip.NewCopy(), strike.EnglishOffset.NewCopy(),
             strike.FirstContact.NewCopy(), strike.HintBall));

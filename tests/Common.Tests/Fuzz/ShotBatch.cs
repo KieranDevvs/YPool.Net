@@ -114,6 +114,7 @@ public sealed class ShotBatch
         var start = Rows;
         var balls = game.Balls;
         Record(balls);
+        var strikeSpeed = StrikeSpeed(balls);
         var ticks = 0;
 
         while (game.Engine.MovingExist() && ticks < MaxTicks)
@@ -121,11 +122,40 @@ public sealed class ShotBatch
             game.Engine.HandleTimer(15);
             ticks++;
             Record(balls);
+
+            // The strike's spin is put on the ball over its first tick, too.
+            if (ticks == 1)
+            {
+                strikeSpeed = MathF.Max(strikeSpeed, StrikeSpeed(balls));
+            }
         }
 
-        Shots.Add(new BatchShot(shot, start, Rows - start, Stopped: !game.Engine.MovingExist()));
+        Shots.Add(new BatchShot(shot, start, Rows - start, Stopped: !game.Engine.MovingExist(), strikeSpeed));
 
         return true;
+    }
+
+    /// <summary>
+    /// The fastest any ball can come to go after the strike (pixels a tick), by the engine's spin model, which gives
+    /// more than a real ball's spin could (that's the game's English): a sliding ball's roll speeds it up or slows it
+    /// until it rolls, at (5 × its speed + 2 × its roll's) / 7 as a solid ball does, but after a collision, its roll
+    /// pointing elsewhere than its velocity, the roll becomes speed outright; side spin is turned into speed along a
+    /// cushion, all of it; and a collision only shares out what the balls have. So no ball goes faster than the
+    /// fastest ball's speed, rolling speed or roll just after the strike, plus its side spin.
+    /// </summary>
+    private static float StrikeSpeed(PoolBall[] balls)
+    {
+        var fastest = 0f;
+
+        foreach (var ball in balls)
+        {
+            var speed = ball.Velocity.Abs().ToFloat();
+            var roll = ball.Roll.Abs().ToFloat();
+            var rolling = (5 * speed + 2 * roll) / 7;
+            fastest = MathF.Max(fastest, MathF.Max(MathF.Max(speed, rolling), roll) + ball.SpinState.Spin.Abs().ToFloat());
+        }
+
+        return fastest;
     }
 
     private void Record(PoolBall[] balls)

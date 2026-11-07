@@ -64,6 +64,18 @@ public sealed partial class PoolContext
     public bool LegacyOverlapPassThrough { get; set; }
 
     /// <summary>
+    /// Let two balls a hair apart and closing, whose time to meet is too small to be one, pass through each other, as
+    /// before. Off (the default), they collide at once, as balls already overlapping do (<see cref="LegacyOverlapPassThrough"/>).
+    /// <para>
+    /// Balls just touching (a rack, a ball at rest against another) met at a time below the smallest there is, which
+    /// came out as none, so the engine took no collision: the ball went on into the other, 15 pixels deep before they
+    /// collided (docs/divergences.md row 57). Only the comparisons with the original and the replays of recordings
+    /// made before turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacyTouchingPassThrough { get; set; }
+
+    /// <summary>
     /// Run the rail (pocketed balls rolling onto it, one every 41 ticks) as the original did. Off (the default), two
     /// things differ, so every table agrees on it (docs/divergences.md):
     /// <list type="bullet">
@@ -107,6 +119,44 @@ public sealed partial class PoolContext
     /// </para>
     /// </summary>
     public bool LegacyCushionBounce { get; set; }
+
+    /// <summary>
+    /// Separate balls left overlapping when the table stops as the original did: each pushed towards the table's centre
+    /// until it's clear of every other ball. Off (the default), they're nudged apart along the line between their
+    /// centres first, and only what that can't part is pushed.
+    /// <para>
+    /// Balls come to rest touching, a hundredth of a pixel inside one another (the steps round); pushed towards the
+    /// centre until clear of every ball, one in a cluster went through the cluster to its far side, 50 to 130 pixels,
+    /// as the table settled (docs/divergences.md row 56). Only the comparisons with the original (the golden traces,
+    /// the recorded sessions) turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacySettleSeparation { get; set; }
+
+    /// <summary>
+    /// Look for pockets only where a ball is, as the original did. Off (the default), a ball whose path in a step
+    /// passed over a pocket, close enough to its centre to drop, is caught there.
+    /// <para>
+    /// A ball going fast (a break, a hard shot at a corner) crossed a pocket's mouth in one step: it was in front of
+    /// the pocket, then past it, never where the pocket looked. Past both cushions in the corner, it was pushed back
+    /// towards the centre, 40 pixels at once, rather than dropping (docs/divergences.md row 58). Only the comparisons
+    /// with the original (the golden traces, the recorded sessions) turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacyPocketSweep { get; set; }
+
+    /// <summary>
+    /// Find a cushion hit only where a ball's path in a tick crosses the cushion's line, as the original did. Off (the
+    /// default), a ball heading into a cushion whose centre is on its line, or a hair past it, hits it now.
+    /// <para>
+    /// A tick can end with a ball exactly on a cushion's line: the crossing then falls at the very end of that tick's
+    /// path (rounded just past it) and before the start of the next's, so neither tick found it, and the ball rolled
+    /// on into the cushion: into a pocket's jaw, past the cushion, it wandered there until it was put back on the
+    /// table, 10 to 25 pixels at once (docs/divergences.md row 59). Only the comparisons with the original (the
+    /// golden traces, the recorded sessions) turn this on.
+    /// </para>
+    /// </summary>
+    public bool LegacyCushionCrossing { get; set; }
 
     [SnapshotIgnore]
     public TableGeometry Geometry { get; }

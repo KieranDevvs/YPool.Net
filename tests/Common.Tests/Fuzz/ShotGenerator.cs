@@ -307,7 +307,8 @@ public static class ShotGenerator
         if (random.Next(2) == 0)
         {
             var spinAngle = random.NextDouble() * Math.PI * 2;
-            var spinReach = random.NextDouble() * 8;
+            // As far off centre as the English control lets a player put the tip (13 of its 23 pixels, halved).
+            var spinReach = random.NextDouble() * 6.5;
             english = YIPoint.FromFloats((float)(Math.Cos(spinAngle) * spinReach), (float)(Math.Sin(spinAngle) * spinReach));
         }
 

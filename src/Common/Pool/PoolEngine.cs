@@ -379,7 +379,7 @@ public sealed partial class PoolEngine
                         }
 
                         var ballI = BallsInPlayArea[innerIndex];
-                        var timeToBall = ballJ.TimeToBall(ballI, catchOverlap: !_context.LegacyOverlapPassThrough);
+                        var timeToBall = ballJ.TimeToBall(ballI, catchOverlap: !_context.LegacyOverlapPassThrough, catchTouching: !_context.LegacyTouchingPassThrough);
 
                         if (LogMessages && timeToBall < Fixed.One && timeToBall > Fixed.Zero)
                         {
@@ -468,6 +468,8 @@ public sealed partial class PoolEngine
 
                 minTimeToObstacle = minTimeToBall = remaining -= step;
             }
+
+            DropCaughtBalls();
 
             for (var positionIndex = 0; positionIndex < BallsInPlayArea.Count; positionIndex++)
             {
@@ -793,6 +795,17 @@ public sealed partial class PoolEngine
     /// </summary>
     private void SeparateOverlappingBalls()
     {
+        // Apart along their centres' line, a hair at a time, as balls at rest touching are (rounding leaves them a
+        // hundredth of a pixel inside one another); only what that leaves really overlapping (by half a pixel: a
+        // cluster pinned against a cushion may keep a hair) is pushed towards the centre, below.
+        var overlapping = Fixed.FromInt(20);
+
+        if (!_context.LegacySettleSeparation)
+        {
+            NudgeApart();
+            overlapping = Fixed.FromInt(20) - Fixed.FromRaw(32768);
+        }
+
         for (var firstIndex = 0; firstIndex < BallsInPlayArea.Count - 1; firstIndex++)
         {
             var ball = BallsInPlayArea[firstIndex];
@@ -801,7 +814,7 @@ public sealed partial class PoolEngine
             {
                 var other = BallsInPlayArea[secondIndex];
 
-                if (ball.Distance(other) < Fixed.FromInt(20))
+                if (ball.Distance(other) < overlapping)
                 {
                     if (LogMessages)
                     {
@@ -817,6 +830,127 @@ public sealed partial class PoolEngine
             }
         }
     }
+
+    /// <summary>
+    /// The balls caught over a pocket in the tick's last step (<see cref="PoolBall.CaughtOverPocket"/>) drop in now, as
+    /// the pocket's look at the start of a step drops the others: not left a tick past the cushions.
+    /// </summary>
+    private void DropCaughtBalls()
+    {
+        for (var index = 0; index < BallsInPlayArea.Count; index++)
+        {
+            var ball = BallsInPlayArea[index];
+
+            if (!ball.CaughtOverPocket)
+            {
+                continue;
+            }
+
+            ball.CaughtOverPocket = false;
+
+            foreach (var pocket in Slots!)
+            {
+                if (pocket.Captures(ball.X, ball.Y))
+                {
+                    ball.DropInto(pocket);
+                    BallsInPlayArea.RemoveAt(index--);
+                    BallsInSlot.Add(ball);
+                    QueueForRail(ball);
+                    Handler?.HandlePocket(ball);
+
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>How many times the balls are nudged apart before what's still overlapping is pushed towards the centre.</summary>
+    private const int NudgePasses = 16;
+
+    /// <summary>
+    /// Every pair of balls in play closer than 20 px is moved apart along the line between their centres, each by half
+    /// of what's missing (and 1/256 of a pixel more), kept in the play area if it was in it; again while nudging one
+    /// pair brings another together, up to <see cref="NudgePasses"/> times (docs/divergences.md row 56).
+    /// </summary>
+    private void NudgeApart()
+    {
+        var width = Fixed.FromInt(20);
+        var margin = Fixed.FromRaw(256);
+
+        for (var pass = 0; pass < NudgePasses; pass++)
+        {
+            var nudged = false;
+
+            for (var firstIndex = 0; firstIndex < BallsInPlayArea.Count - 1; firstIndex++)
+            {
+                var ball = BallsInPlayArea[firstIndex];
+
+                for (var secondIndex = firstIndex + 1; secondIndex < BallsInPlayArea.Count; secondIndex++)
+                {
+                    var other = BallsInPlayArea[secondIndex];
+                    var apartX = other.X - ball.X;
+                    var apartY = other.Y - ball.Y;
+
+                    // Further off along either axis: clear (and not squared: 16.16 overflows past 181 pixels).
+                    if (apartX.Abs() >= width || apartY.Abs() >= width)
+                    {
+                        continue;
+                    }
+
+                    var distance = ball.Distance(other);
+
+                    if (distance >= width)
+                    {
+                        continue;
+                    }
+
+                    // On top of each other: apart across the table.
+                    if (distance == Fixed.Zero)
+                    {
+                        (apartX, apartY, distance) = (Fixed.One, Fixed.Zero, Fixed.One);
+                    }
+
+                    var half = (width - distance) / 2 + margin;
+                    var stepX = apartX * half / distance;
+                    var stepY = apartY * half / distance;
+                    var (ballX, ballY, otherX, otherY) = (ball.X, ball.Y, other.X, other.Y);
+                    Nudge(ball, -stepX, -stepY);
+                    Nudge(other, stepX, stepY);
+                    _context.Diagnostic?.Invoke(ball, "nudged apart", ballX, ballY);
+                    _context.Diagnostic?.Invoke(other, "nudged apart", otherX, otherY);
+                    nudged = true;
+                }
+            }
+
+            if (!nudged)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Moves <paramref name="ball"/> by (<paramref name="stepX"/>, <paramref name="stepY"/>): kept in the play area if
+    /// it was in it (a ball at rest in a pocket's mouth, past the cushions' line, stays there).
+    /// </summary>
+    private void Nudge(PoolBall ball, Fixed stepX, Fixed stepY)
+    {
+        var area = _playArea!;
+        var x = ball.X + stepX;
+        var y = ball.Y + stepY;
+
+        if (area.ContainsPoint(ball.X, ball.Y))
+        {
+            x = Inside(x, area.Left, area.Width);
+            y = Inside(y, area.Top, area.Height);
+        }
+
+        ball.SetCoordinates(x, y);
+    }
+
+    /// <summary><paramref name="value"/> kept to <paramref name="start"/> up to (not including) <paramref name="start"/> + <paramref name="length"/>.</summary>
+    private static Fixed Inside(Fixed value, Fixed start, Fixed length) =>
+        value < start ? start : value >= start + length ? start + length - Fixed.FromRaw(1) : value;
 
     /// <summary>Push a ball towards the table centre until it no longer overlaps any other ball.</summary>
     private void ShiftFromIntersect(PoolBall ball)

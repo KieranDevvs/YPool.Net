@@ -41,7 +41,14 @@ public sealed partial class LineSegment
     /// <remarks>
     /// The slopes are 32-bit and the intercepts 64-bit; where each value is widened decides the exact result.
     /// </remarks>
-    public bool Intersect(LineSegment other, YIPoint hit)
+    public bool Intersect(LineSegment other, YIPoint hit) => Intersect(other, hit, steepAsVertical: false);
+
+    /// <summary>
+    /// As <see cref="Intersect(LineSegment, YIPoint)"/>; with <paramref name="steepAsVertical"/>, <paramref name="other"/>
+    /// steeper than 1 024 to 1 is taken as vertical (its x moves less than 1/1 000 of a pixel along its height): its
+    /// slope is past what 16.16 holds, and wrapped round, it missed what it crossed (docs/divergences.md row 59).
+    /// </summary>
+    public bool Intersect(LineSegment other, YIPoint hit, bool steepAsVertical)
     {
         // Every case below needs the crossing's x within both segments' x ranges: segments side by side never cross
         // (said first, for speed).
@@ -52,6 +59,12 @@ public sealed partial class LineSegment
 
         var deltaX = X2 - X1;
         var otherDeltaX = other.X2 - other.X1;
+
+        if (steepAsVertical && otherDeltaX != Fixed.Zero
+            && Math.Abs((long)(other.Y2 - other.Y1).Raw) > Math.Abs((long)otherDeltaX.Raw) * 1024)
+        {
+            otherDeltaX = Fixed.Zero;
+        }
 
         if (otherDeltaX != Fixed.Zero && deltaX != Fixed.Zero)
         {

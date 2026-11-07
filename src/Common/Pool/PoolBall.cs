@@ -87,6 +87,20 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     /// <summary>The ball may leave the bounce-free zone this tick (checked for out-of-bounds).</summary>
     public bool NearCushion;
 
+    /// <summary>
+    /// The ball's path this tick passed over a pocket and it was put there (<see cref="CatchOverPocket"/>): the engine
+    /// drops it in at the end of the tick, if the pocket's own look hasn't. Never set between ticks.
+    /// </summary>
+    [SnapshotIgnore]
+    public bool CaughtOverPocket;
+
+    /// <summary>
+    /// The ball has hit a cushion this tick for being on its line (<c>Obstacle.IsOnLine</c>): once a tick, so a ball
+    /// on two cushions' lines at once (in a pocket's jaw) can't be bounced between them for ever. Never set between ticks.
+    /// </summary>
+    [SnapshotIgnore]
+    public bool HitOnLine;
+
     /// <summary>This strike is an opening break.</summary>
     public bool OpeningBreak;
 
@@ -151,7 +165,7 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     private static readonly Fixed NoGuidedTime = Fixed.FromRaw(-1);
 
     [SnapshotFormerName("Ctx")]
-    private PoolContext GameContext => Pool!.Context;
+    internal PoolContext GameContext => Pool!.Context;
 
     /// <summary>Set the opening-break boost from the cue ball's speed.</summary>
     public static void SetBreakBoost(PoolContext context, YIVector velocity)
@@ -267,11 +281,16 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     {
         if (IsMoving)
         {
+            var stepStartX = X;
+            var stepStartY = Y;
             Velocity.CopyTo(_workVector);
             _workVector.Multiply(ticks);
             Add(_workVector);
 
-            if (NearCushion && PocketIndex == -1 && !GameContext.InArea.ContainsPoint(X, Y))
+            // Caught over a pocket, it's the pocket's to take (at the next look), wherever that is.
+            var caught = PocketIndex == -1 && !GameContext.LegacyPocketSweep && CatchOverPocket(stepStartX, stepStartY);
+
+            if (!caught && NearCushion && PocketIndex == -1 && !GameContext.InArea.ContainsPoint(X, Y))
             {
                 var overPocket = false;
 
@@ -333,11 +352,13 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     }
 
     /// <summary>
-    /// Out of the play area (inside a cushion): back to the nearest point in it, just inside the cushion, slid along
-    /// the cushion clear of a ball it's then on (touching it, as a ball pressed against another on a cushion is); the
-    /// velocity heading into the cushion bounces off it, a quarter of that lost, as a cushion takes it (without the
-    /// spin a cushion gives: this only catches what the cushions missed). False, the ball left where it was, when it
-    /// can't be put there: in a corner, or between balls.
+    /// Out of the play area (inside a cushion): back to the nearest point in it, just inside the cushion (both, in a
+    /// corner), slid along the cushion clear of a ball it's then on (touching it, as a ball pressed against another on
+    /// a cushion is); the velocity heading into the cushion bounces off it, a quarter of that lost, as a cushion takes
+    /// it (without the spin a cushion gives: this only catches what the cushions missed). Wedged between balls, it's
+    /// put back on the cushion all the same, a little on one of them: balls overlapping and closing collide at once,
+    /// which parts them, where pushing it clear of them took it through them (docs/divergences.md row 54). True: it's
+    /// always put back.
     /// </summary>
     private bool PutBackInsideCushion()
     {
@@ -349,19 +370,15 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         var outsideX = X < area.Left || X > right;
         var outsideY = Y < area.Top || Y > bottom;
 
-        // Two cushions at once: a corner, where sliding along one cushion is no way out.
-        if (outsideX && outsideY)
-        {
-            return false;
-        }
-
         var x = X < area.Left ? area.Left : X > right ? right : X;
         var y = Y < area.Top ? area.Top : Y > bottom ? bottom : Y;
+        var (onCushionX, onCushionY) = (x, y);
         var others = Pool!.GetBallsInPlayArea();
         var widthSquared = Fixed.FromInt(400);
 
-        // Along the cushion, away from each ball the spot is on (a few times: clearing one may put it on another).
-        for (var pass = 0; pass < 3; pass++)
+        // Along the cushion, away from each ball the spot is on (a few times: clearing one may put it on another); not
+        // in a corner, where there's no along.
+        for (var pass = 0; pass < 3 && outsideX != outsideY; pass++)
         {
             var moved = false;
 
@@ -408,17 +425,17 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
             }
         }
 
-        if (!area.ContainsPoint(x, y))
+        // Slid off the end of the cushion, or still on a ball: on the cushion where it went in, all the same.
+        var clear = area.ContainsPoint(x, y);
+
+        for (var k = 0; k < others.Count && clear; k++)
         {
-            return false;
+            clear = ReferenceEquals(this, others[k]) || !Overlaps(x, y, others[k]);
         }
 
-        for (var k = 0; k < others.Count; k++)
+        if (!clear)
         {
-            if (!ReferenceEquals(this, others[k]) && Overlaps(x, y, others[k]))
-            {
-                return false;
-            }
+            (x, y) = (onCushionX, onCushionY);
         }
 
         SetCoordinates(x, y);
@@ -463,6 +480,61 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         return deltaX.Abs() < width && deltaY.Abs() < width && deltaX * deltaX + deltaY * deltaY < Fixed.FromInt(400);
     }
 
+    /// <summary>
+    /// The ball went from (<paramref name="fromX"/>, <paramref name="fromY"/>) to where it is in a straight line (a step
+    /// ends at every cushion and collision). If that line passed over a pocket, close enough to its centre to drop, the
+    /// ball is put at the point on it nearest the pocket's centre, where the pocket takes it. Pockets are looked for
+    /// only where the ball is, so a fast ball crossing a pocket's mouth in one step flew over it (docs/divergences.md
+    /// row 58).
+    /// </summary>
+    private bool CatchOverPocket(Fixed fromX, Fixed fromY)
+    {
+        var area = GameContext.PocketArea;
+
+        // Inside the area no pocket reaches, at both ends: so the whole line is.
+        if (area is not null && area.ContainsPoint((int)fromX.ToFloat(), (int)fromY.ToFloat()) && area.ContainsPoint((int)X.ToFloat(), (int)Y.ToFloat()))
+        {
+            return false;
+        }
+
+        Fixed64 lineX = X - fromX;
+        Fixed64 lineY = Y - fromY;
+        var length = lineX * lineX + lineY * lineY;
+
+        if (length == Fixed64.Zero)
+        {
+            return false;
+        }
+
+        foreach (var pocket in GameContext.Geometry.Pockets)
+        {
+            // The nearest point of the line to the pocket's centre (as a fraction of the line).
+            Fixed64 toPocketX = pocket.X - fromX;
+            Fixed64 toPocketY = pocket.Y - fromY;
+            var along = (toPocketX * lineX + toPocketY * lineY) / length;
+
+            // Its ends are where the pocket looks already.
+            if (along <= Fixed64.Zero || along >= Fixed64.One)
+            {
+                continue;
+            }
+
+            var nearestX = fromX + (Fixed)(lineX * along);
+            var nearestY = fromY + (Fixed)(lineY * along);
+
+            if (pocket.Captures(nearestX, nearestY))
+            {
+                SetCoordinates(nearestX, nearestY);
+                CaughtOverPocket = true;
+                GameContext.Diagnostic?.Invoke(this, "caught over a pocket", fromX, fromY);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The ball drops into <paramref name="pocket"/>.</summary>
     public void DropInto(Pocket pocket)
     {
@@ -478,6 +550,8 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     /// <summary>Apply friction for the rest of the tick.</summary>
     public void NextPosition()
     {
+        HitOnLine = false;
+
         if (IsMoving || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
         {
             if (Sliding)
@@ -786,9 +860,16 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
     /// <summary>
     /// Time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>. With
     /// <paramref name="catchOverlap"/>, balls already touching or overlapping and still closing meet now (the smallest
-    /// time, as the engine takes only times above zero) instead of at the time the gap closed, which has passed.
+    /// time, as the engine takes only times above zero) instead of at the time the gap closed, which has passed, or at
+    /// a time too small to be one (docs/divergences.md rows 44 and 57).
     /// </summary>
-    public Fixed TimeToBall(PoolBall other, bool catchOverlap)
+    public Fixed TimeToBall(PoolBall other, bool catchOverlap) => TimeToBall(other, catchOverlap, catchOverlap);
+
+    /// <summary>
+    /// As <see cref="TimeToBall(PoolBall, bool)"/>; <paramref name="catchTouching"/>: balls a hair apart and closing,
+    /// whose time to meet is too small to be one, meet now too (docs/divergences.md row 57).
+    /// </summary>
+    public Fixed TimeToBall(PoolBall other, bool catchOverlap, bool catchTouching)
     {
         var contactDistance = Radius + other.Radius;
         var dvx = Velocity.X - other.Velocity.X;
@@ -831,7 +912,10 @@ public sealed partial class PoolBall : YIPoint, IWireSerializable
         var sqrtDelta = delta.Sqrt();
         var x2 = (-linear - sqrtDelta) / (Fixed64.Two * quadratic);
 
-        if (catchOverlap && constant <= Fixed64.Zero && linear < Fixed64.Zero && x2 <= Fixed64.Zero)
+        // Closing and touching now: overlapping already (the time they met has passed), or a hair apart (the time is
+        // less than the smallest time there is, so it comes out as none). Either way they meet now.
+        if (catchOverlap && linear < Fixed64.Zero && (Fixed)x2 <= Fixed.Zero
+            && ((constant <= Fixed64.Zero && x2 <= Fixed64.Zero) || (catchTouching && constant > Fixed64.Zero && x2 >= Fixed64.Zero)))
         {
             return NearFirstCollisionWithinTick(other, Fixed.Epsilon);
         }

@@ -75,10 +75,8 @@ internal sealed class ClientReplay
         Room = new RoomClient(yport, new GameCredentials(cookie, token), message => Actual.Add(new Sent(_now, message)), options);
         Room.JoinedTable += table =>
         {
-            // The sessions were recorded on the original physics (docs/divergences.md rows 54, 55): the server's results
-            // are what that did.
-            table.Pool.Context.LegacyOutOfBoundsFix = true;
-            table.Pool.Context.LegacyCushionBounce = true;
+            // The sessions were recorded on the physics of the time: the server's results are what that did.
+            RecordedPhysics.October2026Sessions(table.Pool.Context);
             table.BallsStopped += result =>
             {
                 var writer = new JavaDataWriter();

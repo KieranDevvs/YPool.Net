@@ -568,6 +568,15 @@ as a shot recorder file to open in the app or `tools/YPool.ShotTool`. A shot tha
 for ever) is named and the run stops. The report says how often each of the engine's rarer paths ran (collisions,
 cushions, its fix-ups), and how close the physics came to each rule's limit.
 
+It found, and these are fixed (docs/divergences.md rows 54 to 59): balls jumping through each other as the table
+settled and when knocked into a cushion, balls passing through one another, balls flying over pockets, balls going
+through pockets' jaws, and a table that could hang the server. Over 5 million shots now no ball jumps, overlaps,
+leaves the table or keeps moving, and every shot plays the same twice. What's left, a few shots in ten million, is a
+ball wedged against a cushion put back a pixel or two into another (they part at once), and the engine's spin model:
+the game's English and follow give more speed than a real ball's spin could (a cue ball with side spin can leave a
+cushion faster than it came, and a very soft draw shot comes back faster than it went), which is how the original
+played; the fuzzer allows for it.
+
 It runs on every core, about 100,000 shots (20 million ticks) a second on an 8-core desktop: each thread plays its
 shots into its own preallocated columns (every ball's position, velocity and slot, one row a tick), and checks them
 once a cache-sized batch is full, eight balls an instruction (SIMD), allocating nothing per tick. A clean run of N

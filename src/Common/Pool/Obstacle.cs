@@ -73,15 +73,56 @@ public sealed class Obstacle
             return time;
         }
 
+        // On the cushion's line already, or a hair past it, and heading in (not along it: rolling along a cushion isn't
+        // hitting it): it hits now (docs/divergences.md row 59).
+        if (!ball.HitOnLine && !ball.GameContext.LegacyCushionCrossing && velocity.Dot(Normal!) < Fixed64.Zero && IsOnLine(x, y))
+        {
+            ball.HitOnLine = true;
+
+            return Fixed.Zero;
+        }
+
         time /= 10;
 
-        if (Segment!.Intersect(_path, _hit))
+        if (Segment!.Intersect(_path, _hit, steepAsVertical: !ball.GameContext.LegacyCushionCrossing))
         {
             var distance = ball.Distance(_hit);
             time = distance / velocity.Abs();
         }
 
         return time;
+    }
+
+    /// <summary>How far past a cushion's line (into the cushion) a ball's centre may be and still be on it.</summary>
+    private static readonly Fixed64 Past = Fixed.Two;
+
+    /// <summary>How far in front of the line a ball's centre is on it.</summary>
+    private static readonly Fixed64 InFront = Fixed.FromRaw(4096);
+
+    /// <summary>
+    /// A ball's centre at (x, y) is on this cushion's line (within 1/16 of a pixel in front of it, or 2 pixels past
+    /// it), along its length. A tick can end with a ball exactly on the line, the crossing then falling at the very
+    /// end of one tick's path and before the start of the next's, so neither finds it: the ball went through.
+    /// </summary>
+    private bool IsOnLine(Fixed x, Fixed y)
+    {
+        var segment = Segment!;
+        Fixed64 lineX = segment.X2 - segment.X1;
+        Fixed64 lineY = segment.Y2 - segment.Y1;
+        Fixed64 fromStartX = x - segment.X1;
+        Fixed64 fromStartY = y - segment.Y1;
+
+        // In front of the line (on the table's side) by the normal's measure: the normal is a unit vector.
+        var inFront = fromStartX * Normal!.X + fromStartY * Normal.Y;
+
+        if (inFront > InFront || inFront < -Past)
+        {
+            return false;
+        }
+
+        var along = fromStartX * lineX + fromStartY * lineY;
+
+        return along >= Fixed64.Zero && along <= lineX * lineX + lineY * lineY;
     }
 
     public override string ToString() => IsBall

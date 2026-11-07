@@ -16,7 +16,7 @@ namespace YPool.Common.Tests;
 internal sealed class PoolSim
 {
     /// <summary>One context per scenario, like one process per scenario in the reference runner.</summary>
-    private PoolContext _context = new() { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true }; // compared with the original
+    private PoolContext _context = new() { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true, LegacySettleSeparation = true, LegacyPocketSweep = true, LegacyCushionCrossing = true, LegacyTouchingPassThrough = true }; // compared with the original
 
     private Dictionary<string, string> _props = [];
 
@@ -49,7 +49,7 @@ internal sealed class PoolSim
     public void ContinueInFreshGame(PoolSnapshot snapshot, bool viaNamedValues)
     {
         var random = _context.MathRandom;
-        var context = new PoolContext(() => 0.0) { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true };
+        var context = new PoolContext(() => 0.0) { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true, LegacySettleSeparation = true, LegacyPocketSweep = true, LegacyCushionCrossing = true, LegacyTouchingPassThrough = true };
         var pool = new PoolGame(context);
         pool.Initialize(_props, Handlers(), 2);
         pool.Setup();
@@ -57,7 +57,7 @@ internal sealed class PoolSim
 
         if (viaNamedValues)
         {
-            var scratch = new PoolGame(new PoolContext(() => 0.0) { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true });
+            var scratch = new PoolGame(new PoolContext(() => 0.0) { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true, LegacySettleSeparation = true, LegacyPocketSweep = true, LegacyCushionCrossing = true, LegacyTouchingPassThrough = true });
             scratch.Initialize(_props, new NullPoolHandler(), 2);
             scratch.Setup();
             snapshot.RestoreInto(scratch);

@@ -12,7 +12,7 @@ public enum FuzzViolationKind
     /// <summary>A ball on the table outside it: past the cushions, and not in a pocket's mouth.</summary>
     OffTable,
 
-    /// <summary>A ball faster than anything was right after the strike.</summary>
+    /// <summary>A ball faster than the strike could make anything go (its spin counted).</summary>
     SpeedUp,
 
     /// <summary>The balls still moving after <see cref="ShotBatch.MaxTicks"/> ticks.</summary>

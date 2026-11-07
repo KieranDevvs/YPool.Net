@@ -50,7 +50,12 @@ internal sealed class EventTranscript
     public void Attach(string who, RoomClient room)
     {
         Subscribe(room, who);
-        room.JoinedTable += table => Subscribe(table, $"{who} T{table.Number}");
+        room.JoinedTable += table =>
+        {
+            // The transcripts were recorded on the physics before fuzzing: the clients' shots play as they did then.
+            Server.Tests.RecordedPhysics.BeforeFuzzing(table.Pool.Context);
+            Subscribe(table, $"{who} T{table.Number}");
+        };
     }
 
     public void Note(string text)

@@ -200,7 +200,9 @@ public class ShotRecorderTests
         Shoot(players);
         var first = players.AliceShots.Captures[0];
         var firstReplay = first.Replay(false);
-        Assert.Contains(firstReplay.Events, replayEvent => replayEvent.Ball == 3 && replayEvent.What.StartsWith("shift from intersect", StringComparison.Ordinal));
+        // Separated as the table settled: nudged apart (docs/divergences.md row 56), or pushed clear as before.
+        Assert.Contains(firstReplay.Events, replayEvent => replayEvent.Ball == 3
+            && (replayEvent.What == "nudged apart" || replayEvent.What.StartsWith("shift from intersect", StringComparison.Ordinal)));
         Shoot(players, 100);
 
         foreach (var capture in players.AliceShots.Captures.Concat(players.BobShots.Captures))

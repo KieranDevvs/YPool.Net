@@ -58,16 +58,24 @@ public static class ShotChecks
         var jumpSlack = Vector256.Create((float)limits.JumpSlack);
         var end = shot.Start + shot.Length;
 
-        // The fastest any ball goes just after the strike: no ball may go much faster later.
-        var strikeSpeed = MathF.Sqrt(MathF.Max(Largest(Speeds(batch, shot.Start, 0)), Largest(Speeds(batch, shot.Start, 8))));
+        // The fastest any ball can come to go, from the strike: no ball may go much faster later.
+        var strikeSpeed = shot.StrikeSpeed;
         var speedLimit = (float)(strikeSpeed * limits.SpeedFactor + limits.SpeedSlack);
         var speedLimitSquared = Vector256.Create(speedLimit * speedLimit);
         var closest = Vector256.Create(float.MaxValue);
         var furthestBeyond = Vector256.Create(float.MinValue);
         var fastest = Vector256<float>.Zero;
 
+        var rowFastest = Fastest(batch, shot.Start);
+
         for (var row = shot.Start; row < end; row++)
         {
+            // A ball can be hit and stopped again within a tick: the fastest any ball went at either end of the tick
+            // is as far as any could have moved in it.
+            var nextFastest = row + 1 < end ? Fastest(batch, row + 1) : 0;
+            var tickSpeed = Vector256.Create(MathF.Sqrt(MathF.Max(rowFastest, nextFastest)));
+            rowFastest = nextFastest;
+
             for (var half = 0; half < ShotBatch.Balls; half += 8)
             {
                 var offset = row * ShotBatch.Balls + half;
@@ -104,7 +112,7 @@ public static class ShotChecks
                     var movedX = Vector256.ConvertToSingle(Load(batch.X, next) - x) * Scale;
                     var movedY = Vector256.ConvertToSingle(Load(batch.Y, next) - y) * Scale;
                     var moved = Vector256.Sqrt(movedX * movedX + movedY * movedY);
-                    var speed = Vector256.Sqrt(Vector256.Max(speeds, Speeds(batch, row + 1, half)));
+                    var speed = tickSpeed;
                     var both = (onTable & onTableNext).AsSingle();
                     furthestBeyond = Vector256.Max(furthestBeyond, Vector256.ConditionalSelect(both, moved - speed, Vector256.Create(float.MinValue)));
                     var allowed = speed * jumpFactor + jumpSlack;
@@ -195,6 +203,9 @@ public static class ShotChecks
         var beyondY = Math.Max(InTop - y, y - InBottom + 1);
         findings.Add(new FuzzViolation(FuzzViolationKind.OffTable, shot.Shot, row - shot.Start, ball, -1, Math.Max(beyondX, beyondY) * (double)Scale, 0));
     }
+
+    /// <summary>The fastest any ball goes at <paramref name="row"/>, squared.</summary>
+    private static float Fastest(ShotBatch batch, int row) => MathF.Max(Largest(Speeds(batch, row, 0)), Largest(Speeds(batch, row, 8)));
 
     /// <summary>Eight balls' squared speeds (pixels a tick), from <paramref name="half"/> on in <paramref name="row"/>.</summary>
     private static Vector256<float> Speeds(ShotBatch batch, int row, int half)

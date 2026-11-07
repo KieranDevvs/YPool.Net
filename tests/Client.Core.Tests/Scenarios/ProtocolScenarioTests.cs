@@ -25,7 +25,13 @@ public class ProtocolScenarioTests
     private readonly EventTranscript _transcript;
     private readonly Dictionary<string, InProcessServer.Connection> _players = new(StringComparer.Ordinal);
 
-    public ProtocolScenarioTests() => _transcript = new EventTranscript(() => _server.NowMilliseconds);
+    public ProtocolScenarioTests()
+    {
+        _transcript = new EventTranscript(() => _server.NowMilliseconds);
+
+        // The transcripts were recorded on the physics before fuzzing: their shots play as they did then.
+        _server.Lobby.ConfigurePhysics = RecordedPhysics.BeforeFuzzing;
+    }
 
     private InProcessServer.Connection Join(string name, string? token = null, bool wait = true, string room = "beginner_lounge")
     {

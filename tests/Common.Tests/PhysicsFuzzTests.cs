@@ -187,8 +187,12 @@ public class PhysicsFuzzTests
         Assert.Equal(findings.Counts.OrderBy(pair => pair.Key), again.Counts.OrderBy(pair => pair.Key));
     }
 
-    /// <summary>Every rule, every shot of the short run. Known broken: see the reason.</summary>
-    [Fact(Skip = "Known physics bugs the fuzzer found, to fix: balls jumping when the table settles (shift from intersect), balls passing into each other by the cushions, and the cue ball speeding up well past the strike's speed. Run tools/YPool.PhysicsFuzz to see them.")]
+    /// <summary>
+    /// Every rule, every shot of the short run. (Millions of shots still find a few a million: a ball wedged against a
+    /// cushion put back a pixel or two into another, and the engine's spin model making a very soft draw shot come
+    /// back faster than it went; see the README's Fuzzing the physics.)
+    /// </summary>
+    [Fact]
     public void AShortRunKeepsEveryRule()
     {
         var findings = PhysicsFuzzer.Run(QuickRun);
