@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Core.Room;
@@ -195,8 +196,8 @@ public static class ShotCaptureFile
 
                 for (var i = 0; i < frame.Length; i += 3)
                 {
-                    writer.WriteNumberValue(Math.Round(frame[i] / (double)PoolMath.One, 4));
-                    writer.WriteNumberValue(Math.Round(frame[i + 1] / (double)PoolMath.One, 4));
+                    writer.WriteNumberValue(Math.Round(Fixed.FromRaw(frame[i]).ToDouble(), 4));
+                    writer.WriteNumberValue(Math.Round(Fixed.FromRaw(frame[i + 1]).ToDouble(), 4));
                     writer.WriteNumberValue(frame[i + 2]);
                 }
 
@@ -225,10 +226,10 @@ public static class ShotCaptureFile
     private static void Point(Utf8JsonWriter writer, string name, YIPoint point)
     {
         writer.WriteStartObject(name);
-        writer.WriteNumber("x", Math.Round(point.X / (double)PoolMath.One, 4));
-        writer.WriteNumber("y", Math.Round(point.Y / (double)PoolMath.One, 4));
-        writer.WriteNumber("rawX", point.X);
-        writer.WriteNumber("rawY", point.Y);
+        writer.WriteNumber("x", Math.Round(point.X.ToDouble(), 4));
+        writer.WriteNumber("y", Math.Round(point.Y.ToDouble(), 4));
+        writer.WriteNumber("rawX", point.X.Raw);
+        writer.WriteNumber("rawY", point.Y.Raw);
         writer.WriteEndObject();
     }
 
@@ -265,8 +266,8 @@ public static class ShotCaptureFile
         {
             writer.WriteStartArray();
             writer.WriteNumberValue(rawPosition.Index);
-            writer.WriteNumberValue(rawPosition.X);
-            writer.WriteNumberValue(rawPosition.Y);
+            writer.WriteNumberValue(rawPosition.X.Raw);
+            writer.WriteNumberValue(rawPosition.Y.Raw);
             writer.WriteNumberValue(rawPosition.Slot);
             writer.WriteEndArray();
         }
@@ -386,7 +387,7 @@ public static class ShotCaptureFile
         }
     }
 
-    private static YIPoint RawPoint(JsonElement point) => new(point.GetProperty("rawX").GetInt32(), point.GetProperty("rawY").GetInt32());
+    private static YIPoint RawPoint(JsonElement point) => new(Fixed.FromRaw(point.GetProperty("rawX").GetInt32()), Fixed.FromRaw(point.GetProperty("rawY").GetInt32()));
 
     private static ShotOutcome? ReadOutcome(JsonElement outcome)
     {
@@ -396,7 +397,7 @@ public static class ShotCaptureFile
         }
 
         var balls = outcome.GetProperty("raw").EnumerateArray()
-            .Select(rawBall => new BallPosition(rawBall[0].GetInt32(), rawBall[1].GetInt32(), rawBall[2].GetInt32(), rawBall[3].GetInt32()))
+            .Select(rawBall => new BallPosition(rawBall[0].GetInt32(), Fixed.FromRaw(rawBall[1].GetInt32()), Fixed.FromRaw(rawBall[2].GetInt32()), rawBall[3].GetInt32()))
             .ToArray();
         var pocketed = outcome.GetProperty("pocketed").EnumerateArray().Select(pocketedBall => pocketedBall.GetInt32()).ToArray();
         var first = outcome.GetProperty("firstBallHit").GetInt32();
@@ -418,9 +419,9 @@ public static class ShotCaptureFile
         builder.Append(CultureInfo.InvariantCulture,
             $"Ball {capture.Strike.Index}, angle {capture.Strike.AngleDegrees(ball):0.0}°, power {capture.Strike.Power(ball):0.0}, ");
         builder.Append(CultureInfo.InvariantCulture,
-            $"English ({capture.Strike.EnglishOffset.X / (double)PoolMath.One:0.0}, {capture.Strike.EnglishOffset.Y / (double)PoolMath.One:0.0})");
+            $"English ({capture.Strike.EnglishOffset.X.ToDouble():0.0}, {capture.Strike.EnglishOffset.Y.ToDouble():0.0})");
 
-        if (capture.Strike.FirstContact.X != 0)
+        if (capture.Strike.FirstContact.X != Fixed.Zero)
         {
             builder.Append(CultureInfo.InvariantCulture, $", aiming at ball {capture.Strike.HintBall}");
         }

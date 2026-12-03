@@ -1,39 +1,38 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ycontrols._cls84</c>: a seat's player name: a fixed number of text lines in the seat font, clipped
+/// A seat's player name: a fixed number of text lines in the seat font, clipped
 /// to a fixed width; a click (press and release on it) fires an action event, and it turns red while pressed.
 /// </summary>
 public class SeatNameLabel : YahooComponent
 {
-    /// <summary>Java <c>a84</c>.</summary>
     private readonly string[] _lines;
 
-    /// <summary>Java <c>b84</c>: the preferred width.</summary>
+    /// <summary>The preferred width.</summary>
     private readonly int _width;
 
-    /// <summary>Java <c>c84</c>: the number of lines.</summary>
+    /// <summary>The number of lines.</summary>
     private readonly int _lineCount;
 
-    /// <summary>Java <c>d84</c>: the mouse went down on it.</summary>
+    /// <summary>The mouse went down on it.</summary>
     private bool _pressed;
 
-    /// <summary>Java <c>e</c>: the text colour while pressed. (The constructor's colour argument is unused, as in Java.)</summary>
-    private readonly JColor _pressedColor;
+    /// <summary>The text colour while pressed. (The constructor's colour argument is unused, as in the original.)</summary>
+    private readonly RgbColor _pressedColor;
 
-    /// <summary>Java <c>f84</c>.</summary>
-    private readonly JFont _font;
+    private readonly Font _font;
 
-    /// <summary>Java <c>fontMetrics</c> (set when realised).</summary>
-    private JFontMetrics? _fontMetrics;
+    /// <summary>Set when realised.</summary>
+    private FontMetrics? _fontMetrics;
 
-    public SeatNameLabel(JColor color, int width, int lineCount, IGamesTable table, int seat)
+    public SeatNameLabel(RgbColor color, int width, int lineCount, IGamesTable table, int seat)
         : base(true)
     {
-        _pressedColor = JColor.Red;
+        _pressedColor = RgbColor.Red;
         _width = width;
         _font = table.GetSeatFont(seat);
         _lineCount = lineCount;
@@ -45,8 +44,11 @@ public class SeatNameLabel : YahooComponent
         }
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        var x = e.X;
+        var y = e.Y;
+
         if (IsInside(x, y))
         {
             _pressed = true;
@@ -56,11 +58,14 @@ public class SeatNameLabel : YahooComponent
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
+        var x = e.X;
+        var y = e.Y;
+
         if (_pressed && IsInside(x, y))
         {
-            DoEvent(new JEvent(this, JEvent.ActionEvent, null));
+            DoEvent(new ActionEvent(this));
         }
 
         _pressed = false;
@@ -73,10 +78,10 @@ public class SeatNameLabel : YahooComponent
 
     public override int GetPreferredWidth() => _width;
 
-    /// <summary>Java <c>Go</c>: (x, y) is on the label (and it is realised).</summary>
-    private bool IsInside(int x, int y) => _fontMetrics is not null && x >= 0 && y >= 0 && x < GetWidth() && y < GetHeight();
+    /// <summary>(x, y) is on the label (and it is realised).</summary>
+    private bool IsInside(int x, int y) => _fontMetrics is not null && x >= 0 && y >= 0 && x < Width && y < Height;
 
-    /// <summary>Java <c>Io</c>: sets line <paramref name="line"/>.</summary>
+    /// <summary>Sets line <paramref name="line"/>.</summary>
     public void SetLine(int line, string text)
     {
         _lines[line] = text;

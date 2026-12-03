@@ -1,0 +1,85 @@
+using YPool.Common.Pool;
+namespace YPool.Client.Table;
+
+/// <summary>
+/// The table's collision sounds: the hits during one 15 ms tick are
+/// counted, and at the end of the tick one sound is chosen for them, by priority: pocket, ball, cue, soft ball,
+/// cushion.
+/// </summary>
+internal sealed class PoolSoundMixer
+{
+    public const string CueSound = "cue";
+    public const string BallSound = "ball";
+    public const string PocketSound = "pocket";
+    public const string CushionSound = "cushion";
+    public const string BallSoftSound = "ball-soft";
+
+    private bool _collided;
+    private int _hardHits;
+    private int _softHits;
+    private int _cushionHits;
+    private int _cueHits;
+    private int _pocketed;
+
+    /// <summary>
+    /// Counts one collision. Other kinds count as a collision without a sound.
+    /// </summary>
+    public void Count(CollisionKind kind)
+    {
+        _collided = true;
+
+        switch (kind)
+        {
+            case CollisionKind.Ball:
+                _hardHits++;
+                break;
+            case CollisionKind.SoftBall:
+                _softHits++;
+                break;
+            case CollisionKind.Cushion:
+                _cushionHits++;
+                break;
+            case CollisionKind.Cue:
+                _cueHits++;
+                break;
+            case CollisionKind.Pocket:
+                _pocketed++;
+                break;
+        }
+    }
+
+    /// <summary>The end of a tick: the sound for its hits (null for none), and the counts start again.</summary>
+    public string? EndTick()
+    {
+        var sound = _collided ? Choose() : null;
+        _collided = false;
+        _hardHits = _softHits = _cushionHits = _cueHits = _pocketed = 0;
+
+        return sound;
+    }
+
+    private string? Choose()
+    {
+        if (_pocketed > 0)
+        {
+            return PocketSound;
+        }
+
+        if (_hardHits > 0)
+        {
+            return BallSound;
+        }
+
+        if (_cueHits > 0)
+        {
+            return CueSound;
+        }
+
+        if (_softHits > 0)
+        {
+            return BallSoftSound;
+        }
+
+        return _cushionHits > 0 ? CushionSound : null;
+    }
+}

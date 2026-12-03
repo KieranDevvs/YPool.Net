@@ -15,7 +15,7 @@ namespace YPool.Server.Http;
 /// successful call returns the session token the client then presents to the game server. Responses are lines:
 /// <c>OK</c> / <c>cookie=id=&lt;name&gt;</c> / <c>ycookie=&lt;token&gt;</c> [/ <c>message=…</c>], or
 /// <c>ERROR</c> / <c>message=…</c>. The paths are <see cref="AccountRoutes"/> (<c>/applet/login</c> and so on); the
-/// original Java applet works against them too when its <c>login_url</c>, <c>register_url</c> and
+/// original applet works against them too when its <c>login_url</c>, <c>register_url</c> and
 /// <c>change_password_url</c> parameters point at them.
 /// </summary>
 public static class AccountEndpoints

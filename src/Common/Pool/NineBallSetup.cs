@@ -1,17 +1,17 @@
 using System;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.NineBallSetup</c>.</summary>
-public sealed class NineBallSetup : PoolSetup
+[SnapshotState]
+public sealed partial class NineBallSetup : PoolSetup
 {
     internal static readonly YIPoint[] InitialPositions =
     [
         PixelPoint(154, 148), PixelPoint(393, 149), PixelPoint(412, 160), PixelPoint(412, 138), PixelPoint(431, 126), PixelPoint(469, 149), PixelPoint(431, 172), PixelPoint(450, 137), PixelPoint(450, 161), PixelPoint(431, 149),
     ];
 
-    /// <summary>Java <c>createRackPos</c>: shuffle balls 2..8 of the diamond using <paramref name="mathRandom"/>.</summary>
+    /// <summary>Shuffle balls 2..8 of the diamond using <paramref name="mathRandom"/>.</summary>
     internal static YIPoint[] CreateRackPositions(Func<double> mathRandom)
     {
         var rack = (YIPoint[])InitialPositions.Clone();
@@ -26,13 +26,13 @@ public sealed class NineBallSetup : PoolSetup
     }
 
     private PoolBall _whiteBall = null!;
-    private readonly int _whiteBallIndex;
-    private readonly YIPoint[] _rackPositions;
+    private int _whiteBallIndex;
+    private YIPoint[] _rackPositions;
 
-    /// <summary>Java <c>e</c>: the lowest ball on the table, which must be hit first.</summary>
+    /// <summary>The lowest ball on the table, which must be hit first.</summary>
     public int TargetBall = 1;
 
-    /// <summary>Java <c>f</c>/<c>g</c>: consecutive fouls by seat 0 and seat 1 (three in a row loses).</summary>
+    /// <summary>Consecutive fouls by seat 0 and seat 1 (three in a row loses).</summary>
     public int Fouls0;
 
     public int Fouls1;
@@ -46,15 +46,15 @@ public sealed class NineBallSetup : PoolSetup
 
     public override bool IsNineBall => true;
 
-    public override YRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
+    public override FixedRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
 
-    public override int GetBallCount() => 10;
+    public override int BallCount => 10;
 
-    public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint(0, 0) : _rackPositions[index];
+    public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint() : _rackPositions[index];
 
     public override int GetSlotIndex() => -1;
 
-    public override int GetState()
+    public override RulesVerdict JudgeShot()
     {
         var gameOver = false;
         var foul = false;
@@ -116,7 +116,7 @@ public sealed class NineBallSetup : PoolSetup
 
         if (gameOver)
         {
-            return 1;
+            return RulesVerdict.GameOver;
         }
 
         if (foul)
@@ -138,10 +138,10 @@ public sealed class NineBallSetup : PoolSetup
             Pool.SetInitialAimState(false);
         }
 
-        return 0;
+        return RulesVerdict.Continue;
     }
 
-    public override PoolBall? GetWhiteBall() => _whiteBall;
+    public override PoolBall? WhiteBall => _whiteBall;
 
     public override void InitializeWB()
     {
@@ -171,7 +171,7 @@ public sealed class NineBallSetup : PoolSetup
 
     public override bool CanPlaceBall(PoolBall ball) => IsWhiteBall(ball) && Pool.GetInitialAimState();
 
-    public override void Read(JavaDataReader input)
+    public override void Read(IWireReader input)
     {
         Fouls0 = input.ReadInt();
         Fouls1 = input.ReadInt();
@@ -183,7 +183,7 @@ public sealed class NineBallSetup : PoolSetup
     {
         var balls = Pool.Balls;
 
-        for (var j = 0; j < GetBallCount(); j++)
+        for (var j = 0; j < BallCount; j++)
         {
             var ball = balls[j];
 
@@ -198,7 +198,7 @@ public sealed class NineBallSetup : PoolSetup
 
     public override bool WhiteBallPocketed() => Pool.TurnPocketed.Contains(_whiteBall);
 
-    public override void Write(JavaDataWriter output)
+    public override void Write(IWireWriter output)
     {
         output.WriteInt(Fouls0);
         output.WriteInt(Fouls1);

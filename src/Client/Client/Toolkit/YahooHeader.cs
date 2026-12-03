@@ -1,24 +1,22 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooHeader</c>: the column titles of a <see cref="YahooListBox"/>, on pale yellow, with a small
+/// The column titles of a <see cref="YahooListBox"/>, on pale yellow, with a small
 /// two-tone arrow on the sort column. Clicking a title sorts by that column (if the list sorts at all).
 /// </summary>
 public class YahooHeader : YahooComponent
 {
-    /// <summary>Java <c>defaultHeaderColor</c>.</summary>
-    public static readonly JColor DefaultHeaderColor = new(0xffffcc);
+    public static readonly RgbColor DefaultHeaderColor = new(0xffffcc);
 
-    /// <summary>Java <c>defaultDarkerHeaderColor</c>.</summary>
-    public static readonly JColor DefaultDarkerHeaderColor = DefaultHeaderColor.Darker();
+    public static readonly RgbColor DefaultDarkerHeaderColor = DefaultHeaderColor.Darker();
 
-    /// <summary>Java <c>list</c>.</summary>
     private readonly YahooListBox _list;
 
-    /// <summary>Java <c>fontMetrics</c>: of the default font, fetched when attached.</summary>
-    private JFontMetrics? _fontMetrics;
+    /// <summary>Of the default font, fetched when attached.</summary>
+    private FontMetrics? _fontMetrics;
 
     public YahooHeader(YahooListBox list)
     {
@@ -26,8 +24,10 @@ public class YahooHeader : YahooComponent
         SetBackColor(DefaultHeaderColor);
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        var x = e.X;
+
         if (_list.SortColumn != -1)
         {
             for (var column = 0; column < _list.ColumnCount; column++)
@@ -73,7 +73,7 @@ public class YahooHeader : YahooComponent
                 g.DrawLine(x + 1, y + 2, x + 3, y + 7);
                 g.DrawLine(x + 2, y + 2, x + 3, y + 5);
 
-                g.SetColor(JColor.White);
+                g.SetColor(RgbColor.White);
                 g.DrawLine(x + 5, y + 7, x + 7, y + 2);
                 g.DrawLine(x + 5, y + 5, x + 4, y + 2);
                 g.DrawLine(x + 7, y + 1, x + 8, y + 1);
@@ -84,7 +84,7 @@ public class YahooHeader : YahooComponent
             if (column > 0)
             {
                 g.SetColor(_list.GridColor);
-                g.DrawLine(left, 0, left, GetHeight() - 1);
+                g.DrawLine(left, 0, left, Height - 1);
             }
 
             var headerText = YahooList.FitText(_list.HeaderCells[column], _list.FontMetrics, _list.ColumnLeft[column + 1] - _list.ColumnLeft[column]);

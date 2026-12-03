@@ -4,17 +4,17 @@ using System.Linq;
 using System.Threading;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Table;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// Live comparisons against a running server (the reference rig): opt in with <c>YPOOL_LIVE_PORT</c> (the game
-/// server's port) and <c>YPOOL_LIVE_WEB</c> (the server's HTTP base URL). The room is saved as
-/// <c>$YPOOL_LIVE_OUT/live_room.png</c>; set <c>YPOOL_LIVE_JAVA</c> to a Java screenshot of the same state (the
-/// frame's content at 0,0) to compare against it.
+/// Live comparisons against a running server (the reference rig): opt in with <c>YPOOL_LIVE_PORT</c> (the game server's
+/// port) and <c>YPOOL_LIVE_WEB</c> (the server's HTTP base URL). The room is saved as
+/// <c>$YPOOL_LIVE_OUT/live_room.png</c>; set <c>YPOOL_LIVE_JAVA</c> to a screenshot of the same state taken with the
+/// original applet (the frame's content at 0,0) to compare against it.
 /// </summary>
 [Collection("windows")]
 public class LiveRoomTests(ITestOutputHelper output)
@@ -22,7 +22,7 @@ public class LiveRoomTests(ITestOutputHelper output)
     private static string? EnvironmentVariable(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : null;
 
     [Fact]
-    public void SignedInRoomMatchesJava()
+    public void SignedInRoomMatchesBaseline()
     {
         var port = EnvironmentVariable("YPOOL_LIVE_PORT");
 
@@ -77,12 +77,13 @@ public class LiveRoomTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// After signing in, creates a table as the Java reference script does (Create Table at (45, 46), then the
-    /// Game Options dialog's Start at (484, 483) with its defaults) and compares the table window with
-    /// <c>YPOOL_LIVE_JAVA_TABLE</c> (its top strip message given by <c>YPOOL_LIVE_TABLE_MESSAGE</c>).
+    /// After signing in, creates a table as the original applet's reference script does (Create Table at (45, 46), then
+    /// the Game Options dialog's Start at (484, 483) with its defaults) and compares the table window with
+    /// <c>YPOOL_LIVE_JAVA_TABLE</c>, all but the banner strip over its top (<see cref="TableBanner"/>: the Java shot has
+    /// the reference applet's own strip there).
     /// </summary>
     [Fact]
-    public void NewTableMatchesJava()
+    public void NewTableMatchesBaseline()
     {
         if (EnvironmentVariable("YPOOL_LIVE_PORT") is null)
         {
@@ -115,24 +116,19 @@ public class LiveRoomTests(ITestOutputHelper output)
                 Thread.Sleep(15);
             }
 
-            // The screen repaints (laying out new dialogs, as the Java canvas does when it paints).
+            // The screen repaints (laying out new dialogs, as the original canvas does when it paints).
             host.Paint(host.Applet.Frame, 0).Dispose();
         }
 
         Wait(4000);
-
-        if (EnvironmentVariable("YPOOL_LIVE_TABLE_MESSAGE") is { } message)
-        {
-            PoolTopMessageOverlay.NextMessageIndex = Array.IndexOf(PoolTopMessageOverlay.Messages, message);
-        }
 
         var room = host.Applet.Frame.Container!;
         long when = 100000;
 
         void Click(int x, int y)
         {
-            room.DispatchEvent(new JEvent(room, when += 1000, JEvent.MouseDown, x, y, 0, 0));
-            room.DispatchEvent(new JEvent(room, when += 1000, JEvent.MouseUp, x, y, 0, 0));
+            room.DispatchEvent(new MouseEvent(room, when += 1000, MouseEventKind.Down, x, y));
+            room.DispatchEvent(new MouseEvent(room, when += 1000, MouseEventKind.Up, x, y));
         }
 
         Click(45, 46);
@@ -156,12 +152,12 @@ public class LiveRoomTests(ITestOutputHelper output)
         {
             using var expected = Rendering.Load(java);
             output.WriteLine(Rendering.SaveComparison(expected, table, "live_table"));
-            var differences = Rendering.Differences(expected, table);
+            var differences = Rendering.Differences(expected, table).Where(pixel => pixel.Y >= TableBanner.Image.Height).ToList();
             output.WriteLine($"differences: {differences.Count}{(differences.Count > 0 ? $" bbox x {differences.Min(pixel => pixel.X)}-{differences.Max(pixel => pixel.X)} y {differences.Min(pixel => pixel.Y)}-{differences.Max(pixel => pixel.Y)}" : "")}");
             Assert.Empty(differences);
         }
 
-        host.Applet.LeaveTable(window.GetNumber());
+        host.Applet.LeaveTable(window.Number);
         Wait(500);
     }
 }

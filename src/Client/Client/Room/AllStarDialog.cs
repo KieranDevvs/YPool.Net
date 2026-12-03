@@ -1,23 +1,23 @@
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>y.ydialogs.AllStarDialog</c>: "this is for All-Star members only" with Cancel and Learn More (which opens
+/// "this is for All-Star members only" with Cancel and Learn More (which opens
 /// the <c>allstar_order_url</c> page). Shown at once.
 /// </summary>
 public class AllStarDialog : YahooDialog
 {
-    /// <summary>Java <c>allstar_order_url</c>.</summary>
     private readonly string? _allStarOrderUrl;
 
     public AllStarDialog(RoomApplet applet, YahooControl owner, string message)
         : base(owner, "")
     {
-        CancelButton = new YahooButton(applet.LookupString(0x66501676));
-        LearnMoreButton = new YahooButton(applet.LookupString(0x66501677));
+        CancelButton = new YahooButton(applet.LookupString(TextId.AllStarCancel));
+        LearnMoreButton = new YahooButton(applet.LookupString(TextId.AllStarLearnMore));
         MessageLabel = new YahooLabel(message);
         _allStarOrderUrl = applet.GetParameter("allstar_order_url");
 
@@ -30,16 +30,13 @@ public class AllStarDialog : YahooDialog
         Show();
     }
 
-    /// <summary>Java <c>asd_a</c>.</summary>
     public YahooLabel MessageLabel { get; }
 
-    /// <summary>Java <c>asd_b</c>.</summary>
     public YahooButton CancelButton { get; }
 
-    /// <summary>Java <c>asd_c</c>.</summary>
     public YahooButton LearnMoreButton { get; }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
         if (e.Target == CancelButton)
         {
@@ -49,7 +46,8 @@ public class AllStarDialog : YahooDialog
 
         if (e.Target == LearnMoreButton)
         {
-            // Java showDocument(url, "_blank") resolves against the page; a missing parameter opened nothing.
+            // The original opened the URL in a new browser window, resolved against the page; a missing parameter
+            // opened nothing.
             if (_allStarOrderUrl is not null)
             {
                 ClientPlatform.OpenUrl?.Invoke(_allStarOrderUrl);

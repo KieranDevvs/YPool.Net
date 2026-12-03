@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Messages;
 using YPool.Data.Tests;
 
 namespace YPool.Server.Tests;
@@ -101,23 +101,16 @@ public abstract class AccountEndpointTests<TFixture>(TFixture database) : IClass
         // The token from the HTTP sign-in opens a game session on the same server's TCP port.
         foreach (var (token, accepted) in new[] { ("not-the-token", false), (reg["ycookie"], true) })
         {
-            await using var client = new LegacyClient();
+            await using var client = new ProtocolClient();
             await client.ConnectAsync(port);
             await client.OpenAsync("beginner_lounge");
-            var open = await client.NextAsync();
-            Assert.Equal((FrameKind.Open, "beginner_lounge"), (open.Kind, open.Name));
+            var open = (await client.NextAsync()).Control;
+            Assert.Equal((ControlMessageId.Opened, "beginner_lounge"), (open.Id, open.Text));
             await client.NextAsync(); // banner
-            await client.DataAsync(open.Port, writer =>
-            {
-                writer.WriteByte(0);
-                writer.WriteUtf("id=tcpuser");
-                writer.WriteUtf(token);
-                writer.WriteUtf("agent");
-                writer.WriteUtf("us");
-            });
+            await client.DataAsync(open.Port, new ClientMessage.Login("id=tcpuser", token, "agent", "us").ToArray());
             var reply = await client.NextAsync();
-            var welcomed = reply.Kind == FrameKind.Data && reply.Payload.Span[0] == 0
-                && new JavaDataReader(reply.Payload[1..]).ReadUtf() == "tcpuser";
+            var welcomed = !reply.IsControl && TestClient.Is(reply.Payload, ServerMessageId.LoggedIn)
+                && TestClient.Reader(reply.Payload).ReadString() == "tcpuser";
             Assert.Equal(accepted, welcomed);
         }
     }

@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -15,13 +16,13 @@ public class ListBehaviourTests
     }
 
     [Fact]
-    public void QuickSortLeavesTiesInJavasOrder()
+    public void QuickSortLeavesTiesInTheOriginalOrder()
     {
         int[] keys = [3, 1, 2, 3, 1, 2, 0, 3, 1, 2, 2, 0, 1, 3, 0];
         List<int[]> items = [.. keys.Select((key, index) => new[] { key, index })];
         var sort = new KeySort();
         sort.QuickSort(items);
-        // Printed by y.utils.Sort.quickSort on the same input.
+        // Recorded from the original's quicksort on the same input.
         Assert.Equal([11, 6, 14, 12, 8, 1, 4, 9, 10, 2, 5, 13, 0, 3, 7], items.Select(item => item[1]));
         Assert.Equal(7, sort.BinarySearch(items, [2, 99]));
     }
@@ -70,24 +71,24 @@ public class ListBehaviourTests
             var y = canvas.GetWorldTop(headless.Container) + list.ItemHeight + 2;
             var input = new GalleryListsTests.Input(headless);
             input.Click(x, y);
-            Assert.Same(list.Items[1], list.GetSelected());
-            Assert.Equal(1, list.GetClickedColumn());
-            var select = Assert.Single(headless.Unhandled, uiEvent => uiEvent.Id == JEvent.ListSelect);
+            Assert.Same(list.Items[1], list.Selected);
+            Assert.Equal(1, list.ClickedColumn);
+            var select = Assert.Single(headless.Unhandled.OfType<ListSelectEvent>());
             Assert.Equal(1, select.Argument);
 
             // 300 ms after the first press (Send adds 1000).
             input.When -= 1700;
-            input.Send(JEvent.MouseDown, x, y);
-            var action = Assert.Single(headless.Unhandled, uiEvent => uiEvent.Id == JEvent.ActionEvent);
+            input.Send(MouseEventKind.Down, x, y);
+            var action = Assert.Single(headless.Unhandled.OfType<ActionEvent>());
             Assert.Same(list, action.Target);
             Assert.Equal(1, action.Argument);
-            Assert.Same(list.Items[1], list.GetSelected());
+            Assert.Same(list.Items[1], list.Selected);
 
             // Below the last row: deselects, no event.
             headless.Unhandled.Clear();
             list.Clear();
             input.Click(x, y);
-            Assert.Null(list.GetSelected());
+            Assert.Null(list.Selected);
             Assert.Empty(headless.Unhandled);
         }
     }
@@ -101,14 +102,15 @@ public class ListBehaviourTests
         {
             var view = list.View;
             var bar = view.VScrollBar;
-            int barX = bar.GetWorldLeft(headless.Container) + 7, by = bar.GetWorldTop(headless.Container);
+            var barX = bar.GetWorldLeft(headless.Container) + 7;
+            var by = bar.GetWorldTop(headless.Container);
             var input = new GalleryListsTests.Input(headless);
             var rows = list.Size();
             Assert.Equal(rows * list.ItemHeight, view.ContentHeight);
 
             input.Click(barX, by + bar.Height - 5);
             Assert.Equal(list.ItemHeight, view.ScrollTop);
-            Assert.Equal(list.ItemHeight, bar.GetValue());
+            Assert.Equal(list.ItemHeight, bar.Value);
             input.Click(barX, by + 5);
             Assert.Equal(0, view.ScrollTop);
             input.Click(barX, by + 5);
@@ -122,11 +124,11 @@ public class ListBehaviourTests
             input.Click(barX, by + bar.Height - 18);
             var end = view.ContentHeight - view.ViewHeight;
             Assert.Equal(end, view.ScrollTop);
-            // As in Java, the thumb's position is only updated when the bar paints.
+            // As in the original, the thumb's position is only updated when the bar paints.
             headless.Snapshot().Dispose();
-            input.Send(JEvent.MouseDown, barX, by + bar.Height - 20);
-            input.Send(JEvent.MouseDrag, barX, by + 16);
-            input.Send(JEvent.MouseUp, barX, by + 16);
+            input.Send(MouseEventKind.Down, barX, by + bar.Height - 20);
+            input.Send(MouseEventKind.Drag, barX, by + 16);
+            input.Send(MouseEventKind.Up, barX, by + 16);
             Assert.True(view.ScrollTop < end);
         }
     }
@@ -188,7 +190,7 @@ public class ListBehaviourTests
     [Fact]
     public void FitTextAddsDots()
     {
-        var metrics = JFontMetrics.For(YahooComponent.DefaultFont);
+        var metrics = FontMetrics.For(YahooComponent.DefaultFont);
         Assert.Equal("hello", YahooList.FitText("hello", metrics, 100));
         var fitted = YahooList.FitText("eightball_eddie", metrics, 40);
         Assert.EndsWith("..", fitted);
@@ -208,21 +210,21 @@ public class ListBehaviourTests
         }
 
         headless.Show();
-        Assert.Equal(0, list.GetCurrentAvatar());
+        Assert.Equal(0, list.CurrentAvatar);
         Assert.True(list.GetEntry(0).IsSelected);
 
         YahooComponent canvas = list.List.Canvas;
         new GalleryListsTests.Input(headless).Click(canvas.GetWorldLeft(headless.Container) + 4, canvas.GetWorldTop(headless.Container) + 20);
-        Assert.Equal(1, list.GetCurrentAvatar());
+        Assert.Equal(1, list.CurrentAvatar);
         Assert.False(list.GetEntry(0).IsSelected);
         Assert.Equal(headless.Container.GetForeColor(), list.GetEntry(1).BackColor);
 
         list.RemoveAt(0);
-        Assert.Equal(0, list.GetCurrentAvatar());
+        Assert.Equal(0, list.CurrentAvatar);
         Assert.Equal(3 * 16, list.List.ContentHeight);
 
         list.Clear();
         Assert.Equal(0, list.Size());
-        Assert.Equal(-1, list.GetCurrentAvatar());
+        Assert.Equal(-1, list.CurrentAvatar);
     }
 }

@@ -2,17 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using YPool.Client.Core.Room;
-using YPool.Common.Java;
 using YPool.Common.Pool;
-using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Core.Tests;
 
 /// <summary>
-/// Plays one recorded Java client against the C# client: the recorded server messages are fed in at their
-/// capture times, and the player's own actions (chat, sitting, aiming, strikes…) are replayed through the client
-/// API at the times the Java client sent them. Everything the client sends on its own — the login, the
+/// Plays one client session recorded from the original applet against the C# client: the recorded server messages are
+/// fed in at their capture times, and the player's own actions (chat, sitting, aiming, strikes…) are replayed through
+/// the client API at the times the original client sent them. Everything the client sends on its own — the login, the
 /// numeric self-test, its shot results, pong replies, clock expiry — must come from the C# client itself.
 /// </summary>
 internal sealed class ClientReplay
@@ -43,9 +42,12 @@ internal sealed class ClientReplay
     /// </summary>
     public bool SettleBeforeResults { get; init; }
 
-    public static ClientReplay Run(string session, int connection, bool settleBeforeResults = false)
+    /// <summary>Records the client's shots, when set.</summary>
+    public ShotRecorder? ShotRecorder { get; init; }
+
+    public static ClientReplay Run(string session, int connection, bool settleBeforeResults = false, ShotRecorder? shotRecorder = null)
     {
-        var replay = new ClientReplay { SettleBeforeResults = settleBeforeResults };
+        var replay = new ClientReplay { SettleBeforeResults = settleBeforeResults, ShotRecorder = shotRecorder };
         replay.RunCore(Capture.Load(session).Where(frame => frame.Connection == connection).ToList());
 
         return replay;
@@ -56,32 +58,29 @@ internal sealed class ClientReplay
 
     private void RunCore(List<CapturedFrame> frames)
     {
-        var yport = frames.First(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == FrameKind.Open).Frame.Name!;
-        var c2s = frames.Where(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == FrameKind.Data).ToList();
-        var s2c = frames.Where(frame => frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == FrameKind.Data).ToList();
+        var yport = frames.First(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == LegacyFrameKind.Open).Frame.Name!;
+        var c2s = frames.Where(frame => frame.Direction == FrameDirection.ClientToServer && frame.Frame.Kind == LegacyFrameKind.Data).ToList();
+        var s2c = frames.Where(frame => frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == LegacyFrameKind.Data).ToList();
 
         var login = c2s[0].Frame.Payload.ToArray();
         var loginReader = new JavaDataReader(login);
         loginReader.ReadByte();
-        var cookie = loginReader.ReadUtf();
-        var token = loginReader.ReadUtf();
-        var agent = loginReader.ReadUtf();
-        var internationalCode = loginReader.ReadUtf();
-
-        var resolution = c2s.Select(frame => Utf(frame.Frame.Payload.ToArray(), 1, '~')).FirstOrDefault(text => text?.StartsWith("RESOLUTION ", StringComparison.Ordinal) == true);
-        var precision = c2s.Select(frame => frame.Frame.Payload.ToArray()).Where(payload => payload.Length > 3 && payload[0] == '+' && payload[2] == 0x9f)
-            .Select(payload => new JavaDataReader(payload.AsMemory(3)).ReadUtf()).FirstOrDefault();
+        var cookie = loginReader.ReadString();
+        var token = loginReader.ReadString();
+        var agent = loginReader.ReadString();
+        var internationalCode = loginReader.ReadString();
 
         var options = new ClientOptions
         {
             InternationalCode = internationalCode,
             ReportedAgent = agent,
-            ScreenSizeStatus = resolution?["RESOLUTION ".Length..],
-            PrecisionReport = precision,
+            ShotRecorder = ShotRecorder,
         };
         Room = new RoomClient(yport, new GameCredentials(cookie, token), message => Actual.Add(new Sent(_now, message)), options);
         Room.JoinedTable += table =>
         {
+            // The sessions were recorded on the physics of the time: the server's results are what that did.
+            RecordedPhysics.October2026Sessions(table.Pool.Context);
             table.BallsStopped += result =>
             {
                 var writer = new JavaDataWriter();
@@ -92,26 +91,22 @@ internal sealed class ClientReplay
             table.ShotStarted += _ => _stopped = false;
         };
 
-        foreach (var frame in c2s)
+        // What the original client sent, as the messages it means (what the game protocol no longer carries, the
+        // statuses, self-test, shot reports and clock notices the servers ignored, isn't expected).
+        for (var i = 0; i < c2s.Count; i++)
         {
-            var payload = frame.Frame.Payload.ToArray();
-
-            if (payload[0] == '~' && Utf(payload, 1, '~')!.StartsWith("ENDAD", StringComparison.Ordinal))
+            if (LegacyCommands.Translate(c2s[i].Frame.Payload, login: i == 0) is { } expected)
             {
-                continue; // advertising status: the C# client has no ads
+                Expected.Add(expected.ToArray());
             }
-
-            if (IsShotReport(payload))
-            {
-                continue; // timing-dependent: checked separately (see ShotReports)
-            }
-
-            Expected.Add(payload);
         }
 
-        // Server messages first when both happen in the same millisecond: client actions react to what arrived.
-        // Aim updates are throttled by the client's timer (at most once a second, but Java's timer caught up in
-        // bursts after stalls), so the replay sends each one when the Java client did; the throttle itself has its
+        // The recorded server's messages, as the game protocol's.
+        var translator = new LegacyServerMessages();
+
+        // Server messages first when both happen in the same millisecond: client actions react to what arrived. Aim
+        // updates are throttled by the client's timer (at most once a second, but the original's timer caught up in
+        // bursts after stalls), so the replay sends each one when the original client did; the throttle itself has its
         // own test.
         var events = s2c.Select(frame => (TimeMs: frame.TimeMilliseconds, Order: 0, frame.Sequence, Frame: frame))
             .Concat(c2s.Skip(1).Select(frame => (TimeMs: frame.TimeMilliseconds, Order: 1, frame.Sequence, Frame: frame)))
@@ -141,7 +136,10 @@ internal sealed class ClientReplay
                     }
                 }
 
-                Room.Receive(entry.Frame.Frame.Payload);
+                foreach (var message in translator.Translate(entry.Frame.Frame.Payload))
+                {
+                    Room.Receive(message);
+                }
             }
             else
             {
@@ -152,17 +150,6 @@ internal sealed class ClientReplay
         AdvanceTo(_now + 10_000);
     }
 
-    private static bool IsAimUpdate(CapturedFrame frame)
-    {
-        var payload = frame.Frame.Payload.Span;
-        return payload.Length >= 3 && payload[0] == '+' && (payload[2] == 0x80 || payload[2] == 0x81);
-    }
-
-    /// <summary>
-    /// <c>0x85</c>, the client's own view of a finished shot. It is only sent if the local simulation settles before
-    /// the server's result arrives, a race the replay can't reproduce exactly, so these are compared separately.
-    /// </summary>
-    public static bool IsShotReport(byte[] payload) => payload.Length >= 3 && payload[0] == '+' && payload[2] == 0x85;
 
     private void AdvanceTo(long time)
     {
@@ -177,8 +164,6 @@ internal sealed class ClientReplay
         Room.SetTime(time);
     }
 
-    private static string? Utf(byte[] payload, int at, char command) =>
-        payload.Length > at + 1 && payload[0] == command ? new JavaDataReader(payload.AsMemory(at)).ReadUtf() : null;
 
     /// <summary>Replays one recorded client message through the C# client's API.</summary>
     private void Act(byte[] payload)
@@ -188,7 +173,7 @@ internal sealed class ClientReplay
         switch ((char)payload[0])
         {
             case 'C':
-                Room.SendChat(reader.ReadUtf());
+                Room.SendChat(reader.ReadString());
                 return;
             case 'N':
                 Room.CreateTable(ReadTable(reader));
@@ -206,7 +191,7 @@ internal sealed class ClientReplay
                 Room.PlayNow();
                 return;
             case 'I':
-                Room.RequestInformation(reader.ReadUtf());
+                Room.RequestInformation(reader.ReadString());
                 return;
             case '~':
                 return; // RESOLUTION is sent by the client itself; ENDAD is not
@@ -251,7 +236,7 @@ internal sealed class ClientReplay
                 table.SetFocus(command == '1');
                 return;
             case 'C':
-                table.SendChat(reader.ReadUtf());
+                table.SendChat(reader.ReadString());
                 return;
             case 'B':
                 table.StartGame();
@@ -278,22 +263,22 @@ internal sealed class ClientReplay
         switch (unchecked((byte)command))
         {
             case 0x80:
-                var cue = new CueState();
-                cue.Read(reader);
-                table.SetCue(cue);
+                reader.ReadInt(); // the legacy layout's constant 20
+                table.SetCue(new CueState { TipX = reader.ReadInt(), TipY = reader.ReadInt(), OffsetX = reader.ReadInt(), OffsetY = reader.ReadInt(), Power = reader.ReadInt() });
                 table.FlushAimNow();
                 return;
             case 0x81:
-                var english = new EnglishState();
-                english.Read(reader);
-                table.SetEnglish(english);
+                reader.ReadInt(); // the legacy layout's constant 8
+                table.SetEnglish(new EnglishState { X = reader.ReadInt(), Y = reader.ReadInt() });
                 table.FlushAimNow();
                 return;
             case 0x82:
                 var turnNumber = reader.ReadInt();
                 var index = reader.ReadInt();
                 int hintBall = reader.ReadByte();
-                YIPoint cueTip = new(), englishOffset = new(), firstContact = new();
+                YIPoint cueTip = new();
+                YIPoint englishOffset = new();
+                YIPoint firstContact = new();
                 cueTip.Read(reader);
                 englishOffset.Read(reader);
                 firstContact.Read(reader);
@@ -316,8 +301,8 @@ internal sealed class ClientReplay
                 table.CallPocket(reader.ReadInt());
                 return;
             case 0x95:
-                var type = reader.ReadInt();
-                table.ChooseMyGroup(table.MySeat == 1 ? (type == 1024 ? 2048 : 1024) : type);
+                var group = (BallGroup)reader.ReadInt();
+                table.ChooseMyGroup(table.MySeat == 1 ? (group == BallGroup.Solids ? BallGroup.Stripes : BallGroup.Solids) : group);
                 return;
             case 0x9a:
                 table.PlaceBall(reader.ReadInt(), reader.ReadInt(), reader.ReadInt());
@@ -334,7 +319,7 @@ internal sealed class ClientReplay
 
         for (var i = 0; i < count; i++)
         {
-            properties[reader.ReadUtf()] = reader.ReadUtf();
+            properties[reader.ReadString()] = reader.ReadString();
         }
 
         return properties;

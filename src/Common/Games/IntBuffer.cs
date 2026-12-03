@@ -1,11 +1,13 @@
 using System;
 using System.Linq;
-using YPool.Common.Java;
+using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
-/// <summary>Port of <c>common.utils.Buffer</c>: a growable int list serialised as count + ints.</summary>
-public sealed class IntBuffer : IJavaSerializable
+/// <summary>A growable int list serialised as count + ints.</summary>
+[SnapshotState(Kind = 8)]
+public sealed partial class IntBuffer : IWireSerializable
 {
     private int[] _items;
 
@@ -26,7 +28,7 @@ public sealed class IntBuffer : IJavaSerializable
         _items[Count++] = value;
     }
 
-    public void AddFloat(float value) => Add(JavaMath.FloatToIntBits(value));
+    public void AddFloat(float value) => Add(WireWriter.FloatBits(value));
 
     public float GetFloat(int index) => BitConverter.Int32BitsToSingle(this[index]);
 
@@ -43,10 +45,16 @@ public sealed class IntBuffer : IJavaSerializable
         Count--;
     }
 
-    public void Read(JavaDataReader input)
+    public void Read(IWireReader input)
     {
         Clear();
         var count = input.ReadInt();
+
+        // Every value takes at least a byte: a count beyond what is left is malformed (and mustn't be allocated).
+        if (count < 0 || count > input.Remaining)
+        {
+            throw new FormatException($"{count} values in {input.Remaining} bytes");
+        }
 
         for (var i = 0; i < count; i++)
         {
@@ -54,7 +62,7 @@ public sealed class IntBuffer : IJavaSerializable
         }
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteInt(Count);
 

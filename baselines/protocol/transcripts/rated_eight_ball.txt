@@ -1,0 +1,573 @@
+## alice connects to beginner_lounge
+135 alice LoggedIn "alice"
+135 alice PlayerEntered @alice
+135 alice PlayerChanged @alice
+135 alice PublicFlagsChanged @alice 0
+135 alice PlayerChanged @alice
+135 alice AvatarChanged @alice
+135 alice SystemMessage "Welcome to room Beginner Lounge"
+135 alice PlayerChanged @alice
+135 alice RatingChanged @alice
+135 alice PlayerChanged @alice
+135 alice RatingChanged @alice
+135 alice FriendsChanged [] []
+135 alice PreferenceChanged "games_common_sound" "1"
+135 alice PreferenceChanged "prowler_g" "2"
+135 alice PreferenceChanged "games_common_profanity" "1"
+135 alice PreferenceChanged "games_common_hidestar" "0"
+135 alice PreferenceChanged "games_common_smallwindows" "0"
+135 alice PreferenceChanged "games_common_automove" "1"
+135 alice PreferenceChanged "pool_table_color" "Classic"
+135 alice PreferenceChanged "pool_cue_tap" "8"
+135 alice PreferenceChanged "pool_cue_max" "8"
+135 alice PreferenceChanged "pool_cue_delay" "500"
+135 alice PreferenceChanged "pool_cue_ramp" "900"
+135 alice FlagsChanged 0
+## bob connects to beginner_lounge
+270 alice PlayerEntered @bob
+270 alice PlayerChanged @bob
+270 alice PublicFlagsChanged @bob 0
+270 alice PlayerChanged @bob
+270 alice AvatarChanged @bob
+270 alice PlayerChanged @bob
+270 alice RatingChanged @bob
+270 bob LoggedIn "bob"
+270 bob PlayerEntered @alice
+270 bob PlayerChanged @alice
+270 bob PublicFlagsChanged @alice 0
+270 bob PlayerChanged @alice
+270 bob AvatarChanged @alice
+270 bob PlayerEntered @bob
+270 bob PlayerChanged @bob
+270 bob PublicFlagsChanged @bob 0
+270 bob PlayerChanged @bob
+270 bob AvatarChanged @bob
+270 bob SystemMessage "Welcome to room Beginner Lounge"
+270 bob PlayerChanged @bob
+270 bob RatingChanged @bob
+270 bob PlayerChanged @alice
+270 bob RatingChanged @alice
+270 bob PlayerChanged @bob
+270 bob RatingChanged @bob
+270 bob FriendsChanged [] []
+270 bob PreferenceChanged "games_common_sound" "1"
+270 bob PreferenceChanged "prowler_g" "2"
+270 bob PreferenceChanged "games_common_profanity" "1"
+270 bob PreferenceChanged "games_common_hidestar" "0"
+270 bob PreferenceChanged "games_common_smallwindows" "0"
+270 bob PreferenceChanged "games_common_automove" "1"
+270 bob PreferenceChanged "pool_table_color" "Classic"
+270 bob PreferenceChanged "pool_cue_tap" "8"
+270 bob PreferenceChanged "pool_cue_max" "8"
+270 bob PreferenceChanged "pool_cue_delay" "500"
+270 bob PreferenceChanged "pool_cue_ramp" "900"
+270 bob FlagsChanged 0
+360 alice TableAdded T1
+360 alice JoinedTable T1
+360 alice T1 SeatsChanged
+360 alice TableChanged T1
+360 alice PlayerJoinedTable @alice T1
+360 alice T1 Log "You are now the host of this table." true
+360 alice T1 HostChanged "alice"
+360 alice T1 StateLoaded
+360 alice T1 StatusUpdated false
+360 alice T1 StateUpdated
+360 bob TableAdded T1
+360 bob TableChanged T1
+360 bob PlayerJoinedTable @alice T1
+## alice sits
+450 alice TableChanged T1
+450 alice SeatChanged T1 0 "alice"
+450 alice T1 StatusUpdated false
+450 alice T1 SeatsChanged
+450 alice T1 Sat 0 1 @alice
+450 bob TableChanged T1
+450 bob SeatChanged T1 0 "alice"
+## bob joins and sits
+750 alice T1 Log "bob joined the table." true
+750 alice TableChanged T1
+750 alice PlayerJoinedTable @bob T1
+750 alice TableChanged T1
+750 alice SeatChanged T1 1 "bob"
+750 alice T1 StatusUpdated true
+750 alice T1 SeatsChanged
+750 alice T1 Sat 1 1 @bob
+750 bob JoinedTable T1
+750 bob T1 SeatsChanged
+750 bob TableChanged T1
+750 bob PlayerJoinedTable @bob T1
+750 bob T1 StatusUpdated false
+750 bob T1 SeatsChanged
+750 bob T1 Sat 0 1 @alice
+750 bob T1 HostChanged "alice"
+750 bob T1 StateLoaded
+750 bob T1 StatusUpdated false
+750 bob T1 StateUpdated
+750 bob TableChanged T1
+750 bob SeatChanged T1 1 "bob"
+750 bob T1 StatusUpdated true
+750 bob T1 SeatsChanged
+750 bob T1 Sat 1 1 @bob
+## both start
+1050 alice T1 SitBeginChanged
+1050 alice T1 SitBeginChanged
+1050 alice T1 Started
+   ~ 64 frequent events, hash 0137ac27
+1050 alice T1 GameStarted
+1050 alice T1 TurnChanged 1 true
+1050 alice T1 ClockStarted 180000
+1050 alice T1 StatusUpdated false
+1050 alice T1 Begun
+1050 alice T1 SitBeginChanged
+1050 bob T1 SitBeginChanged
+1050 bob T1 SitBeginChanged
+1050 bob T1 Started
+   ~ 64 frequent events, hash 2f43c8df
+1050 bob T1 GameStarted
+1050 bob T1 TurnChanged 1 true
+1050 bob T1 ClockStarted 180000
+1050 bob T1 StatusUpdated false
+1050 bob T1 Begun
+1050 bob T1 SitBeginChanged
+   ~ 30 frequent events, hash 4ab478d2
+## bob moves the cue ball for the break
+   ~ 40 frequent events, hash ac128c7b
+## bob moves it again, off the table
+   ~ 40 frequent events, hash a93169d3
+## bob aims
+   ~ 130 frequent events, hash c50117c8
+2850 alice T1 CueChanged 1
+2850 alice T1 EnglishChanged 1
+2850 bob T1 CueChanged 1
+2850 bob T1 EnglishChanged 1
+   ~ 30 frequent events, hash 171c0a2a
+## bob shoots
+3060 bob T1 ShotStarted 1
+   ~ 26 frequent events, hash 64093be4
+3150 alice T1 ShotStarted 1
+   ~ 3916 frequent events, hash edf04fb7
+6390 bob T1 BallsStopped result(collided True, side True, first 1, pocketed [], area [0,25841464,9725007,-1,1,25377418,3168968,-1,2,27087064,10652964,-1,3,27224454,8920721,-1,4,28321308,8132576,-1,5,28232487,11548427,-1,6,28246016,9764864,-1,7,29491200,8978432,-1,8,29491200,10551296,-1,9,29599680,7519399,-1,10,29652006,12008200,-1,11,30736384,8257536,-1,12,30827014,11208598,-1,13,27162159,4234655,-1,14,17073461,8848844,-1,15,30736384,9764864,-1])
+   ~ 85 frequent events, hash 5c69e1eb
+6465 alice T1 TurnChanged 0 false
+6465 alice T1 ClockStarted 180000
+   ~ 64 frequent events, hash 10511b5d
+6465 bob T1 TurnChanged 0 false
+6465 bob T1 ClockStarted 180000
+   ~ 30 frequent events, hash 74eec59a
+## a group choice and a called pocket out of turn
+   ~ 40 frequent events, hash 7e827715
+## a late watcher arrives mid-game
+## carol connects to beginner_lounge
+   ~ 16 frequent events, hash 35bde8ad
+7110 alice PlayerEntered @carol
+7110 alice PlayerChanged @carol
+7110 alice PublicFlagsChanged @carol 0
+7110 alice PlayerChanged @carol
+7110 alice AvatarChanged @carol
+7110 alice PlayerChanged @carol
+7110 alice RatingChanged @carol
+7110 bob PlayerEntered @carol
+7110 bob PlayerChanged @carol
+7110 bob PublicFlagsChanged @carol 0
+7110 bob PlayerChanged @carol
+7110 bob AvatarChanged @carol
+7110 bob PlayerChanged @carol
+7110 bob RatingChanged @carol
+7110 carol LoggedIn "carol"
+7110 carol PlayerEntered @alice
+7110 carol PlayerChanged @alice
+7110 carol PublicFlagsChanged @alice 0
+7110 carol PlayerChanged @alice
+7110 carol AvatarChanged @alice
+7110 carol PlayerEntered @bob
+7110 carol PlayerChanged @bob
+7110 carol PublicFlagsChanged @bob 0
+7110 carol PlayerChanged @bob
+7110 carol AvatarChanged @bob
+7110 carol PlayerEntered @carol
+7110 carol PlayerChanged @carol
+7110 carol PublicFlagsChanged @carol 0
+7110 carol PlayerChanged @carol
+7110 carol AvatarChanged @carol
+7110 carol TableAdded T1
+7110 carol TableChanged T1
+7110 carol PlayerJoinedTable @alice T1
+7110 carol TableChanged T1
+7110 carol PlayerJoinedTable @bob T1
+7110 carol TableChanged T1
+7110 carol SeatChanged T1 0 "alice"
+7110 carol TableChanged T1
+7110 carol SeatChanged T1 1 "bob"
+7110 carol SystemMessage "Welcome to room Beginner Lounge"
+7110 carol PlayerChanged @carol
+7110 carol RatingChanged @carol
+7110 carol PlayerChanged @alice
+7110 carol RatingChanged @alice
+7110 carol PlayerChanged @bob
+7110 carol RatingChanged @bob
+7110 carol PlayerChanged @carol
+7110 carol RatingChanged @carol
+7110 carol FriendsChanged [] []
+7110 carol PreferenceChanged "games_common_sound" "1"
+7110 carol PreferenceChanged "prowler_g" "2"
+7110 carol PreferenceChanged "games_common_profanity" "1"
+7110 carol PreferenceChanged "games_common_hidestar" "0"
+7110 carol PreferenceChanged "games_common_smallwindows" "0"
+7110 carol PreferenceChanged "games_common_automove" "1"
+7110 carol PreferenceChanged "pool_table_color" "Classic"
+7110 carol PreferenceChanged "pool_cue_tap" "8"
+7110 carol PreferenceChanged "pool_cue_max" "8"
+7110 carol PreferenceChanged "pool_cue_delay" "500"
+7110 carol PreferenceChanged "pool_cue_ramp" "900"
+7110 carol FlagsChanged 0
+   ~ 12 frequent events, hash 832484fd
+7200 alice T1 Log "carol joined the table." true
+7200 alice TableChanged T1
+7200 alice PlayerJoinedTable @carol T1
+7200 bob T1 Log "carol joined the table." true
+7200 bob TableChanged T1
+7200 bob PlayerJoinedTable @carol T1
+7200 carol JoinedTable T1
+7200 carol T1 SeatsChanged
+7200 carol TableChanged T1
+7200 carol PlayerJoinedTable @carol T1
+7200 carol T1 StatusUpdated false
+7200 carol T1 SeatsChanged
+7200 carol T1 Sat 0 1 @alice
+7200 carol T1 StatusUpdated true
+7200 carol T1 SeatsChanged
+7200 carol T1 Sat 1 1 @bob
+7200 carol T1 HostChanged "alice"
+7200 carol T1 StateLoaded
+7200 carol T1 StatusUpdated false
+7200 carol T1 Started
+7200 carol T1 StateUpdated
+7200 carol T1 CueChanged 0
+7200 carol T1 EnglishChanged 0
+   ~ 58 frequent events, hash e7294ba0
+## alice aims
+   ~ 124 frequent events, hash 8a98d0f7
+8565 alice T1 CueChanged 0
+8565 alice T1 EnglishChanged 0
+8565 bob T1 CueChanged 0
+8565 bob T1 EnglishChanged 0
+8565 carol T1 CueChanged 0
+8565 carol T1 EnglishChanged 0
+   ~ 36 frequent events, hash 9386494d
+## alice shoots
+8820 alice T1 ShotStarted 0
+   ~ 26 frequent events, hash 24fe0c02
+8910 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash 18670a1e
+8910 carol T1 ShotStarted 0
+   ~ 2162 frequent events, hash ecf2f53b
+10965 alice T1 BallsStopped result(collided True, side True, first 1, pocketed [], area [0,24715580,11860934,-1,1,25254358,3473286,-1,2,27212370,10725574,-1,3,27224454,8920721,-1,4,28321308,8132576,-1,5,28362415,11757523,-1,6,28246016,9764864,-1,7,29491200,8978432,-1,8,29491200,10551296,-1,9,29599680,7519399,-1,10,29916459,12161627,-1,11,30736384,8257536,-1,12,30878717,11164861,-1,13,27162159,4234655,-1,14,17073461,8848844,-1,15,30736384,9764864,-1])
+   ~ 104 frequent events, hash 5034c818
+11040 alice T1 TurnChanged 1 false
+11040 alice T1 ClockStarted 180000
+   ~ 64 frequent events, hash 83d4e207
+11040 bob T1 TurnChanged 1 false
+11040 bob T1 ClockStarted 180000
+   ~ 64 frequent events, hash 53fbcf63
+11040 carol T1 TurnChanged 1 false
+11040 carol T1 ClockStarted 180000
+   ~ 45 frequent events, hash 26d0cd4f
+## bob aims
+   ~ 174 frequent events, hash ac6328a7
+12135 alice T1 CueChanged 1
+12135 alice T1 EnglishChanged 1
+12135 bob T1 CueChanged 1
+12135 bob T1 EnglishChanged 1
+12135 carol T1 CueChanged 1
+12135 carol T1 EnglishChanged 1
+   ~ 66 frequent events, hash c78174f8
+## bob shoots
+12450 bob T1 ShotStarted 1
+   ~ 86 frequent events, hash 9a4d782a
+12540 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash 521ff973
+12540 carol T1 ShotStarted 1
+   ~ 4093 frequent events, hash 3779dc53
+14505 bob T1 BallsStopped result(collided True, side True, first 2, pocketed [], area [0,26019220,11268155,-1,1,23417342,3407381,-1,2,27445417,10821052,-1,3,25819440,8055477,-1,4,28320578,8120594,-1,5,28403011,13871866,-1,6,28398525,9440963,-1,7,29708387,8824448,-1,8,29491200,10551296,-1,9,29599175,7513345,-1,10,31083631,13032935,-1,11,28536881,3990803,-1,12,31145764,11022597,-1,13,26291504,4309315,-1,14,17073461,8848844,-1,15,30739423,9680744,-1])
+   ~ 105 frequent events, hash 1a47541e
+14580 alice T1 TurnChanged 0 false
+14580 alice T1 ClockStarted 180000
+   ~ 64 frequent events, hash fdde8279
+14580 bob T1 TurnChanged 0 false
+14580 bob T1 ClockStarted 180000
+   ~ 64 frequent events, hash 7a0846dd
+14580 carol T1 TurnChanged 0 false
+14580 carol T1 ClockStarted 180000
+   ~ 45 frequent events, hash 946c75ec
+## alice aims
+   ~ 174 frequent events, hash e5d1cc71
+15675 alice T1 CueChanged 0
+15675 alice T1 EnglishChanged 0
+15675 bob T1 CueChanged 0
+15675 bob T1 EnglishChanged 0
+15675 carol T1 CueChanged 0
+15675 carol T1 EnglishChanged 0
+   ~ 66 frequent events, hash c2e47fac
+## alice shoots
+15990 alice T1 ShotStarted 0
+   ~ 40 frequent events, hash c560aada
+16080 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash f51cb18f
+16080 carol T1 ShotStarted 0
+   ~ 4879 frequent events, hash e621a0b9
+18390 alice T1 BallsStopped result(collided True, side True, first 3, pocketed [], area [0,24813534,10811727,-1,1,21201168,5388276,-1,2,27445417,10821052,-1,3,17601756,10226097,-1,4,28236238,8090361,-1,5,28403011,13871866,-1,6,28409713,9580245,-1,7,29640564,8957265,-1,8,29491200,10551296,-1,9,29393775,7338341,-1,10,31083631,13032935,-1,11,30768317,6920804,-1,12,31145764,11022597,-1,13,26357956,8857735,-1,14,17073461,8848844,-1,15,30821784,9746005,-1])
+   ~ 109 frequent events, hash 62056d78
+18465 alice T1 TurnChanged 1 false
+18465 alice T1 ClockStarted 180000
+   ~ 64 frequent events, hash fb1eba5f
+18465 bob T1 TurnChanged 1 false
+18465 bob T1 ClockStarted 180000
+   ~ 64 frequent events, hash 7f8efe97
+18465 carol T1 TurnChanged 1 false
+18465 carol T1 ClockStarted 180000
+   ~ 45 frequent events, hash a48175b3
+## bob aims
+   ~ 174 frequent events, hash a6d6fba5
+19560 alice T1 CueChanged 1
+19560 alice T1 EnglishChanged 1
+19560 bob T1 CueChanged 1
+19560 bob T1 EnglishChanged 1
+19560 carol T1 CueChanged 1
+19560 carol T1 EnglishChanged 1
+   ~ 66 frequent events, hash 4716a648
+## bob shoots
+19875 bob T1 ShotStarted 1
+   ~ 51 frequent events, hash f0ca1eb4
+19965 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash aa8c97a5
+19965 carol T1 ShotStarted 1
+   ~ 5283 frequent events, hash 1abd09c8
+22020 bob T1 BallsStopped result(collided True, side True, first 13, pocketed [], area [0,25334989,11819622,-1,1,21201168,5388276,-1,2,32815412,14526184,-1,3,17601756,10226097,-1,4,28236238,8090361,-1,5,28403011,13871866,-1,6,28201320,9682825,-1,7,29590226,9011126,-1,8,29700745,10425083,-1,9,29393775,7338341,-1,10,30281661,16120627,-1,11,30576813,8027985,-1,12,25668614,13592165,-1,13,32440089,8007363,-1,14,17073461,8848844,-1,15,31660937,11947735,-1])
+   ~ 105 frequent events, hash a9dd0ac1
+22095 alice T1 TurnChanged 0 false
+22095 alice T1 ClockStarted 180000
+   ~ 64 frequent events, hash 6bb68bdd
+22095 bob T1 TurnChanged 0 false
+22095 bob T1 ClockStarted 180000
+   ~ 64 frequent events, hash f431d921
+22095 carol T1 TurnChanged 0 false
+22095 carol T1 ClockStarted 180000
+   ~ 45 frequent events, hash 1b441c26
+## alice aims
+   ~ 174 frequent events, hash 2a4978b9
+23190 alice T1 CueChanged 0
+23190 alice T1 EnglishChanged 0
+23190 bob T1 CueChanged 0
+23190 bob T1 EnglishChanged 0
+23190 carol T1 CueChanged 0
+23190 carol T1 EnglishChanged 0
+   ~ 66 frequent events, hash 610a4b29
+## alice shoots
+23505 alice T1 ShotStarted 0
+   ~ 53 frequent events, hash cf6c2daf
+23595 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash e604b0fe
+23595 carol T1 ShotStarted 0
+   ~ 6450 frequent events, hash 2a40943c
+26070 alice T1 BallsStopped result(collided True, side True, first 12, pocketed [], area [0,30381226,11638489,-1,1,21201168,5388276,-1,2,32785093,13558709,-1,3,17346768,10463919,-1,4,27302841,7623365,-1,5,18440431,8711029,-1,6,28201320,9682825,-1,7,29448055,8648116,-1,8,30024412,10285429,-1,9,29391776,7248788,-1,10,31040555,14046420,-1,11,31261377,7424801,-1,12,22741058,12471676,-1,13,32497761,7881269,-1,14,16263445,8681153,-1,15,31957474,9238102,-1])
+   ~ 109 frequent events, hash bfd9f578
+26145 alice T1 TurnChanged 1 false
+26145 alice T1 ClockStarted 180000
+   ~ 64 frequent events, hash c0347d21
+26145 bob T1 TurnChanged 1 false
+26145 bob T1 ClockStarted 180000
+   ~ 64 frequent events, hash e0a6ae41
+26145 carol T1 TurnChanged 1 false
+26145 carol T1 ClockStarted 180000
+   ~ 45 frequent events, hash a01d29e0
+## bob aims
+   ~ 174 frequent events, hash 2c4c9048
+27240 alice T1 CueChanged 1
+27240 alice T1 EnglishChanged 1
+27240 bob T1 CueChanged 1
+27240 bob T1 EnglishChanged 1
+27240 carol T1 CueChanged 1
+27240 carol T1 EnglishChanged 1
+   ~ 66 frequent events, hash 4efbc340
+## bob shoots
+27555 bob T1 ShotStarted 1
+   ~ 89 frequent events, hash d17f57ec
+27645 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash 239e8405
+27645 carol T1 ShotStarted 1
+   ~ 8176 frequent events, hash 3243d4a4
+30840 bob T1 BallsStopped result(collided True, side True, first 8, pocketed [], area [0,10606792,8276081,-1,1,20810697,5626760,-1,2,32446721,14283364,-1,3,17346768,10463919,-1,4,21489929,3347731,-1,5,18440431,8711029,-1,6,26033793,15679829,-1,7,24045093,14378697,-1,8,31758188,12723737,-1,9,30189909,8267379,-1,10,31040555,14046420,-1,11,31362032,7100664,-1,12,19153926,12457973,-1,13,32914303,7461035,-1,14,16263445,8681153,-1,15,32109009,9479758,-1])
+   ~ 105 frequent events, hash 33d43ad4
+30915 alice T1 TurnChanged 0 false
+30915 alice T1 ClockStarted 180000
+   ~ 64 frequent events, hash aacaeae9
+30915 bob T1 TurnChanged 0 false
+30915 bob T1 ClockStarted 180000
+   ~ 64 frequent events, hash fcfbd8b1
+30915 carol T1 TurnChanged 0 false
+30915 carol T1 ClockStarted 180000
+   ~ 45 frequent events, hash 104d4cb3
+## carol chats at the table
+   ~ 15 frequent events, hash cfb8449d
+31215 alice T1 Chat @carol "nice shot"
+31215 alice T1 Log "carol: nice shot" false
+31215 bob T1 Chat @carol "nice shot"
+31215 bob T1 Log "carol: nice shot" false
+31215 carol T1 Chat @carol "nice shot"
+31215 carol T1 Log "carol: nice shot" false
+   ~ 45 frequent events, hash 4b1c4d41
+## bob asks to cancel
+   ~ 15 frequent events, hash 182e4909
+31515 alice T1 CancelRequestReceived 1 false
+31515 alice T1 Log "A player asked to cancel the game." true
+31515 alice T1 CancelRequested 1 false
+31515 bob T1 CancelRequestReceived 1 false
+31515 bob T1 Log "A player asked to cancel the game." true
+31515 carol T1 CancelRequestReceived 1 false
+31515 carol T1 Log "A player asked to cancel the game." true
+   ~ 45 frequent events, hash 4eab4a29
+## alice refuses
+   ~ 60 frequent events, hash 75ead8c1
+## alice resigns
+   ~ 15 frequent events, hash 974345e3
+32115 alice T1 Log "*** alice has old rating 1200 and now have the new rating 1180 (-20)" true
+32115 alice T1 TableMessage "*** alice has old rating 1200 and now have the new rating 1180 (-20)"
+32115 alice T1 Log "*** bob has old rating 1200 and now have the new rating 1220 (+20)" true
+32115 alice T1 TableMessage "*** bob has old rating 1200 and now have the new rating 1220 (+20)"
+32115 alice T1 GameOver bytes[2,1]
+32115 alice T1 Stopped bytes[2,1]
+32115 alice T1 StatusUpdated true
+32115 bob T1 Log "*** alice has old rating 1200 and now have the new rating 1180 (-20)" true
+32115 bob T1 TableMessage "*** alice has old rating 1200 and now have the new rating 1180 (-20)"
+32115 bob T1 Log "*** bob has old rating 1200 and now have the new rating 1220 (+20)" true
+32115 bob T1 TableMessage "*** bob has old rating 1200 and now have the new rating 1220 (+20)"
+32115 bob T1 GameOver bytes[2,1]
+32115 bob T1 Stopped bytes[2,1]
+32115 bob T1 StatusUpdated true
+32115 carol T1 Log "*** alice has old rating 1200 and now have the new rating 1180 (-20)" true
+32115 carol T1 TableMessage "*** alice has old rating 1200 and now have the new rating 1180 (-20)"
+32115 carol T1 Log "*** bob has old rating 1200 and now have the new rating 1220 (+20)" true
+32115 carol T1 TableMessage "*** bob has old rating 1200 and now have the new rating 1220 (+20)"
+32115 carol T1 GameOver bytes[2,1]
+32115 carol T1 Stopped bytes[2,1]
+32115 carol T1 StatusUpdated true
+## both start a second game
+33120 alice T1 SitBeginChanged
+33120 alice T1 SitBeginChanged
+33120 alice T1 Started
+   ~ 64 frequent events, hash 07767015
+33120 alice T1 GameStarted
+33120 alice T1 TurnChanged 0 true
+33120 alice T1 ClockStarted 180000
+33120 alice T1 StatusUpdated false
+33120 alice T1 Begun
+33120 alice T1 SitBeginChanged
+33120 bob T1 SitBeginChanged
+33120 bob T1 SitBeginChanged
+33120 bob T1 Started
+   ~ 64 frequent events, hash b084cd73
+33120 bob T1 GameStarted
+33120 bob T1 TurnChanged 0 true
+33120 bob T1 ClockStarted 180000
+33120 bob T1 StatusUpdated false
+33120 bob T1 Begun
+33120 bob T1 SitBeginChanged
+33120 carol T1 SitBeginChanged
+33120 carol T1 SitBeginChanged
+33120 carol T1 Started
+   ~ 64 frequent events, hash 7410a93b
+33120 carol T1 GameStarted
+33120 carol T1 TurnChanged 0 true
+33120 carol T1 ClockStarted 180000
+33120 carol T1 StatusUpdated false
+33120 carol T1 Begun
+33120 carol T1 SitBeginChanged
+   ~ 186 frequent events, hash d298c179
+## bob asks to save and cancel
+   ~ 15 frequent events, hash a428a226
+34125 alice T1 CancelRequestReceived 1 true
+34125 alice T1 Log "A player asked to save and cancel the game." true
+34125 alice T1 CancelRequested 1 true
+34125 bob T1 CancelRequestReceived 1 true
+34125 bob T1 Log "A player asked to save and cancel the game." true
+34125 carol T1 CancelRequestReceived 1 true
+34125 carol T1 Log "A player asked to save and cancel the game." true
+   ~ 45 frequent events, hash 422b2c42
+## alice accepts
+   ~ 15 frequent events, hash 396ad6a3
+34425 alice T1 Stopped null
+34425 alice T1 StatusUpdated true
+34425 alice T1 Log "The game was cancelled and saved." true
+34425 alice T1 GameCancelled true "alice"
+34425 bob T1 Stopped null
+34425 bob T1 StatusUpdated true
+34425 bob T1 Log "The game was cancelled and saved." true
+34425 bob T1 GameCancelled true "alice"
+34425 carol T1 Stopped null
+34425 carol T1 StatusUpdated true
+34425 carol T1 Log "The game was cancelled and saved." true
+34425 carol T1 GameCancelled true "alice"
+34515 alice T1 StatusUpdated false
+34515 alice T1 SeatsChanged
+34515 alice T1 Stood 0
+34515 alice TableChanged T1
+34515 alice SeatChanged T1 0 ""
+34515 alice T1 Log "alice left the table." true
+34515 alice LeftTable T1
+34515 alice TableChanged T1
+34515 alice PlayerLeftTable @alice T1
+34515 bob T1 StatusUpdated false
+34515 bob T1 SeatsChanged
+34515 bob T1 Stood 0
+34515 bob TableChanged T1
+34515 bob SeatChanged T1 0 ""
+34515 bob T1 Log "alice left the table." true
+34515 bob TableChanged T1
+34515 bob PlayerLeftTable @alice T1
+34515 bob T1 Log "You are now the host of this table." true
+34515 bob T1 HostChanged "bob"
+34515 carol T1 StatusUpdated false
+34515 carol T1 SeatsChanged
+34515 carol T1 Stood 0
+34515 carol TableChanged T1
+34515 carol SeatChanged T1 0 ""
+34515 carol T1 Log "alice left the table." true
+34515 carol TableChanged T1
+34515 carol PlayerLeftTable @alice T1
+34515 carol T1 HostChanged "bob"
+## final state
+alice: state InRoom me "alice" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables [1]
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables [1]
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+  table 1 props {"rd"="", "eightBallGame"=""} seats [null, @bob] watchers [@bob, @carol] privacy 0 invited False start -1
+bob: state InRoom me "bob" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables [1]
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables [1]
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+  table 1 props {"rd"="", "eightBallGame"=""} seats [null, @bob] watchers [@bob, @carol] privacy 0 invited False start -1
+    client seat 1 host "bob" isHost True privacy 0 seats [null, @bob] avatars [1, 1] begin [false, false] focused [false, false] games 3
+    cue (35503338,16233701,2179906,1955664,105) english (65536,65536) clock True awaiting False
+    pool 0000000110f1e74c5100000000000000000000000000000000000000000000000001ffffffff0000001000000000009a000000940000009a000000940000ff000a000000000001000000000000000101890000009500000189000000950000ff000a0000000000100000040000000002019c000000a00000019c000000a00000ff000a0000000000200000080000000003019c0000008a0000019c0000008a0000ff000a000000000008000004000000000401af0000007e000001af0000007e0000ff000a000000000004000008000000000501af000000ac000001af000000ac0000ff000a000000000040000004000000000601af00000095000001af000000950000ff000a000000000002000000000000000701c200000089000001c2000000890000ff000a000000000020000004000000000801c2000000a1000001c2000000a10000ff000a000000000080000004000000000901c200000073000001c2000000730000ff000a000000000010000008000000000a01c2000000b7000001c2000000b70000ff000a000000000008000008000000000b01d50000007e000001d50000007e0000ff000a000000000004000004000000000c01d5000000ac000001d5000000ac0000ff000a000000000100000008000000000d01d500000067000001d5000000670000ff000a000000000100000004000000000e01d5000000c3000001d5000000c30000ff000a000000000080000008000000000f01d500000095000001d5000000950000ff000a00000000004000000800
+carol: state InRoom me "carol" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables []
+  player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables [1]
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables [1]
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+  table 1 props {"rd"="", "eightBallGame"=""} seats [null, @bob] watchers [@bob, @carol] privacy 0 invited False start -1
+    client seat -1 host "bob" isHost False privacy 0 seats [null, @bob] avatars [1, 1] begin [false, false] focused [false, false] games 3
+    cue (35503338,16233701,2179906,1955664,105) english (65536,65536) clock True awaiting False
+    pool 0000000110f1e74c5100000000000000000000000000000000000000000000000001ffffffff0000001000000000009a000000940000009a000000940000ff000a000000000001000000000000000101890000009500000189000000950000ff000a0000000000100000040000000002019c000000a00000019c000000a00000ff000a0000000000200000080000000003019c0000008a0000019c0000008a0000ff000a000000000008000004000000000401af0000007e000001af0000007e0000ff000a000000000004000008000000000501af000000ac000001af000000ac0000ff000a000000000040000004000000000601af00000095000001af000000950000ff000a000000000002000000000000000701c200000089000001c2000000890000ff000a000000000020000004000000000801c2000000a1000001c2000000a10000ff000a000000000080000004000000000901c200000073000001c2000000730000ff000a000000000010000008000000000a01c2000000b7000001c2000000b70000ff000a000000000008000008000000000b01d50000007e000001d50000007e0000ff000a000000000004000004000000000c01d5000000ac000001d5000000ac0000ff000a000000000100000008000000000d01d500000067000001d5000000670000ff000a000000000100000004000000000e01d5000000c3000001d5000000c30000ff000a000000000080000008000000000f01d500000095000001d5000000950000ff000a00000000004000000800
+database:
+  "occupancy beginner_lounge 1"
+  "occupancy beginner_lounge 2"
+  "occupancy beginner_lounge 3"
+  "result alice Loss 1180"
+  "result bob Win 1220"
+  "game"
+  game flags 1 players 00020005616c6963650003626f62 old 0002000004b0000004b0 new 00020000049c000004c4 result 0000000200000001

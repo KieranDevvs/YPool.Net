@@ -4,48 +4,46 @@ using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
-using YPool.Client.Awt;
 using YPool.Client.Core;
-using YPool.Client.Core.Accounts;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
+using YPool.Client.Core.Transport;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
-using AccountRoutes = YPool.Common.Protocol.AccountRoutes;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
 /// <summary>
-/// The room screen: Java <c>AbstractYahooApplet</c> + <c>AbstractYahooGamesApplet</c> + <c>CustomYahooGamesApplet</c>
-/// + <c>y.po.YahooPool</c>, without their protocol code, which is <see cref="RoomClient"/>'s. Each Java
-/// <c>doXxx</c> handler is here under the same name and runs on the matching <see cref="RoomClient"/> event.
+/// The room screen, built from the original's four layers (the applet, the games room, the table room with its
+/// table list and ratings, and the pool room), without their protocol code, which is <see cref="RoomClient"/>'s.
+/// Each of the original's message handlers is here and runs on the matching <see cref="RoomClient"/> event.
 /// </summary>
-public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHandler, ITimerHandler
+public class RoomApplet : EventOwner, IStringLookup, IIdFrameHandler, IYesNoHandler, ITimerHandler, IAppletLoginHost
 {
-    // Rating colours (CustomYahooGamesApplet).
-    public static readonly JColor RatingRed = new(200, 48, 48);
-    public static readonly JColor RatingOrange = new(248, 162, 96);
-    public static readonly JColor RatingPurple = new(152, 100, 200);
-    public static readonly JColor RatingBlue = new(96, 152, 200);
-    public static readonly JColor RatingGray = new(160, 160, 160);
-    public static readonly JColor RatingGreen = new(96, 152, 96);
-    private static readonly JColor[] RatingColors = [RatingRed, RatingOrange, RatingPurple, RatingBlue, RatingGray, RatingGreen];
+    // Rating colours (table room).
+    public static readonly RgbColor RatingRed = new(200, 48, 48);
+    public static readonly RgbColor RatingOrange = new(248, 162, 96);
+    public static readonly RgbColor RatingPurple = new(152, 100, 200);
+    public static readonly RgbColor RatingBlue = new(96, 152, 200);
+    public static readonly RgbColor RatingGray = new(160, 160, 160);
+    public static readonly RgbColor RatingGreen = new(96, 152, 96);
+    private static readonly RgbColor[] RatingColors = [RatingRed, RatingOrange, RatingPurple, RatingBlue, RatingGray, RatingGreen];
     private static readonly int[] DefaultRatingMilestones = [2100, 1800, 1500, 1300, 1200];
 
-    /// <summary>Java <c>defaultSayLabelColor</c>.</summary>
-    public static readonly JColor DefaultSayLabelColor = new(0xffffcc);
+    public static readonly RgbColor DefaultSayLabelColor = new(0xffffcc);
 
-    /// <summary>The table frame's header colour (Java <c>YahooTable.c</c>).</summary>
-    public static readonly JColor TableHeaderColor = new(0x006699);
+    /// <summary>The table frame's header colour.</summary>
+    public static readonly RgbColor TableHeaderColor = new(0x006699);
 
     private readonly Dictionary<string, string> _parameters;
     private readonly ClientOptions _clientOptions;
-    private readonly HttpClient _http;
 
-    // ---- AbstractYahooApplet ----
+    // ---- applet ----
     public Processor Processor { get; }
 
-    /// <summary>Java <c>container</c>: the applet's own container (the room screen).</summary>
+    /// <summary>The applet's own container (the room screen).</summary>
     public YahooContainer Container { get; }
 
     public string InternationalCode { get; private set; } = "us";
@@ -54,13 +52,13 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public UiMessages Ui { get; private set; } = null!;
 
-    /// <summary>Java <c>i</c>: sounds on.</summary>
+    /// <summary>Sounds on.</summary>
     public bool SoundOn { get; set; } = true;
 
-    // ---- AbstractYahooGamesApplet ----
+    // ---- games room ----
     public AvatarImageList Avatars { get; private set; } = null!;
 
-    public JImage[] IdStatusImages { get; } = new JImage[4];
+    public PixelImage[] IdStatusImages { get; } = new PixelImage[4];
 
     public Dictionary<string, string> IgnoredNames { get; } = [];
 
@@ -70,7 +68,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public List<string> Friends { get; private set; } = [];
 
-    /// <summary>Java <c>visibleTables</c>: our open table windows.</summary>
+    /// <summary>Our open table windows.</summary>
     protected List<object> VisibleTables { get; } = [];
 
     public Dictionary<string, PrivateChatFrame> PrivateChatTable { get; } = [];
@@ -91,7 +89,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     public YahooCheckBox ProfanityWeakCheckBox { get; private set; } = null!;
     public YahooCheckBox ProfanityStrongCheckBox { get; private set; } = null!;
 
-    /// <summary>Java <c>w</c>: extra options (the small-windows check box) shown by the options dialog.</summary>
+    /// <summary>Extra options (the small-windows check box) shown by the options dialog.</summary>
     public YahooControl ExtraOptions { get; } = new();
 
     public YahooButton HelpButton { get; private set; } = null!;
@@ -104,7 +102,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public YahooDialog OptionsDialogBox { get; private set; } = null!;
 
-    /// <summary>Java <c>C</c>: unused panel kept for the dialogs that reference it.</summary>
+    /// <summary>Unused panel kept for the dialogs that reference it.</summary>
     public YahooControl UnusedPanel { get; } = new();
 
     private int _reconnectCount;
@@ -112,7 +110,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public YahooLabel ConnectionStatusLabel { get; private set; } = null!;
 
-    /// <summary>Java <c>G</c>: the chat area ("Say:" box over the chat list).</summary>
+    /// <summary>The chat area ("Say:" box over the chat list).</summary>
     public YahooControl ChatPanel { get; } = new();
 
     public YahooTextBox ChatTextBox { get; private set; } = null!;
@@ -123,7 +121,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public YahooListBox InviteList { get; private set; } = null!;
 
-    /// <summary>Java <c>connectionState</c>: 0 connected, 1 connecting, 2 exiting, 3 disconnected.</summary>
+    /// <summary>0 connected, 1 connecting, 2 exiting, 3 disconnected.</summary>
     public int ConnectionState { get; private set; } = 3;
 
     private bool _notSystemTested;
@@ -134,10 +132,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     private string _cookie = "";
     private string _yahooCookie = "";
-    private ILoginView? _loginDialog;
-    private bool _loginRequestInProgress;
-    private string? _loginErrorMessage;
-    private string? _accountMode;
+    private readonly AppletLogin _login;
     private string _host = "127.0.0.1";
     private int _port;
     private string _yport = "undefined";
@@ -155,10 +150,10 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public RoomClient? RoomClient => Game?.Room;
 
-    // ---- CustomYahooGamesApplet ----
-    public JImage CygaA { get; private set; } = null!;
-    public JImage VoiceImage { get; private set; } = null!;
-    public JImage VoiceButtonImage { get; private set; } = null!;
+    // ---- table room ----
+    public PixelImage CygaA { get; private set; } = null!;
+    public PixelImage VoiceImage { get; private set; } = null!;
+    public PixelImage VoiceButtonImage { get; private set; } = null!;
     private IdFrame? _bootFrame;
     protected YahooButton CreateTableButton { get; private set; } = null!;
     protected YahooButton PlayNowButton { get; private set; } = null!;
@@ -166,9 +161,9 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     private readonly YahooControl _rightPanel = new();
     private readonly YahooComponent _emptyComponent = new();
     private YahooComponent? _component;
-    protected TableList TableList { get; private set; } = null!;
+    protected internal TableList TableList { get; private set; } = null!;
 
-    /// <summary>Java <c>m</c>: the left column (buttons and ratings legend).</summary>
+    /// <summary>The left column (buttons and ratings legend).</summary>
     protected YahooControl LeftColumn { get; private set; } = null!;
 
     public IdFrame InviteFrame { get; private set; } = null!;
@@ -178,18 +173,18 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     private int[] _milestones = [];
     private int _tableColumnIndex;
 
-    // ---- YahooPool ----
+    // ---- pool room ----
     public int Update { get; private set; } = 1;
     public bool YahooAdmin { get; private set; }
     public bool Show9BallOption { get; private set; }
 
-    /// <param name="parameters">The applet parameters (Java <c>getParameter</c>; names are case-insensitive).</param>
+    /// <param name="parameters">The applet parameters (see <see cref="GetParameter"/>; names are case-insensitive).</param>
     /// <param name="http">For the account requests.</param>
     /// <param name="clientOptions">Options for the client core (e.g. the shot recorder); defaults if null.</param>
     public RoomApplet(IReadOnlyDictionary<string, string> parameters, HttpClient http, ClientOptions? clientOptions = null)
     {
         _parameters = new Dictionary<string, string>(parameters, StringComparer.OrdinalIgnoreCase);
-        _http = http;
+        _login = new AppletLogin(this, http);
         _clientOptions = clientOptions ?? new ClientOptions();
         Processor = new Processor();
         Frame = new RoomFrame(this);
@@ -197,18 +192,18 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         Processor.DefaultContainer = Container;
     }
 
-    /// <summary>The window the room is shown in (the browser page's applet area in Java).</summary>
+    /// <summary>The window the room is shown in (the browser page's applet area in the original).</summary>
     public RoomFrame Frame { get; }
 
     public string? GetParameter(string name) => _parameters.TryGetValue(name, out var value) ? value : null;
 
-    public string LookupString(int id) => Strings[id];
+    public string LookupString(TextId id) => Strings[id];
 
     public string UiText(string key, string fallback) => Ui.Get(key, fallback);
 
     public string UiText(string key, string fallback, string? argument) => Ui.Get(key, fallback, argument);
 
-    public TimerEngine GetTimerHandler() => Processor.Timers;
+    public TimerEngine TimerHandler => Processor.Timers;
 
     /// <summary>Records every shot at our tables (null: off for this client). Shown by the table window's Options.</summary>
     public ShotRecorder? ShotRecorder => _clientOptions.ShotRecorder;
@@ -216,7 +211,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     /// <summary>The shot recorder's window, once opened (see <see cref="Table.ShotRecorderFrame.Open"/>).</summary>
     public YahooFrame? ShotRecorderWindow { get; set; }
 
-    /// <summary>Java <c>init</c> + <c>start</c>: loads the strings, builds the room and connects (or asks for a login).</summary>
+    /// <summary>Loads the strings, builds the room and connects (or asks for a login).</summary>
     public void Start(int width = 1024, int height = 768)
     {
         InternationalCode = GetParameter("intl_code") ?? "us";
@@ -224,7 +219,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         Ui = new UiMessages(InternationalCode);
         _clientOptions.InternationalCode = InternationalCode;
         _clientOptions.Strings = Strings;
-        // The applet's page is already showing when Java's init runs.
+        // The applet's page was already showing when the original's initialisation ran.
         Frame.SetSize(width, height);
         Frame.SetVisible(true);
         BuildRoom();
@@ -243,14 +238,14 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         Processor.Tick(nowMilliseconds);
     }
 
-    // ===================== AbstractYahooGamesApplet =====================
+    // ===================== games room =====================
 
-    /// <summary>Java <c>compareIdsByRating</c>: friends (blue) first, then higher rating, then name.</summary>
+    /// <summary>Friends (blue) first, then higher rating, then name.</summary>
     public static int CompareIdsByRating(Id id, Id otherId, ListItem item, ListItem item1)
     {
         if (!Equals(item.Color, item1.Color))
         {
-            return !Equals(item.Color, JColor.Blue) ? 1 : -1;
+            return !Equals(item.Color, RgbColor.Blue) ? 1 : -1;
         }
 
         if (item.Rating != item1.Rating)
@@ -261,10 +256,11 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         return string.CompareOrdinal(id.Name, otherId.Name);
     }
 
-    /// <summary>Java <c>action</c> (both applet classes).</summary>
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
-        // CustomYahooGamesApplet
+        var argument = e.Argument;
+
+        // table room
         if (e.Target == CreateTableButton)
         {
             CreateTable();
@@ -277,7 +273,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             return false;
         }
 
-        if (e.Target == TableList && arg is TableListAction action)
+        if (e.Target == TableList && argument is TableListAction action)
         {
             JoinTable(action.Table.Number);
 
@@ -291,11 +287,11 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (e.Target == SmallWindowsCheckBox)
         {
-            ChangeIdProperty("games_common_smallwindows", SmallWindowsCheckBox.IsChecked());
+            ChangeIdProperty("games_common_smallwindows", SmallWindowsCheckBox.IsChecked);
             return true;
         }
 
-        // AbstractYahooGamesApplet
+        // games room
         if (e.Target == ExitButton)
         {
             CloseRoom();
@@ -306,7 +302,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (e.Target == ChatTextBox)
         {
-            var input = (arg as string) ?? ChatTextBox.GetText();
+            var input = (argument as string) ?? ChatTextBox.GetText();
 
             if (input.StartsWith("/open", StringComparison.Ordinal))
             {
@@ -361,7 +357,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (e.Target == IdList)
         {
-            if (IdList.GetSelected() is { Data: Id id })
+            if (IdList.Selected is { Data: Id id })
             {
                 Information(id.Name);
             }
@@ -371,7 +367,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (e.Target == DeclineAllInvitesCheckBox)
         {
-            DeclineAllInvites(DeclineAllInvitesCheckBox.IsChecked());
+            DeclineAllInvites(DeclineAllInvitesCheckBox.IsChecked);
             return true;
         }
 
@@ -383,25 +379,25 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         {
             if (e.Target == InstantMessagesFromFriendsOnlyCheckBox)
             {
-                InstantMessagesFromFriendsOnly(arg is bool fromFriendsOnly ? fromFriendsOnly : InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+                InstantMessagesFromFriendsOnly(argument is bool fromFriendsOnly ? fromFriendsOnly : InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
                 return true;
             }
 
             if (e.Target == ShowLinkToYahooMessengerCheckBox)
             {
-                ChangeIdProperty("prowler_g", arg is bool showLink ? showLink : ShowLinkToYahooMessengerCheckBox.IsChecked());
+                ChangeIdProperty("prowler_g", argument is bool showLink ? showLink : ShowLinkToYahooMessengerCheckBox.IsChecked);
                 return true;
             }
 
             if (e.Target == ShowAllStarMemberShipCheckBox)
             {
-                ChangeIdProperty("games_common_hidestar", !(arg is bool showAllStar ? showAllStar : ShowAllStarMemberShipCheckBox.IsChecked()));
+                ChangeIdProperty("games_common_hidestar", !(argument is bool showAllStar ? showAllStar : ShowAllStarMemberShipCheckBox.IsChecked));
                 return true;
             }
 
             if (e.Target == HelpButton)
             {
-                //TODO: Create a help window / open a help page. The original Java applet opened a new window with the URL from the "help_url" parameter.
+                //TODO: Create a help window / open a help page. The original applet opened a new window with the URL from the "help_url" parameter.
                 return true;
             }
 
@@ -422,10 +418,10 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         return false;
     }
 
-    /// <summary>Java <c>handleEvent</c> (CustomYahooGamesApplet): a name clicked in the table list.</summary>
-    public override bool HandleEvent(JEvent e)
+    /// <summary>A name clicked in the table list.</summary>
+    public override bool HandleEvent(UiEvent e)
     {
-        if (e.Target == TableList && e.Id == JEvent.ListSelect && e.Argument is string name)
+        if (e.Target == TableList && e is ListSelectEvent { Argument: string name })
         {
             Information(name);
             return true;
@@ -434,7 +430,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         return base.HandleEvent(e);
     }
 
-    private void AddIds(IReadOnlyList<string> names, JColor? color)
+    private void AddIds(IReadOnlyList<string> names, RgbColor? color)
     {
         foreach (var name in names)
         {
@@ -452,13 +448,13 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public virtual void Ban(string name, int time, string reason) => RoomClient?.Ban(name, time, reason);
 
-    public void Beep() => PlaySound("yog/resource/common/beep.au");
+    public void Beep() => PlaySound("beep");
 
-    public void PlaySound(string path)
+    public void PlaySound(string name)
     {
         if (SoundOn)
         {
-            ClientPlatform.PlaySound?.Invoke(path);
+            ClientPlatform.PlaySound?.Invoke(name);
         }
     }
 
@@ -472,7 +468,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     {
         IdProperties[key] = value;
 
-        if (IsConnected())
+        if (IsConnected)
         {
             RoomClient!.SetPreference(key, value);
         }
@@ -480,7 +476,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public void Chat(string text) => RoomClient?.SendChat(text);
 
-    /// <summary>Java <c>close</c> (applet destroyed).</summary>
+    /// <summary>Shuts the room down: closes the room, then disposes the invite and boot frames.</summary>
     public void Close()
     {
         CloseRoom();
@@ -505,7 +501,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public void CloseRoom()
     {
-        _loginDialog?.HideDialog();
+        _login.Hide();
 
         if (Closed)
         {
@@ -529,16 +525,16 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             frame.Dispose();
         }
 
-        // Java: the browser left the page (Exit Games showed close.html); the desktop host ends the program.
+        // The original's browser left the page (Exit Games showed close.html); the desktop host ends the program.
         ClientPlatform.Exit?.Invoke();
     }
 
-    /// <summary>Java <c>closeTable</c> (booted): RoomClient has already left the table.</summary>
+    /// <summary>We were booted from a table: tells us who booted us (RoomClient has already left the table).</summary>
     private void CloseTable(int table, string host)
     {
         if (!Closed)
         {
-            _ = new OkFrame($"{LookupString(0x6650010b)}{table}{LookupString(0x665000e8)}{host}.", Processor, this);
+            _ = new OkFrame($"{LookupString(TextId.BootedFromTable)}{table}{LookupString(TextId.BootedBy)}{host}.", Processor, this);
         }
     }
 
@@ -549,7 +545,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             return;
         }
 
-        ConnectionStatusLabel.SetCaption(LookupString(0x665000f6));
+        ConnectionStatusLabel.SetCaption(LookupString(TextId.AttemptingToConnect));
         ConnectionState = 1;
         _ = ConnectAsync();
     }
@@ -598,7 +594,6 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         roomClient.AvatarChanged += player => { if (GetId(player.Name) is { } id) { DoChangeAvatar(player.Avatar, id); } };
         roomClient.TablePrivacyChanged += table => DoChangeTablePrivacy(table.Number, table.Privacy);
         roomClient.Booted += CloseTable;
-        roomClient.ShowOptionsRequested += DoShowOptions;
         roomClient.SeatChanged += (table, seat, name) => DoIdSit(table.Number, seat, name);
         roomClient.PlayerLeft += player => { if (GetId(player.Name) is { } id) { DoIdExit(id); } };
         roomClient.InvitationDeclined += (player, reason) => { if (GetId(player.Name) is { } id) { DoDeclineInvite(id, reason); } };
@@ -608,7 +603,6 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         roomClient.PrivateMessage += DoPrivateChat;
         roomClient.IgnoredAdded += DoIgnore;
         roomClient.InstantMessagesFromFriendsOnlyChanged += DoInstantMessagesFromFriendsOnly;
-        roomClient.TablePropertiesChanged += table => DoChangeTableProperties(table.Number, table.Properties);
         roomClient.PreferenceChanged += (key, value) =>
         {
             IdProperties[key] = value;
@@ -616,7 +610,6 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         };
         roomClient.Invited += (table, player) => { if (GetId(player.Name) is { } id) { ActionInvite(table.Number, id); } };
         roomClient.RatingChanged += player => { if (GetId(player.Name) is { } id) { DoChangeRating(id, player.Rating); } };
-        roomClient.GameRunningPrompt += DoGameRunning;
         roomClient.JoinedTable += OnJoinedTable;
         roomClient.LeftTable += OnLeftTable;
     }
@@ -658,7 +651,6 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         NotifyFlagsAvatar();
     }
 
-    /// <summary>Java <c>doChangePublicFlags</c> (both applet classes).</summary>
     protected virtual void DoChangePublicFlags(Id id, int flags)
     {
         foreach (var table in VisibleTables)
@@ -682,16 +674,6 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         (table.YahooTable as IRoomTableWindow)?.NotifyChangePrivacy(value);
     }
 
-    private void DoChangeTableProperties(int number, IReadOnlyDictionary<string, string> properties)
-    {
-        if (Closed || Tables[number] is not { } table)
-        {
-            return;
-        }
-
-        TableList.NotifyChangeProperties(table, properties);
-        (table.YahooTable as IRoomTableWindow)?.NotifyChangeProperties(properties);
-    }
 
     private void DoChat(Id id, string message)
     {
@@ -704,11 +686,11 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (Friends.Contains(id.Name))
         {
-            color = JColor.Blue;
+            color = RgbColor.Blue;
         }
         else if (id.AdminFlags != 0)
         {
-            color = JColor.Orange.Darker();
+            color = RgbColor.Orange.Darker();
         }
 
         ChatListBox.Append(id, message, color);
@@ -718,7 +700,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     {
         // RoomClient has already checked and cleared the "we invited them" flag.
         id.HasSentInvitation = false;
-        _ = new OkFrame($"{id.Caption}{LookupString(0x665001f5)}{reason}", Processor, this);
+        _ = new OkFrame($"{id.Caption}{LookupString(TextId.HasDeclinedYourInvitation)}{reason}", Processor, this);
     }
 
     private void DoDoneTable(int number)
@@ -748,7 +730,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (Friends.Contains(name))
         {
-            IdList.SetColor(JColor.Blue, id.IdListItem);
+            IdList.SetColor(RgbColor.Blue, id.IdListItem);
         }
 
         Ids[name] = id;
@@ -760,15 +742,15 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (PrivateChatTable.TryGetValue(name, out var frame))
         {
-            frame.AppendMessage($"***{id.Caption} has joined on the room", JColor.Blue);
+            frame.AppendMessage($"***{id.Caption} has joined on the room", RgbColor.Blue);
         }
 
-        // CustomYahooGamesApplet
+        // table room
         id.InviteListItem = InviteList.Add(caption, id);
 
         if (Friends.Contains(name))
         {
-            InviteList.SetColor(JColor.Blue, id.InviteListItem);
+            InviteList.SetColor(RgbColor.Blue, id.InviteListItem);
         }
     }
 
@@ -781,7 +763,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (PrivateChatTable.TryGetValue(id.Name, out var frame))
         {
-            frame.AppendMessage($"***{id.Caption} has left of the room", JColor.Blue);
+            frame.AppendMessage($"***{id.Caption} has left of the room", RgbColor.Blue);
         }
 
         IdList.Remove(id.IdListItem!);
@@ -856,7 +838,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             (table.YahooTable as IRoomTableWindow)?.AddId(id);
         }
 
-        // CustomYahooGamesApplet
+        // table room
         TableList.Refresh(table);
         IdList.SetCell(number.ToString(CultureInfo.InvariantCulture), id.IdListItem!, _tableColumnIndex);
         InviteList.SetCell(number.ToString(CultureInfo.InvariantCulture), id.InviteListItem!, _tableColumnIndex);
@@ -911,21 +893,21 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     {
         if (InformationTable.TryGetValue(name, out var frame))
         {
-            frame.PingLabel.SetCaption(LookupString(0x665000f2));
+            frame.PingLabel.SetCaption(LookupString(TextId.PingDispatched));
             frame.PingDispatchTime = ClientTime.NowMilliseconds;
         }
     }
 
     internal void DoPrivateChat(string name, string message)
     {
-        if (Closed || IgnoredNames.ContainsKey(name) || (InstantMessagesFromFriendsOnlyCheckBox.IsChecked() && !Friends.Contains(name)))
+        if (Closed || IgnoredNames.ContainsKey(name) || (InstantMessagesFromFriendsOnlyCheckBox.IsChecked && !Friends.Contains(name)))
         {
             return;
         }
 
         if (!PrivateChatTable.TryGetValue(name, out var frame))
         {
-            frame = new PrivateChatFrame(this, name, InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+            frame = new PrivateChatFrame(this, name, InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
             PrivateChatTable[name] = frame;
         }
 
@@ -948,11 +930,10 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         var otherDelay = (int)(ClientTime.NowMilliseconds - frame.PingDispatchTime);
         frame.WaitingPingResponse = false;
         frame.PingButton.SetEnabled(true);
-        frame.PingLabel.SetCaption($"{id.Caption}{LookupString(0x665000fb)}{Formater.FormatFloat(otherDelay, 1000)}"
-            + $"{LookupString(0x665000ea)}{Formater.FormatFloat(myDelay, 1000)}{LookupString(0x6650017c)}");
+        frame.PingLabel.SetCaption($"{id.Caption}{LookupString(TextId.NetDelay)}{Formater.FormatFloat(otherDelay, 1000)}"
+            + $"{LookupString(TextId.NetDelaySecondsAndMyDelay)}{Formater.FormatFloat(myDelay, 1000)}{LookupString(TextId.NetDelaySeconds)}");
     }
 
-    private void DoShowOptions() => OptionsDialogBox.Show();
 
     private void DoSystemMessage(string line)
     {
@@ -961,26 +942,24 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             return;
         }
 
-        ChatListBox.Append($"*** {line}", JColor.Blue);
+        ChatListBox.Append($"*** {line}", RgbColor.Blue);
 
         if (_notSystemTested)
         {
             SetListsPaintEnabled(true);
             _notSystemTested = false;
-            ConnectionStatusLabel.SetCaption($"{LookupString(0x66500125)}{Ids[MyId!].Caption}");
+            ConnectionStatusLabel.SetCaption($"{LookupString(TextId.ConnectedAs)}{Ids[MyId!].Caption}");
 
             if (GetParameter("follow") is { } follow)
             {
-                SendStatus("GAMEPROWLER FOLLOW");
                 Watch(follow);
             }
-            // RESOLUTION is sent by RoomClient (ClientOptions.ScreenSizeStatus).
         }
     }
 
     public void Exit()
     {
-        if (IsConnected())
+        if (IsConnected)
         {
             ConnectionState = 2;
             _ = Game!.ExitAsync();
@@ -991,17 +970,17 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public string? GetIdProperty(string key) => IdProperties.GetValueOrDefault(key);
 
-    public JColor GetYahooColor(string path, int defaultColor)
+    public RgbColor GetYahooColor(string path, int defaultColor)
     {
         if (GetParameter(path) is { } colorText && int.TryParse(colorText, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var rgb))
         {
-            return new JColor(rgb);
+            return new RgbColor(rgb);
         }
 
-        return new JColor(defaultColor);
+        return new RgbColor(defaultColor);
     }
 
-    /// <summary>Java <c>Gi</c>: the room is ready to build.</summary>
+    /// <summary>The room is ready to build.</summary>
     public void BuildRoom()
     {
         NoPopupTables = GetParameter("yahoo.games.nopopuptables") != "true";
@@ -1017,7 +996,6 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         }
     }
 
-    /// <summary>Java <c>handleDisconnect</c> (both applet classes).</summary>
     public void HandleDisconnect(bool success)
     {
         if (Closed)
@@ -1029,12 +1007,12 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (ConnectionState == 1)
         {
-            ConnectionStatusLabel.SetCaption(LookupString(0x66500118));
+            ConnectionStatusLabel.SetCaption(LookupString(TextId.ErrorLoggingIn));
             ConnectionState = 3;
 
             if (!success)
             {
-                _ = new OkDialog(Container, LookupString(0x66500105), this);
+                _ = new OkDialog(Container, LookupString(TextId.UnableToConnect), this);
             }
         }
         else
@@ -1045,7 +1023,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             }
 
             VisibleTables.Clear();
-            ConnectionStatusLabel.SetCaption(LookupString(0x66500123));
+            ConnectionStatusLabel.SetCaption(LookupString(TextId.Disconnected));
             ConnectionState = 3;
             IdList.Clear();
             IgnoredNames.Clear();
@@ -1060,7 +1038,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             }
         }
 
-        // CustomYahooGamesApplet
+        // table room
         InviteList.Clear();
         TableList.ClearAll();
     }
@@ -1076,7 +1054,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         }
     }
 
-    /// <summary>Java <c>handleTimer</c> (every 15 ms). Table timers and ads are RoomClient's / gone.</summary>
+    /// <summary>The room's 15 ms timer: nothing to do (table timers are RoomClient's, and there are no ads).</summary>
     public void HandleTimer(long elapsedMs)
     {
     }
@@ -1089,7 +1067,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     {
         if (name == MyId)
         {
-            _ = new OkFrame(LookupString(0x6650011d), Processor, this);
+            _ = new OkFrame(LookupString(TextId.CannotIgnoreYourself), Processor, this);
         }
         else
         {
@@ -1103,12 +1081,12 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     public void Information(string name) => RoomClient?.RequestInformation(name);
 
     /// <summary>
-    /// Java <c>initProperties</c>: YahooPool → CustomYahooGamesApplet → AbstractYahooGamesApplet, interleaved as in
-    /// Java (the base class's part runs in the middle of CustomYahooGamesApplet's).
+    /// Reads the parameters and builds the room: the pool room, then the table room, then the games room, interleaved
+    /// as in the original (the games room's part runs in the middle of the table room's).
     /// </summary>
     protected virtual void InitializeProperties()
     {
-        // ---- YahooPool ----
+        // ---- pool room ----
         if (int.TryParse(GetParameter("update"), out var update))
         {
             Update = update;
@@ -1118,28 +1096,29 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         Show9BallOption = GetParameter("show_9ball_option") is not null;
         TableSettings = new PoolTableOptions();
 
-        // ---- CustomYahooGamesApplet (first part) ----
+        // ---- table room (first part) ----
         AddComponent(null);
         ConnectionStatusLabel = new YahooLabel();
         RatingMilestones = true;
         IsLadder = GetParameter("isladder") is not null;
 
-        // ---- AbstractYahooGamesApplet ----
+        // ---- games room ----
         Avatars = new AvatarImageList();
-        IdStatusImages[0] = ImageReader.GetImage(IdStatusImage0);
-        IdStatusImages[1] = ImageReader.GetImage(IdStatusImage1);
-        IdStatusImages[2] = ImageReader.GetImage(IdStatusImage2);
-        IdStatusImages[3] = ImageReader.GetImage(IdStatusImage3);
 
-        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(LookupString(0x66500111));
-        DeclineAllInvitesCheckBox = new YahooCheckBox(LookupString(0x66500119));
-        ShowLinkToYahooMessengerCheckBox = new YahooCheckBox(LookupString(0x66500b4c));
-        ShowAllStarMemberShipCheckBox = new YahooCheckBox(LookupString(0x665016b9), null, true);
-        HelpButton = new YahooButton(LookupString(0x66500b4d));
+        for (var status = 0; status < IdStatusImages.Length; status++)
+        {
+            IdStatusImages[status] = ImageAssets.Load($"Room/status-{status}");
+        }
+
+        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(LookupString(TextId.InstantMessagesFromFriendsOnlyShort));
+        DeclineAllInvitesCheckBox = new YahooCheckBox(LookupString(TextId.DeclineAllInvitationsShort));
+        ShowLinkToYahooMessengerCheckBox = new YahooCheckBox(LookupString(TextId.ShowLinkInMessengerStatus));
+        ShowAllStarMemberShipCheckBox = new YahooCheckBox(LookupString(TextId.ShowAllStarMembership), null, true);
+        HelpButton = new YahooButton(LookupString(TextId.LearnMore));
         AvatarList = new AvatarList(Avatars.Image[0].Height * 4);
-        ProfanityNoneCheckBox = new YahooCheckBox(LookupString(0x66500e1b), null, true);
-        ProfanityWeakCheckBox = new YahooCheckBox(LookupString(0x66500e1d), ProfanityNoneCheckBox, false);
-        ProfanityStrongCheckBox = new YahooCheckBox(LookupString(0x66500e1c), ProfanityWeakCheckBox, false);
+        ProfanityNoneCheckBox = new YahooCheckBox(LookupString(TextId.ProfanityNone), null, true);
+        ProfanityWeakCheckBox = new YahooCheckBox(LookupString(TextId.ProfanityWeak), ProfanityNoneCheckBox, false);
+        ProfanityStrongCheckBox = new YahooCheckBox(LookupString(TextId.ProfanityStrong), ProfanityWeakCheckBox, false);
 
         _clientOptions.ReportedAgent = GetParameter("agent") ?? "undefined";
         PageTitle = GetParameter("page_title") is { } title && title != "undefined" ? title : "YPool.Net";
@@ -1154,7 +1133,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         var color3 = GetYahooColor("yahoo.games.ante_bbshadow", 0x999966);
         var color4 = GetYahooColor("yahoo.games.ante_bboutlinedark", 0x333300);
         NoFaceIcons = GetParameter("yahoo.games.nofaceicons") != "true";
-        Container.SetColors(JColor.Black, color, color1, color4, color2, color3);
+        Container.SetColors(RgbColor.Black, color, color1, color4, color2, color3);
 
         if (_cookie == "undefined")
         {
@@ -1169,15 +1148,22 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         _port = int.TryParse(GetParameter("port"), out var port) ? port : 0;
         _yport = GetParameter("yport") ?? "undefined";
         _host = GetParameter("host") ?? "127.0.0.1";
-        _accountMode = GetParameter("account_mode");
 
-        ExitButton = new YahooButton(LookupString(0x665000f9));
+        // "tls": the game server has a certificate (the browser's WebSocket follows its page's https instead).
+        if (GetParameter("tls") is "1" or "true" or "yes" && _clientOptions.Transports is TcpTransportFactory { UseTls: false })
+        {
+            _clientOptions.Transports = new TcpTransportFactory { UseTls = true };
+        }
+
+        _login.AccountMode = GetParameter("account_mode");
+
+        ExitButton = new YahooButton(LookupString(TextId.ExitGames));
         ChatListBox = new YahooListBox(ChatRowCount(), 100, 1, -1, null, false, false, true, Avatars.Image);
         ChatListBox.SetWrapLines(true);
         IdList = CreateIdList(true, 2);
-        var sayLabel = new YahooLabel(LookupString(0x665000fd));
+        var sayLabel = new YahooLabel(LookupString(TextId.Say));
         sayLabel.SetBackColor(DefaultSayLabelColor);
-        ChatTextBox = new YahooTextBox(GetTimerHandler());
+        ChatTextBox = new YahooTextBox(TimerHandler);
 
         ChatPanel.Add(sayLabel, 1, 1, 0, 0);
         ChatPanel.Add(ChatTextBox, 1, 1, 1, 0, false);
@@ -1190,29 +1176,29 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         Processor.Timers.Add(this, 15);
 
-        // ---- CustomYahooGamesApplet (rest) ----
-        Provisional = LookupString(0x665000f4);
-        SmallWindowsCheckBox = new YahooCheckBox(LookupString(0x66500108));
+        // ---- table room (rest) ----
+        Provisional = LookupString(TextId.Provisional);
+        SmallWindowsCheckBox = new YahooCheckBox(LookupString(TextId.SmallWindows));
 
-        var twoSeats = TableSettings.GetSitCount() == 2;
+        var twoSeats = TableSettings.SitCount == 2;
         _tableColumnIndex = !RatingMilestones && !IsLadder ? 1 : 2;
 
         LeftColumn = new YahooControl();
         _rightPanel.Add(LeftColumn, 10, 3, 0, 1, 4, 0, 1, 4, 4, 0, 0);
 
-        CygaA = ImageReader.GetImage(CygaAImage);
-        VoiceImage = ImageReader.GetImage(VoiceImageData);
-        VoiceButtonImage = ImageReader.GetImage(DImage);
+        CygaA = ImageAssets.Load("Room/robot");
+        VoiceImage = ImageAssets.Load("Room/voice");
+        VoiceButtonImage = ImageAssets.Load("Room/voice-button");
 
-        CreateTableButton = new YahooButton(LookupString(0x66500106));
-        PlayNowButton = new YahooButton(LookupString(0x665000f7));
+        CreateTableButton = new YahooButton(LookupString(TextId.CreateTable));
+        PlayNowButton = new YahooButton(LookupString(TextId.PlayNow));
         InviteList = CreateIdList(true, 10);
-        InviteFrame = new IdFrame(this, Processor, this, InviteList, LookupString(0x66500180), true);
+        InviteFrame = new IdFrame(this, Processor, this, InviteList, LookupString(TextId.InviteTitle), true);
 
         _rightPanel.Add(IdList, 10, 3, 0, 1, twoSeats ? 4 : 3, 3, twoSeats ? 1 : 2, 4, 0, 4, 4);
 
         var statusBorder = new YahooControl();
-        statusBorder.SetBackColor(JColor.Black);
+        statusBorder.SetBackColor(RgbColor.Black);
         _rightPanel.Add(statusBorder, 10, 2, 0, 2, 1, 1, 2, 4, 4, 0, 4);
         var statusInner = new YahooControl();
         statusInner.Add(ConnectionStatusLabel, 1, 1, 0, 0, true, 1, 1, 1, 1);
@@ -1221,13 +1207,13 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         ConnectionStatusLabel.SetForeColor(GetYahooColor("yahoo.games.tablelist_fg", 255));
 
         TableList = CreateTableList();
-        _rightPanel.Add(TableList, 17, 1, 3, TableSettings.GetSitCount() != 2 ? 3 : 2, 1, 1, 1, 4, 4, 0, 4);
+        _rightPanel.Add(TableList, 17, 1, 3, TableSettings.SitCount != 2 ? 3 : 2, 1, 1, 1, 4, 4, 0, 4);
 
         if (RatingMilestones)
         {
             var legend = new YahooControl();
-            var panel = new YahooPannel(LookupString(0x66500128), legend, TableHeaderColor, JColor.White);
-            legend.SetBackColor(JColor.White);
+            var panel = new YahooPannel(LookupString(TextId.Ratings), legend, TableHeaderColor, RgbColor.White);
+            legend.SetBackColor(RgbColor.White);
             _milestones = [.. DefaultRatingMilestones];
 
             for (var i = 0; i < DefaultRatingMilestones.Length; i++)
@@ -1261,18 +1247,18 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         LeftColumn.Add(PlayNowButton, 11, 2, 0, 1, 1, 0, 0);
         LeftColumn.Add(CreateTableButton, 11, 2, 3, 1, 1, 0, 1, 4, 0, 0, 0);
         LeftColumn.Add(new YahooComponent(), 1, 1, 0, 2, true);
-        OptionsButton = new YahooButton(LookupString(0x66500d43));
+        OptionsButton = new YahooButton(LookupString(TextId.OptionsButton));
         LeftColumn.Add(OptionsButton, 15, 2, 0, 1, 1, 0, 9, 4, 0, 0, 0);
         _rightPanel.Add(ChatPanel, 10, 1, 2, 2, 1, 1, 4, 4, 4, 4, 4);
 
-        // ---- AbstractYahooGamesApplet (end of initProperties) ----
-        if (HasAppletCredentials())
+        // ---- games room (end of its initialisation) ----
+        if (HasAppletCredentials)
         {
             ConnectToServer();
         }
         else
         {
-            PromptForAppletLogin(_loginErrorMessage ?? "Please sign in");
+            _login.PromptAtStart();
         }
     }
 
@@ -1310,7 +1296,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     private void UpdateOuterWindowTitle() =>
         Frame.Title = $"{PageTitle}{(Label.Length > 0 ? $" - Room: {Label}" : "")}";
 
-    public bool IsConnected() => ConnectionState == 0;
+    public bool IsConnected => ConnectionState == 0;
 
     public bool IsIgnored(string name) => IgnoredNames.ContainsKey(name);
 
@@ -1320,12 +1306,12 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public virtual void JoinTable(int table) => RoomClient?.JoinTable(table);
 
-    /// <summary>Java <c>Kg</c>: the sound preference.</summary>
+    /// <summary>The sound preference.</summary>
     public void SetSoundPreference(bool on) => ChangeIdProperty("games_common_sound", on ? "1" : "0");
 
     public void LeaveTable(int table) => RoomClient?.LeaveTable(table);
 
-    public void LogMessage(string message, JColor color) => ChatListBox.Append(message, color);
+    public void LogMessage(string message, RgbColor color) => ChatListBox.Append(message, color);
 
     public virtual void Mute(string name, int time, string reason) => RoomClient?.Mute(name, time, reason);
 
@@ -1372,7 +1358,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (MyAvatar < AvatarList.Size())
         {
-            AvatarList.SetCurrentAvatar(MyAvatar);
+            AvatarList.CurrentAvatar = MyAvatar;
         }
     }
 
@@ -1383,15 +1369,14 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             + $"{(consolidater is not null ? $"&consolidater={consolidater}" : "")}");
     }
 
-    /// <summary>Java <c>ph</c>: rows in the chat list.</summary>
+    /// <summary>Rows in the chat list.</summary>
     public int ChatRowCount() => IsSmallWindows() ? 6 : 9;
 
     public virtual void Ping(string name) => RoomClient?.Ping(name);
 
-    /// <summary>Java <c>plawNow</c> (sic).</summary>
     public void PlawNow()
     {
-        if (IsConnected())
+        if (IsConnected)
         {
             RoomClient!.PlayNow();
         }
@@ -1408,12 +1393,11 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         frame.WaitingPingResponse = true;
         frame.PingButton.SetEnabled(false);
-        frame.PingLabel.SetCaption(LookupString(0x665000ff));
+        frame.PingLabel.SetCaption(LookupString(TextId.ContactingServer));
         frame.PingStartTime = ClientTime.NowMilliseconds;
         Ping(frame.IdName);
     }
 
-    public void SendStatus(string status) => RoomClient?.SendStatus(status);
 
     public void SetInstantMessagesFromFriendsOnly(bool on)
     {
@@ -1429,7 +1413,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         }
 
         MyId = name;
-        ConnectionStatusLabel.SetCaption($"{LookupString(0x66500125)}{name}{LookupString(0x66500115)}");
+        ConnectionStatusLabel.SetCaption($"{LookupString(TextId.ConnectedAs)}{name}{LookupString(TextId.DownloadingRoomState)}");
         ConnectionState = 0;
         SetListsPaintEnabled(false);
         _notSystemTested = true;
@@ -1446,10 +1430,9 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         AddIds(Friends, null);
         Friends = [.. friends];
-        AddIds(friends, JColor.Blue);
+        AddIds(friends, RgbColor.Blue);
     }
 
-    /// <summary>Java <c>updateIdProperty</c> (both applet classes).</summary>
     public virtual void UpdateIdProperty(string key, string value)
     {
         switch (key)
@@ -1473,7 +1456,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     public virtual void Watch(string name) => RoomClient?.Watch(name);
 
-    /// <summary>Java <c>Zh</c>: pause or resume painting the lists (while the room fills in at login).</summary>
+    /// <summary>Pause or resume painting the lists (while the room fills in at login).</summary>
     private void SetListsPaintEnabled(bool on)
     {
         IdList.SetPaintEnabled(on);
@@ -1481,9 +1464,9 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         TableList?.SetPaintEnabled(on);
     }
 
-    // ===================== login (AbstractYahooGamesApplet) =====================
+    // ===================== login (games room; AppletLogin) =====================
 
-    protected bool HasAppletCredentials() => _cookie.Length > 0 && _yahooCookie.Length > 0;
+    protected bool HasAppletCredentials => _cookie.Length > 0 && _yahooCookie.Length > 0;
 
     protected string ExtractIdFromCookie() => _cookie.StartsWith("id=", StringComparison.Ordinal) ? _cookie[3..] : _cookie;
 
@@ -1491,207 +1474,44 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     /// Creates the login dialog (intl code, room); tests substitute a fake. By default it is a toolkit dialog over
     /// the room (<see cref="LoginDialog"/>).
     /// </summary>
-    public Func<string, string?, ILoginView>? LoginViewFactory { get; set; }
-
-    protected void PromptForAppletLogin(string? message)
+    public Func<string, string?, ILoginView>? LoginViewFactory
     {
-        _loginErrorMessage = message;
-
-        if (_loginDialog is null)
-        {
-            _loginDialog = LoginViewFactory?.Invoke(InternationalCode, GetParameter("room"))
-                ?? new LoginDialog(Container, GetTimerHandler(), InternationalCode, GetParameter("room"));
-            _loginDialog.Submitted += OnLoginSubmitted;
-            _loginDialog.Cancelled += () => _loginRequestInProgress = false;
-        }
-
-        _loginDialog.SetBusy(false);
-        _loginDialog.SetMessage(message ?? UiText("please_sign_in", "Please sign in"));
-        _loginDialog.SetUsername(ExtractIdFromCookie());
-
-        if ("register".Equals(_accountMode, StringComparison.OrdinalIgnoreCase))
-        {
-            _loginDialog.ShowRegister();
-        }
-        else if ("change_password".Equals(_accountMode, StringComparison.OrdinalIgnoreCase))
-        {
-            _loginDialog.ShowChangePassword();
-        }
-        else
-        {
-            _loginDialog.ShowSignIn();
-        }
-
-        _accountMode = null;
-        _loginDialog.Open();
+        get => _login.ViewFactory;
+        set => _login.ViewFactory = value;
     }
 
-    private AccountClient Accounts
-    {
-        get
-        {
-            var web = GetParameter("web_base") ?? "http://127.0.0.1:5080/";
+    protected void PromptForAppletLogin(string? message) => _login.Prompt(message);
 
-            Uri Url(string parameterName, string endpoint) =>
-                GetParameter(parameterName) is { Length: > 0 } url ? new Uri(url) : new Uri(new Uri(web), endpoint);
+    public void SubmitAppletLogin(string username, string password) => _login.SignIn(username, password);
 
-            return new AccountClient(_http, Url("login_url", AccountRoutes.Login), Url("register_url", AccountRoutes.Register),
-                Url("change_password_url", AccountRoutes.ChangePassword));
-        }
-    }
+    public void SubmitAppletRegister(string username, string password, string confirm) => _login.Register(username, password, confirm);
 
-    private void OnLoginSubmitted(LoginMode mode, string[] fields)
-    {
-        if (_loginRequestInProgress)
-        {
-            return;
-        }
+    public void SubmitAppletPasswordChange(string username, string current, string newPassword, string confirm) =>
+        _login.ChangePassword(username, current, newPassword, confirm);
 
-        switch (mode)
-        {
-            case LoginMode.SignIn:
-                SubmitAppletLogin(fields[0], fields[1]);
-                break;
-            case LoginMode.Register:
-                SubmitAppletRegister(fields[0], fields[1], fields[2]);
-                break;
-            default:
-                SubmitAppletPasswordChange(fields[0], fields[1], fields[2], fields[3]);
-                break;
-        }
-    }
-
-    public void SubmitAppletLogin(string username, string password)
-    {
-        username = username.Trim();
-
-        if (username.Length == 0 || password.Length == 0)
-        {
-            PromptForAppletLogin(UiText("enter_user_name_and_password", "Enter user name and password"));
-            return;
-        }
-
-        _loginRequestInProgress = true;
-        _loginErrorMessage = null;
-        _loginDialog?.SetBusy(true);
-        _loginDialog?.SetMessage(UiText("signing_in", "Signing in..."));
-        _ = RunAccountRequest(Accounts.LoginAsync(username, password), response =>
-        {
-            if (response.Success)
-            {
-                _cookie = response.Credentials!.Cookie;
-                _yahooCookie = response.Credentials.SessionToken;
-                _loginErrorMessage = null;
-                _loginDialog?.SetBusy(false);
-                _loginDialog?.HideDialog();
-                ConnectToServer();
-            }
-            else
-            {
-                PromptForAppletLogin(response.Message ?? UiText("invalid_login", "Invalid login"));
-            }
-        });
-    }
-
-    public void SubmitAppletRegister(string username, string password, string confirm)
-    {
-        username = username.Trim();
-
-        if (username.Length == 0 || password.Length == 0 || confirm.Length == 0)
-        {
-            _loginDialog?.ShowRegister();
-            _loginDialog?.SetMessage(UiText("complete_registration_fields", "Complete all registration fields"));
-
-            return;
-        }
-
-        _loginRequestInProgress = true;
-        _loginDialog?.SetBusy(true);
-        _loginDialog?.ShowRegister();
-        _loginDialog?.SetMessage(UiText("creating_account", "Creating account..."));
-        _ = RunAccountRequest(Accounts.RegisterAsync(username, password, confirm), response => ProcessCredentialResponse(response, true));
-    }
-
-    public void SubmitAppletPasswordChange(string username, string current, string newPassword, string confirm)
-    {
-        username = username.Trim();
-
-        if (username.Length == 0 || current.Length == 0 || newPassword.Length == 0 || confirm.Length == 0)
-        {
-            _loginDialog?.ShowChangePassword();
-            _loginDialog?.SetMessage(UiText("complete_password_fields", "Complete all password fields"));
-
-            return;
-        }
-
-        _loginRequestInProgress = true;
-        _loginDialog?.SetBusy(true);
-        _loginDialog?.ShowChangePassword();
-        _loginDialog?.SetMessage(UiText("updating_password", "Updating password..."));
-        _ = RunAccountRequest(Accounts.ChangePasswordAsync(username, current, newPassword, confirm), response => ProcessCredentialResponse(response, false));
-    }
-
-    /// <summary>Runs an account request and handles the reply on the UI thread (Java's UrlProcessQueue → process(5)).</summary>
-    private async Task RunAccountRequest(Task<AccountResponse> request, Action<AccountResponse> handle)
-    {
-        AccountResponse response;
-
-        try
-        {
-            response = await request;
-        }
-        catch (Exception exception)
-        {
-            response = new AccountResponse(false, null, UiText("login_request_failed", "Login request failed: {0}", exception.Message));
-        }
-
-        _loginRequestInProgress = false;
-        handle(response);
-    }
-
-    /// <summary>Java <c>processSuccessfulCredentialResponse</c>.</summary>
-    private void ProcessCredentialResponse(AccountResponse response, bool connectOnSuccess)
-    {
-        if (response.Success)
-        {
-            _cookie = response.Credentials!.Cookie;
-            _yahooCookie = response.Credentials.SessionToken;
-            _loginErrorMessage = null;
-            _loginDialog?.SetBusy(false);
-
-            if (connectOnSuccess)
-            {
-                _loginDialog?.HideDialog();
-                ConnectToServer();
-            }
-            else
-            {
-                _loginDialog?.ShowSignIn();
-                _loginDialog?.SetMessage(response.Message ?? UiText("password_changed_sign_in", "Password changed. Sign in."));
-            }
-
-            return;
-        }
-
-        _loginDialog?.SetBusy(false);
-        _loginDialog?.SetMessage(response.Message ?? UiText("request_failed", "Request failed"));
-    }
-
-    /// <summary>Java's <c>AuthenticationFailed</c> path in <c>processMessages</c>.</summary>
+    /// <summary>The server refused the credentials: marks the room disconnected, forgets the cookies and lets the login prompt again.</summary>
     private void OnAuthenticationFailed(string message)
     {
         _disconnected = true;
         ConnectionState = 3;
-        _loginErrorMessage = message;
         _cookie = "";
         _yahooCookie = "";
-        _loginDialog?.SetBusy(false);
-        PromptForAppletLogin(message);
+        _login.OnAuthenticationFailed(message);
     }
 
-    // ===================== CustomYahooGamesApplet =====================
+    string IAppletLoginHost.CookieName => ExtractIdFromCookie();
 
-    private JColor GetRatingColor(int rating)
+    ILoginView IAppletLoginHost.CreateLoginDialog() => new LoginDialog(Container, TimerHandler, InternationalCode, GetParameter("room"));
+
+    void IAppletLoginHost.UseCredentials(GameCredentials credentials)
+    {
+        _cookie = credentials.Cookie;
+        _yahooCookie = credentials.SessionToken;
+    }
+
+    // ===================== table room =====================
+
+    private RgbColor GetRatingColor(int rating)
     {
         if (rating == Id.Provisional)
         {
@@ -1737,7 +1557,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         if (table.YahooTable is IRoomTableWindow window)
         {
-            _ = new OkFrame($"{id.Caption}{LookupString(0x665000eb)}", Processor, this);
+            _ = new OkFrame($"{id.Caption}{LookupString(TextId.HasInvitedYouToSit)}", Processor, this);
             window.NotifyInvited();
         }
         else
@@ -1746,7 +1566,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         }
     }
 
-    /// <summary>Java <c>addComponent</c>: shows the room (or, without popup tables, a table) in the applet.</summary>
+    /// <summary>Shows the room (or, without popup tables, a table) in the applet.</summary>
     public void AddComponent(YahooComponent? component)
     {
         component ??= NoPopupTables ? _rightPanel : _emptyComponent;
@@ -1784,23 +1604,23 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
         var sort = new RatingSort(RatingMilestones, IsLadder, this);
         var result = new YahooListBox(rows, !RatingMilestones && !IsLadder ? 190 : 240, columnCount, 0, sort, hasTables, true, true, Avatars.Image);
-        result.SetCell(0, LookupString(0x665000f5));
+        result.SetCell(0, LookupString(TextId.NameColumn));
 
         if (RatingMilestones || IsLadder)
         {
             result.SetColumnProportion(1, 0.5);
-            result.SetCell(1, IsLadder ? LookupString(0x6650011c) : LookupString(0x665000e9));
+            result.SetCell(1, IsLadder ? LookupString(TextId.RungColumn) : LookupString(TextId.RatingColumn));
         }
 
         if (hasTables)
         {
             result.SetColumnProportion(columnCount - 1, 0.34999999999999998);
-            result.SetCell(columnCount - 1, LookupString(0x66500109));
+            result.SetCell(columnCount - 1, LookupString(TextId.TableNumberColumn));
         }
 
-        result.SetBackColor(JColor.White);
-        result.SetForeColor(JColor.Black);
-        result.Header.SetForeColor(JColor.Black);
+        result.SetBackColor(RgbColor.White);
+        result.SetForeColor(RgbColor.Black);
+        result.Header.SetForeColor(RgbColor.Black);
 
         for (var k = 1; k < columnCount; k++)
         {
@@ -1818,11 +1638,10 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         creator.CreateDialog();
     }
 
-    protected TableList CreateTableList() => new(this, LookupString(0x66500b80), LookupString(0x665000e2));
+    protected TableList CreateTableList() => new(this, LookupString(TextId.Watch), LookupString(TextId.WhoIsWatching));
 
     public virtual void DeclineInvite(string name, string reason) => RoomClient?.DeclineInvitation(name, reason);
 
-    /// <summary>Java <c>Dm</c>.</summary>
     public virtual bool ShowsSmallWindowsOption() => true;
 
     private void DoChangeRating(Id id, int rating)
@@ -1855,15 +1674,8 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
         }
     }
 
-    private void DoGameRunning(int number, string message)
-    {
-        if (!Closed)
-        {
-            new YesNoDialog(this, Container, message, this, number).Show();
-        }
-    }
 
-    /// <summary>Java <c>Gm</c>: invite (table &lt; 256) or boot (table + 256) the player with that caption.</summary>
+    /// <summary>Invite (table &lt; 256) or boot (table + 256) the player with that caption.</summary>
     public void InviteOrBoot(string caption, int table)
     {
         foreach (var id in Ids.Values)
@@ -1906,7 +1718,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
             _bootFrame.Dispose();
         }
 
-        _bootFrame = new IdFrame(this, Processor, this, list, LookupString(0x66500179), false);
+        _bootFrame = new IdFrame(this, Processor, this, list, LookupString(TextId.BootTitle), false);
 
         foreach (var id in table.Ids)
         {
@@ -1920,7 +1732,7 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
 
     // ===================== tables =====================
 
-    /// <summary>Creates the table window for a table we joined (Java <c>tableSettings.newTable()</c> + <c>setup</c>).</summary>
+    /// <summary>Creates the table window for a table we joined.</summary>
     public Func<RoomApplet, RoomTable, PoolTableClient, IRoomTableWindow>? TableWindowFactory { get; set; }
 
     private void OnJoinedTable(PoolTableClient client)
@@ -1936,15 +1748,4 @@ public class RoomApplet : AwtComponent, IStringLookup, IIdFrameHandler, IYesNoHa
     private void OnLeftTable(PoolTableClient client)
     {
     }
-
-    // ===================== images (string-encoded, from the Java) =====================
-
-    // Converted from the Java source with tools/ui-reference/java_strings.py.
-    private const string IdStatusImage0 = "\u000c\u000c\u0017\uff66\u99cc\uff99\u9999\uff99\u9933\uffcc\uffff\uff00\u66cc\uff66\uccff\uff66\u6666\uff99\u6699\uffcc\uccff\uff00\u99ff\uff00\u33cc\uff33\u99cc\uff33\u3399\uff66\u9999\uffff\uffff\uff00f\uff33\u66cc\uff66\u6699\uff99\uccff\uff99\u6666\uffcc\ucc00\uff33\u9999\u00ff\uffff\u0000\u00008\u0000\u000bp\u0006\u000cYCz)t\u0004y!8@\u0005\u0000\u0000\u007f\u007fW\u007fr/;\u0014\u0001uTJ/y\u0002^@?s}\u000d\u007f\u007f\u007f\u007f\u007f?\u007fG/2\u0016aGxp\u001eX\u000fr{\u000d\u0000\u0000\u0018\u0000\u0002`G/o9r$8\u0000JA\u0010\u0010\u0004\u0002\u0000\u007f\u007fG\u007fx\u000f8P\u0000\u0004\u0005R\u0003{\u0004\u001eCGyy\u000e";
-    private const string IdStatusImage1 = "\u000c\u000c\u0010\uffaf\u7a00\ufff0\u9105\uffbd\u7200\uffe4\uc274\uff97\u6a00\uffff\uda92\ufff0\uaf32\uffcb\u8904\uffde\ub559\uffe7\uc985\uffff\uffff\uff26\u1a00\uffc3\u9324\uffff\ub74f\uffff\uc970\u00ff\uffff\u007f\u007f\u001f\u007fI?~wVI%5m%;\u0019\u001b\u000fp\u0007\u000e\u007f\u007fS?Vg}^\u001f\u007f}?yo\u007f\u0019\u001foww\u000e\u007f\u007fG?\u007fG{!\\\u0000\u001d`\u0003p\u0011\u001e`\u000fx\u000f\u000f\u007f\u007fk\u007fn\u007fg|s\u007fd\u001f{'n\u001d\u001b\u000fp\u000f\u000f";
-    private const string IdStatusImage2 = "\u000c\u000c\u0005\uff99\u9999\ufff7\u0000\uff00\u0000\uffff\u0707\u00ff\uffff\u0000\u0000\u0000\u0000\u0000>\u0000F\u0005\u001bC30\u0004?\u0001\u0010\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000~\u0000N\u0007#Cu`\u000c\u000eA7\u0000\u0000\u0000\u0000\u007f\u007f\u007f\u007f\u007f\u0001\u007f1x\u0004<\u0000\u000fs@>@\u007f\u007f\u007f\u000f";
-    private const string IdStatusImage3 = "\u000c\u000c\u0010\uffbe\u8edc\ufffe\ufefc\uff8e\u3abc\uffda\ub2f4\uffc7\u99e8\uff9f\u52d4\uff2e\u1244\uff8b\u31d0\uffa7\u55e9\uff87\u43af\uff6a\u22a3\uffb1\u73e4\uffaa\u6acc\uffbf\u85e4\uff7b\u25b7\u00ff\uffff\u007f\u007fg?L\u0007hzX\"\\\u0007\u0017!T\u001c\u0000\u000fp\u000f\u000f\u007f\u007f'?hg{\u0004W]'xo>;{\u007f\u007f\u007fw\u000e\u007f\u007fK\u007fGw{\u0007?]=8o\";Y;\u000fp\u0007\u000e\u007f\u007fc?\\\u0007t\u0002v\u0000\u0007`\u0001|\u0001>D\u007f\u007f\u007f\u000f";
-    private const string CygaAImage = "\u0017\"\u000a\uff97\ucccc\uff99\u9999\uff35\u98cb\uffcb\ucbcb\uff66\u6666\uffcf\uffff\uff00\u0000\uff67\ucd99\uff34\u6666\u00ff\uffff\u007f\u007f\u007f\u007f\u007f\u007fU*U\u007f\u007f\u007f\u007f_\u007fo\u0001\u0000\\\u007f?\u007f\u007fl\u007fk\u0003\u0000t\u007fw\u0000\u0000z\u007f\u001a\u0000\u0000}\u007f\u000d\u0000@~_\u0002\u0000 \u007f?\u0003\u0000P\u007fW\u0000\u0000h\u007f/\u0000\u0000t\u007f5\u0000\u0000z\u007f\u000b\u0000\u0000}?\u000d\u0000@~\u007f\u0002\u0000 \u007fo\u0003\u0000P\u007f\u007f\u0001\u0000l\u007f{\u0000\u0000w?x\u007f\u007f}\u007f\u0000\u0000\u0000\u007f\u007f\u007f\u007f\u007f\u001f\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u00000\u0000\u0000\u0000\u0000\u0008\u0000\u0000\u0000\u0000\u0006\u0000*\u0002\u0000\u0003\u0000\u0000\u0002@\u0001\u0000\u0000\u0001`\u0000\u0000@\u00000\u0000\u0000 \u0000\u0018\u0000A\u0010\u0000\u000c@ \u0008\u0000\u0006\u0000\u0000\u0004\u0000\u0003\u0000\u0000\u0002@\u0001\u0000\u0000\u0001`\u0000\u0000@\u00000\u0000\u0000 \u0000\u0018\u0000\u0000\u0010\u0000\u000c\u0001\u0000\u0008\u0000\u0004\u0001\u0000\u0002\u0000\u0001\u007f\u007f\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000*U*\u0000\u0000\u0000\u0000 \u0000\u0010~\u007f#\u0000@\u007f\u007f\u0010\u0000t\u0003\u0000\u0008\u0000x\u0000\u0000\u0004\u0000\u001d\u0000\u0000\u0002\u0000\u000e\u0000\u0000\u0001 \u0003A@\u0000@C  \u0000h\u0000\u0000\u0010\u00000\u0000\u0000\u0008\u0000:\u0000\u0000\u0004\u0000\u000c\u0000\u0000\u0002@\u000e\u0000\u0000\u0001\u0000\u0003\u0000@\u0000\u0010\u0003\u0000 \u0000\u0000\u0001\u0000\u0010\u0000\u0004\u0000\u0000\u0008@\u0007\u0000\u0000\u0002\u0000\u007f\u007f\u007f\u0000\u0000\u0000\u0000\u0000\u0000\u007f\u007f\u007f\u007f\u007f\u001f\u0000\u0000@\u007f\u0007\u0000\u0000@\u007f\u0003\u0000\u0000@\u007f\u0000\u0000\u0000`?\u0000\u0000\u0000p\u001f\u0000\u0000\u0000x\u000f\u0000\u0000\u0000|\u0007\u0000\u0000\u0000~\u0003\u0000\u0000\u0000\u007f\u0001\u0000\u0000@\u007f\u0000\u0000\u0000`?\u0000\u0000\u0000p\u001f\u0000\u0000\u0000x\u000f\u0000\u0002\u0004|\u0007\u0000~\u0001~\u0003\u0000\u0000\u0000\u007f\u0001\u0000\u0000@\u007f\u0000\u0000\u0000`?\u0000\u0000\u0000p?\u0000\u0000\u0000|\u007f\u0000\u0000\u0000\u007f\u007f\u007f\u007f\u007f\u001f";
-    private const string VoiceImageData = "\u000c\u000c\u0002\uff00\u3000\u00ff\uffff{?wov]-[m6[m6[[mv;\u007f}\u000f";
-    private const string DImage = "\u0010\u0010\u0005\uff00\u0080\uff80\u8080\uffff\uffff\uff00\u0000\uffc0\uc0c0D@ A\u0004B\u0014\u0010T P\u0002BJ$* (A \u0005\u0005\u0014\"H|\u0003a\u0007\u0000\u000e\u0000t\u0000H\u0007\u0000\u0000\u0000\u0000\u0000\u0000\u0004\u0000\u0008\u0000@\u0000\u0000\u0001@(\u0000\u0010\u0000\u0000\u0001\u0000\u0002\u0000\u0000\u0000 \u0000`\u0007\u0000\u0004\u00000\u0000 \u0002\u0000\u0003?O<;1kA+\u0017.\u0015(\u0015\u0002U\u0002U*T*P+A6\u0001x\u000ep\u007fq\u007f\u0003\u007f\u0007x\u000f";
 }

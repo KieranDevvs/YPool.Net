@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
-/// <summary>Builds one client → server message (Java <c>output.write…</c> up to <c>flush()</c>).</summary>
+/// <summary>Builds one client → server message (everything written up to one flush).</summary>
 public sealed class Message
 {
     private readonly JavaDataWriter _writer = new(32);
@@ -39,13 +39,13 @@ public sealed class Message
         return this;
     }
 
-    public Message Utf(string value)
+    public Message Text(string value)
     {
-        _writer.WriteUtf(value);
+        _writer.WriteString(value);
         return this;
     }
 
-    public Message Data(IJavaSerializable value)
+    public Message Data(IWireSerializable value)
     {
         value.Write(_writer);
         return this;
@@ -57,8 +57,8 @@ public sealed class Message
 
         foreach (var (key, value) in table)
         {
-            _writer.WriteUtf(key);
-            _writer.WriteUtf(value);
+            _writer.WriteString(key);
+            _writer.WriteString(value);
         }
 
         return this;
@@ -71,4 +71,11 @@ public sealed class Message
     }
 
     public byte[] ToArray() => _writer.ToArray();
+
+    /// <summary>Empties the message so it can be built again (keeps its buffer).</summary>
+    internal Message Reset()
+    {
+        _writer.Clear();
+        return this;
+    }
 }

@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
-using YPool.Common.Java;
+using YPool.Client.Toolkit.Input;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Tests;
 
@@ -15,10 +17,9 @@ public class TableBehaviourTests
 {
     private static FakeGamesTable NewTable(RoomTestHost host, Dictionary<string, string>? props = null)
     {
-        PoolTopMessageOverlay.NextMessageIndex = 0;
-        var background = new JColor(0x679566);
+        var background = new RgbColor(0x679566);
         FakeGamesTable.SeatPlace[] seats = [new(169, 69, background), new(449, 69, background)];
-        var table = new FakeGamesTable(host.Applet, 1, props ?? GalleryTableTests.Props("table"), (603, 359, new JColor(0x143113)), (90, 68), seats);
+        var table = new FakeGamesTable(host.Applet, 1, props ?? GalleryTableTests.Props("table"), (603, 359, new RgbColor(0x143113)), (90, 68), seats);
         host.Paint(table.Listener<TableTitle>()!.Frame!);
         Assert.Equal(["ApplyTableColorSelection 0"], table.Calls);
         table.Sent.Clear();
@@ -27,7 +28,7 @@ public class TableBehaviourTests
         return table;
     }
 
-    private static void Action(YahooComponent component, object? argument = null) => component.DoEvent(new JEvent(component, JEvent.ActionEvent, argument));
+    private static void Action(YahooComponent component, object? argument = null) => component.DoEvent(new ActionEvent(component, argument));
 
     private static IEnumerable<YahooComponent> Descendants(YahooComponent component)
     {
@@ -50,12 +51,13 @@ public class TableBehaviourTests
 
     private static T? Dialog<T>(FakeGamesTable table) where T : YahooComponent => table.Container.Children.OfType<T>().LastOrDefault();
 
-    private static void Click(FakeGamesTable table, YahooComponent component, int modifiers = 0)
+    private static void Click(FakeGamesTable table, YahooComponent component, ModifierKeys modifiers = ModifierKeys.None)
     {
         var container = table.Listener<TableTitle>()!.Frame!.Container!;
-        int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
-        container.DispatchEvent(new JEvent(container, 100000, JEvent.MouseDown, x, y, 0, modifiers));
-        container.DispatchEvent(new JEvent(container, 100100, JEvent.MouseUp, x, y, 0, modifiers));
+        var x = component.GetWorldLeft(container) + component.Width / 2;
+        var y = component.GetWorldTop(container) + component.Height / 2;
+        container.DispatchEvent(new MouseEvent(container, 100000, MouseEventKind.Down, x, y, modifiers));
+        container.DispatchEvent(new MouseEvent(container, 100100, MouseEventKind.Up, x, y, modifiers));
     }
 
     [Fact]
@@ -82,7 +84,7 @@ public class TableBehaviourTests
 
         Click(table, seat.NameLabel);
         Click(table, seat.Image);
-        Click(table, seat.Image, JEvent.MetaMask);
+        Click(table, seat.Image, ModifierKeys.Meta);
         Assert.Equal(["HandleInformation 0", "ChangeAvatar 0 False", "ChangeAvatar 0 True"], table.Calls);
         // Our own seat: the other seat's Sit button is disabled.
         Assert.False(table.Sits[1]!.SitButton.IsEnabled);
@@ -149,7 +151,7 @@ public class TableBehaviourTests
         Action(table.ResignButton); // only one question at a time
         Assert.Single(table.Container.Children.OfType<YesNoDialog>());
 
-        Action(Button(dialog, host.Applet.LookupString(0x66500041)));
+        Action(Button(dialog, host.Applet.LookupString(TextId.Yes)));
         Assert.Null(table.ResignDialog);
         Assert.Equal(["{ 0"], table.Sent);
         Assert.Empty(table.Container.Children.OfType<YesNoDialog>());
@@ -166,7 +168,7 @@ public class TableBehaviourTests
         Assert.Equal("1", host.Applet.GetIdProperty("games_common_sound"));
 
         var item = table.Container.IdList.Add("cue_ball_kate", host.Applet.Ids["cue_ball_kate"]);
-        table.Container.IdList.CanvasMouseDown(new JEvent(null, JEvent.MouseDown, null), 5, 2);
+        table.Container.IdList.CanvasMouseDown(new MouseEvent(null, 0, MouseEventKind.Down, 0, 0), 5, 2);
         Action(table.Container.IdList);
         Assert.Contains("Information cue_ball_kate", table.Calls);
         _ = item;
@@ -180,15 +182,15 @@ public class TableBehaviourTests
         // Adjust toggles the cue popup; a click elsewhere in the content hides it.
         Assert.Same(table.CueControlEditor, table.CueControlPanel);
         Action(table.CueControlsButton);
-        Assert.True(table.IsCueControlPanelVisible());
-        table.Container.DoEvent(new JEvent(table.Container.StatusLabel, 0, JEvent.MouseDown, 5, 5, 0, 0));
-        Assert.False(table.IsCueControlPanelVisible());
+        Assert.True(table.IsCueControlPanelVisible);
+        table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
+        Assert.False(table.IsCueControlPanelVisible);
         // "Custom" shows the colour popup, which a click elsewhere hides.
         table.TableColorComboBox.Select(FakeGamesTable.TableColorNames.Length - 1);
         Action(table.TableColorComboBox);
-        Assert.True(table.IsCustomTableColorPanelVisible());
-        table.Container.DoEvent(new JEvent(table.Container.StatusLabel, 0, JEvent.MouseDown, 5, 5, 0, 0));
-        Assert.False(table.IsCustomTableColorPanelVisible());
+        Assert.True(table.IsCustomTableColorPanelVisible);
+        table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
+        Assert.False(table.IsCustomTableColorPanelVisible);
     }
 
     [Fact]
@@ -211,11 +213,11 @@ public class TableBehaviourTests
         var save = saveCancel.AcceptAndSaveDialog!;
         saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 1 }));
         Assert.Same(save, saveCancel.AcceptAndSaveDialog);
-        Action(Button(save, host.Applet.LookupString(0x66500041)));
+        Action(Button(save, host.Applet.LookupString(TextId.Yes)));
         Assert.Null(saveCancel.AcceptAndSaveDialog);
 
         saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 0 }));
-        Action(Button(saveCancel.AcceptOnlyDialog!, host.Applet.LookupString(0x66500042)));
+        Action(Button(saveCancel.AcceptOnlyDialog!, host.Applet.LookupString(TextId.No)));
         Assert.Null(saveCancel.AcceptOnlyDialog);
 
         Assert.Equal(["X 1 1", "X 0 0"], table.Sent);
@@ -265,7 +267,7 @@ public class TableBehaviourTests
 
         var dialog = Dialog<ForceForfeitDialog>(table)!;
         Assert.Equal(1, dialog.CurrentTurn);
-        Assert.Contains(host.Applet.LookupString(0x66500098), dialog.WaitForLabel.Caption);
+        Assert.Contains(host.Applet.LookupString(TextId.Opponent), dialog.WaitForLabel.Caption);
 
         Action(dialog.ForceForfeitButton);
         Assert.Equal(["{ 1"], table.Sent);
@@ -305,8 +307,8 @@ public class TableBehaviourTests
         table.DoChangeHost("cue_ball_kate");
         Assert.Equal("Game: Yahoo Pool - Room: Beginner Lounge - Table: 1 - Host: cue_ball_kate", frame.Title);
 
-        frame.HandleEvent(new JEvent(frame, JEvent.LostFocus, null));
-        frame.HandleEvent(new JEvent(frame, JEvent.GotFocus, null));
+        frame.HandleEvent(new FocusEvent(frame, gained: false));
+        frame.HandleEvent(new FocusEvent(frame, gained: true));
         Assert.Equal(["1", "0"], table.Sent);
         // Watching: Quit leaves; closing the table closes the window.
         Action(table.QuitButton);
@@ -317,15 +319,10 @@ public class TableBehaviourTests
     }
 
     [Fact]
-    public void OverlayPicksAMessageAndFillsTheTop()
+    public void BannerFillsTheTop()
     {
         var content = new YahooComponent(693, 400);
-        PoolTopMessageOverlay.NextMessageIndex = 5;
-        var overlay = new PoolTopMessageOverlay(content, 64);
-        Assert.Equal(PoolTopMessageOverlay.Messages[5], overlay.Message);
-        Assert.Null(PoolTopMessageOverlay.NextMessageIndex);
-        Assert.Contains(new PoolTopMessageOverlay(content, 64).Message, PoolTopMessageOverlay.Messages);
-        Assert.Equal(200, PoolTopMessageOverlay.Messages.Length);
-        Assert.Equal((693, 64), (overlay.GetPreferredWidth(), overlay.GetPreferredHeight()));
+        var banner = new TableBanner(content, TableBanner.Image.Height);
+        Assert.Equal((693, 64), (banner.GetPreferredWidth(), banner.GetPreferredHeight()));
     }
 }

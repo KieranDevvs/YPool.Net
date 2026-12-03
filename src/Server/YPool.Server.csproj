@@ -3,6 +3,8 @@
   <PropertyGroup>
     <RootNamespace>YPool.Server</RootNamespace>
     <UserSecretsId>ypool-server</UserSecretsId>
+    <!-- The HTTP endpoints' request handling is generated at compile time, not reflected on. -->
+    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +20,8 @@
     <InternalsVisibleTo Include="YPool.Server.Tests" />
     <InternalsVisibleTo Include="YPool.Client.Core.Tests" />
     <InternalsVisibleTo Include="YPool.Client.Tests" />
+    <!-- The protocol benchmark drives sessions directly (tools/YPool.ProtocolBench, its loop mode). -->
+    <InternalsVisibleTo Include="YPool.ProtocolBench" />
   </ItemGroup>
 
   <!--

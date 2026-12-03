@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Avalonia;
@@ -8,7 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using Avalonia.Themes.Simple;
-using YPool.Client.Awt;
 using YPool.Client.Core.Room;
 using YPool.Client.Hosting;
 using YPool.Client.Room;
@@ -99,7 +97,8 @@ file sealed class App : Application
 
     /// <summary>
     /// Applet parameters: defaults, then <c>YPOOL_&lt;NAME&gt;</c> environment variables, then <c>--name value</c>
-    /// arguments (e.g. <c>--host games.example.com --port 11998 --web https://games.example.com/ --intl_code de</c>).
+    /// arguments (e.g. <c>--host games.example.com --port 11998 --tls true --web https://games.example.com/ --intl_code de</c>; <c>tls</c> when the game
+    /// server has a certificate).
     /// </summary>
     private static Dictionary<string, string> Parameters()
     {
@@ -141,8 +140,6 @@ file sealed class App : Application
         return parameters;
     }
 
-    private static readonly FilePickerFileType ShotFiles = new("YPool shots") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
-
     /// <summary>The shot recorder's Export: a save dialog, then the file. Returns where it went (null: cancelled).</summary>
     private static async Task<string?> SaveFileAsync(Window? owner, string name, byte[] data)
     {
@@ -156,7 +153,7 @@ file sealed class App : Application
             Title = "Export shots",
             SuggestedFileName = name,
             DefaultExtension = "json",
-            FileTypeChoices = [ShotFiles],
+            FileTypeChoices = [HostServices.ShotFiles],
             ShowOverwritePrompt = true,
         });
 
@@ -173,34 +170,7 @@ file sealed class App : Application
         return file.TryGetLocalPath() ?? file.Name;
     }
 
-    /// <summary>The shot recorder's Open: an open dialog, then the file's contents (null: cancelled).</summary>
-    private static async Task<byte[]?> OpenFileAsync(Window? owner)
-    {
-        if (owner is null || TopLevel.GetTopLevel(owner)?.StorageProvider is not { CanOpen: true } storage)
-        {
-            return null;
-        }
-
-        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Open shots",
-            AllowMultiple = false,
-            FileTypeFilter = [ShotFiles, FilePickerFileTypes.All],
-        });
-
-        if (files.Count == 0)
-        {
-            return null;
-        }
-
-        await using var stream = await files[0].OpenReadAsync();
-        using var memory = new MemoryStream();
-        await stream.CopyToAsync(memory);
-
-        return memory.ToArray();
-    }
-
-    /// <summary>Java showDocument: the system browser.</summary>
+    /// <summary>Opens <paramref name="url"/> in the system browser.</summary>
     private static void OpenUrl(string url)
     {
         try
@@ -213,70 +183,6 @@ file sealed class App : Application
         catch (Exception exception)
         {
             Console.Error.WriteLine($"cannot open {url}: {exception.Message}");
-        }
-    }
-
-    /// <summary>Java <c>getImage</c>: downloads over HTTP(S); the callback runs on the UI thread (the await resumes there).</summary>
-    private static async void LoadImage(string url, Action<JImage> loaded)
-    {
-        try
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            {
-                return;
-            }
-
-            var data = await Http.GetByteArrayAsync(uri);
-
-            if (JImage.Decode(data) is { } image)
-            {
-                loaded(image);
-            }
-        }
-        catch (Exception exception)
-        {
-            Console.Error.WriteLine($"cannot load {url}: {exception.Message}");
-        }
-    }
-
-    /// <summary>Client settings saved between runs: <c>%APPDATA%/YPool/settings.json</c> (or the platform's equivalent).</summary>
-    private sealed class DesktopSettings
-    {
-        public bool SmoothMotion { get; set; }
-
-        /// <summary>The shot recorder (the table window's Options) records shots.</summary>
-        public bool ShotRecording { get; set; } = true;
-
-        private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "YPool", "settings.json");
-
-        public static DesktopSettings Load()
-        {
-            try
-            {
-                if (File.Exists(FilePath))
-                {
-                    return System.Text.Json.JsonSerializer.Deserialize<DesktopSettings>(File.ReadAllText(FilePath)) ?? new();
-                }
-            }
-            catch (Exception exception)
-            {
-                Console.Error.WriteLine($"cannot read {FilePath}: {exception.Message}");
-            }
-
-            return new();
-        }
-
-        public void Save()
-        {
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                File.WriteAllText(FilePath, System.Text.Json.JsonSerializer.Serialize(this, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
-            }
-            catch (Exception exception)
-            {
-                Console.Error.WriteLine($"cannot write {FilePath}: {exception.Message}");
-            }
         }
     }
 
@@ -303,6 +209,15 @@ file sealed class App : Application
         };
     }
 
+    /// <summary>The windows' icon: the Yahoo! logo.</summary>
+    private static WindowIcon WindowIcon()
+    {
+        using var stream = typeof(App).Assembly.GetManifestResourceStream("YPool.Client.Desktop.Assets.ypool.png")
+            ?? throw new InvalidOperationException("missing the window icon");
+
+        return new WindowIcon(stream);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -311,8 +226,11 @@ file sealed class App : Application
             var windows = new AvaloniaWindowSystem { Zoom = zoom };
             Window? roomWindow = null;
             Window? recorderWindow = null;
+            var icon = WindowIcon();
             windows.WindowCreated += (window, frame) =>
             {
+                window.Icon = icon;
+
                 if (frame is RoomFrame)
                 {
                     roomWindow = window;
@@ -325,7 +243,7 @@ file sealed class App : Application
             YahooFrame.WindowSystem = windows;
             MotionProbe.Output = Diagnostics.Log;
             Diagnostics.Log($"YPool started: .NET {Environment.Version}, {System.Runtime.InteropServices.RuntimeInformation.OSDescription}; {Program.ChosenPresentation}; log: {Diagnostics.LogPath}");
-            // Repaints are paced by the display's frames (ClientClock), not by Java's adaptive repaint timer.
+            // Repaints are paced by the display's frames (ClientClock), not by the original's adaptive repaint timer.
             YahooContainer.AdaptiveRepaint = false;
             var settings = DesktopSettings.Load();
             ClientSettings.SmoothMotion = SmoothMotionSetting(settings);
@@ -335,13 +253,12 @@ file sealed class App : Application
                 settings.Save();
             };
             ClientPlatform.OpenUrl = OpenUrl;
-            ClientPlatform.LoadImage = LoadImage;
+            ClientPlatform.LoadImage = (url, loaded) => HostServices.LoadImage(Http, url, loaded);
             var sounds = new YPool.Client.Audio.SoundPlayer(new OpenAlSoundOutput());
             ClientPlatform.PlaySound = sounds.Play;
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-            var (screenWidth, screenHeight) = windows.ScreenSize;
-            var options = new ClientOptions { ScreenSizeStatus = $"java.awt.Dimension[width={screenWidth},height={screenHeight}]" };
+            var options = new ClientOptions();
             // Every shot at our tables, for the table window's Options (about 5 KB a shot; 1,000 kept).
             var shots = new ShotRecorder
             {
@@ -356,7 +273,7 @@ file sealed class App : Application
             shots.Failed += Diagnostics.Log;
             options.ShotRecorder = shots;
             ClientPlatform.SaveFile = (name, data) => SaveFileAsync(recorderWindow ?? roomWindow, name, data);
-            ClientPlatform.OpenFile = () => OpenFileAsync(recorderWindow ?? roomWindow);
+            ClientPlatform.OpenFile = () => HostServices.OpenShotFileAsync(recorderWindow ?? roomWindow);
             var applet = new RoomApplet(Parameters(), Http, options);
             applet.Processor.Error += exception => Console.Error.WriteLine(exception);
             YPool.Client.Table.PoolTableWindow.Register(applet);

@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// <c>drawOval</c> against Java (the port of its native outline renderer): every size up to 50×50 in its own
+/// <c>drawOval</c> against the original (the port of its native outline renderer): every size up to 50×50 in its own
 /// component graphics, large ovals that get subdivided, 400 ovals cut by their clip on every side at awkward
 /// translations, and the client's own reach-circle and ghost-ring sizes. Script and picture:
 /// <c>baselines/ui/ovals.*</c>, drawn by <c>tools/ui-reference/Primitives.java</c>.
@@ -16,9 +16,9 @@ namespace YPool.Client.Tests;
 public class OvalTests(ITestOutputHelper output)
 {
     /// <summary>Plays an ops script with <c>push x y w h</c> (<c>create(x, y, w, h)</c>) and <c>pop</c>.</summary>
-    internal static void Play(JGraphics root, IEnumerable<string> lines)
+    internal static void Play(Graphics root, IEnumerable<string> lines)
     {
-        var stack = new Stack<JGraphics>();
+        var stack = new Stack<Graphics>();
         var graphics = root;
 
         foreach (var line in lines)
@@ -41,7 +41,7 @@ public class OvalTests(ITestOutputHelper output)
                     graphics = stack.Pop();
                     graphics.SetColor(childColor);
                     break;
-                case "color": graphics.SetColor(new JColor(ParseField(1), ParseField(2), ParseField(3))); break;
+                case "color": graphics.SetColor(new RgbColor(ParseField(1), ParseField(2), ParseField(3))); break;
                 case "fill": graphics.FillRectangle(ParseField(1), ParseField(2), ParseField(3), ParseField(4)); break;
                 case "oval": graphics.DrawOval(ParseField(1), ParseField(2), ParseField(3), ParseField(4)); break;
                 case "foval": graphics.FillOval(ParseField(1), ParseField(2), ParseField(3), ParseField(4)); break;
@@ -52,7 +52,7 @@ public class OvalTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void OvalsMatchJava()
+    public void OvalsMatchBaseline()
     {
         var lines = File.ReadAllLines(TestData.PathOf("ui", "ovals.ops")).Where(line => line.Length > 0).ToArray();
         using var expected = Rendering.Load(TestData.PathOf("ui", "ovals.png"));

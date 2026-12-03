@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
 /// Input widget scenes (text boxes, combo boxes, check boxes, radio buttons, arrows) built with the C# widgets,
-/// against the same scenes built with the Java classes (tools/ui-reference/GalleryInputs.java), pixel for pixel.
-/// Scenes with a focused text box stop its blink timer and force the caret phase, as the Java side does.
+/// against the same scenes recorded from the original applet (tools/ui-reference/GalleryInputs.java), pixel for
+/// pixel. Scenes with a focused text box stop its blink timer and force the caret phase, as the recording side does.
 /// </summary>
 public class GalleryInputsTests(ITestOutputHelper output)
 {
@@ -44,7 +45,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
         // blank-scene guard (more than 3 colours).
         if (scene is "inputs_typed" or "inputs_focused" or "inputs_caret" or "inputs_scrolled")
         {
-            container.SetBackColor(new JColor(0x88aeb2));
+            container.SetBackColor(new RgbColor(0x88aeb2));
         }
 
         switch (scene)
@@ -60,8 +61,8 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 Row(container, off, 2);
 
                 var colored = new YahooTextBox(timerEngine, "Yellow box", 100);
-                colored.SetBackColor(new JColor(0xffffcc));
-                colored.SetForeColor(new JColor(0x000080));
+                colored.SetBackColor(new RgbColor(0xffffcc));
+                colored.SetForeColor(new RgbColor(0x000080));
                 Row(container, colored, 3);
 
                 Row(container, new YahooTextBox(timerEngine, LongText, 120), 4);
@@ -69,7 +70,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
 
                 var say = new YahooControl();
                 var sayLabel = new YahooLabel("Say:");
-                sayLabel.SetBackColor(new JColor(0xccccff));
+                sayLabel.SetBackColor(new RgbColor(0xccccff));
                 say.Add(sayLabel, 1, 1, 0, 0);
                 say.Add(new YahooTextBox(timerEngine, 200), 1, 1, 1, 0, false);
                 Row(container, say, 6);
@@ -124,7 +125,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 Row(container, ghost, 2);
 
                 var colored = new YahooComboBox(timerEngine);
-                colored.SetColors(JColor.Black, new JColor(0x999966), new JColor(0xcccc99), JColor.Black, JColor.White, JColor.DarkGray);
+                colored.SetColors(RgbColor.Black, new RgbColor(0x999966), new RgbColor(0xcccc99), RgbColor.Black, RgbColor.White, RgbColor.DarkGray);
                 colored.AddItem("Classic");
                 colored.AddItem("Aqua");
                 Row(container, colored, 3);
@@ -165,7 +166,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 Row(container, _widgets[2], 4);
 
                 var colored = new YahooCheckBox("Ignore", null, true);
-                colored.SetBackColor(new JColor(0x88aeb2));
+                colored.SetBackColor(new RgbColor(0x88aeb2));
                 Row(container, colored, 5);
 
                 break;
@@ -193,7 +194,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
             case "inputs_arrows":
             {
                 var strip = new YahooControl();
-                strip.SetBackColor(new JColor(0x2d6d2b));
+                strip.SetBackColor(new RgbColor(0x2d6d2b));
 
                 for (var direction = 0; direction < 4; direction++)
                 {
@@ -203,7 +204,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 }
 
                 var aim = new ArrowControl(2, 10, 20);
-                aim.SetForeColor(JColor.Red);
+                aim.SetForeColor(RgbColor.Red);
                 aim.SetVisible(true);
                 strip.Add(aim, 10, 0, 0, 1, 1, 4, 0, 4, 4, 4, 0);
                 strip.Add(new ArrowControl(1, 14, 20), 10, 0, 0, 1, 1, 5, 0, 4, 4, 4, 4);
@@ -223,27 +224,27 @@ public class GalleryInputsTests(ITestOutputHelper output)
 
     internal static void Click(Headless headless, YahooComponent comp, int offsetX, int offsetY)
     {
-        headless.Send(JEvent.MouseDown, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
-        headless.Send(JEvent.MouseUp, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
+        headless.Send(MouseEventKind.Down, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
+        headless.Send(MouseEventKind.Up, WorldLeft(headless, comp) + offsetX, WorldTop(headless, comp) + offsetY);
     }
 
     internal static void Type(Headless headless, string text)
     {
         foreach (var character in text)
         {
-            headless.Send(JEvent.KeyPress, 0, 0, character);
+            headless.Send(KeyEventKind.Press, character);
         }
     }
 
-    internal static void Key(Headless headless, int key, int modifiers, int times)
+    internal static void Key(Headless headless, KeyCode key, ModifierKeys modifiers, int times)
     {
         for (var i = 0; i < times; i++)
         {
-            headless.Send(JEvent.KeyAction, 0, 0, key, modifiers);
+            headless.Send(KeyEventKind.ActionPress, key, modifiers);
         }
     }
 
-    internal static void FocusCanvas(Headless headless) => headless.Container.DispatchEvent(new JEvent(headless.Container, JEvent.GotFocus, null));
+    internal static void FocusCanvas(Headless headless) => headless.Container.DispatchEvent(new FocusEvent(headless.Container, gained: true));
 
     /// <summary>Stops the box's blink timer and forces the caret phase (as GalleryInputs.freeze does).</summary>
     private static void Freeze(YahooComponent box, bool on)
@@ -265,8 +266,8 @@ public class GalleryInputsTests(ITestOutputHelper output)
 
                 Click(headless, _widgets[0], 5, 5);
                 Type(headless, "Hi th´ere!!");
-                headless.Send(JEvent.KeyPress, 0, 0, JEvent.BackSpace);
-                Key(headless, JEvent.Left, 0, 2);
+                headless.Send(KeyEventKind.Press, KeyCode.BackSpace);
+                Key(headless, KeyCode.Left, 0, 2);
                 Type(headless, "~n");
 
                 Freeze(_widgets[0], true);
@@ -276,18 +277,19 @@ public class GalleryInputsTests(ITestOutputHelper output)
             {
                 FocusCanvas(headless);
                 Click(headless, _widgets[2], 5, 5);
-                Key(headless, JEvent.End, 0, 1);
-                Key(headless, JEvent.Home, JEvent.ShiftMask, 1);
+                Key(headless, KeyCode.End, 0, 1);
+                Key(headless, KeyCode.Home, ModifierKeys.Shift, 1);
 
                 Click(headless, _widgets[0], 5, 5);
-                Key(headless, JEvent.End, 0, 1);
-                Key(headless, JEvent.Left, JEvent.ShiftMask, 4);
+                Key(headless, KeyCode.End, 0, 1);
+                Key(headless, KeyCode.Left, ModifierKeys.Shift, 4);
 
-                int x = WorldLeft(headless, _widgets[1]), y = WorldTop(headless, _widgets[1]) + 5;
-                headless.Send(JEvent.MouseDown, x + 12, y);
-                headless.Send(JEvent.MouseDrag, x + 40, y);
-                headless.Send(JEvent.MouseDrag, x + 70, y);
-                headless.Send(JEvent.MouseUp, x + 70, y);
+                var x = WorldLeft(headless, _widgets[1]);
+                var y = WorldTop(headless, _widgets[1]) + 5;
+                headless.Send(MouseEventKind.Down, x + 12, y);
+                headless.Send(MouseEventKind.Drag, x + 40, y);
+                headless.Send(MouseEventKind.Drag, x + 70, y);
+                headless.Send(MouseEventKind.Up, x + 70, y);
 
                 Freeze(_widgets[1], true);
 
@@ -309,9 +311,9 @@ public class GalleryInputsTests(ITestOutputHelper output)
             case "inputs_scrolled":
                 FocusCanvas(headless);
                 Click(headless, _widgets[1], 5, 5);
-                Key(headless, JEvent.End, 0, 1);
+                Key(headless, KeyCode.End, 0, 1);
                 Type(headless, " more");
-                Key(headless, JEvent.Left, 0, 40);
+                Key(headless, KeyCode.Left, 0, 40);
                 Freeze(_widgets[1], true);
                 break;
 
@@ -320,7 +322,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 var combo = (YahooComboBox)_widgets[0];
                 Click(headless, combo.ArrowButton, 7, 7);
                 YahooComponent list = combo.DropDown!;
-                headless.Send(JEvent.MouseMove, WorldLeft(headless, list) + 20, WorldTop(headless, list) + 20);
+                headless.Send(MouseEventKind.Move, WorldLeft(headless, list) + 20, WorldTop(headless, list) + 20);
 
                 break;
             }
@@ -329,25 +331,25 @@ public class GalleryInputsTests(ITestOutputHelper output)
                 var combo = (YahooComboBox)_widgets[0];
                 Click(headless, combo.ArrowButton, 7, 7);
                 YahooComponent list = combo.DropDown!;
-                var bar = WorldLeft(headless, list) + list.GetWidth() - 6;
+                var bar = WorldLeft(headless, list) + list.Width - 6;
                 var top = WorldTop(headless, list);
-                headless.Send(JEvent.MouseDown, bar, top + 100);
-                headless.Send(JEvent.MouseDrag, bar, top + 130);
-                headless.Send(JEvent.MouseUp, bar, top + 130);
-                headless.Send(JEvent.MouseMove, WorldLeft(headless, list) + 20, top + 50);
+                headless.Send(MouseEventKind.Down, bar, top + 100);
+                headless.Send(MouseEventKind.Drag, bar, top + 130);
+                headless.Send(MouseEventKind.Up, bar, top + 130);
+                headless.Send(MouseEventKind.Move, WorldLeft(headless, list) + 20, top + 50);
 
                 break;
             }
             case "inputs_checks":
                 Click(headless, _widgets[0], 5, 5);
                 Click(headless, _widgets[1], 30, 5);
-                headless.Send(JEvent.MouseDown, WorldLeft(headless, _widgets[2]) + 5, WorldTop(headless, _widgets[2]) + 5);
+                headless.Send(MouseEventKind.Down, WorldLeft(headless, _widgets[2]) + 5, WorldTop(headless, _widgets[2]) + 5);
                 break;
 
             case "inputs_radios":
                 Click(headless, _widgets[0], 5, 5);
                 Click(headless, _widgets[0], 5, 5);
-                headless.Send(JEvent.MouseDown, WorldLeft(headless, _widgets[1]) + 5, WorldTop(headless, _widgets[1]) + 5);
+                headless.Send(MouseEventKind.Down, WorldLeft(headless, _widgets[1]) + 5, WorldTop(headless, _widgets[1]) + 5);
                 break;
         }
 
@@ -367,10 +369,10 @@ public class GalleryInputsTests(ITestOutputHelper output)
     [InlineData("inputs_checks")]
     [InlineData("inputs_radios")]
     [InlineData("inputs_arrows")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
-        Assert.True(ColourCount(expected) > 3, "the Java scene is blank");
+        Assert.True(ColourCount(expected) > 3, "the baseline scene is blank");
 
         using var headless = new Headless();
         Build(scene, headless.Container, headless.Processor.Timers);
@@ -378,7 +380,7 @@ public class GalleryInputsTests(ITestOutputHelper output)
         Act(scene, headless);
 
         using var actual = headless.Snapshot();
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 

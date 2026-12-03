@@ -13,8 +13,8 @@ public sealed record StrikeInfo(int Turn, int Index, YIPoint CueTip, YIPoint Eng
     /// <summary>Aim direction in degrees (0 = towards +x on the table, 90 = towards +y, i.e. down the screen).</summary>
     public double AngleDegrees(PoolBall ball)
     {
-        var deltaX = ball.X - (double)CueTip.X;
-        var deltaY = ball.Y - (double)CueTip.Y;
+        var deltaX = ball.X.Raw - (double)CueTip.X.Raw;
+        var deltaY = ball.Y.Raw - (double)CueTip.Y.Raw;
         var degrees = Math.Atan2(deltaY, deltaX) * 180 / Math.PI;
 
         return degrees < 0 ? degrees + 360 : degrees;
@@ -23,9 +23,9 @@ public sealed record StrikeInfo(int Turn, int Index, YIPoint CueTip, YIPoint Eng
     /// <summary>Power: the tip's distance from the ball's centre beyond the ball's radius, in pixels.</summary>
     public double Power(PoolBall ball)
     {
-        var deltaX = (ball.X - (double)CueTip.X) / PoolMath.One;
-        var deltaY = (ball.Y - (double)CueTip.Y) / PoolMath.One;
+        var deltaX = ball.X.ToDouble() - CueTip.X.ToDouble();
+        var deltaY = ball.Y.ToDouble() - CueTip.Y.ToDouble();
 
-        return Math.Sqrt(deltaX * deltaX + deltaY * deltaY) - ball.Radius / (double)PoolMath.One;
+        return Math.Sqrt(deltaX * deltaX + deltaY * deltaY) - ball.Radius.ToDouble();
     }
 }

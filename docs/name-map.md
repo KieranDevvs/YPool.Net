@@ -1,13 +1,13 @@
 # Java → C# name map
 
-The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, `Kv`, `zf`). The C# port renames them and keeps the logic line for line. This table maps each renamed type and member back to its Java original; names that didn't change aren't listed. XML doc comments in the C# also give the Java name. The code-style clean-up (October 2026) renamed more C# names to full words; `tools/CodeStyle/renames.tsv` lists each of those renames (old → new), and this map uses the new names.
+The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, `Kv`, `zf`). The C# port renames them and keeps the logic line for line. This table maps each renamed type and member back to its Java original; names that didn't change aren't listed. The original name of each member is in [java-names.md](java-names.md) (the code's comments no longer give them). The code-style clean-up (October 2026) renamed more C# names to full words; `tools/CodeStyle/renames.tsv` lists each of those renames (old → new), and this map uses the new names.
 
 ## Types
 
 | Java | C# | Notes |
 |---|---|---|
 | `common.po.Pool` | `YPool.Common.Pool.PoolGame` | renamed to avoid clashing with the namespace |
-| `common.po.PoolMath` / `PoolMath2` | `PoolMath` / `PoolMath64` | |
+| `common.po.PoolMath` / `PoolMath2` | `PoolMath` | the 16.16 and 64-bit maths are the `Numerics.Fixed` / `Fixed64` operators |
 | `common.po.PoolPocket` | `LineSegment` | it is a line segment, not a pocket |
 | `common.po.Slot` | `Pocket` | |
 | `common.po.PoolConsts` | `PoolLayout` | |
@@ -22,11 +22,27 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `common.yutils.Game` / `GameHandler` | `Games.Game` / `IGameHandler` | |
 | `common.utils.Buffer` | `Games.IntBuffer` | |
 | `common.utils.ByteArrayData` | `Games.ByteArrayData` | |
-| `common.yutils.Translater` | `Protocol.Keystream` | |
-| `common.io.YData` | `Java.IJavaSerializable` | |
-| `java.util.Random` | `Java.JavaRandom` | bit-exact port |
-| `DataInputStream` / `DataOutputStream` | `Java.JavaDataReader` / `JavaDataWriter` | modified UTF-8 in `ModifiedUtf8` |
+| `common.yutils.Translater` | (gone with the legacy protocol; `LegacyKeystream` in the tests decodes the recordings) | |
+| `common.io.YData` | `Protocol.Wire.IWireSerializable` | |
+| `java.util.Random` | `Numerics.Lcg48Random` | bit-exact port (same 48-bit LCG sequence) |
+| `DataInputStream` / `DataOutputStream` | `Protocol.Wire.JavaDataReader` / `JavaDataWriter` (`readUTF`/`writeUTF` are `ReadString`/`WriteString`), for stored data; the game protocol uses `WireReader` / `WireWriter` | modified UTF-8 in `JavaModifiedUtf8` |
+| `Math.abs`, `/`, `Math.round` (Java integer and rounding semantics) | `Numerics.WrappingMath` (`Abs`, `Divide`, `Rem`, `RoundHalfUp`) | `Math.rint` is `Math.Round` |
 | statics of `PoolBall`, `PoolEngine`, `PoolSetup`, `Obstacle` | `PoolContext` | see divergences |
+| `java.awt.Event` (one class, an int `id`) | `Client.Toolkit.Input.UiEvent` and its typed events: `MouseEvent` (`MouseEventKind`), `KeyEvent` (`KeyEventKind`), `ActionEvent`, `ListSelectEvent`, `FocusEvent`, `WindowCloseEvent`, `DragDropEvent`, `ScrollEvent` | ids map to types/kinds: `MOUSE_DOWN`… → `MouseEventKind`, `KEY_PRESS`/`KEY_ACTION` → `KeyEventKind.Press`/`ActionPress`, `ACTION_EVENT` → `ActionEvent`, `LIST_SELECT` → `ListSelectEvent`, `GOT_FOCUS`/`LOST_FOCUS` → `FocusEvent.Gained`, `WINDOW_DESTROY` → `WindowCloseEvent`, the toolkit's 605 → `ScrollEvent`, its drop → `DragDropEvent` |
+| `Event.SHIFT_MASK`… / `Event.HOME`… | `Input.ModifierKeys` (flags) / `Input.Keys` | `Event.arg` is `ActionEvent.Argument` (the drag image is `MouseEvent.DraggedImage`, the cue's pull length `ActionEvent.Amount`); `Event.when` is `Timestamp` |
+| `java.awt.Color`, `Font`, `FontMetrics`, `Graphics`, `Image`, `Polygon`, `Rectangle` | `Client.Drawing.RgbColor`, `Font`, `FontMetrics`, `Graphics`, `PixelImage`, `Polygon`, `PixelRectangle` | the ports' namespace was `Awt`; Java2D's path filler is `PathRenderer` |
+| `java.awt.Component` (the applet's and windows' event handling) | `Toolkit.EventOwner` | |
+| `Font.PLAIN`/`BOLD`/`ITALIC` | `Drawing.FontStyle` (flags) | |
+| the label's alignment and the scroll bar's orientation ints | `Toolkit.TextAlignment`, `Toolkit.ScrollBarOrientation` | |
+| the aim's marker style ints | `Pool.AimMarkerStyle` | |
+| `PoolBall.type`, `Pool.m_type0`/`m_type1` (0, 0x400, 0x800) | `PoolBall.Group`, `PoolGame.Group0`/`Group1`: `Pool.BallGroup` (`None`, `Solids`, `Stripes`) | `selectType` is `SelectGroup`, `selectMyType` `SelectMyGroup` |
+| `Pool.m_currentState` (0, 1, 2, 3) | `PoolGame.Phase`: `Pool.GamePhase` (`Aiming`, `Moving`, `Reserved`, `ChoosingGroup`) | |
+| `Setup.getState()` (0, 1, 2) | `ISetup.JudgeShot()`: `Pool.RulesVerdict` (`Continue`, `GameOver`, `ChooseGroup`) | |
+| the handler's position kinds (0–3) and collision kinds (0–4) | `Pool.BallPositionKind`, `Pool.CollisionKind` | |
+| the game-over bytes (1 win, 2 loss) | `Games.SeatResult` | the wire and the game log keep the numbers |
+| `getX()`/`setX(…)`, `isX()` accessor methods | properties `X`, `IsX` | the converted ones are listed in `tools/CodeStyle/properties.tsv`; accessors that compute stay methods |
+| `PoolSetup.getProperty("SLOTS")` and the other string keys | `PoolContext.Geometry` members (`Pockets`, `Obstacles`, `PlayArea`…); `INIT_TIME_PER_MOVE` is `PoolGame.InitialTimePerMove` | |
+| `String.trim` (Java's) | `Room.TextTrimming.Trim` | trims everything up to U+0020 |
 
 ## Fields
 
@@ -74,7 +90,7 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | Java | C# |
 |---|---|
 | `server.net.YahooServer` / `YahooPoolServer` | `Rooms.Lobby` (rooms, profiles, logins, physics tick) and `GameServerService` (listener) |
-| `server.net.YahooServerConnection` / `YahooSocket` / `server.io.*` streams | `Net.LegacyConnection` (handshake, keystreams, frames); each open room is a `PortLink : IClientLink` |
+| `server.net.YahooServerConnection` / `YahooSocket` / `server.io.*` streams | `Net.GameConnection` (the game protocol's handshake and frames; `docs/protocol.md`); each open room is a `PortLink : IClientLink` |
 | `server.io.YahooConnectionId` | `Rooms.ClientSession` |
 | `server.yutils.YahooRoom` / `server.po.YahooPoolRoom` | `Rooms.Room` |
 | `server.yutils.YahooTable` | `Rooms.Table` |
@@ -106,7 +122,7 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `y.utils.YahooStringLookuper` + `y/po/*.ldict` | `Text.ClientStrings` (embedded resources) |
 | `AbstractYahooApplet.processAppletLoginResponse` and the login/register dialogs' posts | `Accounts.AccountClient` |
 | `Pool` / `PoolGame` (client copy) | `YPool.Common.Pool.PoolGame`, one per table, with `PoolTableClient` as its `IPoolHandler` |
-| `java.util.Hashtable` iteration order | `YPool.Common.Java.JavaHashtable` (moved here from the server; both use it) |
+| `java.util.Hashtable` iteration order | `YPool.Common.Protocol.Wire.WirePropertyOrder` (both client and server use it) |
 
 ## Database (MySQL → PostgreSQL / SQL Server / SQLite)
 

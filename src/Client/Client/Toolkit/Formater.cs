@@ -1,6 +1,6 @@
 namespace YPool.Client.Toolkit;
 
-/// <summary><c>y.utils.Formater</c> (sic): number formatting for pings and clocks.</summary>
+/// <summary>Number formatting for pings and clocks.</summary>
 public static class Formater
 {
     /// <summary>value / digits with two decimals (e.g. 1234, 1000 → "1.23").</summary>

@@ -1,17 +1,18 @@
 using System;
 using System.Linq;
-using YPool.Client.Awt;
 using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>AppletLoginDialog</c>: sign in, register or change password. Java showed a native AWT dialog; this is a
+/// Sign in, register or change password. The original showed a native dialog; this is a
 /// toolkit dialog over the room, styled like the room's other dialogs (Game Options, the yes/no questions): grey,
 /// a navy title bar, the toolkit's radio buttons, text boxes and buttons. The fields not used by the chosen form
-/// keep their space, as Java's grid did, so the dialog doesn't change size.
+/// keep their space, as the original's grid did, so the dialog doesn't change size.
 /// </summary>
 public sealed class LoginDialog : YahooDialog, ILoginView
 {
@@ -59,8 +60,8 @@ public sealed class LoginDialog : YahooDialog, ILoginView
         Add(RegisterChoice, 17, 0, 0, 2, 1, 0, 2);
         Add(ChangePasswordChoice, 17, 0, 0, 2, 1, 0, 3);
 
-        _message = new YahooLabel("", YahooLabel.AlignLeft, MessageWidth);
-        _message.SetFont(0, JFont.Bold, 12);
+        _message = new YahooLabel("", TextAlignment.Left, MessageWidth);
+        _message.SetFont(0, FontStyle.Bold, 12);
         Add(_message, 17, 0, 0, 2, 1, 0, 4);
 
         // Each label, and the primary button, is as wide as its longest caption in any form, so switching forms
@@ -73,7 +74,7 @@ public sealed class LoginDialog : YahooDialog, ILoginView
 
         for (var i = 0; i < FieldCount; i++)
         {
-            _labels[i] = new YahooLabel("", YahooLabel.AlignLeft, labelWidth);
+            _labels[i] = new YahooLabel("", TextAlignment.Left, labelWidth);
             _fields[i] = new YahooTextBox(timers, FieldWidth);
             var row = new YahooControl(0);
             row.Add(_labels[i], 17, 0, 1, 1, 1, 0, 0);
@@ -91,7 +92,7 @@ public sealed class LoginDialog : YahooDialog, ILoginView
         var buttonWidth = Widest(
             ControlText("enter_room", "Enter Room"), ControlText("create_account", "Create Account"),
             ControlText("update_password", "Update Password"));
-        _primaryCaption = new YahooLabel("", YahooLabel.AlignCenter, buttonWidth);
+        _primaryCaption = new YahooLabel("", TextAlignment.Center, buttonWidth);
         PrimaryButton = new YahooButton(_primaryCaption);
         CancelButton = new YahooButton(ControlText("cancel", "Cancel"));
         var buttons = new YahooControl(1);
@@ -203,8 +204,10 @@ public sealed class LoginDialog : YahooDialog, ILoginView
         }
     }
 
-    public override bool OnActionEvent(JEvent uiEvent, object? argument)
+    public override bool OnActionEvent(ActionEvent uiEvent)
     {
+        var argument = uiEvent.Argument;
+
         if (uiEvent.Target == PrimaryButton || _fields.Any(field => field == uiEvent.Target))
         {
             if (PrimaryButton.IsEnabled)
@@ -244,7 +247,7 @@ public sealed class LoginDialog : YahooDialog, ILoginView
             return true;
         }
 
-        return base.OnActionEvent(uiEvent, argument);
+        return base.OnActionEvent(uiEvent);
     }
 
     /// <summary>The preferred width of a label showing the longest of <paramref name="captions"/>.</summary>

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Xunit;
 using YPool.Client.Core.Room;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Core.Tests;
@@ -27,7 +28,8 @@ public class ShotRecorderTests
         var alice = _server.Connect("alice", options: new ClientOptions { NextRandom = _ => 0, ShotRecorder = aliceShots });
         var bob = _server.Connect("bob", options: new ClientOptions { NextRandom = _ => 0, ShotRecorder = bobShots });
 
-        PoolTableClient? aliceTable = null, bobTable = null;
+        PoolTableClient? aliceTable = null;
+        PoolTableClient? bobTable = null;
         alice.Room.JoinedTable += tableClient => aliceTable = tableClient;
         bob.Room.JoinedTable += tableClient => bobTable = tableClient;
 
@@ -52,14 +54,15 @@ public class ShotRecorderTests
         var table = players.Shooter;
         var cue = table.Pool.GetBall(0);
         var target = table.Pool.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X - (long)cue.X, deltaY = target.Y - (long)cue.Y;
-        var pull = PoolMath.IntToFixed(power) / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
-        var cueTip = new YIPoint((int)(cue.X - deltaX * pull), (int)(cue.Y - deltaY * pull));
+        var deltaX = target.X.Raw - (long)cue.X.Raw;
+        var deltaY = target.Y.Raw - (long)cue.Y.Raw;
+        var pull = Fixed.FromInt(power).Raw / Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
+        var cueTip = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
 
         var turnNumber = table.Pool.TurnNumber;
-        Assert.True(table.Strike(new ShotRequest(0, cueTip, new YIPoint(0, 0), new YIPoint(0, 0), -1, power)));
+        Assert.True(table.Strike(new ShotRequest(0, cueTip, new YIPoint(), new YIPoint(), -1, power)));
         _server.RunUntil(() => players.AliceTable.Pool.TurnNumber > turnNumber && players.BobTable.Pool.TurnNumber > turnNumber
-            && players.AliceTable.Pool.CurrentState == 0 && players.BobTable.Pool.CurrentState == 0
+            && players.AliceTable.Pool.Phase == GamePhase.Aiming && players.BobTable.Pool.Phase == GamePhase.Aiming
             && (players.AliceShots.Captures.Count == 0 || players.AliceShots.Captures[^1].Server is not null)
             && players.BobShots.Captures[^1].Server is not null, 60_000);
     }
@@ -147,7 +150,8 @@ public class ShotRecorderTests
 
         for (var i = 0; i < read.Count; i++)
         {
-            ShotCapture original = captures[i], readBack = read[i];
+            var original = captures[i];
+            var readBack = read[i];
             Assert.Equal(original.Number, readBack.Number);
             Assert.Equal(original.Shooter, readBack.Shooter);
             Assert.Equal(original.Mine, readBack.Mine);
@@ -196,7 +200,9 @@ public class ShotRecorderTests
         Shoot(players);
         var first = players.AliceShots.Captures[0];
         var firstReplay = first.Replay(false);
-        Assert.Contains(firstReplay.Events, replayEvent => replayEvent.Ball == 3 && replayEvent.What.StartsWith("shift from intersect", StringComparison.Ordinal));
+        // Separated as the table settled: nudged apart (docs/divergences.md row 56), or pushed clear as before.
+        Assert.Contains(firstReplay.Events, replayEvent => replayEvent.Ball == 3
+            && (replayEvent.What == "nudged apart" || replayEvent.What.StartsWith("shift from intersect", StringComparison.Ordinal)));
         Shoot(players, 100);
 
         foreach (var capture in players.AliceShots.Captures.Concat(players.BobShots.Captures))

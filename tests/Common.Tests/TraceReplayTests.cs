@@ -4,13 +4,14 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Xunit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 using static YPool.Common.Tests.TestData;
 
 namespace YPool.Common.Tests;
 
 /// <summary>
-/// Replays every golden trace recorded from the Java physics (baselines/physics/po) against the C# port
+/// Replays every golden trace recorded from the original physics (baselines/physics/po) against the C# port
 /// and requires a bit-for-bit match: per-tick state CRC (positions, velocities, spins and the hidden
 /// vector caches), periodic full snapshots, and the rules outcome after every shot.
 /// </summary>
@@ -33,30 +34,31 @@ public class TraceReplayTests
 
     [Theory]
     [MemberData(nameof(Traces))]
-    public void ReplayMatchesJava(string file) => Replay(file, restore: false);
+    public void ReplayMatchesBaseline(string file) => Replay(file, restore: false);
 
     /// <summary>
     /// The same replay, but before every shot and every 23 ticks during a shot the game is captured with
     /// <see cref="PoolSnapshot"/> and the run continues in a brand-new game restored from it. Every later tick must
-    /// still match Java bit for bit, so the snapshot holds everything the physics depends on.
+    /// still match the original bit for bit, so the snapshot holds everything the physics depends on.
     /// </summary>
     [Theory]
     [MemberData(nameof(Traces))]
-    public void ReplayMatchesJavaThroughSnapshots(string file) => Replay(file, restore: true);
+    public void ReplayMatchesBaselineThroughSnapshots(string file) => Replay(file, restore: true);
 
     /// <summary>
     /// <see cref="ShotReplay"/> (what the shot recorder uses): from the state captured before each strike, the replay
-    /// must stop on the same tick as Java with the same final state, caches included.
+    /// must stop on the same tick as the original with the same final state, caches included.
     /// </summary>
     [Theory]
     [MemberData(nameof(Traces))]
-    public void ShotReplayFromCapturedStateMatchesJava(string file)
+    public void ShotReplayFromCapturedStateMatchesBaseline(string file)
     {
         var sim = new PoolSim();
         var jumps = new List<string>();
         string? game = null;
         ShotReplay? replay = null;
-        int shots = 0, lineNo = 0;
+        var shots = 0;
+        var lineNo = 0;
 
         foreach (var line in ReadLines(PathOf("physics", "po", file)))
         {
@@ -75,14 +77,14 @@ public class TraceReplayTests
                     sim.NewGame(game!);
                     break;
                 case "select":
-                    sim.Pool.SelectType(sim.Pool.Turn, 1024);
+                    sim.Pool.SelectGroup(sim.Pool.Turn, BallGroup.Solids);
                     break;
                 case "place":
                 {
                     var fields = Fields(rest);
                     sim.Pool.DoUpdatePlacedBall(sim.Pool.Turn, int.Parse(fields["index"], CultureInfo.InvariantCulture),
-                        PoolMath.FloatToFixed((float)double.Parse(fields["x"], CultureInfo.InvariantCulture)),
-                        PoolMath.FloatToFixed((float)double.Parse(fields["y"], CultureInfo.InvariantCulture)));
+                        Fixed.FromFloat((float)double.Parse(fields["x"], CultureInfo.InvariantCulture)),
+                        Fixed.FromFloat((float)double.Parse(fields["y"], CultureInfo.InvariantCulture)));
 
                     break;
                 }
@@ -93,7 +95,7 @@ public class TraceReplayTests
                     YIPoint ReadPoint(string key)
                     {
                         var xy = fields[key].Split(',');
-                        return new YIPoint(Hex32(xy[0]), Hex32(xy[1]));
+                        return new YIPoint(Fixed.FromRaw(Hex32(xy[0])), Fixed.FromRaw(Hex32(xy[1])));
                     }
 
                     var strike = new StrikeInfo(int.Parse(fields["turn"], CultureInfo.InvariantCulture), int.Parse(fields["index"], CultureInfo.InvariantCulture),
@@ -140,13 +142,13 @@ public class TraceReplayTests
 
         Assert.True(shots > 0);
         // On real shots the jump check never fires: the engine's own fix-ups are reported by name instead (the
-        // Java-recorded shots include three "shift from intersect" moves, one of 12 px in 8ball_game_fuzz_b shot 46).
+        // recorded shots include three "shift from intersect" moves, one of 12 px in 8ball_game_fuzz_b shot 46).
         Assert.True(jumps.Count == 0, string.Join("\n", jumps.Take(10)));
     }
 
-    private static void Replay(string file, bool restore)
+    internal static void Replay(string file, bool restore, PoolSim? simulation = null)
     {
-        var sim = new PoolSim();
+        var sim = simulation ?? new PoolSim();
         var restores = 0;
 
         void Restore()
@@ -157,7 +159,10 @@ public class TraceReplayTests
 
         string? game = null;
         string? lastGoodSnap = null;
-        int ticks = 0, totalTicks = 0, shots = 0, lineNo = 0;
+        var ticks = 0;
+        var totalTicks = 0;
+        var shots = 0;
+        var lineNo = 0;
 
         foreach (var line in ReadLines(PathOf("physics", "po", file)))
         {
@@ -196,7 +201,7 @@ public class TraceReplayTests
                     break;
                 case "select":
                 {
-                    var ok = sim.Pool.SelectType(sim.Pool.Turn, 1024);
+                    var ok = sim.Pool.SelectGroup(sim.Pool.Turn, BallGroup.Solids);
                     Assert.Equal(rest.EndsWith("ok=true", StringComparison.Ordinal), ok);
 
                     break;
@@ -205,8 +210,8 @@ public class TraceReplayTests
                 {
                     var fields = Fields(rest);
                     var index = int.Parse(fields["index"], CultureInfo.InvariantCulture);
-                    var x = PoolMath.FloatToFixed((float)double.Parse(fields["x"], CultureInfo.InvariantCulture));
-                    var y = PoolMath.FloatToFixed((float)double.Parse(fields["y"], CultureInfo.InvariantCulture));
+                    var x = Fixed.FromFloat((float)double.Parse(fields["x"], CultureInfo.InvariantCulture));
+                    var y = Fixed.FromFloat((float)double.Parse(fields["y"], CultureInfo.InvariantCulture));
                     Assert.True(sim.Pool.DoUpdatePlacedBall(sim.Pool.Turn, index, x, y), $"{file}:{lineNo} placement rejected");
 
                     break;
@@ -220,7 +225,7 @@ public class TraceReplayTests
                     YIPoint ReadPoint(string key)
                     {
                         var xy = fields[key].Split(',');
-                        return new YIPoint(Hex32(xy[0]), Hex32(xy[1]));
+                        return new YIPoint(Fixed.FromRaw(Hex32(xy[0])), Fixed.FromRaw(Hex32(xy[1])));
                     }
 
                     if (restore)

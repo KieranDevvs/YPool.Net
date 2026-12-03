@@ -12,10 +12,11 @@ The scripts that regenerate them need the legacy Java repo (`ygames`, with
 |---|---|
 | `java-harness/` | Java tool that drives the legacy physics and writes the traces |
 | `physics/po/` | Golden traces for Pool (`common.po`, 16.16 fixed point): 24 scenarios, 303 shots, 54,901 ticks |
-| `capture/` | Recording TCP proxy and applet pages for capturing real client/server sessions |
-| `protocol/` | Captured sessions (`.ycap`). `pool_session_20261025_001243.ycap` is the reference session; `*.frames.txt` is its decode by the Python decoder. |
+| `physics/server-physics.txt` | Not from the Java code: digests of the C# physics in the server's own configuration (`ServerPhysicsTests`), 2,800 made-up shots and the ticks between them, every tick's state and caches included. Pins the physics while it is optimised; `tools/YPool.PhysicsBench` times the same shots. |
+| `protocol/` | Captured sessions (`.ycap`), in the original protocol. `pool_session_20261025_001243.ycap` is the reference session; `*.frames.txt` is its decode by the (since retired) Python decoder. The tests translate them to the game protocol's messages and replay them (`CaptureReplayTests`, `ClientReplayTests`). |
+| `protocol/transcripts/` | Not from the Java code: what seven scripted multi-player sessions on the C# server and clients look like to the players (every event, its timing, the final state, the database's writes), recorded on the original protocol before it was replaced. `ProtocolScenarioTests` checks the game protocol reproduces them exactly; `YPOOL_UPDATE_TRANSCRIPTS=1` rewrites them (only for an intended change). |
 | `java-compat/golden.txt` | Values from the Java runtime for the compatibility primitives and serialised game state (`harness.CompatGolden`) |
-| `shots/` | Shot recorder exports kept as regression data (not from the Java code). `ypool-shots-teleport-repro.json` is the reproduction of the settle-timing desync (divergences row 39), recorded before the fix and before the code-style renames; `ShotCaptureCompatibilityTests` checks it still loads and replays the same. |
+| `shots/` | Shot recorder exports kept as regression data (not from the Java code). `ypool-shots-teleport-repro.json` is the reproduction of the settle-timing desync (divergences row 39), recorded before the fix and before the code-style renames; `ShotCaptureCompatibilityTests` checks it still loads and replays (as the current physics plays it). `ypool-shots-pass-through-repro.json` is a training shot in which ball 15 slid through ball 2 (divergences row 44); `BallPassThroughTests` replays it. `ypool-shots-rail-repro.json` has two training shots where the server's result arrived before the client's pocketed ball reached the rail (divergences row 45); `RailTests` plays them. |
 
 Pool2 (`common.po2`) is out of scope for now. `Po2Sim` is kept so it can be revisited.
 Run with `VARIANTS="po po2"` (sh) or `-Variants po,po2` (ps1). See "Findings" for why it is parked.
@@ -148,32 +149,11 @@ then for each of vel, wX, h: `int cos, int sin, int abs(e), byte flags`, then
 
 ## Protocol capture
 
-There is no MySQL in the cloud workspace, so sessions are captured on a working
-local stack (Tomcat 9 + MySQL 8, as in `README_restored.md`):
-
-Start Tomcat and MySQL as usual, then double-click `capture\start_capture.cmd`. It:
-- finds appletviewer (JDK 8) and a Java 11+ runtime
-- finds the legacy repo and checks that its `newyahoo\client.jar` exists and port 11998 is listening
-- starts the recording proxy and two clients (`marsh8472` and `player2`)
-- lists the actions to play through
-- writes `protocol\pool_session_<timestamp>.ycap` when both windows close
-
-To do it by hand:
-
-```bat
-cd baselines\capture
-java CaptureProxy.java 21998 127.0.0.1 11998 ..\protocol\pool_session.ycap
-rem In another window, from the legacy repo's newyahoo folder (the applet loads its dictionaries from there):
-cd ..\..\..\ygames\newyahoo
-appletviewer -J-Djava.security.policy=..\ny\pool.policy ..\..\YPool.Net\baselines\capture\pool_capture.html
-appletviewer -J-Djava.security.policy=..\ny\pool.policy ..\..\YPool.Net\baselines\capture\pool_capture_player2.html
-```
-
-`pool_capture*.html` are `newyahoo/pool_test.html` with three changes: the port
-points at the proxy (21998), packet logging is on, and `codebase` is
-`../../../ygames/newyahoo/` (the legacy repo next to this one; the script
-rewrites it to wherever the legacy repo is).
-
+The sessions here were recorded through a TCP proxy between the original applet and the original Java server (or
+this server, when it still spoke the original protocol). That tooling went with the original protocol; the
+recordings stay, and the tests replay them by translating each message to the game protocol's
+(`tests/Server.Tests/Shared`: `LegacyFrameCodec` reads the frames, `LegacyCommands` and the client tests'
+`LegacyServerMessages` translate, `MessageText` compares by meaning).
 **`.ycap` format:**
 ```
 YCAP 1
@@ -183,7 +163,7 @@ conn <id> open t=<ms>
 <id> S>C t=<ms> <hex bytes>      server to client chunk
 conn <id> <dir> closed t=<ms>
 ```
-Chunks are raw TCP reads, not protocol messages. Phase 3/4 tests reassemble the
+Chunks are raw TCP reads, not protocol messages. The tests reassemble the
 stream and decode the `o`/`f`/`c`/`d`/`e` frames (`y.net.YahooSocket.processMessages`).
 
 ### Reference session: `protocol/pool_session_20261025_001243.ycap`
@@ -196,13 +176,9 @@ accounts (`capture1` and `capture2`) in room `beginner_lounge`. It covers:
 - about 10 strikes, with the cue and English updates between them
 - leaving the table and exiting
 
-It is 2 connections, about 22 KB and about 500 frames. Decode it with:
+It is 2 connections, about 22 KB and about 500 frames.
 
-```sh
-python baselines/capture/ycap_decode.py baselines/protocol/pool_session_20261025_001243.ycap [--hex]
-```
-
-**Transport findings (port these exactly; phase 3/4 tests replay this file):**
+**The original protocol, as recorded (what `LegacyFrameCodec` reads):**
 - **Handshake:**
   - The server sends `"YAHOO!"` and then `int32 k1, int32 k2` (`sendAlgorithm(decodeKey, encodeKey)`).
   - The client replies `'Y'`.
@@ -221,7 +197,7 @@ python baselines/capture/ycap_decode.py baselines/protocol/pool_session_20261025
   - Strikes are table command `0x82`, the low byte of `'\uFF82'` in `y.po.YahooPoolTable.strike`.
 - **Unknown rooms:** an `'o'` for a yport that isn't in `pool_rooms` gets no reply at all
   (`YahooServerConnection.handleOpen` just returns), so the client hangs on "Attempting to connect".
-  The C# server should send `'f'` instead, and record that in `docs/divergences.md`.
+  The C# server answers with a failure instead (`docs/divergences.md`, row 17).
 - **The client version is checked.** After login the server compares the SHA-256 of `client.jar`, which the
   client sends inside the agent string (`|rph-client-hash=`), with the copy published in the launcher folder.
 

@@ -1,32 +1,44 @@
 using System;
-using System.Buffers.Binary;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using YPool.Client.Core.Transport;
-using YPool.Common.Java;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Protocol;
 
 /// <summary>
-/// The client end of the legacy protocol (Java <c>y.net.YahooSocket</c> / <c>YahooConnectionThread</c>):
-/// handshake, the two XOR keystreams, and frames. Reading and writing run as async loops; received events are
-/// queued and taken by the owner with <see cref="TryTake"/> on its own (UI) thread, so nothing above this class
-/// ever runs concurrently.
+/// The client end of <see cref="GameProtocol"/>: the handshake, then frames. Reading and writing run as async loops;
+/// received events are queued and taken by the owner with <see cref="TryTake"/> on its own (UI) thread, so nothing
+/// above this class ever runs concurrently.
+/// <para>Outgoing frames are encoded straight into a buffer that the write loop swaps out and sends in one go, so a
+/// burst of messages costs one send and no allocations.</para>
 /// </summary>
 public sealed class ServerConnection : IAsyncDisposable
 {
+    private const int ReadBufferSize = 64 * 1024;
+
     private readonly ITransport _transport;
     private readonly ConcurrentQueue<ConnectionEvent> _inbox = new();
-    private readonly Channel<byte[]> _outbox = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _cancellation = new();
-    private Keystream _encoder = null!;
-    private Keystream _decoder = null!;
+
+    // Outgoing frames: written under the lock into _outgoing; the write loop swaps it with _sending.
+    private readonly Lock _outgoingLock = new();
+
+    private readonly Channel<bool> _outgoingSignal = Channel.CreateBounded<bool>(
+        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
+
+    private WireWriter _outgoing = new(1024);
+    private WireWriter _sending = new(1024);
+    private bool _outgoingClosed;
+
+    // Bytes read but not yet parsed (only the handshake and then the read loop touch these, one after the other).
+    private byte[] _readBuffer = new byte[ReadBufferSize];
+    private int _readFilled;
+
     private Task _readLoop = Task.CompletedTask;
     private Task _writeLoop = Task.CompletedTask;
     private int _disconnected;
@@ -51,72 +63,102 @@ public sealed class ServerConnection : IAsyncDisposable
 
     private async Task HandshakeAsync(CancellationToken cancellationToken)
     {
-        var hello = await ReadExactlyAsync(6, cancellationToken);
+        await _transport.SendAsync(GameProtocol.ClientHello(), cancellationToken);
+        await FillAsync(GameProtocol.ServerHelloLength, cancellationToken);
 
-        if (!hello.AsSpan().SequenceEqual(YahooFrameCodec.ServerHello))
+        if (!_readBuffer.AsSpan(0, GameProtocol.Magic.Length).SequenceEqual(GameProtocol.Magic))
         {
-            throw new InvalidDataException("Illegal connection proxy header");
+            throw new InvalidDataException("The server doesn't speak the game protocol.");
         }
 
-        await _transport.SendAsync(new[] { YahooFrameCodec.ClientHello }, cancellationToken);
-        var keys = await ReadExactlyAsync(8, cancellationToken);
-        // The first key is the one the client encrypts with, the second the one the server encrypts with.
-        _encoder = new Keystream(BinaryPrimitives.ReadInt32BigEndian(keys));
-        _decoder = new Keystream(BinaryPrimitives.ReadInt32BigEndian(keys.AsSpan(4)));
+        var version = _readBuffer[GameProtocol.Magic.Length];
+        var status = _readBuffer[GameProtocol.Magic.Length + 1];
+
+        if (status != GameProtocol.Accepted)
+        {
+            throw new InvalidDataException($"The server speaks game protocol version {version}; this client speaks version {GameProtocol.Version}.");
+        }
+
+        Discard(GameProtocol.ServerHelloLength);
     }
 
-    private readonly List<byte> _pending = [];
-
-    private async Task<byte[]> ReadExactlyAsync(int count, CancellationToken cancellationToken)
+    /// <summary>Reads until at least <paramref name="count"/> unparsed bytes are buffered.</summary>
+    private async Task FillAsync(int count, CancellationToken cancellationToken)
     {
-        var buffer = new byte[256];
-
-        while (_pending.Count < count)
+        while (_readFilled < count)
         {
-            var received = await _transport.ReceiveAsync(buffer, cancellationToken);
+            var received = await _transport.ReceiveAsync(_readBuffer.AsMemory(_readFilled), cancellationToken);
 
             if (received == 0)
             {
                 throw new EndOfStreamException("The server closed the connection during the handshake.");
             }
 
-            _pending.AddRange(buffer.AsSpan(0, received).ToArray());
+            _readFilled += received;
         }
+    }
 
-        var result = _pending.GetRange(0, count).ToArray();
-        _pending.RemoveRange(0, count);
-
-        return result;
+    /// <summary>Drops the first <paramref name="count"/> buffered bytes.</summary>
+    private void Discard(int count)
+    {
+        Buffer.BlockCopy(_readBuffer, count, _readBuffer, 0, _readFilled - count);
+        _readFilled -= count;
     }
 
     /// <summary>Takes the next received event, if any.</summary>
-    public bool TryTake(out ConnectionEvent connectionEvent) => _inbox.TryDequeue(out connectionEvent!);
+    public bool TryTake(out ConnectionEvent connectionEvent) => _inbox.TryDequeue(out connectionEvent);
 
-    /// <summary>Asks the server to open room <paramref name="yport"/> (frame <c>'o'</c>).</summary>
-    public void Open(string yport)
-    {
-        var writer = new JavaDataWriter();
-        YahooFrameCodec.WriteOpen(writer, yport);
-        Enqueue(writer.ToArray());
-    }
+    /// <summary>Asks the server to open room <paramref name="yport"/>.</summary>
+    public void Open(string yport) => SendControl(ControlMessage.Open(yport));
 
-    /// <summary>Sends one message on room channel <paramref name="port"/> (frame <c>'d'</c>, or <c>'e'</c> when large).</summary>
+    /// <summary>Sends one message on room channel <paramref name="port"/>.</summary>
     public void Send(int port, ReadOnlySpan<byte> message)
     {
-        var writer = new JavaDataWriter(message.Length + 9);
-        YahooFrameCodec.WriteData(writer, port, message);
-        Enqueue(writer.ToArray());
+        lock (_outgoingLock)
+        {
+            if (!CanSend)
+            {
+                return;
+            }
+
+            FrameCodec.Write(_outgoing, GameProtocol.ChannelOf(port), message);
+        }
+
+        SignalOutgoing();
     }
 
-    /// <summary>Says goodbye (frame <c>'X'</c>); the server then closes the connection.</summary>
-    public void Exit() => Enqueue([(byte)FrameKind.Exit]);
+    /// <summary>Says goodbye; the server then closes the connection.</summary>
+    public void Exit() => SendControl(ControlMessage.Exit());
 
-    private void Enqueue(byte[] frame)
+    private void SendControl(ControlMessage message)
     {
-        if (IsConnected)
+        lock (_outgoingLock)
         {
-            _outbox.Writer.TryWrite(frame);
+            if (!CanSend)
+            {
+                return;
+            }
+
+            message.WriteFrame(_outgoing);
         }
+
+        SignalOutgoing();
+    }
+
+    /// <summary>Under <see cref="_outgoingLock"/>: whether frames are still accepted.</summary>
+    private bool CanSend => !_outgoingClosed && IsConnected;
+
+    private void SignalOutgoing() => _outgoingSignal.Writer.TryWrite(true);
+
+    /// <summary>Stops accepting frames; the write loop sends what is already written, then ends.</summary>
+    private void CloseOutgoing()
+    {
+        lock (_outgoingLock)
+        {
+            _outgoingClosed = true;
+        }
+
+        _outgoingSignal.Writer.TryComplete();
     }
 
     private async Task ReadLoopAsync()
@@ -125,38 +167,32 @@ public sealed class ServerConnection : IAsyncDisposable
 
         try
         {
-            var buffer = new byte[64 * 1024];
-            var filled = 0;
-
-            if (_pending.Count > 0)
-            {
-                _pending.CopyTo(buffer);
-                filled = _pending.Count;
-                _decoder.Apply(buffer.AsSpan(0, filled));
-                _pending.Clear();
-                filled = Consume(buffer, filled);
-            }
+            // Bytes that arrived with the handshake.
+            _readFilled = Consume(_readBuffer, _readFilled);
 
             while (true)
             {
-                if (filled == buffer.Length)
+                if (_readFilled == _readBuffer.Length)
                 {
-                    Array.Resize(ref buffer, buffer.Length * 2);
+                    Array.Resize(ref _readBuffer, _readBuffer.Length * 2);
                 }
 
-                var received = await _transport.ReceiveAsync(buffer.AsMemory(filled), _cancellation.Token);
+                var received = await _transport.ReceiveAsync(_readBuffer.AsMemory(_readFilled), _cancellation.Token);
 
                 if (received == 0)
                 {
                     break;
                 }
 
-                _decoder.Apply(buffer.AsSpan(filled, received));
-                filled = Consume(buffer, filled + received);
+                _readFilled = Consume(_readBuffer, _readFilled + received);
             }
         }
         catch (OperationCanceledException)
         {
+        }
+        catch (Exception) when (_cancellation.IsCancellationRequested)
+        {
+            // Closing: the transport was disposed under the read (ObjectDisposedException, IOException...).
         }
         catch (Exception exception)
         {
@@ -166,23 +202,35 @@ public sealed class ServerConnection : IAsyncDisposable
         Disconnect(error);
     }
 
-    /// <summary>Parses complete frames from the decrypted bytes, keeping any partial frame at the start.</summary>
+    /// <summary>Queues the complete frames in the buffer, keeping any partial frame at its start.</summary>
     private int Consume(byte[] buffer, int filled)
     {
-        var frames = new List<YahooFrame>();
-        var used = YahooFrameCodec.Parse(buffer.AsSpan(0, filled), FrameDirection.ServerToClient, frames);
-        Buffer.BlockCopy(buffer, used, buffer, 0, filled - used);
+        var used = 0;
 
-        foreach (var frame in frames)
+        while (FrameCodec.TryRead(buffer.AsSpan(used, filled - used), GameProtocol.MaxServerFrameLength, out var consumed, out var channel, out var payload))
         {
-            _inbox.Enqueue(frame.Kind switch
+            used += consumed;
+
+            if (channel != GameProtocol.ControlChannel)
             {
-                FrameKind.Open => new ConnectionEvent(ConnectionEventKind.Opened, frame.Port, frame.Name, default),
-                FrameKind.Fail => new ConnectionEvent(ConnectionEventKind.Failed, -1, frame.Name, default),
-                FrameKind.Close => new ConnectionEvent(ConnectionEventKind.Closed, frame.Port, null, default),
-                FrameKind.Data or FrameKind.LargeData => new ConnectionEvent(ConnectionEventKind.Message, frame.Port, null, frame.Payload),
-                _ => throw new InvalidDataException($"Unexpected frame from server: {frame.Kind}"),
+                // Its own copy: the buffer is reused.
+                _inbox.Enqueue(new ConnectionEvent(ConnectionEventKind.Message, GameProtocol.PortOf(channel), null, payload.ToArray()));
+                continue;
+            }
+
+            var control = ControlMessage.Read(payload);
+            _inbox.Enqueue(control.Id switch
+            {
+                ControlMessageId.Opened => new ConnectionEvent(ConnectionEventKind.Opened, control.Port, control.Text, default),
+                ControlMessageId.Failed => new ConnectionEvent(ConnectionEventKind.Failed, -1, control.Text, default),
+                ControlMessageId.Close => new ConnectionEvent(ConnectionEventKind.Closed, control.Port, null, default),
+                _ => throw new InvalidDataException($"Unexpected control message from the server: {control}"),
             });
+        }
+
+        if (used > 0 && used < filled)
+        {
+            Buffer.BlockCopy(buffer, used, buffer, 0, filled - used);
         }
 
         return filled - used;
@@ -192,11 +240,17 @@ public sealed class ServerConnection : IAsyncDisposable
     {
         try
         {
-            await foreach (var frame in _outbox.Reader.ReadAllAsync(_cancellation.Token))
+            var signal = _outgoingSignal.Reader;
+
+            // Uncancellable (a cancellable wait allocates): closing completes the signal, which ends it.
+            while (await signal.WaitToReadAsync(CancellationToken.None))
             {
-                _encoder.Apply(frame);
-                await _transport.SendAsync(frame, _cancellation.Token);
+                signal.TryRead(out _);
+                await FlushAsync();
             }
+
+            // Anything written just before the close.
+            await FlushAsync();
         }
         catch (OperationCanceledException)
         {
@@ -207,6 +261,28 @@ public sealed class ServerConnection : IAsyncDisposable
         }
     }
 
+    /// <summary>Sends everything written so far, as one send.</summary>
+    private async Task FlushAsync()
+    {
+        WireWriter batch;
+
+        lock (_outgoingLock)
+        {
+            if (_outgoing.Length == 0)
+            {
+                return;
+            }
+
+            // _sending is always empty here (cleared after the previous send).
+            batch = _outgoing;
+            _outgoing = _sending;
+            _sending = batch;
+        }
+
+        await _transport.SendAsync(batch.WrittenMemory, _cancellation.Token);
+        batch.Clear();
+    }
+
     private void Disconnect(Exception? error)
     {
         if (Interlocked.Exchange(ref _disconnected, 1) != 0)
@@ -214,14 +290,17 @@ public sealed class ServerConnection : IAsyncDisposable
             return;
         }
 
-        _outbox.Writer.TryComplete();
+        CloseOutgoing();
+        // Stops whichever loop is still running: after a failed write the read loop would otherwise keep
+        // queuing messages after Disconnected, with the socket open until dispose.
+        _cancellation.Cancel();
         _inbox.Enqueue(new ConnectionEvent(ConnectionEventKind.Disconnected, -1, null, default, error));
     }
 
     /// <summary>Closes the connection (after sending what is already queued, best effort).</summary>
     public async ValueTask DisposeAsync()
     {
-        _outbox.Writer.TryComplete();
+        CloseOutgoing();
 
         try
         {
@@ -232,7 +311,7 @@ public sealed class ServerConnection : IAsyncDisposable
             // Closing anyway.
         }
 
-        _cancellation.Cancel();
+        await _cancellation.CancelAsync();
         await _transport.DisposeAsync();
 
         try

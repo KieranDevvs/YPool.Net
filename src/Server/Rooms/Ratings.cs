@@ -1,29 +1,35 @@
 using System;
+using YPool.Common.Games;
 namespace YPool.Server.Rooms;
 
-/// <summary>Port of <c>YahooTable.computeRating</c> and the rating constants.</summary>
+/// <summary>The rating calculation for a finished game, and its constants.</summary>
 public static class Ratings
 {
-    /// <summary>Java <c>YahooUtils.provisional</c>: shown instead of a rating until 20 games are played.</summary>
+    /// <summary>Shown instead of a rating until 20 games are played.</summary>
     public const short Provisional = short.MinValue;
 
     /// <summary>
     /// New ratings after a game. <paramref name="turnResult"/> per seat: 1 won, 2 lost, anything else drew.
-    /// Integer arithmetic (including truncating division and <c>(int)</c> casts) follows Java exactly.
+    /// Integer arithmetic (including truncating division and <c>(int)</c> casts) follows the original exactly.
     /// </summary>
     public static int[] Compute(int[] oldRating, int[] turnResult)
     {
         var newRating = (int[])oldRating.Clone();
-        int winnerSum = 0, winnerCount = 0, loserSum = 0, loserCount = 0, drawAverage = 0, drawCount = 0;
+        var winnerSum = 0;
+        var winnerCount = 0;
+        var loserSum = 0;
+        var loserCount = 0;
+        var drawAverage = 0;
+        var drawCount = 0;
 
         for (var i = 0; i < turnResult.Length; i++)
         {
-            if (turnResult[i] == 1)
+            if (turnResult[i] == (int)SeatResult.Won)
             {
                 winnerSum += oldRating[i];
                 winnerCount++;
             }
-            else if (turnResult[i] == 2)
+            else if (turnResult[i] == (int)SeatResult.Lost)
             {
                 loserSum += oldRating[i];
                 loserCount++;
@@ -48,10 +54,10 @@ public static class Ratings
 
         for (var i = 0; i < turnResult.Length; i++)
         {
-            if (turnResult[i] == 1 || turnResult[i] == 2)
+            if (turnResult[i] == (int)SeatResult.Won || turnResult[i] == (int)SeatResult.Lost)
             {
                 var delta = oldRating[i] - noDrawAverage;
-                noDrawSd += delta * delta; // int multiply, as in Java
+                noDrawSd += delta * delta; // int multiply, as in the original
             }
             else
             {
@@ -78,11 +84,11 @@ public static class Ratings
 
         for (var i = 0; i < oldRating.Length; i++)
         {
-            if (turnResult[i] == 1)
+            if (turnResult[i] == (int)SeatResult.Won)
             {
                 newRating[i] += delta1;
             }
-            else if (turnResult[i] == 2)
+            else if (turnResult[i] == (int)SeatResult.Lost)
             {
                 newRating[i] -= delta1;
             }

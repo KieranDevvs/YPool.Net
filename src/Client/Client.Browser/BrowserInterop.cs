@@ -37,4 +37,39 @@ internal static partial class BrowserInterop
 
     [JSImport("reload", Module)]
     public static partial void Reload();
+
+    /// <summary>The page is on a touch screen (a phone or a tablet): the windows fill the screen.</summary>
+    [JSImport("isTouchScreen", Module)]
+    public static partial bool IsTouchScreen();
+
+    /// <summary>The page can be made to fill the screen (it isn't already an installed, full-screen app).</summary>
+    [JSImport("canFullscreen", Module)]
+    public static partial bool CanFullscreen();
+
+    [JSImport("isFullscreen", Module)]
+    public static partial bool IsFullscreen();
+
+    /// <summary>
+    /// Fills the screen now when answering a tap (browsers only allow it then), or else at the next tap; and again at
+    /// the next tap whenever it's lost, until <see cref="LeaveFullscreen"/>.
+    /// </summary>
+    [JSImport("enterFullscreen", Module)]
+    public static partial void EnterFullscreen();
+
+    /// <summary>Stops filling the screen, and asking to.</summary>
+    [JSImport("leaveFullscreen", Module)]
+    public static partial void LeaveFullscreen();
+
+    /// <summary>Brings up the on-screen keyboard, typing into the page's own text input (see <see cref="PageKeyboard"/>).</summary>
+    [JSImport("showKeyboard", Module)]
+    public static partial void ShowKeyboard(string text, bool password, double top, double bottom,
+        [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> changed,
+        [JSMarshalAs<JSType.Function>] Action enter,
+        [JSMarshalAs<JSType.Function>] Action closed);
+
+    [JSImport("setKeyboardText", Module)]
+    public static partial void SetKeyboardText(string text);
+
+    [JSImport("hideKeyboard", Module)]
+    public static partial void HideKeyboard();
 }

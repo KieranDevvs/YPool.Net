@@ -1,0 +1,613 @@
+## alice connects to beginner_lounge
+135 alice LoggedIn "alice"
+135 alice PlayerEntered @alice
+135 alice PlayerChanged @alice
+135 alice PublicFlagsChanged @alice 0
+135 alice PlayerChanged @alice
+135 alice AvatarChanged @alice
+135 alice SystemMessage "Welcome to room Beginner Lounge"
+135 alice PlayerChanged @alice
+135 alice RatingChanged @alice
+135 alice PlayerChanged @alice
+135 alice RatingChanged @alice
+135 alice FriendsChanged [] []
+135 alice PreferenceChanged "games_common_sound" "1"
+135 alice PreferenceChanged "prowler_g" "2"
+135 alice PreferenceChanged "games_common_profanity" "1"
+135 alice PreferenceChanged "games_common_hidestar" "0"
+135 alice PreferenceChanged "games_common_smallwindows" "0"
+135 alice PreferenceChanged "games_common_automove" "1"
+135 alice PreferenceChanged "pool_table_color" "Classic"
+135 alice PreferenceChanged "pool_cue_tap" "8"
+135 alice PreferenceChanged "pool_cue_max" "8"
+135 alice PreferenceChanged "pool_cue_delay" "500"
+135 alice PreferenceChanged "pool_cue_ramp" "900"
+135 alice FlagsChanged 0
+## bob connects to beginner_lounge
+270 alice PlayerEntered @bob
+270 alice PlayerChanged @bob
+270 alice PublicFlagsChanged @bob 0
+270 alice PlayerChanged @bob
+270 alice AvatarChanged @bob
+270 alice PlayerChanged @bob
+270 alice RatingChanged @bob
+270 bob LoggedIn "bob"
+270 bob PlayerEntered @alice
+270 bob PlayerChanged @alice
+270 bob PublicFlagsChanged @alice 0
+270 bob PlayerChanged @alice
+270 bob AvatarChanged @alice
+270 bob PlayerEntered @bob
+270 bob PlayerChanged @bob
+270 bob PublicFlagsChanged @bob 0
+270 bob PlayerChanged @bob
+270 bob AvatarChanged @bob
+270 bob SystemMessage "Welcome to room Beginner Lounge"
+270 bob PlayerChanged @bob
+270 bob RatingChanged @bob
+270 bob PlayerChanged @alice
+270 bob RatingChanged @alice
+270 bob PlayerChanged @bob
+270 bob RatingChanged @bob
+270 bob FriendsChanged [] []
+270 bob PreferenceChanged "games_common_sound" "1"
+270 bob PreferenceChanged "prowler_g" "2"
+270 bob PreferenceChanged "games_common_profanity" "1"
+270 bob PreferenceChanged "games_common_hidestar" "0"
+270 bob PreferenceChanged "games_common_smallwindows" "0"
+270 bob PreferenceChanged "games_common_automove" "1"
+270 bob PreferenceChanged "pool_table_color" "Classic"
+270 bob PreferenceChanged "pool_cue_tap" "8"
+270 bob PreferenceChanged "pool_cue_max" "8"
+270 bob PreferenceChanged "pool_cue_delay" "500"
+270 bob PreferenceChanged "pool_cue_ramp" "900"
+270 bob FlagsChanged 0
+## carol connects to beginner_lounge
+405 alice PlayerEntered @carol
+405 alice PlayerChanged @carol
+405 alice PublicFlagsChanged @carol 0
+405 alice PlayerChanged @carol
+405 alice AvatarChanged @carol
+405 alice PlayerChanged @carol
+405 alice RatingChanged @carol
+405 bob PlayerEntered @carol
+405 bob PlayerChanged @carol
+405 bob PublicFlagsChanged @carol 0
+405 bob PlayerChanged @carol
+405 bob AvatarChanged @carol
+405 bob PlayerChanged @carol
+405 bob RatingChanged @carol
+405 carol LoggedIn "carol"
+405 carol PlayerEntered @alice
+405 carol PlayerChanged @alice
+405 carol PublicFlagsChanged @alice 0
+405 carol PlayerChanged @alice
+405 carol AvatarChanged @alice
+405 carol PlayerEntered @bob
+405 carol PlayerChanged @bob
+405 carol PublicFlagsChanged @bob 0
+405 carol PlayerChanged @bob
+405 carol AvatarChanged @bob
+405 carol PlayerEntered @carol
+405 carol PlayerChanged @carol
+405 carol PublicFlagsChanged @carol 0
+405 carol PlayerChanged @carol
+405 carol AvatarChanged @carol
+405 carol SystemMessage "Welcome to room Beginner Lounge"
+405 carol PlayerChanged @carol
+405 carol RatingChanged @carol
+405 carol PlayerChanged @alice
+405 carol RatingChanged @alice
+405 carol PlayerChanged @bob
+405 carol RatingChanged @bob
+405 carol PlayerChanged @carol
+405 carol RatingChanged @carol
+405 carol FriendsChanged [] []
+405 carol PreferenceChanged "games_common_sound" "1"
+405 carol PreferenceChanged "prowler_g" "2"
+405 carol PreferenceChanged "games_common_profanity" "1"
+405 carol PreferenceChanged "games_common_hidestar" "0"
+405 carol PreferenceChanged "games_common_smallwindows" "0"
+405 carol PreferenceChanged "games_common_automove" "1"
+405 carol PreferenceChanged "pool_table_color" "Classic"
+405 carol PreferenceChanged "pool_cue_tap" "8"
+405 carol PreferenceChanged "pool_cue_max" "8"
+405 carol PreferenceChanged "pool_cue_delay" "500"
+405 carol PreferenceChanged "pool_cue_ramp" "900"
+405 carol FlagsChanged 0
+## alice creates a described, timed table
+495 alice TableAdded T1
+495 alice JoinedTable T1
+495 alice T1 SeatsChanged
+495 alice TableChanged T1
+495 alice PlayerJoinedTable @alice T1
+495 alice T1 Log "You are now the host of this table." true
+495 alice T1 HostChanged "alice"
+495 alice T1 StateLoaded
+495 alice T1 StatusUpdated false
+495 alice T1 StateUpdated
+495 bob TableAdded T1
+495 bob TableChanged T1
+495 bob PlayerJoinedTable @alice T1
+495 carol TableAdded T1
+495 carol TableChanged T1
+495 carol PlayerJoinedTable @alice T1
+## bob creates a training table
+885 alice TableAdded T2
+885 alice TableChanged T2
+885 alice PlayerJoinedTable @bob T2
+885 bob TableAdded T2
+885 bob JoinedTable T2
+885 bob T2 SeatsChanged
+885 bob TableChanged T2
+885 bob PlayerJoinedTable @bob T2
+885 bob T2 Log "You are now the host of this table." true
+885 bob T2 HostChanged "bob"
+885 bob T2 StateLoaded
+885 bob T2 StatusUpdated false
+885 bob T2 StateUpdated
+885 carol TableAdded T2
+885 carol TableChanged T2
+885 carol PlayerJoinedTable @bob T2
+## carol creates a 9-ball table
+1275 alice TableAdded T3
+1275 alice TableChanged T3
+1275 alice PlayerJoinedTable @carol T3
+1275 bob TableAdded T3
+1275 bob TableChanged T3
+1275 bob PlayerJoinedTable @carol T3
+1275 carol TableAdded T3
+1275 carol JoinedTable T3
+1275 carol T3 SeatsChanged
+1275 carol TableChanged T3
+1275 carol PlayerJoinedTable @carol T3
+1275 carol T3 Log "You are now the host of this table." true
+1275 carol T3 HostChanged "carol"
+1275 carol T3 StateLoaded
+1275 carol T3 StatusUpdated false
+1275 carol T3 StateUpdated
+## custom properties
+1665 alice TableAdded T4
+1665 alice JoinedTable T4
+1665 alice T4 SeatsChanged
+1665 alice TableChanged T4
+1665 alice PlayerJoinedTable @alice T4
+1665 alice T4 Log "You are now the host of this table." true
+1665 alice T4 HostChanged "alice"
+1665 alice T4 StateLoaded
+1665 alice T4 StatusUpdated false
+1665 alice T4 StateUpdated
+1665 bob TableAdded T4
+1665 bob TableChanged T4
+1665 bob PlayerJoinedTable @alice T4
+1665 carol TableAdded T4
+1665 carol TableChanged T4
+1665 carol PlayerJoinedTable @alice T4
+## bob watches alice's table and sits
+1965 alice T1 Log "bob joined the table." true
+1965 alice TableChanged T1
+1965 alice PlayerJoinedTable @bob T1
+1965 alice TableChanged T1
+1965 alice SeatChanged T1 1 "bob"
+1965 alice T1 StatusUpdated false
+1965 alice T1 SeatsChanged
+1965 alice T1 Sat 1 1 @bob
+1965 bob JoinedTable T1
+1965 bob T1 SeatsChanged
+1965 bob TableChanged T1
+1965 bob PlayerJoinedTable @bob T1
+1965 bob T1 HostChanged "alice"
+1965 bob T1 StateLoaded
+1965 bob T1 StatusUpdated false
+1965 bob T1 StateUpdated
+1965 bob TableChanged T1
+1965 bob SeatChanged T1 1 "bob"
+1965 bob T1 StatusUpdated false
+1965 bob T1 SeatsChanged
+1965 bob T1 Sat 1 1 @bob
+1965 carol TableChanged T1
+1965 carol PlayerJoinedTable @bob T1
+1965 carol TableChanged T1
+1965 carol SeatChanged T1 1 "bob"
+## alice sits, then stands
+2265 alice TableChanged T1
+2265 alice SeatChanged T1 0 "alice"
+2265 alice T1 StatusUpdated true
+2265 alice T1 SeatsChanged
+2265 alice T1 Sat 0 1 @alice
+2265 bob TableChanged T1
+2265 bob SeatChanged T1 0 "alice"
+2265 bob T1 StatusUpdated true
+2265 bob T1 SeatsChanged
+2265 bob T1 Sat 0 1 @alice
+2265 carol TableChanged T1
+2265 carol SeatChanged T1 0 "alice"
+## alice stands
+2565 alice T1 StatusUpdated false
+2565 alice T1 SeatsChanged
+2565 alice T1 Stood 0
+2565 alice TableChanged T1
+2565 alice SeatChanged T1 0 ""
+2565 bob T1 StatusUpdated false
+2565 bob T1 SeatsChanged
+2565 bob T1 Stood 0
+2565 bob TableChanged T1
+2565 bob SeatChanged T1 0 ""
+2565 carol TableChanged T1
+2565 carol SeatChanged T1 0 ""
+## table chat and focus
+2865 alice T1 Chat @alice "welcome \ud83c\udfb1"
+2865 alice T1 Log "alice: welcome \ud83c\udfb1" false
+2865 alice T1 Chat @bob "thanks"
+2865 alice T1 Log "bob: thanks" false
+2865 alice T1 FocusChanged 1 false
+2865 alice T1 FocusChanged 1 true
+2865 bob T1 Chat @alice "welcome \ud83c\udfb1"
+2865 bob T1 Log "alice: welcome \ud83c\udfb1" false
+2865 bob T1 Chat @bob "thanks"
+2865 bob T1 Log "bob: thanks" false
+2865 bob T1 FocusChanged 1 false
+2865 bob T1 FocusChanged 1 true
+## privacy
+3165 alice T1 PrivacyChanged 1
+3165 alice TableChanged T1
+3165 alice TablePrivacyChanged T1
+3165 bob T1 PrivacyChanged 1
+3165 bob TableChanged T1
+3165 bob TablePrivacyChanged T1
+3165 bob Alert "You are not the host"
+3165 carol TableChanged T1
+3165 carol TablePrivacyChanged T1
+## carol can't sit at a protected table
+3465 alice T1 Log "carol joined the table." true
+3465 alice TableChanged T1
+3465 alice PlayerJoinedTable @carol T1
+3465 bob T1 Log "carol joined the table." true
+3465 bob TableChanged T1
+3465 bob PlayerJoinedTable @carol T1
+3465 carol JoinedTable T1
+3465 carol T1 SeatsChanged
+3465 carol TableChanged T1
+3465 carol PlayerJoinedTable @carol T1
+3465 carol T1 StatusUpdated false
+3465 carol T1 SeatsChanged
+3465 carol T1 Sat 1 1 @bob
+3465 carol T1 HostChanged "alice"
+3465 carol T1 StateLoaded
+3465 carol T1 StatusUpdated false
+3465 carol T1 StateUpdated
+## alice makes it private
+3765 alice T1 PrivacyChanged 2
+3765 alice TableChanged T1
+3765 alice TablePrivacyChanged T1
+3765 bob T1 PrivacyChanged 2
+3765 bob TableChanged T1
+3765 bob TablePrivacyChanged T1
+3765 carol T1 PrivacyChanged 2
+3765 carol TableChanged T1
+3765 carol TablePrivacyChanged T1
+## a late arrival sees the tables
+## dave connects to beginner_lounge
+4110 alice PlayerEntered @dave
+4110 alice PlayerChanged @dave
+4110 alice PublicFlagsChanged @dave 0
+4110 alice PlayerChanged @dave
+4110 alice AvatarChanged @dave
+4110 alice PlayerChanged @dave
+4110 alice RatingChanged @dave
+4110 bob PlayerEntered @dave
+4110 bob PlayerChanged @dave
+4110 bob PublicFlagsChanged @dave 0
+4110 bob PlayerChanged @dave
+4110 bob AvatarChanged @dave
+4110 bob PlayerChanged @dave
+4110 bob RatingChanged @dave
+4110 carol PlayerEntered @dave
+4110 carol PlayerChanged @dave
+4110 carol PublicFlagsChanged @dave 0
+4110 carol PlayerChanged @dave
+4110 carol AvatarChanged @dave
+4110 carol PlayerChanged @dave
+4110 carol RatingChanged @dave
+4110 dave LoggedIn "dave"
+4110 dave PlayerEntered @alice
+4110 dave PlayerChanged @alice
+4110 dave PublicFlagsChanged @alice 0
+4110 dave PlayerChanged @alice
+4110 dave AvatarChanged @alice
+4110 dave PlayerEntered @bob
+4110 dave PlayerChanged @bob
+4110 dave PublicFlagsChanged @bob 0
+4110 dave PlayerChanged @bob
+4110 dave AvatarChanged @bob
+4110 dave PlayerEntered @carol
+4110 dave PlayerChanged @carol
+4110 dave PublicFlagsChanged @carol 0
+4110 dave PlayerChanged @carol
+4110 dave AvatarChanged @carol
+4110 dave PlayerEntered @dave
+4110 dave PlayerChanged @dave
+4110 dave PublicFlagsChanged @dave 0
+4110 dave PlayerChanged @dave
+4110 dave AvatarChanged @dave
+4110 dave TableAdded T1
+4110 dave TableChanged T1
+4110 dave PlayerJoinedTable @alice T1
+4110 dave TableChanged T1
+4110 dave PlayerJoinedTable @bob T1
+4110 dave TableChanged T1
+4110 dave PlayerJoinedTable @carol T1
+4110 dave TableChanged T1
+4110 dave SeatChanged T1 1 "bob"
+4110 dave TableAdded T2
+4110 dave TableChanged T2
+4110 dave PlayerJoinedTable @bob T2
+4110 dave TableAdded T3
+4110 dave TableChanged T3
+4110 dave PlayerJoinedTable @carol T3
+4110 dave TableAdded T4
+4110 dave TableChanged T4
+4110 dave PlayerJoinedTable @alice T4
+4110 dave SystemMessage "Welcome to room Beginner Lounge"
+4110 dave PlayerChanged @dave
+4110 dave RatingChanged @dave
+4110 dave PlayerChanged @alice
+4110 dave RatingChanged @alice
+4110 dave PlayerChanged @bob
+4110 dave RatingChanged @bob
+4110 dave PlayerChanged @carol
+4110 dave RatingChanged @carol
+4110 dave PlayerChanged @dave
+4110 dave RatingChanged @dave
+4110 dave FriendsChanged [] []
+4110 dave PreferenceChanged "games_common_sound" "1"
+4110 dave PreferenceChanged "prowler_g" "2"
+4110 dave PreferenceChanged "games_common_profanity" "1"
+4110 dave PreferenceChanged "games_common_hidestar" "0"
+4110 dave PreferenceChanged "games_common_smallwindows" "0"
+4110 dave PreferenceChanged "games_common_automove" "1"
+4110 dave PreferenceChanged "pool_table_color" "Classic"
+4110 dave PreferenceChanged "pool_cue_tap" "8"
+4110 dave PreferenceChanged "pool_cue_max" "8"
+4110 dave PreferenceChanged "pool_cue_delay" "500"
+4110 dave PreferenceChanged "pool_cue_ramp" "900"
+4110 dave FlagsChanged 0
+## dave can't join a private table
+4500 dave Alert "You cannot join a table you were not invited to."
+## alice invites dave
+4800 dave Invited T1 @alice
+## dave declines
+5100 alice InvitationDeclined @dave "busy \u00e9"
+## alice invites dave again and he joins
+5400 dave Invited T1 @alice
+## dave joins
+5700 alice T1 Log "dave joined the table." true
+5700 alice TableChanged T1
+5700 alice PlayerJoinedTable @dave T1
+5700 bob T1 Log "dave joined the table." true
+5700 bob TableChanged T1
+5700 bob PlayerJoinedTable @dave T1
+5700 carol T1 Log "dave joined the table." true
+5700 carol TableChanged T1
+5700 carol PlayerJoinedTable @dave T1
+5700 dave JoinedTable T1
+5700 dave T1 SeatsChanged
+5700 dave TableChanged T1
+5700 dave PlayerJoinedTable @dave T1
+5700 dave T1 StatusUpdated false
+5700 dave T1 SeatsChanged
+5700 dave T1 Sat 1 1 @bob
+5700 dave T1 HostChanged "alice"
+5700 dave T1 StateLoaded
+5700 dave T1 StatusUpdated false
+5700 dave T1 StateUpdated
+## invitations nobody wants
+6000 alice Alert "nobody was not found on the server"
+6000 bob Alert "You are not the host"
+## alice boots carol
+6300 alice T1 Log "*** carol was booted from the table by alice" true
+6300 alice T1 TableMessage "*** carol was booted from the table by alice"
+6300 bob T1 Log "*** carol was booted from the table by alice" true
+6300 bob T1 TableMessage "*** carol was booted from the table by alice"
+6300 carol T1 Log "*** carol was booted from the table by alice" true
+6300 carol T1 TableMessage "*** carol was booted from the table by alice"
+6300 carol Booted 1 "alice"
+6300 dave T1 Log "*** carol was booted from the table by alice" true
+6300 dave T1 TableMessage "*** carol was booted from the table by alice"
+6390 alice T1 Log "carol left the table." true
+6390 alice TableChanged T1
+6390 alice PlayerLeftTable @carol T1
+6390 bob T1 Log "carol left the table." true
+6390 bob TableChanged T1
+6390 bob PlayerLeftTable @carol T1
+6390 carol T1 Log "carol left the table." true
+6390 carol LeftTable T1
+6390 carol TableChanged T1
+6390 carol PlayerLeftTable @carol T1
+6390 dave T1 Log "carol left the table." true
+6390 dave TableChanged T1
+6390 dave PlayerLeftTable @carol T1
+## carol tries to come back
+6600 carol Alert "You cannot join a table you were not invited to."
+## a watcher tries to boot
+6900 dave Alert "You are not the host of table"
+## carol watches bob
+7200 alice TableChanged T2
+7200 alice PlayerJoinedTable @carol T2
+7200 bob T2 Log "carol joined the table." true
+7200 bob TableChanged T2
+7200 bob PlayerJoinedTable @carol T2
+7200 carol JoinedTable T2
+7200 carol T2 SeatsChanged
+7200 carol TableChanged T2
+7200 carol PlayerJoinedTable @carol T2
+7200 carol T2 HostChanged "bob"
+7200 carol T2 StateLoaded
+7200 carol T2 StatusUpdated false
+7200 carol T2 StateUpdated
+7200 dave TableChanged T2
+7200 dave PlayerJoinedTable @carol T2
+## watching someone who isn't at a table, or here
+7500 carol Alert "nobody is not in the room"
+## dave plays now
+7800 alice TableChanged T2
+7800 alice PlayerJoinedTable @dave T2
+7800 bob T2 Log "dave joined the table." true
+7800 bob TableChanged T2
+7800 bob PlayerJoinedTable @dave T2
+7800 carol T2 Log "dave joined the table." true
+7800 carol TableChanged T2
+7800 carol PlayerJoinedTable @dave T2
+7800 dave Alert "You cannot join a table you were not invited to."
+7800 dave JoinedTable T2
+7800 dave T2 SeatsChanged
+7800 dave TableChanged T2
+7800 dave PlayerJoinedTable @dave T2
+7800 dave T2 HostChanged "bob"
+7800 dave T2 StateLoaded
+7800 dave T2 StatusUpdated false
+7800 dave T2 StateUpdated
+## alice leaves her table: the host moves on
+8100 alice T1 Log "alice left the table." true
+8100 alice LeftTable T1
+8100 alice TableChanged T1
+8100 alice PlayerLeftTable @alice T1
+8100 bob T1 Log "alice left the table." true
+8100 bob TableChanged T1
+8100 bob PlayerLeftTable @alice T1
+8100 bob T1 Log "You are now the host of this table." true
+8100 bob T1 HostChanged "bob"
+8100 carol TableChanged T1
+8100 carol PlayerLeftTable @alice T1
+8100 dave T1 Log "alice left the table." true
+8100 dave TableChanged T1
+8100 dave PlayerLeftTable @alice T1
+8100 dave T1 HostChanged "bob"
+## everyone leaves the training table
+8400 alice TableChanged T2
+8400 alice PlayerLeftTable @bob T2
+8400 bob T2 Log "bob left the table." true
+8400 bob LeftTable T2
+8400 bob TableChanged T2
+8400 bob PlayerLeftTable @bob T2
+8400 carol T2 Log "bob left the table." true
+8400 carol TableChanged T2
+8400 carol PlayerLeftTable @bob T2
+8400 carol T2 Log "You are now the host of this table." true
+8400 carol T2 HostChanged "carol"
+8400 dave T2 Log "bob left the table." true
+8400 dave TableChanged T2
+8400 dave PlayerLeftTable @bob T2
+8400 dave T2 HostChanged "carol"
+## tables that aren't there
+## avatar change while seated
+9000 alice PlayerChanged @bob
+9000 alice AvatarChanged @bob
+9000 bob PlayerChanged @bob
+9000 bob AvatarChanged @bob
+9000 bob T1 SeatsChanged
+9000 bob T1 SeatAvatarChanged 1 20
+9000 carol PlayerChanged @bob
+9000 carol AvatarChanged @bob
+9000 dave PlayerChanged @bob
+9000 dave AvatarChanged @bob
+9000 dave T1 SeatsChanged
+9000 dave T1 SeatAvatarChanged 1 20
+## bob leaves the room while seated
+9300 alice TableChanged T1
+9300 alice SeatChanged T1 1 ""
+9300 alice PlayerLeft @bob
+9300 carol TableChanged T1
+9300 carol SeatChanged T1 1 ""
+9300 carol PlayerLeft @bob
+9300 dave T1 StatusUpdated false
+9300 dave T1 SeatsChanged
+9300 dave T1 Stood 1
+9300 dave TableChanged T1
+9300 dave SeatChanged T1 1 ""
+9300 dave T1 Log "You are now the host of this table." true
+9300 dave T1 HostChanged "dave"
+9300 dave PlayerLeft @bob
+## asking for a robot
+9810 carol Alert "Bots not allowed for this game."
+## the last watchers leave the training table
+10110 alice TableChanged T2
+10110 alice PlayerLeftTable @carol T2
+10110 alice TableChanged T2
+10110 alice PlayerLeftTable @dave T2
+10110 alice TableRemoved T2
+10110 carol T2 Log "carol left the table." true
+10110 carol LeftTable T2
+10110 carol TableChanged T2
+10110 carol PlayerLeftTable @carol T2
+10110 carol TableChanged T2
+10110 carol PlayerLeftTable @dave T2
+10110 carol TableRemoved T2
+10110 dave T2 Log "carol left the table." true
+10110 dave TableChanged T2
+10110 dave PlayerLeftTable @carol T2
+10110 dave T2 Log "You are now the host of this table." true
+10110 dave T2 HostChanged "dave"
+10110 dave T2 Log "dave left the table." true
+10110 dave LeftTable T2
+10110 dave TableChanged T2
+10110 dave PlayerLeftTable @dave T2
+10110 dave TableRemoved T2
+## final state
+alice: state InRoom me "alice" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables [4]
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables [3]
+  player "dave" caption "dave" rating -32768 avatar 1 flags 0 tables [1]
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+  table 1 props {"ff"="", "rd"="", "timer"="45", "eightBallGame"="", "dc"="friendly \u00e9 game"} seats [null, null] watchers [@bob, @dave] privacy 2 invited False start -1
+  table 3 props {"nineBallGame"="", "timer"="20"} seats [null, null] watchers [@carol] privacy 0 invited False start -1
+  table 4 props {"zz"="last", "aa"="first", "\u00e9"="\u00e9", "eightBallGame"="", "dc"=""} seats [null, null] watchers [@alice] privacy 0 invited False start -1
+    client seat -1 host "alice" isHost True privacy 0 seats [null, null] avatars [0, 0] begin [false, false] focused [false, false] games 1
+    cue (0,0,0,0,0) english (0,0) clock False awaiting False
+    pool 0000000110f1e74c5100000000ffffffff0000000000000000000000000000000001ffffffff0000001000000000009a000000940000009a000000940000ff000a000000000001000000000000000101890000009500000189000000950000ff000a0000000000100000040000000002019c000000a00000019c000000a00000ff000a0000000000200000080000000003019c0000008a0000019c0000008a0000ff000a000000000008000004000000000401af0000007e000001af0000007e0000ff000a000000000004000008000000000501af000000ac000001af000000ac0000ff000a000000000040000004000000000601af00000095000001af000000950000ff000a000000000002000000000000000701c200000089000001c2000000890000ff000a000000000020000004000000000801c2000000a1000001c2000000a10000ff000a000000000080000004000000000901c200000073000001c2000000730000ff000a000000000010000008000000000a01c2000000b7000001c2000000b70000ff000a000000000008000008000000000b01d50000007e000001d50000007e0000ff000a000000000004000004000000000c01d5000000ac000001d5000000ac0000ff000a000000000100000008000000000d01d500000067000001d5000000670000ff000a000000000100000004000000000e01d5000000c3000001d5000000c30000ff000a000000000080000008000000000f01d500000095000001d5000000950000ff000a00000000004000000800
+bob: state Closed me "bob" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables [4]
+  player "bob" caption "bob" rating -32768 avatar 20 flags 0 tables [1]
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables [3,2]
+  player "dave" caption "dave" rating -32768 avatar 1 flags 0 tables [1,2]
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+  table 1 props {"ff"="", "rd"="", "timer"="45", "eightBallGame"="", "dc"="friendly \u00e9 game"} seats [null, @bob] watchers [@bob, @dave] privacy 2 invited False start -1
+    client seat 1 host "bob" isHost True privacy 2 seats [null, @bob] avatars [1, 20] begin [false, false] focused [false, true] games 1
+    cue (0,0,0,0,0) english (0,0) clock False awaiting False
+    pool (not loaded)
+  table 2 props {"nineBallGame"="", "training"=""} seats [null] watchers [@carol, @dave] privacy 0 invited False start -1
+  table 3 props {"nineBallGame"="", "timer"="20"} seats [null, null] watchers [@carol] privacy 0 invited False start -1
+  table 4 props {"zz"="last", "aa"="first", "\u00e9"="\u00e9", "eightBallGame"="", "dc"=""} seats [null, null] watchers [@alice] privacy 0 invited False start -1
+carol: state InRoom me "carol" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables [4]
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables [3]
+  player "dave" caption "dave" rating -32768 avatar 1 flags 0 tables [1]
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+  table 1 props {"ff"="", "rd"="", "timer"="45", "eightBallGame"="", "dc"="friendly \u00e9 game"} seats [null, null] watchers [@bob, @dave] privacy 2 invited False start -1
+  table 3 props {"nineBallGame"="", "timer"="20"} seats [null, null] watchers [@carol] privacy 0 invited False start -1
+    client seat -1 host "carol" isHost True privacy 0 seats [null, null] avatars [0, 0] begin [false, false] focused [false, false] games 1
+    cue (0,0,0,0,0) english (0,0) clock False awaiting False
+    pool 0000000110f1e74c5100000000ffffffff0000000000000000000000000000000001ffffffff0000000a00000000009a000000940000009a000000940000ff000a000000000001000000000000000101890000009500000189000000950000ff000a000000000010000000000000000201c200000089000001c2000000890000ff000a000000000008000000000000000301d500000095000001d5000000950000ff000a000000000004000000000000000401af0000007e000001af0000007e0000ff000a0000000001000000000000000005019c0000008a0000019c0000008a0000ff000a000000000020000000000000000601af000000ac000001af000000ac0000ff000a000000000040000000000000000701c2000000a1000001c2000000a10000ff000a0000000000800000000000000008019c000000a00000019c000000a00000ff000a000000000002000000000000000901af00000095000001af000000950000ff000a000000000010000008000000000000000000
+  table 4 props {"zz"="last", "aa"="first", "\u00e9"="\u00e9", "eightBallGame"="", "dc"=""} seats [null, null] watchers [@alice] privacy 0 invited False start -1
+dave: state InRoom me "dave" flags 0 friendsOnly False
+  player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables [4]
+  player "carol" caption "carol" rating -32768 avatar 1 flags 0 tables [3]
+  player "dave" caption "dave" rating -32768 avatar 1 flags 0 tables [1]
+  friends [] ignored []
+  preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
+  table 1 props {"ff"="", "rd"="", "timer"="45", "eightBallGame"="", "dc"="friendly \u00e9 game"} seats [null, null] watchers [@bob, @dave] privacy 0 invited True start -1
+    client seat -1 host "dave" isHost True privacy 0 seats [null, null] avatars [0, 20] begin [false, false] focused [false, false] games 1
+    cue (0,0,0,0,0) english (0,0) clock False awaiting False
+    pool 0000000110f1e74c5100000000ffffffff0000000000000000000000000000000001ffffffff0000001000000000009a000000940000009a000000940000ff000a000000000001000000000000000101890000009500000189000000950000ff000a0000000000100000040000000002019c000000a00000019c000000a00000ff000a0000000000200000080000000003019c0000008a0000019c0000008a0000ff000a000000000008000004000000000401af0000007e000001af0000007e0000ff000a000000000004000008000000000501af000000ac000001af000000ac0000ff000a000000000040000004000000000601af00000095000001af000000950000ff000a000000000002000000000000000701c200000089000001c2000000890000ff000a000000000020000004000000000801c2000000a1000001c2000000a10000ff000a000000000080000004000000000901c200000073000001c2000000730000ff000a000000000010000008000000000a01c2000000b7000001c2000000b70000ff000a000000000008000008000000000b01d50000007e000001d50000007e0000ff000a000000000004000004000000000c01d5000000ac000001d5000000ac0000ff000a000000000100000008000000000d01d500000067000001d5000000670000ff000a000000000100000004000000000e01d5000000c3000001d5000000c30000ff000a000000000080000008000000000f01d500000095000001d5000000950000ff000a00000000004000000800
+  table 3 props {"nineBallGame"="", "timer"="20"} seats [null, null] watchers [@carol] privacy 0 invited False start -1
+  table 4 props {"zz"="last", "aa"="first", "\u00e9"="\u00e9", "eightBallGame"="", "dc"=""} seats [null, null] watchers [@alice] privacy 0 invited False start -1
+database:
+  "occupancy beginner_lounge 1"
+  "occupancy beginner_lounge 2"
+  "occupancy beginner_lounge 3"
+  "occupancy beginner_lounge 4"
+  "avatar bob 20"
+  "occupancy beginner_lounge 3"

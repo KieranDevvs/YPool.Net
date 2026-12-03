@@ -1,64 +1,81 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
+using YPool.Client.Toolkit.Input;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.English</c>: the spin control, a big cue ball on which the player drags the cue-tip mark (within
+/// The spin control, a big cue ball on which the player drags the cue-tip mark (within
 /// 3/5 of the radius from the centre). Sent to watchers as the offset (16.16).
 /// </summary>
-public class English : YahooControl, IJavaSerializable
+/// <remarks>
+/// The original only took presses and drags inside the mark's reach, a circle 26 pixels across, and ignored the rest.
+/// Here a press or drag anywhere on the control moves the mark, kept to the edge of its reach when the pointer is
+/// beyond it. A finger moves the mark by half as far as it moves, from wherever it was (it doesn't jump to the finger,
+/// which would hide it), and a double tap puts it back in the centre.
+/// </remarks>
+public class English : YahooControl, IWireSerializable
 {
-    // Java e_a, e_b, e_c (white, red, red) and e_p were never used and are left out.
+    // The original's three unused colours (white, red, red) and one other unused field are left out.
 
-    /// <summary>Java <c>e_d</c>: the ball's radius.</summary>
+    /// <summary>The ball's radius.</summary>
     private readonly int _radius;
 
-    /// <summary>Java <c>e</c>: how far from the centre the mark may go.</summary>
+    /// <summary>How far from the centre the mark may go.</summary>
     private readonly int _reach;
 
-    /// <summary>Java <c>e_f</c>: the ball.</summary>
-    private readonly JImage _ballImage;
+    /// <summary>The ball.</summary>
+    private readonly PixelImage _ballImage;
 
-    /// <summary>Java <c>e_g</c>: the centre mark.</summary>
-    private readonly JImage _centerMark;
+    /// <summary>The centre mark.</summary>
+    private readonly PixelImage _centerMark;
 
-    /// <summary>Java <c>h</c>: the cue-tip mark.</summary>
-    private readonly JImage _aimMark;
+    /// <summary>The cue-tip mark.</summary>
+    private readonly PixelImage _aimMark;
 
-    /// <summary>Java <c>i</c> / <c>j</c>: where the ball is drawn.</summary>
+    /// <summary>Where the ball is drawn.</summary>
     private readonly int _ballX;
     private readonly int _ballY;
 
-    /// <summary>Java <c>k</c>: half the size of a mark.</summary>
+    /// <summary>Half the size of a mark.</summary>
     private readonly int _markHalf;
 
-    /// <summary>Java <c>l</c>: the centre (ball coordinates).</summary>
+    /// <summary>The centre (ball coordinates).</summary>
     private readonly YPoint _center;
 
-    /// <summary>Java <c>m</c>: the cue tip (ball coordinates).</summary>
+    /// <summary>The cue tip (ball coordinates).</summary>
     private YPoint _tipPosition;
 
-    /// <summary>Java <c>e_n</c>: the cue tip received from the shooter (<see cref="Read"/>; shown by <see cref="Update"/>).</summary>
+    /// <summary>The cue tip received from the shooter (<see cref="Read"/>; shown by <see cref="Update"/>).</summary>
     public YPoint Remote;
 
-    /// <summary>Java <c>e_visible</c>: painted at all.</summary>
+    /// <summary>Painted at all.</summary>
     private bool _shown;
 
-    /// <summary>Java <c>e_q</c>: the pool area (set by <see cref="SetArea"/>, otherwise unused).</summary>
+    /// <summary>The pool area (set by <see cref="SetArea"/>, otherwise unused).</summary>
     private YahooComponent? _area;
 
     private bool _active;
     private string _caption;
     private bool _changed;
 
-    /// <summary>Java <c>e_u</c>: the reach circle's colour.</summary>
-    private readonly JColor _circleColor;
+    /// <summary>The reach circle's colour.</summary>
+    private readonly RgbColor _circleColor;
 
-    /// <summary>Java <c>e_v</c>: scratch point.</summary>
+    /// <summary>Scratch point.</summary>
     private readonly YPoint _scratch;
+
+    /// <summary>A finger moves the mark this much of the way it moves.</summary>
+    private const float TouchGain = 0.5F;
+
+    /// <summary>A finger's drag: where it went down, and where the mark was then (ball coordinates).</summary>
+    private float _touchStartX;
+    private float _touchStartY;
+    private float _touchTipX;
+    private float _touchTipY;
 
     public English()
         : base(50, 100)
@@ -70,7 +87,7 @@ public class English : YahooControl, IJavaSerializable
         _caption = "";
         _changed = false;
 
-        _circleColor = new JColor(97, 141, 38);
+        _circleColor = new RgbColor(97, 141, 38);
         _scratch = new YPoint();
 
         _radius = 23;
@@ -84,7 +101,7 @@ public class English : YahooControl, IJavaSerializable
         _aimMark = YahooPoolImageList.LoadImages().EnglishAimMark;
     }
 
-    /// <summary>Java <c>Db</c>: the offset of the cue tip from the centre, halved (truncated to whole numbers).</summary>
+    /// <summary>The offset of the cue tip from the centre, halved (truncated to whole numbers).</summary>
     public YPoint GetOffset()
     {
         var offset = new YPoint(_tipPosition.X - _center.X, _tipPosition.Y - _center.Y);
@@ -94,19 +111,24 @@ public class English : YahooControl, IJavaSerializable
         return offset;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
-        if (e.Modifiers == 4)
+        if (_active)
         {
-            _scratch.SetCoordinates(x - _ballX, y - _ballY);
-            _center.Distance(_scratch);
-        }
-
-        _scratch.SetCoordinates(x - _ballX, y - _ballY);
-
-        if (_active && _center.Distance(_scratch) <= _reach)
-        {
-            SetPosition(x - _ballX, y - _ballY);
+            if (!e.IsTouch)
+            {
+                MoveTo(e.X - _ballX, e.Y - _ballY, wholePixels: true);
+            }
+            else if (e.ClickCount >= 2)
+            {
+                // A double tap: no spin.
+                MoveTo(_center.X, _center.Y, wholePixels: true);
+            }
+            else
+            {
+                (_touchStartX, _touchStartY) = (e.X, e.Y);
+                (_touchTipX, _touchTipY) = (_tipPosition.X, _tipPosition.Y);
+            }
         }
 
         Invalidate();
@@ -114,35 +136,69 @@ public class English : YahooControl, IJavaSerializable
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
-        _scratch.SetCoordinates(x - _ballX, y - _ballY);
-
-        if (_active && _center.Distance(_scratch) <= _reach)
-        {
-            SetPosition(x - _ballX, y - _ballY);
-        }
-
+        Follow(e);
         Invalidate();
 
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
-        _scratch.SetCoordinates(x - _ballX, y - _ballY);
-
-        if (_active && _center.Distance(_scratch) <= _reach)
-        {
-            SetPosition(x - _ballX, y - _ballY);
-        }
-
+        Follow(e);
         Invalidate();
 
         return true;
     }
 
-    /// <summary>Java <c>getPos</c>: <see cref="GetOffset"/>.</summary>
+    /// <summary>A drag: the mouse puts the mark at the pointer, a finger moves it by half its own movement.</summary>
+    private void Follow(MouseEvent mouse)
+    {
+        if (!_active)
+        {
+            return;
+        }
+
+        if (!mouse.IsTouch)
+        {
+            MoveTo(mouse.X - _ballX, mouse.Y - _ballY, wholePixels: true);
+        }
+        else if (mouse.ClickCount < 2)
+        {
+            MoveTo(_touchTipX + (mouse.X - _touchStartX) * TouchGain, _touchTipY + (mouse.Y - _touchStartY) * TouchGain, wholePixels: false);
+        }
+    }
+
+    /// <summary>
+    /// Puts the mark at (x, y) (ball coordinates), or where the line from the centre to it crosses the edge of the
+    /// mark's reach when it's beyond (in whole pixels as the mouse always put it, or anywhere for a finger's fine moves).
+    /// </summary>
+    private void MoveTo(float x, float y, bool wholePixels)
+    {
+        _scratch.SetCoordinates(x, y);
+        var distance = _center.Distance(_scratch);
+
+        if (distance > _reach)
+        {
+            var scale = _reach / distance;
+            x = _center.X + (x - _center.X) * scale;
+            y = _center.Y + (y - _center.Y) * scale;
+            wholePixels = true;
+        }
+
+        if (wholePixels)
+        {
+            // Towards the centre, so the edge's pixel stays within the reach.
+            x = x >= _center.X ? System.MathF.Floor(x) : System.MathF.Ceiling(x);
+            y = y >= _center.Y ? System.MathF.Floor(y) : System.MathF.Ceiling(y);
+        }
+
+        _tipPosition.SetCoordinates(x, y);
+        _changed = true;
+    }
+
+    /// <summary>The same as <see cref="GetOffset"/>.</summary>
     public YPoint GetPosition() => GetOffset();
 
     /// <summary>The cue tip in ball coordinates (for tests).</summary>
@@ -150,9 +206,8 @@ public class English : YahooControl, IJavaSerializable
 
     public bool IsActive => _active;
 
-    public bool IsChanged() => _changed;
+    public bool IsChanged => _changed;
 
-    /// <summary>Java <c>Ob</c>.</summary>
     public void SetArea(YahooComponent area) => _area = area;
 
     /// <summary>What <see cref="SetArea"/> set.</summary>
@@ -168,16 +223,18 @@ public class English : YahooControl, IJavaSerializable
             g.SetColor(_circleColor);
             g.DrawOval(_ballX + _radius - _reach, _ballY + _radius - _reach, _reach * 2, _reach * 2);
             g.DrawImage(_aimMark, (int)_tipPosition.X + _ballX - _markHalf, (int)_tipPosition.Y + _ballY - _markHalf);
-            g.SetColor(JColor.Black);
+            // Its own font (see PowerBar.CaptionFont): the graphics carry whichever font was set last.
+            g.SetColor(RgbColor.Black);
+            g.SetFont(PowerBar.CaptionFont);
             g.DrawString(_caption, 5, 80);
         }
     }
 
-    public void Read(JavaDataReader input)
+    public void Read(IWireReader input)
     {
         input.ReadInt();
-        Remote.X = PoolMath.FixedToFloat(input.ReadInt());
-        Remote.Y = PoolMath.FixedToFloat(input.ReadInt());
+        Remote.X = Fixed.FromRaw(input.ReadInt()).ToFloat();
+        Remote.Y = Fixed.FromRaw(input.ReadInt()).ToFloat();
     }
 
     public void Reset()
@@ -192,7 +249,7 @@ public class English : YahooControl, IJavaSerializable
 
     public void SetChanged(bool changed) => _changed = changed;
 
-    /// <summary>Shows a strike's contact point: (<paramref name="x"/>, <paramref name="y"/>) as <see cref="GetOffset"/> returns it (not in Java).</summary>
+    /// <summary>Shows a strike's contact point: (<paramref name="x"/>, <paramref name="y"/>) as <see cref="GetOffset"/> returns it (not in the original).</summary>
     public void ShowOffset(float x, float y)
     {
         _tipPosition.SetCoordinates(_center.X + x * 2, _center.Y + y * 2);
@@ -205,21 +262,20 @@ public class English : YahooControl, IJavaSerializable
         _changed = true;
     }
 
-    /// <summary>Java <c>setVisible</c>.</summary>
     public void SetVisible(bool visible) => _shown = visible;
 
-    /// <summary>Java <c>update</c>: shows the received cue tip (the point object itself, as in Java).</summary>
+    /// <summary>Shows the received cue tip (the point object itself, as the original did).</summary>
     public void Update()
     {
         _tipPosition = Remote;
         Invalidate();
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(IWireWriter output)
     {
         byte byte0 = 8;
         output.WriteInt(byte0);
-        output.WriteInt(PoolMath.FloatToFixed(_tipPosition.X));
-        output.WriteInt(PoolMath.FloatToFixed(_tipPosition.Y));
+        output.WriteInt(Fixed.FromFloat(_tipPosition.X).Raw);
+        output.WriteInt(Fixed.FromFloat(_tipPosition.Y).Raw);
     }
 }

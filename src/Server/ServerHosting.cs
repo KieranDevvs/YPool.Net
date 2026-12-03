@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using YPool.Common.Protocol;
 using YPool.Data;
@@ -25,8 +26,16 @@ public static class ServerHosting
     /// </summary>
     public static IServiceCollection AddYPoolServer(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ServerOptions>(configuration.GetSection(ServerOptions.Section));
-        services.Configure<WebClientOptions>(configuration.GetSection(WebClientOptions.Section));
+        services.ConfigureFrom<ServerOptions>(configuration.GetSection(ServerOptions.Section), ServerOptions.Bind);
+        services.AddOptions<ServerOptions>().PostConfigure<IServiceProvider>((options, provider) =>
+        {
+            ServerOptions.UseWebCertificate(options, configuration);
+            // Relative to the content root, as Kestrel resolves its own certificate paths.
+            var root = provider.GetService<IHostEnvironment>()?.ContentRootPath ?? System.IO.Directory.GetCurrentDirectory();
+            options.CertificatePath = ServerOptions.Resolve(options.CertificatePath, root);
+            options.CertificateKeyPath = ServerOptions.Resolve(options.CertificateKeyPath, root);
+        });
+        services.ConfigureFrom<WebClientOptions>(configuration.GetSection(WebClientOptions.Section), WebClientOptions.Bind);
 
         // Browser pages on other sites (a separately hosted web client) may call the account endpoints.
         services.AddCors();
@@ -40,7 +49,7 @@ public static class ServerHosting
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<GameServerService>());
 
         // Port forwarding on the router (off unless Upnp:Enabled): once everything is listening.
-        services.Configure<UpnpOptions>(configuration.GetSection(UpnpOptions.Section));
+        services.ConfigureFrom<UpnpOptions>(configuration.GetSection(UpnpOptions.Section), UpnpOptions.Bind);
         services.AddSingleton<UpnpPortForwarding>();
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<UpnpPortForwarding>());
 
@@ -63,7 +72,7 @@ public static class ServerHosting
 
         application.MapGet(webClient == "" ? "/status" : "/", (GameServerService game, IOptions<ServerOptions> options, UpnpPortForwarding forwarding) => Results.Text(
             $"YPool server is running.\n"
-            + $"Game protocol: TCP port {(game.BoundPort != 0 ? game.BoundPort : options.Value.Port)}, and WebSocket /{GameRoutes.Socket}.\n"
+            + $"Game protocol: TCP port {(game.BoundPort != 0 ? game.BoundPort : options.Value.Port)}{(game.UsesTls ? " (TLS)" : "")}, and WebSocket /{GameRoutes.Socket}.\n"
             + $"Account endpoints: /{AccountRoutes.Login}, /{AccountRoutes.Register}, /{AccountRoutes.ChangePassword}\n"
             + $"Web client: {webClientStatus}\n"
             + $"Port forwarding (UPnP): {forwarding.Status ?? "off"}\n"));

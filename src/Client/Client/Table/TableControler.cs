@@ -1,17 +1,16 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
 using YPool.Client.Toolkit;
-using YPool.Common.Java;
+using YPool.Client.Toolkit.Input;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.yutils.TableControler</c>: with popup tables on (the table shown inside the applet page), shows the
+/// With popup tables on (the table shown inside the applet page), shows the
 /// table's window content in the applet, and the room again when leaving.
 /// </summary>
 public class TableControler : IYahooGamesTableListener
 {
-    /// <summary>Java <c>table</c>.</summary>
     private IGamesTable? _table;
 
     public TableControler(IGamesTable table) => _table = table;
@@ -26,7 +25,7 @@ public class TableControler : IYahooGamesTableListener
 
     public void HandleCreateFrame() => _table!.Applet.AddComponent(_table.GetTableControlContainer());
 
-    public bool HandleEvent(JEvent e) => false;
+    public bool HandleEvent(UiEvent e) => false;
 
     public void HandleIterate()
     {
@@ -46,7 +45,7 @@ public class TableControler : IYahooGamesTableListener
     {
     }
 
-    public void HandleStop(IJavaSerializable? data)
+    public void HandleStop(IWireSerializable? data)
     {
     }
 

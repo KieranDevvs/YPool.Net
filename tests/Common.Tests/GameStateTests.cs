@@ -3,15 +3,16 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Xunit;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 using static YPool.Common.Tests.TestData;
 
 namespace YPool.Common.Tests;
 
 /// <summary>
 /// Byte-for-byte checks of the serialised game state (<c>Pool.write</c>, sent to joining clients) and the
-/// shot result (<c>PoolData.write</c>) against the Java implementation, plus read/write round trips.
+/// shot result (<c>PoolData.write</c>) against values recorded from the original, plus read/write round trips.
 /// </summary>
 public class GameStateTests
 {
@@ -32,7 +33,7 @@ public class GameStateTests
 
     [Theory]
     [MemberData(nameof(Games))]
-    public void SerialisedStateMatchesJava(string game)
+    public void SerialisedStateMatchesBaseline(string game)
     {
         var sim = new PoolSim();
         sim.NewGame(game);
@@ -43,7 +44,7 @@ public class GameStateTests
         YIPoint ReadPoint(string key)
         {
             var xy = fields[key].Split(',');
-            return new YIPoint(Hex32(xy[0]), Hex32(xy[1]));
+            return new YIPoint(Fixed.FromRaw(Hex32(xy[0])), Fixed.FromRaw(Hex32(xy[1])));
         }
 
         Assert.True(sim.Strike(int.Parse(fields["turn"], CultureInfo.InvariantCulture), int.Parse(fields["index"], CultureInfo.InvariantCulture),
@@ -79,7 +80,7 @@ public class GameStateTests
             props["training"] = "1";
         }
 
-        var pool = new PoolGame(new PoolContext(new JavaRandom(1).NextDouble));
+        var pool = new PoolGame(new PoolContext(new Lcg48Random(1).NextDouble));
         pool.Initialize(props, new NullPoolHandler(), 2);
         pool.Read(new JavaDataReader(original));
         Assert.Equal(Convert.ToHexStringLower(original), Bytes(pool.Write));

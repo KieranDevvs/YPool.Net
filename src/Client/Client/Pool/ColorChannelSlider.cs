@@ -1,9 +1,10 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Pool;
 
-/// <summary>Java <c>y.po.ColorChannelSlider</c>: a 0–255 slider for one colour channel (not used by the Java table).</summary>
+/// <summary>A 0–255 slider for one colour channel (not used by the pool table).</summary>
 public class ColorChannelSlider : YahooComponent
 {
     private const int TrackLeft = 8;
@@ -14,10 +15,10 @@ public class ColorChannelSlider : YahooComponent
 
     private readonly IColorChannelSliderOwner? _owner;
     private readonly char _channel;
-    private readonly JColor _accent;
+    private readonly RgbColor _accent;
     private int _value;
 
-    public ColorChannelSlider(IColorChannelSliderOwner? owner, char channel, JColor accent)
+    public ColorChannelSlider(IColorChannelSliderOwner? owner, char channel, RgbColor accent)
         : base(true, 150, 24)
     {
         _owner = owner;
@@ -25,26 +26,45 @@ public class ColorChannelSlider : YahooComponent
         _accent = accent;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        var x = e.X;
+
         UpdateValue(x);
+
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        var x = e.X;
+
         UpdateValue(x);
+
         return true;
     }
 
-    public int GetValue() => _value;
+    public int Value
+    {
+        get => _value;
+        set
+        {
+            var clamped = Clamp(value);
+
+            if (_value != clamped)
+            {
+                _value = clamped;
+                Invalidate();
+            }
+        }
+    }
 
     public override void Paint(YahooGraphics g)
     {
         base.Paint(g);
-        g.SetColor(new JColor(45, 45, 45));
+        g.SetColor(new RgbColor(45, 45, 45));
         g.FillRectangle(TrackLeft, TrackTop, TrackWidth, TrackHeight);
-        g.SetColor(new JColor(210, 210, 210));
+        g.SetColor(new RgbColor(210, 210, 210));
         g.DrawRectangle(TrackLeft, TrackTop, TrackWidth, TrackHeight);
         var fillWidth = ValueToOffset(_value);
 
@@ -66,21 +86,10 @@ public class ColorChannelSlider : YahooComponent
             knobLeft = TrackLeft + TrackWidth - KnobWidth;
         }
 
-        g.SetColor(JColor.White);
+        g.SetColor(RgbColor.White);
         g.FillRectangle(knobLeft, TrackTop - 3, KnobWidth, TrackHeight + 6);
-        g.SetColor(JColor.Black);
+        g.SetColor(RgbColor.Black);
         g.DrawRectangle(knobLeft, TrackTop - 3, KnobWidth, TrackHeight + 6);
-    }
-
-    public void SetValue(int value)
-    {
-        var clamped = Clamp(value);
-
-        if (_value != clamped)
-        {
-            _value = clamped;
-            Invalidate();
-        }
     }
 
     private static int Clamp(int value)

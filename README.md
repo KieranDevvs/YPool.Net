@@ -16,8 +16,9 @@ at any screen size or DPI.
   and export them to a file for diagnosing physics problems (see [Shot recorder](#shot-recorder)).
 - **Server:** one process that runs the game protocol (over TCP, and over a WebSocket for browsers), the account
   endpoints and, optionally, the browser client's files. It's backed by PostgreSQL, SQL Server or SQLite. It creates and upgrades its database by itself.
-- **Compatible with the original:** the server speaks the original Yahoo! Pool protocol, so the original Java
-  applet can also play on it.
+- **Faithful to the original:** it plays, looks and behaves as the original did, over a compact protocol of its own
+  (see [The game protocol](#the-game-protocol)), optionally inside TLS. The original Java applet's protocol is gone:
+  the applet can't connect any more.
 
 ## Quick start
 
@@ -65,7 +66,7 @@ default connection string. Then run the server without `--Database:Provider` (se
 
 | Path | What it is |
 |---|---|
-| `src/Common` (`YPool.Common`) | Shared by client and server: the pool physics (16.16 fixed point), the rules for each game type, game state and its serialisation, and the protocol's frame codec. No I/O and no threads. |
+| `src/Common` (`YPool.Common`) | Shared by client and server: the pool physics (16.16 fixed point), the rules for each game type, game state and its serialisation, and the game protocol (`Protocol/`: its encoding, frames and messages). No I/O and no threads. |
 | `src/Data` (`YPool.Data`) | The database layer (Entity Framework Core): accounts and passwords (`AccountService`), pool profiles, bans, rooms and game records (`PoolStore`), provider selection and the room seed. |
 | `src/Data.PostgreSql`, `src/Data.SqlServer`, `src/Data.Sqlite` | The database migrations, one project per provider. |
 | `src/Server` (`YPool.Server`) | The server (ASP.NET Core). `GameServerService` and `Net/` accept game connections; `Rooms/` holds the lobby, rooms, tables, pool tables, ratings and the single game-loop thread; `Persistence/` queues database work off that thread; `Http/` has the account endpoints. Settings are in `appsettings.json`. |
@@ -76,11 +77,33 @@ default connection string. Then run the server without `--Database:Provider` (se
 | `tests/` | xUnit tests for each project (see [Tests](#tests)). |
 | `tools/YPool.Bot` | A scripted player that signs in and chats, creates tables, sits and starts games, driven from stdin. |
 | `tools/CodeStyle` | The code-style rules (a Roslyn analyzer the build runs) and the tool that fixes them (see [Code style](#code-style)). |
+| `tools/YPool.FontAtlas` | Writes the glyph atlas (`src/Client/Client/Assets/Fonts/glyphs.bin`): the bundled fonts' metrics, advances and glyphs as FreeType gives them, so text measures and draws the same, and as the original did, on every platform, plus the hand fixes in its `Fixes/` (BDF files, editable in bitmap font editors: see its README) to glyphs Liberation's hinting rounds badly. Rerun it if the fonts, its sizes or the fixes change. |
 | `tools/YPool.ShotTool` | Reads shot recorder exports and replays their shots from the saved state (see [Shot recorder](#shot-recorder)). |
-| `tools/applet-test` | Runs the original Java applet against this server and records the session (Windows). |
+| `tools/YPool.PhysicsFuzz` | Fuzzes the physics: millions of made-up shots, every tick checked against rules every shot must keep; failures saved as shot recorder files (see [Fuzzing the physics](#fuzzing-the-physics)). |
+| `tools/YPool.ProtocolBench` | Times the game protocol: the real server and clients over loopback TCP, or the server's work alone (see [The game protocol](#the-game-protocol)). |
 | `tools/ui-reference` | The reference rig that screenshots the original applet for pixel comparisons (Linux, Xvfb). |
 | `baselines/` | Reference data recorded from the original Java code (physics traces, protocol sessions, UI screenshots) that the tests check against. See its README. |
-| `docs/` | `name-map.md` (original Java names → these names, code and database) and `divergences.md` (every deliberate difference from the original). |
+| `docs/` | `name-map.md` (original Java names → these names, code and database), `divergences.md` (every deliberate difference from the original) and `later-applet.md` (how the later 2009 Yahoo! applet differs: the status line in the banner, its physics). |
+
+## The game protocol
+
+The client and server speak a compact binary protocol of their own (`src/Common/Protocol`; the full description
+is in [docs/protocol.md](docs/protocol.md)):
+
+- **Handshake:** the client sends `YPNET` and its protocol version; the server accepts it or says which version it
+  speaks.
+- **Frames:** a length and a channel (variable-length integers, so a room message costs 2–3 bytes of framing), then
+  the payload. Channel 0 opens and closes rooms; each open room has a channel of its own.
+- **Messages:** one byte saying which, then the fields: integers zig-zag encoded as variable-length integers, text
+  as UTF-8. Every client message is a typed record (`ClientMessage`) that the server decodes and checks as it
+  arrives, off the game loop; the server builds each message once, into pooled buffers, and sends the same bytes to
+  everyone it concerns. Entering a room is one snapshot instead of a burst of messages per player and table.
+- **No encryption of its own:** TLS when the server has a certificate (see [Configuring the server](#configuring-the-server)).
+
+`tools/YPool.ProtocolBench` times it: `dotnet run -c Release --project tools/YPool.ProtocolBench -- 150 2 300 100`
+runs 150 tables of four players on the real server over loopback TCP; `-- loop` times the server's work alone, on
+one thread (set `DOTNET_TieredCompilation=0` for steady numbers from a run that short); `-- codec` times the
+encoding's hot paths.
 
 ## Configuring the server
 
@@ -93,6 +116,7 @@ The settings are in `src/Server/appsettings.json`. Any of them can be overridden
 | `ConnectionStrings:PostgreSql`, `:SqlServer`, `:Sqlite` | the provider's default (below) | one per provider, so changing `Database:Provider` is enough to switch |
 | `ConnectionStrings:YPool` | not set | if set, used whatever the provider |
 | `Server:Port` / `Server:BindAddress` | `11998` / `0.0.0.0` | the game protocol (TCP) |
+| `Server:CertificatePath` | empty | the game port's TLS certificate: a `.pfx`/`.p12` (with `Server:CertificatePassword`) or a PEM certificate (with `Server:CertificateKeyPath`, and the password if its key is encrypted). Empty: the web side's `Kestrel:Certificates:Default`, if set. With neither, the game port is plain TCP. Desktop clients then need `--tls true`. |
 | `Urls` | `http://0.0.0.0:5080` | the account endpoints (HTTP); also `--urls` |
 | `Server:RequiredClientHash` | empty (off) | a SHA-256 the client must report in its agent string |
 | `WebClient:Enabled` | `true` | serve the browser client (when its files are in `WebClient:Folder`) |
@@ -126,11 +150,17 @@ Requests are only served once the database is ready.
 `UPDATE accounts SET flags = flags | 4 WHERE name = 'alice';`. Admins get the moderation panel in player information.
 
 **Accounts over HTTP.** The client calls `POST /applet/login`, `/applet/register` and `/applet/change-password`.
-The original Java applet works against them too when its `login_url`, `register_url` and `change_password_url`
-parameters point at them (as `tools/applet-test` and `tools/ui-reference` do). `GET /` shows a status line.
+The original Java applet's sign-in works against them when its `login_url`, `register_url` and `change_password_url`
+parameters point at them (as `tools/ui-reference` does). `GET /` shows a status line.
 
 **Game socket.** `/game` is a WebSocket that carries the game protocol, byte for byte as on the TCP port, for the
 browser client. Behind a reverse proxy, forward WebSocket upgrades for it; on an `https` site the client uses `wss`.
+
+**TLS.** With a certificate (`Server:CertificatePath`, or the web side's `Kestrel:Certificates:Default`) the game
+port speaks TLS 1.2 or 1.3, and desktop clients connect with `--tls true`, checking the certificate strictly (it
+must be trusted and name the host). HTTPS on the web side (Kestrel's own settings, or a reverse proxy) puts the
+browser client and its `/game` socket under TLS too. Without a certificate everything is unencrypted, which is fine
+on a LAN; the protocol has no encryption of its own.
 
 ### Players outside your network
 
@@ -167,6 +197,7 @@ dotnet run --project src/Client/Client.Desktop -- --host games.example.com --web
 | Option | Default | Notes |
 |---|---|---|
 | `--host` / `--port` | `127.0.0.1` / `11998` | the game server (env `YPOOL_HOST`, `YPOOL_PORT`) |
+| `--tls` | off | `true` when the game server has a certificate (env `YPOOL_TLS`) |
 | `--web` | `http://127.0.0.1:5080/` | the server's HTTP address, used to sign in, register and change password |
 | `--intl_code` | `us` | the language (any of the 50 dictionary codes, e.g. `de`, `fr`, `es`) |
 | `--smooth on` / `off` | the saved setting (off) | smooth motion: moving balls are drawn between engine steps. **Ctrl+M** (Cmd+M on macOS) toggles it in the game; the choice is saved in `settings.json` in the user's application-data folder (`%APPDATA%\YPool` on Windows). Env `YPOOL_SMOOTH`. |
@@ -235,6 +266,45 @@ Then edit `ypool.json` in that folder to point at the game server:
 The shot recorder's **Export** downloads the file, and **Open** uses the browser's file picker. Sounds start after
 your first click or key press, as browsers require. Closing the room, or **Exit Games**, shows a page with a button
 to enter the room again.
+
+**On a phone or tablet.** On a touch screen the windows fill the screen instead of floating on the page: the room
+covers it, laid out for its size, each table covers it in turn, and smaller windows (private chats, player
+information) are centred over them. The **☰** at the left of the title bar switches between the room and your
+tables. A table shows its game alone, zoomed to fill the screen. The **☰** at its top left opens a menu with the
+table's buttons (Start Game, Play Robot, Stand Up, Resign, Invite, Options, Quit...), so there's no need to leave the
+game for them, and **Exit full screen** to see the whole window (the chat, the players); the corner button in its
+title bar goes back to the game. The page goes full screen at the first tap where the browser allows it (Android),
+and turns sideways, which is the best way round for a table; if it drops out of full screen by itself, the next tap
+fills the screen again, and **Full screen** in the menu hides the browser's bars when they've come back over it
+(**Leave full screen** stops it). On an iPhone, **Add to Home Screen** opens it full screen. Tapping a text box
+brings up the keyboard. `?mobile=1` gives a desktop browser the touch layout, and `?mobile=0` turns it off.
+
+For phones, run the server's Release build (`dotnet run -c Release --project src/Server -- --Database:Provider Sqlite`,
+or publish it). Release builds of the browser client are compiled ahead of time to WebAssembly, which takes a few
+minutes and makes the download about 7 MB bigger, and they run several times faster than the interpreted Debug build:
+a phone needs it to keep up.
+
+**Rendering.** Every window is drawn on the graphics card (WebGL in a browser, the platform's graphics API on the
+desktop): the client records what each frame paints, the parts that changed, as drawing commands, and the
+render thread plays them into the window's buffers on the graphics card. The pixels are the same as drawing in
+memory, which is what happens when there's no graphics card to use (the tests, or a browser without WebGL; a touch
+screen then paints at no more than twice the page's size).
+
+At the table, with your finger:
+
+- **Aim:** drag anywhere on the cloth. The cue turns round the cue ball as your finger goes round it, so it doesn't
+  jump to your finger, and the further from the ball you drag, the finer it turns. Dragging across the cue turns it
+  too. The **⟲** and **⟳** buttons in the bottom corners turn it a little at a time (faster while held), as the
+  arrow keys do.
+- **Shoot:** drag the cue back along its length, or drag down the power bar, and let go. Slide back to where you
+  started to take the shot back.
+- **Ball in hand:** drag the cue ball; it's held just off your finger, so you can see where it goes.
+- **English (spin):** drag anywhere on the English ball. The mark moves half as far as your finger, from wherever it
+  was, so it's easy to place and never under your finger; double-tap the ball to put it back in the middle. With a
+  mouse, the mark follows the pointer, and stops at the edge of its circle rather than ignoring the drag.
+- **Call a pocket:** tap, as you'd click.
+
+A mouse keeps the original's controls everywhere, touch screen or not.
 
 ## Shot recorder
 
@@ -422,15 +492,14 @@ then commands on stdin (`chat`, `create`, `sit`, `start`, `leave`, ...; see the 
 
 ### Tools that use the original Java code
 
-`tools/applet-test`, `tools/ui-reference` and the scripts in `baselines/` run the original applet or Java code. They
-need the legacy Java repo (`ygames`): set `YPOOL_LEGACY_REPO` to its folder, or put it next to this one
-(`..\ygames`).
+`tools/ui-reference` and the scripts in `baselines/` run the original applet or Java code. They need the legacy Java
+repo (`ygames`): set `YPOOL_LEGACY_REPO` to its folder, or put it next to this one (`..\ygames`).
 
-- `tools\applet-test\start_csharp_test.cmd` (Windows) builds and starts the server (game port 12998, HTTP 5080), a
-  recording proxy and two applet windows, and saves the session to `baselines\protocol\`.
-- `baselines/java-harness/run-traces.sh` (or `.ps1`) regenerates the golden physics traces;
-  `baselines/capture/start_capture.cmd` records a session against the original Java server.
+- `baselines/java-harness/run-traces.sh` (or `.ps1`) regenerates the golden physics traces.
 - `tools/ui-reference` screenshots the applet for the pixel comparisons (its README has the setup).
+
+(The tools that ran the original applet against this server and recorded sessions went with the legacy protocol;
+the recordings they made stay in `baselines/protocol/` and are still replayed.)
 
 ### Tests
 
@@ -440,27 +509,130 @@ The tests check the code against the original wherever there's a reference to ch
   bit, every tick, including hidden vector caches, plus the rules outcome after every shot.
 - **Game state and Java behaviour (`GameStateTests`, `JavaCompatTests`):** serialised state, `java.util.Random`, the
   turn RNG, modified UTF-8, `DataOutput`, float casts and 4,000 fixed-point maths samples, against the Java runtime.
+- **Protocol (`ProtocolScenarioTests`):** seven scripted sessions of several players (the room, logins,
+  moderation, tables, rated 8-ball, 9-ball and training, a game to the end) record every event the clients raise,
+  with its arguments and timing, the clients' final state and the database's writes. The transcripts in
+  `baselines/protocol/transcripts` were recorded on the original protocol before it was replaced, and the game
+  protocol must reproduce them exactly. The codec, frames and every message are tested on their own too, malformed
+  and truncated input included (`WireCodecTests`, `ClientMessageTests`, `FrameCodecTests`, `ConnectionTests`,
+  `TlsTests`).
 - **Server (`CaptureReplayTests`, `LobbyTests`, `TcpServerTests`):** a recorded two-player session against the
-  original server is replayed into this one, and all 332 messages it sends back must be byte-identical. Logins,
-  bans, floods, permissions, the table lifecycle, ratings, and the real TCP listener.
+  original server is replayed into this one, translated to the game protocol's messages, and everything it sends
+  back must mean what the original sent (compared message by message, in the original's terms). Logins, bans,
+  floods, permissions, the table lifecycle, ratings, and the real TCP listener.
 - **Accounts and the whole server (`AccountEndpointTests`):** the HTTP endpoints, and signing in over HTTP then
   joining a room over TCP on the same server, on each database provider.
 - **Database (`DatabaseTests`, `DatabaseProviderTests`):** creation and seeding, accounts and passwords, profiles,
   results, bans, preferences, exact name comparison, UTC timestamps on every provider; settings, and migrations
   that match the model.
-- **Client core (`ClientReplayTests`, `RoomClientTests`, `EndToEndTests`, `TcpEndToEndTests`):** given what the
-  server sent the recorded clients, this client must send exactly what they sent, and its own physics must agree
-  with the server's on every shot. Two clients play against the real server, in process and over TCP.
+- **Client core (`ClientReplayTests`, `RoomClientTests`, `EndToEndTests`, `TcpEndToEndTests`, `TlsEndToEndTests`):**
+  given what the server sent the recorded clients (translated), this client must send what they sent (less what the
+  game protocol dropped), and its own physics must agree with the server's on every shot. Two clients play against
+  the real server, in process, over TCP and over TLS.
 - **Client UI (`YPool.Client.Tests`):** every widget, dialog, lobby and table scene is compared pixel for pixel
   with screenshots of the original applet, and two headless clients play a table against the real server.
+- **Physics fuzzing (`PhysicsFuzzTests`):** the fuzzer's shots and checks (each rule's check finds a break planted in
+  a real shot's ticks), and a short run of it: 20,000 made-up shots, none of which hangs, goes on for ever, leaves the
+  table or plays differently twice (see [Fuzzing the physics](#fuzzing-the-physics)).
 - **Shot recorder (`TraceReplayTests`, `ShotReplayTests`, `ShotRecorderTests`, `ShotRecorderWindowTests`):** the
   golden traces still match bit for bit when the game is captured and restored into a fresh one before every shot
   and mid-shot, and replaying each shot from its captured state ends exactly as in the original. Recording at both
   players' tables, the sliding window, export and import, the reported fix-ups and the desync above, and the
   window itself (Options button, before/after, replay, step, export, open, clear).
 
-`baselines/capture/replay_tcp.py` replays a recorded session against a running server over TCP and diffs the
-replies.
+
+### Fuzzing the physics
+
+There are far too many possible shots to try them all, but the physics' bugs aren't spread evenly among them: they
+live where the code takes rare turns (a ball on a cushion and another hitting it in the same tick, two balls
+touching, a ball by a pocket's jaw). `tools/YPool.PhysicsFuzz` plays three kinds of shot:
+
+- **made up**, weighted towards those turns: balls lying against the cushions, touching clusters, the pockets'
+  mouths, racks anywhere, shots that only just catch a ball, very soft shots and very hard ones (up to 41 pixels a
+  tick, what a boosted opening break makes), with and without spin;
+- **real games' shots** (one in eight): the 116 shots in `baselines/fuzz/real-shots.txt`, taken from the recorded
+  sessions and shot recorder exports, as they were or varied a little (balls moved up to 5 pixels, the aim, power and
+  spin changed a little), so what it tries looks like what players do;
+- **near misses varied by a hair** (one in four): the shots that came nearest each limit so far (the closest two
+  balls came, the furthest a ball moved for its speed, the fastest a ball went for the strike) changed by between
+  1/10,000 of a pixel and a pixel. Bugs sit at edges, and a shot near one is where to look; at most three of one
+  shot's line are kept for each limit, so one can't crowd out the rest.
+
+Every tick of every shot is checked against rules any shot must keep:
+
+- no ball moves further in a tick than its speed could carry it (no teleports);
+- no two balls on the table overlap;
+- no ball on the table is past the cushions (outside a pocket's mouth);
+- no ball goes much faster than the strike made anything go;
+- every shot stops, and the same shot always plays the same.
+
+```sh
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --shots 10000000 --out fuzz-failures
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --minutes 30 --seed 42   # a new seed tries new shots
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --seed 1 --first 29051 --shots 1 --steer 0   # one shot again
+```
+
+A made-up or real game's shot is made from the run's seed and its own number alone, so it can be played again by
+itself. A varied near miss depends on the shots that came before it, so a failing one is saved whole: give `--out`.
+A shot that breaks a rule is shrunk (balls taken off the table while it still breaks it) and saved, with `--out`,
+as a shot recorder file to open in the app or `tools/YPool.ShotTool`. A shot that never finishes (the engine looping
+for ever) is named and the run stops. The report says how often each of the engine's rarer paths ran (collisions,
+cushions, its fix-ups), and how close the physics came to each rule's limit.
+
+It found, and these are fixed (docs/divergences.md rows 54 to 62): balls jumping through each other as the table
+settled and when knocked into a cushion, balls passing through one another, balls flying over pockets, balls going
+through pockets' jaws and through the point where a jaw meets the pocket's side, a slow sliding ball gaining speed
+from nothing, a stretch of a pocket's jaw the table took to be off the table, and a table that could hang the
+server. Over 8 million shots now (two seeds, a quarter of them near
+misses varied) no ball jumps, overlaps, leaves the table, speeds up or keeps moving, and every shot plays the same
+twice. What may be
+left, a few shots in ten million, is a ball wedged against a cushion put back a pixel or two into another (they part
+at once).
+
+To add real games' shots, export them from the table window's Options > Export and remake the corpus (the recorded
+sessions' shots come from `YPOOL_SESSION_SHOTS=<file.json> dotnet test tests/Client.Core.Tests --filter RecordedSessionShots`):
+
+```sh
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- corpus baselines/fuzz/real-shots.txt sessions.json baselines/shots my-exports/
+```
+
+**The spin model is intended design, not real physics, and is kept as it is.** The game's English and follow give
+more speed than a real ball's spin could. A real cue ball with topspin can end up at most about 7% faster than it was
+struck (a sliding solid ball settles at (5 × speed + 2 × spin) / 7). Here a hard shot with full follow or side spin
+can end up about 1.4 times as fast within a few ticks: the strike puts on up to about twice as much roll as speed (a
+real cue miscues past about 1.25), side spin is turned into speed along a cushion (`CushionSpinFactor`), and after a
+collision roll and speed are traded evenly (`SpinTransferFactor`). The engine's sliding itself is real physics
+(`SlideFrictionFactor` 0.4 is a solid ball's 2/5), so the extra speed is the strike's tuned constants: an arcade feel
+the original was played with, and changing it would change how every spin shot plays. The fuzzer allows for it (a
+ball may go as fast as the strike's speed, rolling speed or roll, plus its side spin). In 2 million shots, 36 end up
+more than 1.5 times as fast as they were struck, the most 1.8 times (a soft shot, 0.22 to 0.40 pixels a tick).
+(Before row 60's fix, a very soft spin shot could come back 8 times as fast: that was a bug, not the design.)
+
+The rules can't see a shot that is wrong but plausible: a bounce a few degrees off, a ball that should have dropped
+and didn't. For that, `tests/Common.Tests/Reference` is the engine's model again in double precision, with exact
+trigonometry (`ReferenceTable`): the same steps, branches and constants, the 16.16 arithmetic and lookup tables
+gone. Each tick starts both from the engine's own state, so what differs is that tick's alone, and is classified by
+what caused it:
+
+```sh
+dotnet run --project tools/YPool.PhysicsFuzz -c Release -- reference 30000 5   # shots, seed
+```
+
+Over 30,000 shots (5.8 million ticks), 96.7% of ticks agree to the last bit of position and 99.9% to 0.11 pixels.
+What's left is 16.16 at work on the model, not bugs in it: the trigonometry tables (0.7 degree steps) turn a cushion
+bounce up to half a pixel a tick off (the most common); a 16.16 rounding tips a friction or rolling threshold the
+other way; a vector under a quarter of a pixel gets its direction from too few bits, so the sliding step can treat
+roll and velocity as apart when they aren't (a nearly stopped ball with heavy backspin can be sent off at 2 pixels a
+tick where the model stops it); the 1/256 pixel square root puts a slow collision due at the very end of a tick at
+the start of the next, and a ball dropping into a pocket a tick sooner or later. It found the pocket box of row 62.
+(One more, from the arithmetic: the time two balls meet squares a 64-bit value that wraps round for a pair 460
+pixels apart closing at 50 pixels a tick; both terms wrap alike, and where they don't, the pair is 9 ticks from
+meeting, so the answer, not this tick, is still right.)
+
+It runs on every core, about 100,000 shots (20 million ticks) a second on an 8-core desktop: each thread plays its
+shots into its own preallocated columns (every ball's position, velocity and slot, one row a tick), and checks them
+once a cache-sized batch is full, eight balls an instruction (SIMD), allocating nothing per tick. A clean run of N
+shots means each rule is broken by fewer than about 3 in N shots of its mix (with 95% confidence).
 
 ## License
 

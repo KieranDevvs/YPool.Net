@@ -1,0 +1,13 @@
+{
+  "name": "YPool.Net",
+  "short_name": "YPool",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#999966",
+  "theme_color": "#000080",
+  "icons": [
+    { "src": "favicon.svg", "type": "image/svg+xml", "sizes": "any" }
+  ]
+}

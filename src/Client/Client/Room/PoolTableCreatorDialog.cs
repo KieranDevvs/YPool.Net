@@ -1,41 +1,40 @@
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
 /// <summary>
-/// <c>y.po.PoolTableCreatorDialog</c>: the "Game Options" dialog of a new pool table: the game (8-Ball, 9-Ball,
+/// The "Game Options" dialog of a new pool table: the game (8-Ball, 9-Ball,
 /// or practice), Rated game, Shot timer (with its seconds), Allow Force Forfeit, a description, Start / Cancel.
 /// The rated / timer / forfeit options are only shown for a game; the seconds box only with the timer ticked.
 /// </summary>
 internal sealed class PoolTableCreatorDialog : YahooDialog
 {
-    /// <summary>Java <c>tableCreator</c>.</summary>
     private readonly TableCreator _creator;
 
-    /// <summary>Java <c>h</c>: two cards: nothing (practice) / the game options.</summary>
+    /// <summary>Two cards: nothing (practice) / the game options.</summary>
     private readonly YahooControl _gameOptionsCards;
 
-    /// <summary>Java <c>i</c>: the game options (rated, timer, force forfeit).</summary>
+    /// <summary>The game options (rated, timer, force forfeit).</summary>
     private readonly YahooControl _gameOptions;
 
-    /// <summary>Java <c>j</c>: two cards: the "Shot timer" caption / the seconds box.</summary>
+    /// <summary>Two cards: the "Shot timer" caption / the seconds box.</summary>
     private readonly YahooControl _timerCards;
 
-    /// <summary>Java <c>ptc_n</c>: what the dialog is shown over (kept, unused).</summary>
+    /// <summary>What the dialog is shown over (kept, unused).</summary>
     private readonly YahooControl _owner;
 
-    /// <summary>Java <c>ptc_o</c>.</summary>
     private readonly TableDescription _description;
 
     public PoolTableCreatorDialog(TableCreator creator, YahooControl owner)
-        : base(owner, creator.GetApplet().LookupString(0x66501402))
+        : base(owner, creator.GetApplet().LookupString(TextId.CreateTableTitle))
     {
-        TimerTextBox = new YahooNumericTextBox(creator.Applet!.GetTimerHandler(), "30", 20);
+        TimerTextBox = new YahooNumericTextBox(creator.Applet!.TimerHandler, "30", 20);
         _owner = owner;
-        StartButton = new YahooButton(creator.GetApplet().LookupString(0x66501404));
-        CancelButton = new YahooButton(creator.GetApplet().LookupString(0x66501400));
+        StartButton = new YahooButton(creator.GetApplet().LookupString(TextId.CreateTableStart));
+        CancelButton = new YahooButton(creator.GetApplet().LookupString(TextId.CreateTableCancel));
         _creator = creator;
 
         var category = creator.GetApplet().GetParameter("category");
@@ -46,7 +45,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         TrainingCheckBox.SetChecked(false);
         NineBallTrainingCheckBox = new YahooCheckBox("9-Ball Training", TrainingCheckBox, competitive);
 
-        if (creator.GetApplet().LookupString(0x6650179d) == "y")
+        if (creator.GetApplet().LookupString(TextId.NineBallAvailable) == "y")
         {
             Add(NineBallTrainingCheckBox, 17, 0, 0, 2, 1, 0, 1);
         }
@@ -57,7 +56,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         EightBallGameCheckBox.SetChecked(true);
         NineBallGameCheckBox = new YahooCheckBox("9-Ball", TrainingCheckBox, competitive);
 
-        if (creator.GetApplet().LookupString(0x6650179d) == "y")
+        if (creator.GetApplet().LookupString(TextId.NineBallAvailable) == "y")
         {
             Add(NineBallGameCheckBox, 17, 0, 0, 2, 1, 0, 3);
         }
@@ -69,7 +68,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
 
         _gameOptionsCards = new YahooControl(2);
         _gameOptions = new YahooControl(0);
-        RatedCheckBox = new YahooCheckBox(creator.GetApplet().LookupString(0x66501403), null, competitive);
+        RatedCheckBox = new YahooCheckBox(creator.GetApplet().LookupString(TextId.RatedGame), null, competitive);
         _gameOptions.Add(RatedCheckBox, 17, 0, 0, 2, 1, 0, 0);
         RatedCheckBox.SetChecked(true);
         TimerCheckBox = new YahooCheckBox("");
@@ -80,9 +79,9 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
 
         _timerCards = new YahooControl(2);
         var seconds = new YahooControl(0);
-        seconds.Add(new YahooLabel(creator.GetApplet().LookupString(0x665013fc)), 17, 0, 0, 1, 1, 0, 0);
+        seconds.Add(new YahooLabel(creator.GetApplet().LookupString(TextId.TimePerMove)), 17, 0, 0, 1, 1, 0, 0);
         seconds.Add(TimerTextBox, 13, 0, 0, 1, 1, 1, 0);
-        seconds.Add(new YahooLabel(creator.GetApplet().LookupString(0x6650140a)), 13, 0, 0, 1, 1, 2, 0);
+        seconds.Add(new YahooLabel(creator.GetApplet().LookupString(TextId.Seconds)), 13, 0, 0, 1, 1, 2, 0);
         TimerTextBox.SetEnabled(true);
         _timerCards.Add(new YahooLabel("Shot timer"), 0);
         _timerCards.Add(seconds, 1);
@@ -94,7 +93,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         Add(_gameOptionsCards, 17, 0, 0, 2, 1, 0, 4);
         _gameOptionsCards.ShowCard(1);
 
-        _description = new TableDescription(creator.GetApplet().GetTimerHandler(), creator.GetApplet());
+        _description = new TableDescription(creator.GetApplet().TimerHandler, creator.GetApplet());
         Add(_description, 2, 1, 0, 7);
 
         var buttons = new YahooControl(1);
@@ -105,81 +104,75 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         Show();
     }
 
-    /// <summary>Java <c>chkRated</c>.</summary>
     public YahooCheckBox RatedCheckBox { get; }
 
-    /// <summary>Java <c>chkTraining</c>: 8-Ball Training (the first radio button).</summary>
+    /// <summary>8-Ball Training (the first radio button).</summary>
     public YahooCheckBox TrainingCheckBox { get; }
 
-    /// <summary>Java <c>chkNineBallTraining</c>.</summary>
     public YahooCheckBox NineBallTrainingCheckBox { get; }
 
-    /// <summary>Java <c>chkAutomat</c>: never shown.</summary>
+    /// <summary>The automatic-table option (never shown).</summary>
     public YahooCheckBox AutomaticCheckBox { get; }
 
-    /// <summary>Java <c>chkEightBallGame</c>.</summary>
     public YahooCheckBox EightBallGameCheckBox { get; }
 
-    /// <summary>Java <c>chkNineBallGame</c>.</summary>
     public YahooCheckBox NineBallGameCheckBox { get; }
 
-    /// <summary>Java <c>chkTimer</c>.</summary>
     public YahooCheckBox TimerCheckBox { get; }
 
-    /// <summary>Java <c>chkForceForfeit</c>.</summary>
     public YahooCheckBox ForceForfeitCheckBox { get; }
 
-    /// <summary>Java <c>txtTimer</c>: the shot timer's seconds.</summary>
+    /// <summary>The shot timer's seconds.</summary>
     public YahooNumericTextBox TimerTextBox { get; }
 
-    /// <summary>Java <c>l</c>: Start.</summary>
+    /// <summary>The Start button.</summary>
     public YahooButton StartButton { get; }
 
-    /// <summary>Java <c>m</c>: Cancel.</summary>
+    /// <summary>The Cancel button.</summary>
     public YahooButton CancelButton { get; }
 
     /// <summary>The description box.</summary>
     public TableDescription Description => _description;
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
         if (e.Target == StartButton)
         {
-            if (RatedCheckBox.IsChecked())
+            if (RatedCheckBox.IsChecked)
             {
                 _creator.AddProperty("rd", "");
             }
 
-            if (!ForceForfeitCheckBox.IsChecked())
+            if (!ForceForfeitCheckBox.IsChecked)
             {
                 _creator.AddProperty("ff", "");
             }
 
-            if (TrainingCheckBox.IsChecked() || NineBallTrainingCheckBox.IsChecked())
+            if (TrainingCheckBox.IsChecked || NineBallTrainingCheckBox.IsChecked)
             {
                 _creator.AddProperty("training", "");
             }
 
-            if (AutomaticCheckBox.IsChecked())
+            if (AutomaticCheckBox.IsChecked)
             {
                 _creator.AddProperty("automat", "");
             }
 
-            if (EightBallGameCheckBox.IsChecked())
+            if (EightBallGameCheckBox.IsChecked)
             {
                 _creator.AddProperty("eightBallGame", "");
 
-                if (TimerCheckBox.IsChecked())
+                if (TimerCheckBox.IsChecked)
                 {
                     _creator.AddProperty("timer", TimerTextBox.GetText());
                 }
             }
 
-            if (NineBallGameCheckBox.IsChecked() || NineBallTrainingCheckBox.IsChecked())
+            if (NineBallGameCheckBox.IsChecked || NineBallTrainingCheckBox.IsChecked)
             {
                 _creator.AddProperty("nineBallGame", "");
 
-                if (NineBallGameCheckBox.IsChecked() && TimerCheckBox.IsChecked())
+                if (NineBallGameCheckBox.IsChecked && TimerCheckBox.IsChecked)
                 {
                     _creator.AddProperty("timer", TimerTextBox.GetText());
                 }
@@ -196,7 +189,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
         {
             if (e.Target == TimerCheckBox)
             {
-                if (TimerCheckBox.IsChecked())
+                if (TimerCheckBox.IsChecked)
                 {
                     _timerCards.ShowCard(1);
                 }
@@ -207,7 +200,7 @@ internal sealed class PoolTableCreatorDialog : YahooDialog
             }
             else if (e.Target is YahooCheckBox)
             {
-                if (EightBallGameCheckBox.IsChecked() || NineBallGameCheckBox.IsChecked())
+                if (EightBallGameCheckBox.IsChecked || NineBallGameCheckBox.IsChecked)
                 {
                     _gameOptionsCards.ShowCard(1);
                 }

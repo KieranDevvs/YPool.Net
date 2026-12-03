@@ -3,24 +3,25 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using YPool.Common.Java;
+using YPool.Client.Core.Text;
+using YPool.Common.Protocol.Messages;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
 /// <summary>
-/// One room session: the protocol and state of the Java <c>AbstractYahooGamesApplet</c> /
-/// <c>CustomYahooGamesApplet</c> / <c>YahooPool</c>, without the UI. Messages are fed in with
+/// One room session: the room protocol and state, without the UI. Messages are fed in with
 /// <see cref="Receive"/> and outgoing messages leave through the send delegate; everything runs on the caller's
 /// thread. The UI subscribes to the events and reads the state.
 /// </summary>
 public sealed class RoomClient
 {
     private readonly Action<byte[]> _send;
+    private readonly WireWriter _outgoing = new(64);
     private readonly ClientOptions _options;
     private readonly Dictionary<string, Player> _players = new(StringComparer.Ordinal);
     private readonly HashSet<string> _ignoredNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _preferences = new(StringComparer.Ordinal);
-    private bool _firstSystemMessage = true;
 
     public RoomClient(string yport, GameCredentials credentials, Action<byte[]> send, ClientOptions? options = null)
     {
@@ -53,7 +54,7 @@ public sealed class RoomClient
     /// <summary>Server-stored preferences (sound, table colour, cue control…), as the server sent them.</summary>
     public IReadOnlyDictionary<string, string> Preferences => _preferences;
 
-    /// <summary>Our private account flags (Java <c>idFlags</c>).</summary>
+    /// <summary>Our private account flags.</summary>
     public long Flags { get; private set; }
 
     public bool InstantMessagesFromFriendsOnly { get; private set; }
@@ -77,7 +78,7 @@ public sealed class RoomClient
     /// <summary>Room chat (not raised for ignored players).</summary>
     public event Action<Player, string>? Chat;
 
-    /// <summary>Blue system text, one line per call (Java prefixed it with "*** ").</summary>
+    /// <summary>Blue system text, one line per call (the original prefixed it with "*** ").</summary>
     public event Action<string>? SystemMessage;
 
     /// <summary>A pop-up message from the server.</summary>
@@ -110,7 +111,7 @@ public sealed class RoomClient
     /// <summary>Reply to <see cref="RequestInformation"/>: player, profile text, idle milliseconds.</summary>
     public event Action<Player, string, int>? Information;
 
-    /// <summary>Our ping reached the player (Java "ping dispatched").</summary>
+    /// <summary>Our ping reached the player (the original showed "ping dispatched").</summary>
     public event Action<string>? PingDispatched;
 
     /// <summary>The player answered our ping.</summary>
@@ -118,49 +119,38 @@ public sealed class RoomClient
 
     public event Action<string, string>? PreferenceChanged;
 
-    /// <summary>The server asked the client to show its options dialog (<c>'r'</c>).</summary>
-    public event Action? ShowOptionsRequested;
-
-    /// <summary>The server asked whether to join table N while its game runs (<c>'u'</c>): table, message.</summary>
-    public event Action<int, string>? GameRunningPrompt;
 
     /// <summary>Our account flags changed (<c>'f'</c>).</summary>
     public event Action<long>? FlagsChanged;
 
-    // Fine-grained room events, one per Java AbstractYahooGamesApplet.doXxx handler, for the UI (raised after
+    // Fine-grained room events, one per room message handler, for the UI (raised after
     // the state above is updated, alongside the coarser PlayerChanged / TableChanged).
 
-    /// <summary>Java <c>doJoinTable</c>: anyone (including us, after <see cref="JoinedTable"/>) joined a table.</summary>
+    /// <summary>Anyone (including us, after <see cref="JoinedTable"/>) joined a table.</summary>
     public event Action<Player, TableInfo>? PlayerJoinedTable;
 
-    /// <summary>Java <c>doLeaveTable</c>: anyone (including us, after <see cref="LeftTable"/>) left a table.</summary>
+    /// <summary>Anyone (including us, after <see cref="LeftTable"/>) left a table.</summary>
     public event Action<Player, TableInfo>? PlayerLeftTable;
 
-    /// <summary>Java <c>doIdSit</c>: a seat changed; the name is "" for an empty seat (or someone not in the room).</summary>
+    /// <summary>A seat changed; the name is "" for an empty seat (or someone not in the room).</summary>
     public event Action<TableInfo, int, string>? SeatChanged;
 
-    /// <summary>Java <c>doChangeAvatar</c>.</summary>
     public event Action<Player>? AvatarChanged;
 
-    /// <summary>Java <c>doChangeRating</c>.</summary>
     public event Action<Player>? RatingChanged;
 
-    /// <summary>Java <c>doChangePublicFlags</c>: the player, and the flags before the change.</summary>
+    /// <summary>The player, and the flags before the change.</summary>
     public event Action<Player, int>? PublicFlagsChanged;
 
-    /// <summary>Java <c>doChangeTablePrivacy</c>.</summary>
     public event Action<TableInfo>? TablePrivacyChanged;
 
-    /// <summary>Java <c>doChangeTableProperties</c>.</summary>
-    public event Action<TableInfo>? TablePropertiesChanged;
 
-    /// <summary>Java <c>updateFriends</c>: the new friends list, and the previous one.</summary>
+    /// <summary>The new friends list, and the previous one.</summary>
     public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? FriendsChanged;
 
-    /// <summary>Java <c>doIgnore</c> (the server's ignore list, one name at a time).</summary>
+    /// <summary>The server's ignore list, one name at a time.</summary>
     public event Action<string>? IgnoredAdded;
 
-    /// <summary>Java <c>doImFromFriendsOnly</c>.</summary>
     public event Action<bool>? InstantMessagesFromFriendsOnlyChanged;
 
     // ---- incoming ----
@@ -173,38 +163,42 @@ public sealed class RoomClient
             return;
         }
 
-        var input = new JavaDataReader(payload);
+        var input = new WireReader(payload);
+        var id = (ServerMessageId)input.ReadUnsignedByte();
 
         switch (State)
         {
             case RoomState.Opening:
-                // Java processMessages state 0: "GAMES", room version, table version; then the login.
-                if (input.ReadUtf() != "GAMES")
+                // The room is open: log in.
+                if (id != ServerMessageId.RoomReady)
                 {
                     throw new InvalidDataException("Error in startup protocol");
                 }
 
-                input.ReadUtf();
-                input.ReadUtf();
-                Send(message => message.Byte(0).Utf(Credentials.Cookie).Utf(Credentials.SessionToken).Utf(_options.ReportedAgent)
-                    .Utf(_options.InternationalCode));
+                Send(new ClientMessage.Login(Credentials.Cookie, Credentials.SessionToken, _options.ReportedAgent, _options.InternationalCode));
                 State = RoomState.LoggingIn;
                 break;
             case RoomState.LoggingIn:
-                if (input.ReadByte() != 0)
+                // A server that refuses the login says why in an alert, then closes the channel.
+                if (id == ServerMessageId.Alert)
                 {
                     State = RoomState.Closed;
-                    LoginFailed?.Invoke(input.ReadUtf());
+                    LoginFailed?.Invoke(input.ReadString());
 
                     return;
                 }
 
-                MyName = input.ReadUtf();
+                if (id != ServerMessageId.LoggedIn)
+                {
+                    throw new InvalidDataException($"Expected the login's answer, got {id}");
+                }
+
+                MyName = input.ReadString();
                 State = RoomState.InRoom;
                 LoggedIn?.Invoke(MyName);
                 break;
             default:
-                ParseData(input.ReadByte(), input);
+                Handle(id, input);
                 break;
         }
     }
@@ -234,111 +228,63 @@ public sealed class RoomClient
         }
     }
 
-    private Player? GetPlayer(JavaDataReader input) => _players.GetValueOrDefault(input.ReadUtf());
+    private Player? GetPlayer(string name) => _players.GetValueOrDefault(name);
 
-    private void ParseData(int command, JavaDataReader input)
+    private void Handle(ServerMessageId id, WireReader input)
     {
-        Player? player;
-        int table;
-
-        switch (command)
+        switch (id)
         {
-            case '!': // keep-alive: answer it
-                Send(outgoing => outgoing.Byte('!'));
+            case ServerMessageId.Alert:
+                OnAlert(input.ReadString());
                 break;
-            case 'a':
-                var alert = input.ReadUtf();
-                _lastAlert = alert;
-                Alert?.Invoke(alert);
+            case ServerMessageId.Chat:
+                OnChat(input.ReadString(), input.ReadString());
                 break;
-            case 'c':
-                player = GetPlayer(input);
-                var text = input.ReadUtf();
-
-                if (player is not null && !IsIgnored(player.Name))
-                {
-                    Chat?.Invoke(player, text);
-                }
-
+            case ServerMessageId.TableClosed:
+                OnTableClosed(input.ReadUnsignedByte());
                 break;
-            case 'd': // table closed
-                table = input.ReadUnsignedByte();
-
-                if (Tables[table] is { } closed)
-                {
-                    Tables[table] = null;
-                    TableRemoved?.Invoke(closed);
-                }
-
-                break;
-            case 'e':
-                DoIdEnter(input.ReadUtf(), input.ReadUtf());
-                break;
-            case 'f':
+            case ServerMessageId.Flags:
                 Flags = input.ReadLong();
                 FlagsChanged?.Invoke(Flags);
                 break;
-            case 'g': // someone pinged us: answer
-                Send(outgoing => outgoing.Byte('H').Utf(input.ReadUtf()));
+            case ServerMessageId.Pinged:
+                // Someone pinged us: answer.
+                Send(new ClientMessage.Pong(input.ReadString()));
                 break;
-            case 'h':
-                if (GetPlayer(input) is { } ponger)
+            case ServerMessageId.PingAnswered:
+                if (GetPlayer(input.ReadString()) is { } ponger)
                 {
                     PingAnswered?.Invoke(ponger);
                 }
 
                 break;
-            case 'j':
-                player = GetPlayer(input);
-                table = input.ReadUnsignedByte();
-                DoJoinTable(player, table);
+            case ServerMessageId.PlayerJoinedTable:
+                var joiner = GetPlayer(input.ReadString());
+                DoJoinTable(joiner, input.ReadUnsignedByte());
                 break;
-            case 'k':
-                PingDispatched?.Invoke(input.ReadUtf());
+            case ServerMessageId.PingDispatched:
+                PingDispatched?.Invoke(input.ReadString());
                 break;
-            case 'l':
-                player = GetPlayer(input);
-                table = input.ReadUnsignedByte();
-                DoLeaveTable(player, table);
+            case ServerMessageId.PlayerLeftTable:
+                var leaver = GetPlayer(input.ReadString());
+                DoLeaveTable(leaver, input.ReadUnsignedByte());
                 break;
-            case 'm':
-                DoSystemMessage(input.ReadUtf());
+            case ServerMessageId.SystemMessage:
+                DoSystemMessage(input.ReadString());
                 break;
-            case 'n':
-                table = input.ReadUnsignedByte();
-                var properties = ReadProperties(input);
-                long time = -1;
-
-                if (input.ReadBoolean())
-                {
-                    time = NowMilliseconds + input.ReadInt();
-                }
-
-                var info = new TableInfo(table, properties, time);
-                Tables[table] = info;
-                TableAdded?.Invoke(info);
+            case ServerMessageId.TableOpened:
+                var opened = input.ReadUnsignedByte();
+                OnTableOpened(opened, ReadProperties(input));
                 break;
-            case 'o':
-                int avatar = input.ReadByte();
-
-                if (GetPlayer(input) is { } changed)
-                {
-                    changed.Avatar = avatar;
-                    PlayerChanged?.Invoke(changed);
-                    AvatarChanged?.Invoke(changed);
-
-                    foreach (var tableInfo in changed.Tables)
-                    {
-                        tableInfo.Client?.OnPlayerChanged(changed);
-                    }
-                }
-
+            case ServerMessageId.Avatar:
+                var avatar = (int)input.ReadByte();
+                OnAvatar(avatar, input.ReadString());
                 break;
-            case 'p':
-                table = input.ReadUnsignedByte();
+            case ServerMessageId.TablePrivacy:
+                var privateTableNumber = input.ReadUnsignedByte();
                 int privacy = input.ReadByte();
 
-                if (Tables[table] is { } privateTable)
+                if (Tables[privateTableNumber] is { } privateTable)
                 {
                     privateTable.Privacy = privacy;
                     privateTable.Client?.OnPrivacyChanged(privacy);
@@ -347,92 +293,57 @@ public sealed class RoomClient
                 }
 
                 break;
-            case 'q':
-                table = input.ReadUnsignedByte();
-                var host = input.ReadUtf();
-                LeaveTable(table);
-                Booted?.Invoke(table, host);
+            case ServerMessageId.Booted:
+                var bootedFrom = input.ReadUnsignedByte();
+                var host = input.ReadString();
+                LeaveTable(bootedFrom);
+                Booted?.Invoke(bootedFrom, host);
                 break;
-            case 'r':
-                ShowOptionsRequested?.Invoke();
-                break;
-            case 's': // someone sat down or stood up ("" = empty seat)
-                table = input.ReadUnsignedByte();
+            case ServerMessageId.Seat:
+                var seatTableNumber = input.ReadUnsignedByte();
                 int seat = input.ReadByte();
-                var sitter = input.ReadUtf();
-
-                if (Tables[table] is { } seatTable && seat >= 0 && seat < seatTable.SeatCount)
-                {
-                    seatTable.Seats[seat] = _players.GetValueOrDefault(sitter);
-                    TableChanged?.Invoke(seatTable);
-                    SeatChanged?.Invoke(seatTable, seat, sitter);
-                }
-
+                OnSeat(seatTableNumber, seat, input.ReadString());
                 break;
-            case 'x':
-                if (GetPlayer(input) is { } leaving)
+            case ServerMessageId.PlayerLeft:
+                if (GetPlayer(input.ReadString()) is { } leaving)
                 {
                     _players.Remove(leaving.Name);
                     PlayerLeft?.Invoke(leaving);
                 }
 
                 break;
-            case 'v':
-                player = GetPlayer(input);
-                var reason = input.ReadUtf();
+            case ServerMessageId.InvitationDeclined:
+                var decliner = GetPlayer(input.ReadString());
+                var reason = input.ReadString();
 
-                if (player is { HasSentInvitation: true })
+                if (decliner is { HasSentInvitation: true })
                 {
-                    player.HasSentInvitation = false;
-                    InvitationDeclined?.Invoke(player, reason);
+                    decliner.HasSentInvitation = false;
+                    InvitationDeclined?.Invoke(decliner, reason);
                 }
 
                 break;
-            case 'w':
-                player = GetPlayer(input);
-                var flags = input.ReadInt();
-
-                if (player is not null)
-                {
-                    var oldFlags = player.PublicFlags;
-                    player.PublicFlags = flags;
-                    PlayerChanged?.Invoke(player);
-                    PublicFlagsChanged?.Invoke(player, oldFlags);
-                }
-
+            case ServerMessageId.PublicFlags:
+                var flagged = input.ReadString();
+                OnPublicFlags(flagged, input.ReadInt());
                 break;
-            case 'y':
-                player = GetPlayer(input);
-                var profile = input.ReadUtf();
+            case ServerMessageId.Information:
+                var informed = GetPlayer(input.ReadString());
+                var profile = input.ReadString();
                 var idle = input.ReadInt();
 
-                if (player is not null)
+                if (informed is not null)
                 {
-                    Information?.Invoke(player, profile, idle);
+                    Information?.Invoke(informed, profile, idle);
                 }
 
                 break;
-            case '=':
-                table = input.ReadUnsignedByte();
-                int tableCommand = input.ReadByte();
-                Tables[table]?.Client?.ParseData(tableCommand, input);
+            case ServerMessageId.Friends:
+                OnFriends(ReadNames(input));
                 break;
-            case '1':
-                int count = input.ReadShort();
-                var friends = new List<string>(Math.Max(count, 0));
-
-                for (var i = 0; i < count; i++)
-                {
-                    friends.Add(input.ReadUtf());
-                }
-
-                var oldFriends = Friends;
-                Friends = friends;
-                FriendsChanged?.Invoke(friends, oldFriends);
-                break;
-            case '3':
-                var from = input.ReadUtf();
-                var message = input.ReadUtf();
+            case ServerMessageId.PrivateChat:
+                var from = input.ReadString();
+                var message = input.ReadString();
 
                 if (!IsIgnored(from) && (!InstantMessagesFromFriendsOnly || Friends.Contains(from)))
                 {
@@ -440,90 +351,257 @@ public sealed class RoomClient
                 }
 
                 break;
-            case '4':
-                int ignoredCount = input.ReadShort();
-
-                for (var i = 0; i < ignoredCount; i++)
-                {
-                    var ignored = input.ReadUtf();
-                    _ignoredNames.Add(ignored);
-                    IgnoredAdded?.Invoke(ignored);
-                }
-
+            case ServerMessageId.Ignored:
+                OnIgnored(ReadNames(input));
                 break;
-            case '6':
-                InstantMessagesFromFriendsOnly = input.ReadByte() != 0;
+            case ServerMessageId.FriendsOnly:
+                InstantMessagesFromFriendsOnly = input.ReadBoolean();
                 InstantMessagesFromFriendsOnlyChanged?.Invoke(InstantMessagesFromFriendsOnly);
                 break;
-            case '0': // table properties changed
-                table = input.ReadUnsignedByte();
-                var newProperties = ReadProperties(input);
-
-                if (Tables[table] is { } propertyTable)
-                {
-                    propertyTable.Properties = newProperties;
-                    TableChanged?.Invoke(propertyTable);
-                    TablePropertiesChanged?.Invoke(propertyTable);
-                }
-
+            case ServerMessageId.Preference:
+                var key = input.ReadString();
+                OnPreference(key, input.ReadString());
                 break;
-            case 20:
-                var key = input.ReadUtf();
-                var value = input.ReadUtf();
-                _preferences[key] = value;
-                PreferenceChanged?.Invoke(key, value);
-                break;
-            case 'i':
-                table = input.ReadUnsignedByte();
-                player = GetPlayer(input);
+            case ServerMessageId.Invited:
+                var inviteTableNumber = input.ReadUnsignedByte();
 
-                if (player is not null && !IsIgnored(player.Name) && Tables[table] is { } inviteTable)
+                if (GetPlayer(input.ReadString()) is { } inviter && !IsIgnored(inviter.Name) && Tables[inviteTableNumber] is { } inviteTable)
                 {
                     inviteTable.Invited = true;
                     inviteTable.Client?.OnInvited();
-                    Invited?.Invoke(inviteTable, player);
+                    Invited?.Invoke(inviteTable, inviter);
                 }
 
                 break;
-            case 't':
-                player = GetPlayer(input);
-                int rating = input.ReadShort();
-
-                if (rating == -1)
-                {
-                    rating = input.ReadInt();
-                }
-
-                if (player is not null)
-                {
-                    player.Rating = rating;
-                    PlayerChanged?.Invoke(player);
-                    RatingChanged?.Invoke(player);
-                }
-
+            case ServerMessageId.Rating:
+                var rated = input.ReadString();
+                OnRating(rated, input.ReadInt());
                 break;
-            case 'u':
-                table = input.ReadUnsignedByte();
-                GameRunningPrompt?.Invoke(table, input.ReadUtf());
+            case ServerMessageId.RoomSnapshot:
+                ApplySnapshot(input);
+                break;
+            case ServerMessageId.PlayerArrived:
+                var arrived = input.ReadString();
+                int arrivedAvatar = input.ReadByte();
+                var arrivedFlags = ReadPublicFlags(input);
+                var arrivedRating = input.ReadInt();
+                OnArrived(arrived, arrivedAvatar, arrivedFlags);
+                OnRating(arrived, arrivedRating);
+                break;
+            case >= ServerMessageId.TableLog:
+                // A table message: the table's number, then its fields.
+                Tables[input.ReadUnsignedByte()]?.Client?.Handle(id, input);
                 break;
             default:
-                throw new InvalidDataException($"Illegal command: {command}");
+                throw new InvalidDataException($"Illegal command: {id}");
         }
     }
 
-    // Java readPropertyes: new Hashtable(7), filled in the order received.
-    private static Dictionary<string, string> ReadProperties(JavaDataReader input)
+    /// <summary>
+    /// Everything about the room, on entering it. Applied in the order the original server sent the same things as
+    /// separate messages, raising the same events.
+    /// </summary>
+    private void ApplySnapshot(WireReader input)
     {
-        int count = input.ReadShort();
-        var entries = new List<KeyValuePair<string, string>>(Math.Max(count, 0));
+        var others = new string[input.ReadCount(input.Remaining)];
+
+        for (var i = 0; i < others.Length; i++)
+        {
+            others[i] = input.ReadString();
+            int avatar = input.ReadByte();
+            OnArrived(others[i], avatar, ReadPublicFlags(input));
+        }
+
+        int myAvatar = input.ReadByte();
+        OnArrived(MyName!, myAvatar, ReadPublicFlags(input));
+
+        var tables = input.ReadCount(input.Remaining);
+
+        for (var i = 0; i < tables; i++)
+        {
+            var number = input.ReadUnsignedByte();
+            OnTableOpened(number, ReadProperties(input));
+            var watchers = input.ReadCount(input.Remaining);
+
+            for (var j = 0; j < watchers; j++)
+            {
+                DoJoinTable(GetPlayer(input.ReadString()), number);
+            }
+
+            var seated = input.ReadCount(input.Remaining);
+
+            for (var j = 0; j < seated; j++)
+            {
+                int seat = input.ReadByte();
+                OnSeat(number, seat, input.ReadString());
+            }
+        }
+
+        DoSystemMessage(input.ReadString());
+        var myRating = input.ReadInt();
+        OnRating(MyName!, myRating);
+
+        foreach (var other in others)
+        {
+            OnRating(other, input.ReadInt());
+        }
+
+        OnRating(MyName!, input.ReadInt());
+        OnFriends(ReadNames(input));
+        OnIgnored(ReadNames(input));
+        var preferences = input.ReadCount(input.Remaining);
+
+        for (var i = 0; i < preferences; i++)
+        {
+            var key = input.ReadString();
+            OnPreference(key, input.ReadString());
+        }
+
+        Flags = input.ReadLong();
+        FlagsChanged?.Invoke(Flags);
+    }
+
+    /// <summary>The public flags, if the server shows them (null if not).</summary>
+    private static int? ReadPublicFlags(WireReader input) => input.ReadBoolean() ? input.ReadInt() : null;
+
+    private static List<string> ReadNames(WireReader input)
+    {
+        var count = input.ReadCount(input.Remaining);
+        var names = new List<string>(count);
 
         for (var i = 0; i < count; i++)
         {
-            var key = input.ReadUtf();
-            entries.Add(KeyValuePair.Create(key, input.ReadUtf()));
+            names.Add(input.ReadString());
         }
 
-        return JavaHashtable.Create(entries, 7);
+        return names;
+    }
+
+    // Filled in the order received (the original read them into a hash table of initial capacity 7).
+    private static Dictionary<string, string> ReadProperties(WireReader input)
+    {
+        var count = input.ReadCount(input.Remaining);
+        var entries = new List<KeyValuePair<string, string>>(count);
+
+        for (var i = 0; i < count; i++)
+        {
+            var key = input.ReadString();
+            entries.Add(KeyValuePair.Create(key, input.ReadString()));
+        }
+
+        return WirePropertyOrder.Create(entries, 7);
+    }
+
+    /// <summary>Someone in the room, as the original announced them: they entered, their public flags if shown, their avatar.</summary>
+    private void OnArrived(string name, int avatar, int? publicFlags)
+    {
+        DoIdEnter(name, name);
+
+        if (publicFlags is { } flags)
+        {
+            OnPublicFlags(name, flags);
+        }
+
+        OnAvatar(avatar, name);
+    }
+
+    private void OnAlert(string alert)
+    {
+        _lastAlert = alert;
+        Alert?.Invoke(alert);
+    }
+
+    private void OnChat(string name, string text)
+    {
+        if (GetPlayer(name) is { } player && !IsIgnored(player.Name))
+        {
+            Chat?.Invoke(player, text);
+        }
+    }
+
+    private void OnTableClosed(int table)
+    {
+        if (Tables[table] is { } closed)
+        {
+            Tables[table] = null;
+            TableRemoved?.Invoke(closed);
+        }
+    }
+
+    private void OnTableOpened(int table, Dictionary<string, string> properties)
+    {
+        var info = new TableInfo(table, properties, -1);
+        Tables[table] = info;
+        TableAdded?.Invoke(info);
+    }
+
+    private void OnAvatar(int avatar, string name)
+    {
+        if (GetPlayer(name) is { } changed)
+        {
+            changed.Avatar = avatar;
+            PlayerChanged?.Invoke(changed);
+            AvatarChanged?.Invoke(changed);
+
+            foreach (var tableInfo in changed.Tables)
+            {
+                tableInfo.Client?.OnPlayerChanged(changed);
+            }
+        }
+    }
+
+    /// <summary>Someone sat down or stood up ("" = empty seat).</summary>
+    private void OnSeat(int table, int seat, string sitter)
+    {
+        if (Tables[table] is { } seatTable && seat >= 0 && seat < seatTable.SeatCount)
+        {
+            seatTable.Seats[seat] = _players.GetValueOrDefault(sitter);
+            TableChanged?.Invoke(seatTable);
+            SeatChanged?.Invoke(seatTable, seat, sitter);
+        }
+    }
+
+    private void OnPublicFlags(string name, int flags)
+    {
+        if (GetPlayer(name) is { } player)
+        {
+            var oldFlags = player.PublicFlags;
+            player.PublicFlags = flags;
+            PlayerChanged?.Invoke(player);
+            PublicFlagsChanged?.Invoke(player, oldFlags);
+        }
+    }
+
+    private void OnFriends(List<string> friends)
+    {
+        var oldFriends = Friends;
+        Friends = friends;
+        FriendsChanged?.Invoke(friends, oldFriends);
+    }
+
+    private void OnIgnored(List<string> names)
+    {
+        foreach (var ignored in names)
+        {
+            _ignoredNames.Add(ignored);
+            IgnoredAdded?.Invoke(ignored);
+        }
+    }
+
+    private void OnPreference(string key, string value)
+    {
+        _preferences[key] = value;
+        PreferenceChanged?.Invoke(key, value);
+    }
+
+    private void OnRating(string name, int rating)
+    {
+        if (GetPlayer(name) is { } player)
+        {
+            player.Rating = rating;
+            PlayerChanged?.Invoke(player);
+            RatingChanged?.Invoke(player);
+        }
     }
 
     private void DoIdEnter(string name, string caption)
@@ -538,17 +616,6 @@ public sealed class RoomClient
         foreach (var line in message.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             SystemMessage?.Invoke(line.TrimEnd('\r'));
-        }
-
-        if (_firstSystemMessage)
-        {
-            // Java sent its screen size (and test results) after the welcome message.
-            _firstSystemMessage = false;
-
-            if (_options.ScreenSizeStatus is { } screen)
-            {
-                SendStatus($"RESOLUTION {screen}");
-            }
         }
     }
 
@@ -616,7 +683,7 @@ public sealed class RoomClient
     public bool IsIgnored(string name) => _ignoredNames.Contains(name);
 
     /// <summary>A string from the legacy dictionary, or <paramref name="fallback"/> without one.</summary>
-    internal string Text(int id, string fallback) => _options.Strings?.TryGet(id) ?? fallback;
+    internal string Text(TextId id, string fallback) => _options.Strings?.TryGet(id) ?? fallback;
 
     // ---- time ----
 
@@ -636,18 +703,19 @@ public sealed class RoomClient
 
     internal void SetTime(long nowMilliseconds) => NowMilliseconds = nowMilliseconds;
 
-    // ---- commands (Java send(...) helpers) ----
+    // ---- commands ----
 
-    internal void Send(Action<Message> build)
+    /// <summary>Sends <paramref name="message"/> (nothing once the room is closed).</summary>
+    internal void Send(ClientMessage message)
     {
         if (State is RoomState.Closed)
         {
             return;
         }
 
-        var message = new Message();
-        build(message);
-        _send(message.ToArray());
+        _outgoing.Clear();
+        message.Write(_outgoing);
+        _send(_outgoing.ToArray());
     }
 
     private bool InRoom => State == RoomState.InRoom;
@@ -656,7 +724,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('C').Utf(text));
+            Send(new ClientMessage.Chat(text));
         }
     }
 
@@ -664,7 +732,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('#').Utf(name).Utf(text));
+            Send(new ClientMessage.PrivateChat(name, text));
         }
     }
 
@@ -672,7 +740,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('I').Utf(name));
+            Send(new ClientMessage.Information(name));
         }
     }
 
@@ -680,15 +748,17 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('G').Utf(name));
+            Send(new ClientMessage.Ping(name));
         }
     }
+
+    // Table numbers and seats are a byte on the wire: as the original wrote them, only the low 8 bits go.
 
     public void JoinTable(int number)
     {
         if (InRoom)
         {
-            Send(message => message.Byte('J').Byte(number));
+            Send(new ClientMessage.JoinTable((byte)number));
         }
     }
 
@@ -696,11 +766,13 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('L').Byte(number));
+            Send(new ClientMessage.LeaveTable((byte)number));
         }
     }
 
-    /// <summary>Joins a table and takes a seat (the table list's "sit" button: Java sent both at once).</summary>
+    /// <summary>
+    /// Joins a table and takes a seat (the table list's "sit" button: the original sent both at once).
+    /// </summary>
     public void JoinAndSit(int number, int seat)
     {
         JoinTable(number);
@@ -712,7 +784,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('+').Byte(number).Byte('T').Byte(seat));
+            Send(new ClientMessage.Sit((byte)number, (sbyte)seat));
         }
     }
 
@@ -722,7 +794,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('N').Hashtable(properties));
+            Send(new ClientMessage.NewTable(properties.ToList()));
         }
     }
 
@@ -730,7 +802,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('Q'));
+            Send(new ClientMessage.PlayNow());
         }
     }
 
@@ -738,7 +810,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('P').Utf(name));
+            Send(new ClientMessage.Watch(name));
         }
     }
 
@@ -754,14 +826,14 @@ public sealed class RoomClient
             player.HasSentInvitation = true;
         }
 
-        Send(message => message.Byte('+').Byte(table).Byte('^').Utf(name));
+        Send(new ClientMessage.Invite((byte)table, name));
     }
 
     public void Boot(int table, string name)
     {
         if (InRoom)
         {
-            Send(message => message.Byte('+').Byte(table).Byte('Q').Utf(name));
+            Send(new ClientMessage.Boot((byte)table, name));
         }
     }
 
@@ -769,7 +841,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('V').Utf(name).Utf(reason));
+            Send(new ClientMessage.DeclineInvitation(name, reason));
         }
     }
 
@@ -777,7 +849,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('&').Bool(decline));
+            Send(new ClientMessage.DeclineAllInvitations(decline));
         }
     }
 
@@ -787,11 +859,11 @@ public sealed class RoomClient
 
         if (InRoom)
         {
-            Send(message => message.Byte('^').Bool(friendsOnly));
+            Send(new ClientMessage.FriendsOnly(friendsOnly));
         }
     }
 
-    /// <summary>Java <c>ignoreName</c>: refuses to ignore yourself.</summary>
+    /// <summary>Refuses to ignore yourself.</summary>
     public bool Ignore(string name)
     {
         if (name == MyName)
@@ -803,7 +875,7 @@ public sealed class RoomClient
 
         if (InRoom)
         {
-            Send(message => message.Byte('$').Utf(name));
+            Send(new ClientMessage.Ignore(name));
         }
 
         return true;
@@ -815,7 +887,7 @@ public sealed class RoomClient
 
         if (InRoom)
         {
-            Send(message => message.Byte('%').Utf(name));
+            Send(new ClientMessage.Unignore(name));
         }
     }
 
@@ -823,7 +895,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('F').Byte(avatar));
+            Send(new ClientMessage.SetAvatar((byte)avatar));
         }
     }
 
@@ -834,7 +906,7 @@ public sealed class RoomClient
 
         if (InRoom)
         {
-            Send(message => message.Byte(20).Utf(key).Utf(value));
+            Send(new ClientMessage.SetPreference(key, value));
         }
     }
 
@@ -847,7 +919,7 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('_').Utf(name).Int(minutes).Utf(reason));
+            Send(new ClientMessage.Ban(name, minutes, reason));
         }
     }
 
@@ -856,42 +928,25 @@ public sealed class RoomClient
     {
         if (InRoom)
         {
-            Send(message => message.Byte('(').Utf(name).Int(minutes).Utf(reason));
+            Send(new ClientMessage.Mute(name, minutes, reason));
         }
     }
 
-    /// <summary>A client status report (<c>'~'</c>), ignored by the server.</summary>
-    public void SendStatus(string status)
-    {
-        if (InRoom)
-        {
-            Send(message => message.Byte('~').Utf(status));
-        }
-    }
-
-    /// <summary>Reports an error to the server (<c>'E'</c>, NUL-terminated text), as the Java client did.</summary>
+    /// <summary>Reports an error to the server, for its log (as the original client did).</summary>
     public void ReportError(string text)
     {
         if (InRoom)
         {
-            Send(message => message.Byte('E').With(writer =>
-            {
-                foreach (var character in text)
-                {
-                    writer.WriteByte(character);
-                }
-
-                writer.WriteByte(0);
-            }));
+            Send(new ClientMessage.ErrorReport(text));
         }
     }
 
-    /// <summary>Leaves the room (<c>'X'</c>).</summary>
+    /// <summary>Leaves the room.</summary>
     public void Exit()
     {
         if (InRoom)
         {
-            Send(message => message.Byte('X'));
+            Send(new ClientMessage.Exit());
         }
 
         State = RoomState.Closed;

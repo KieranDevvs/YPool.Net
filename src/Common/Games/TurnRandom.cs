@@ -1,12 +1,14 @@
-using YPool.Common.Java;
+using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
 /// <summary>
-/// Port of <c>common.yutils._cls159</c>: a hand-rolled copy of the <c>java.util.Random</c> LCG that the
+/// A hand-rolled copy of the 48-bit LCG (as in <c>Lcg48Random</c>) that the
 /// game uses (seeded from the table timestamp) to pick who breaks first.
 /// </summary>
-public sealed class TurnRandom : IJavaSerializable
+[SnapshotState(Kind = 10)]
+public sealed partial class TurnRandom : IWireSerializable
 {
     private const long Multiplier = 0x5DEECE66DL;
     private const long Mask = 0xFFFFFFFFFFFFL;
@@ -15,10 +17,8 @@ public sealed class TurnRandom : IJavaSerializable
 
     public TurnRandom(long seed) => SetSeed(seed);
 
-    /// <summary>Java: <c>hy(long)</c>.</summary>
     public void SetSeed(long seed) => _seed = (seed ^ Multiplier) & Mask;
 
-    /// <summary>Java: <c>dy(int)</c>.</summary>
     private int Next(int bits)
     {
         var next = (_seed * Multiplier + 11L) & Mask;
@@ -27,13 +27,13 @@ public sealed class TurnRandom : IJavaSerializable
         return (int)((ulong)next >> (48 - bits));
     }
 
-    /// <summary>Java: <c>fy()</c>.</summary>
     public int NextInt() => Next(32);
 
-    /// <summary>Java: <c>cy(int)</c> — note this is a plain modulo, not <c>Random.nextInt(bound)</c>.</summary>
+    /// <summary>A value in [0, <paramref name="bound"/>): note this is a plain modulo, without the rejection loop of <c>Lcg48Random.NextInt(int)</c>.</summary>
     public int NextIndex(int bound) => (NextInt() & 0x7fffffff) % bound;
 
-    public void Read(JavaDataReader input) => _seed = input.ReadLong();
+    public void Read(IWireReader input) => _seed = input.ReadInt64() & Mask;
 
-    public void Write(JavaDataWriter output) => output.WriteLong(_seed);
+    // The state is 48 random bits: nothing for a compact encoding to save.
+    public void Write(IWireWriter output) => output.WriteInt64(_seed);
 }

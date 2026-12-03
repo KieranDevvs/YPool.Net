@@ -9,8 +9,8 @@ using YPool.Server.Tests;
 namespace YPool.Client.Core.Tests;
 
 /// <summary>
-/// The C# client, given what the server sent a recorded Java client and that player's actions, must send what
-/// the Java client sent.
+/// The C# client, given what the server sent a client recorded from the original applet and that player's actions,
+/// must send what the original client sent.
 /// </summary>
 public class ClientReplayTests(ITestOutputHelper output)
 {
@@ -26,10 +26,10 @@ public class ClientReplayTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Sessions))]
-    public void ClientSendsWhatTheJavaClientSent(string session, int connection)
+    public void ClientSendsWhatTheOriginalClientSent(string session, int connection)
     {
         var replay = ClientReplay.Run(session, connection);
-        var sent = replay.Actual.Select(item => item.Message).Where(message => !ClientReplay.IsShotReport(message)).ToList();
+        var sent = replay.Actual.Select(item => item.Message).ToList();
         var (count, report) = Diff.Compare(replay.Expected, sent);
         output.WriteLine($"expected {replay.Expected.Count}, sent {replay.Actual.Count}, differences {count}");
         output.WriteLine(report);
@@ -41,13 +41,6 @@ public class ClientReplayTests(ITestOutputHelper output)
 
         Assert.Empty(replay.Unmapped);
         Assert.True(count == 0, report);
-
-        // Every shot result the client reported from its own simulation must equal the server's (0x85 body after
-        // the turn number vs 0x9B body).
-        var reports = replay.Actual.Select(item => item.Message).Where(ClientReplay.IsShotReport)
-            .Select(message => Convert.ToHexStringLower(message.AsSpan(7))).ToList();
-        output.WriteLine($"shot reports: {reports.Count}, matching the server: {reports.Count(replay.ServerResults.Contains)} of {replay.ServerResults.Count} results");
-        Assert.All(reports, result => Assert.Contains(result, replay.ServerResults));
     }
 
     /// <summary>
@@ -92,7 +85,8 @@ file static class Diff
 
         var added = new List<int>();
         var removed = new List<int>();
-        int x = 0, y = 0;
+        var x = 0;
+        var y = 0;
 
         while (x < expectedHex.Length || y < actualHex.Length)
         {

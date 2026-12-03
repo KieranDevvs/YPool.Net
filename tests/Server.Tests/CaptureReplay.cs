@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
-using YPool.Common.Protocol;
 using YPool.Server.Rooms;
 
 namespace YPool.Server.Tests;
@@ -17,6 +16,7 @@ internal sealed class CaptureReplay
     public static readonly DateTimeOffset CaptureStart = new(2026, 10, 24, 23, 12, 43, TimeSpan.Zero);
 
     private readonly Dictionary<int, Dictionary<int, ClientSession>> _ports = [];
+    private readonly HashSet<(int Connection, int Port)> _loggedIn = [];
     private long _nextTick = 15;
 
     public CaptureReplay(FakePersistence database)
@@ -26,6 +26,9 @@ internal sealed class CaptureReplay
         Scheduler = new ManualScheduler();
         Lobby = new Lobby(Scheduler, database, Clock, new ServerOptions(), NullLogger<Lobby>.Instance);
         Lobby.LoadRooms(database.RoomRows);
+
+        // The sessions were recorded on the physics of the time: the server's results are what that did.
+        Lobby.ConfigurePhysics = RecordedPhysics.October2026Sessions;
     }
 
     public FakePersistence Database { get; }
@@ -38,7 +41,7 @@ internal sealed class CaptureReplay
 
     public long NowMilliseconds { get; private set; }
 
-    /// <summary>Messages the server sent, per capture connection, in order.</summary>
+    /// <summary>Messages the server sent (in the game protocol), per capture connection, in order.</summary>
     public Dictionary<int, List<byte[]>> Sent { get; } = [];
 
     /// <summary>Port open replies (connection, port) and failures.</summary>
@@ -66,7 +69,7 @@ internal sealed class CaptureReplay
         }
     }
 
-    public void Deliver(int connection, YahooFrame frame)
+    public void Deliver(int connection, LegacyFrame frame)
     {
         if (!_ports.TryGetValue(connection, out var ports))
         {
@@ -80,7 +83,7 @@ internal sealed class CaptureReplay
 
         switch (frame.Kind)
         {
-            case FrameKind.Open:
+            case LegacyFrameKind.Open:
                 var session = Lobby.OpenSession(frame.Name!, index =>
                 {
                     Transport.Add($"{connection} open {frame.Name} -> {index}");
@@ -97,11 +100,18 @@ internal sealed class CaptureReplay
                 }
 
                 break;
-            case FrameKind.Data:
-            case FrameKind.LargeData:
-                ports[frame.Port].Receive(frame.Payload.ToArray());
+            case LegacyFrameKind.Data:
+            case LegacyFrameKind.LargeData:
+                // The recording's messages are in the legacy layout: delivered as the messages they mean.
+                var login = _loggedIn.Add((connection, frame.Port));
+
+                if (LegacyCommands.Translate(frame.Payload, login) is { } message)
+                {
+                    ports[frame.Port].Receive(message);
+                }
+
                 break;
-            case FrameKind.Exit:
+            case LegacyFrameKind.Exit:
                 foreach (var portSession in ports.Values)
                 {
                     portSession.Close();
@@ -136,7 +146,7 @@ internal sealed class CaptureReplay
 
         public string RemoteAddress => "127.0.0.1";
 
-        public void Send(ReadOnlyMemory<byte> message)
+        public void Send(ReadOnlySpan<byte> message)
         {
             if (!_closed)
             {

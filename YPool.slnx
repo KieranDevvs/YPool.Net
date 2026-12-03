@@ -13,11 +13,16 @@
     <Project Path="src/Data.Sqlite/YPool.Data.Sqlite.csproj" />
     <Project Path="src/Data.SqlServer/YPool.Data.SqlServer.csproj" />
     <Project Path="src/Server/YPool.Server.csproj" />
+    <Project Path="src/SourceGenerators/YPool.SourceGenerators.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/CodeStyle/YPool.CodeStyle.Analyzers/YPool.CodeStyle.Analyzers.csproj" />
     <Project Path="tools/CodeStyle/YPool.CodeStyle/YPool.CodeStyle.csproj" />
     <Project Path="tools/YPool.Bot/YPool.Bot.csproj" />
+    <Project Path="tools/YPool.FontAtlas/YPool.FontAtlas.csproj" />
+    <Project Path="tools/YPool.PhysicsBench/YPool.PhysicsBench.csproj" />
+    <Project Path="tools/YPool.PhysicsFuzz/YPool.PhysicsFuzz.csproj" />
+    <Project Path="tools/YPool.ProtocolBench/YPool.ProtocolBench.csproj" />
     <Project Path="tools/YPool.ShotTool/YPool.ShotTool.csproj" />
   </Folder>
   <Folder Name="/tests/">

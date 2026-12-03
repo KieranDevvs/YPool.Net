@@ -1,18 +1,19 @@
 using System;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.PoolData</c>: the outcome of a shot, sent between client and server
+/// The outcome of a shot, sent between client and server
 /// (first ball hit, cushion contact, pocketed balls, and every ball's final position and pocket).
 /// </summary>
-public sealed class ShotResult : IJavaSerializable
+public sealed class ShotResult : IWireSerializable
 {
     public bool TurnCollided;
 
-    /// <summary>Java <c>c</c>: a cushion was hit.</summary>
+    /// <summary>A cushion was hit.</summary>
     public bool SideCollided;
 
     public int FirstCollidedBall = -1;
@@ -34,13 +35,13 @@ public sealed class ShotResult : IJavaSerializable
             var x = TurnInArea[i++];
             var y = TurnInArea[i++];
             var slot = TurnInArea[i++];
-            builder.Append(FormattableString.Invariant($"[{index} {PoolMath.FixedToFloat(x)} {PoolMath.FixedToFloat(y)} {slot}], "));
+            builder.Append(FormattableString.Invariant($"[{index} {Fixed.FromRaw(x).ToFloat()} {Fixed.FromRaw(y).ToFloat()} {slot}], "));
         }
 
         return builder.ToString();
     }
 
-    /// <summary>Java <c>Kw</c>: copy this result into <paramref name="target"/>.</summary>
+    /// <summary>Copy this result into <paramref name="target"/>.</summary>
     public void CopyTo(ShotResult target)
     {
         target.TurnCollided = TurnCollided;
@@ -62,8 +63,8 @@ public sealed class ShotResult : IJavaSerializable
         target.Cleared = false;
     }
 
-    /// <summary>Java <c>read(DataInput)</c>. Note it appends to the buffers without clearing, as in Java.</summary>
-    public void Read(JavaDataReader input)
+    /// <summary>Note it appends to the buffers without clearing, as in the original.</summary>
+    public void Read(IWireReader input)
     {
         TurnCollided = input.ReadBoolean();
         SideCollided = input.ReadBoolean();
@@ -85,7 +86,6 @@ public sealed class ShotResult : IJavaSerializable
         Cleared = false;
     }
 
-    /// <summary>Java <c>read(YIPoint[])</c>.</summary>
     public void Read(YIPoint[] points)
     {
         TurnCollided = true;
@@ -95,8 +95,8 @@ public sealed class ShotResult : IJavaSerializable
 
         foreach (var point in points)
         {
-            TurnInArea.Add(point.X);
-            TurnInArea.Add(point.Y);
+            TurnInArea.Add(point.X.Raw);
+            TurnInArea.Add(point.Y.Raw);
         }
 
         Cleared = false;
@@ -112,7 +112,7 @@ public sealed class ShotResult : IJavaSerializable
         Cleared = true;
     }
 
-    public void Write(JavaDataWriter output)
+    public void Write(IWireWriter output)
     {
         output.WriteBoolean(TurnCollided);
         output.WriteBoolean(SideCollided);

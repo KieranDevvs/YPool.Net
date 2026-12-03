@@ -1,8 +1,11 @@
 using System.Collections.Generic;
+using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
+using YPool.Common.Pool;
 
 namespace YPool.Client.Tests;
 
@@ -15,7 +18,7 @@ public class PoolEditorBehaviourTests
 
         public void SetCustomTableColorPanelVisible(bool visible) => Log.Add($"colorPanel:{visible}");
 
-        public void HandleCustomTableColorChange(JColor color) => Log.Add($"color:{color.RedChannel},{color.GreenChannel},{color.BlueChannel}");
+        public void HandleCustomTableColorChange(RgbColor color) => Log.Add($"color:{color.RedChannel},{color.GreenChannel},{color.BlueChannel}");
 
         public void SetCueControlPanelVisible(bool visible) => Log.Add($"cuePanel:{visible}");
 
@@ -26,7 +29,7 @@ public class PoolEditorBehaviourTests
 
         public IStringLookup GetApplet() => new ClientStringLookup(YPool.Client.Core.Text.ClientStrings.Load("us"));
 
-        public void SelectMyType(int type) => Log.Add($"type:{type}");
+        public void SelectMyGroup(BallGroup group) => Log.Add($"type:{(int)group}");
     }
 
     private static (Headless H, T Panel) Show<T>(T panel)
@@ -37,6 +40,41 @@ public class PoolEditorBehaviourTests
         headless.Show();
 
         return (headless, panel);
+    }
+
+    /// <summary>The editor's pixels, painted after something left <paramref name="font"/> set (or nothing did).</summary>
+    private static byte[] PaintedAfter(YahooComponent editor, Font? font)
+    {
+        editor.SetBounds(0, 0, editor.GetPreferredWidth(), editor.GetPreferredHeight());
+        using var bitmap = new SKBitmap(editor.Width, editor.Height);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.White);
+        using var graphics = new Graphics(canvas, RenderSettings.Exact, editor.Width, editor.Height);
+        graphics.SetFont(font);
+        editor.Clipped = true;
+        editor.Paint(new YahooGraphics { Graphics = graphics });
+
+        return bitmap.Bytes;
+    }
+
+    /// <summary>
+    /// The editors draw their text in their own font, the graphics' own, whatever font what painted before them left
+    /// set (as the pool table's captions do: PoolAreaBehaviourTests.CaptionsKeepTheirFont).
+    /// </summary>
+    [Fact]
+    public void TheEditorsKeepTheirFont()
+    {
+        var owner = new Owner();
+        var bold = new Font(Graphics.DefaultFont.Name, FontStyle.Bold, 20);
+
+        foreach (var editor in new YahooComponent[] { new TableColorEditor(owner), new CueControlEditor(owner) })
+        {
+            var alone = PaintedAfter(editor, null);
+            Assert.True(editor.Width > 100 && editor.Height > 100);
+            Assert.Contains(alone, value => value != 0xff);
+            Assert.Equal(alone, PaintedAfter(editor, bold));
+            Assert.Equal(alone, PaintedAfter(editor, YahooComponent.DefaultFont));
+        }
     }
 
     [Fact]
@@ -50,28 +88,28 @@ public class PoolEditorBehaviourTests
             // hidden: clicks pass through it and it paints nothing
             Assert.False(editor.Clipped);
             Assert.True(editor.HitTestDisabled);
-            Assert.False(editor.OnMouseDown(new JEvent(editor, JEvent.MouseDown, null), 100, 34));
+            Assert.False(editor.OnMouseDown(new MouseEvent(editor, 0, MouseEventKind.Down, 100, 34)));
             editor.Clipped = true;
             editor.HitTestDisabled = false;
             // the green row (y 60): x 54 + 62 is the middle
-            headless.Send(JEvent.MouseDown, 6 + 54 + 62, 6 + 58);
-            Assert.Equal(new JColor(45, 128, 43), editor.GetColor());
+            headless.Send(MouseEventKind.Down, 6 + 54 + 62, 6 + 58);
+            Assert.Equal(new RgbColor(45, 128, 43), editor.GetColor());
             Assert.Equal(["color:45,128,43"], owner.Log);
             // the drag stays on the row it started on, clamped to the track
-            headless.Send(JEvent.MouseDrag, 6 + 54 + 500, 6 + 34);
-            Assert.Equal(new JColor(45, 255, 43), editor.GetColor());
-            headless.Send(JEvent.MouseUp, 6, 6);
+            headless.Send(MouseEventKind.Drag, 6 + 54 + 500, 6 + 34);
+            Assert.Equal(new RgbColor(45, 255, 43), editor.GetColor());
+            headless.Send(MouseEventKind.Up, 6, 6);
 
-            headless.Send(JEvent.MouseDown, 6 + 0, 6 + 90);
-            Assert.Equal(new JColor(45, 255, 0), editor.GetColor());
-            headless.Send(JEvent.MouseUp, 6, 6);
+            headless.Send(MouseEventKind.Down, 6 + 0, 6 + 90);
+            Assert.Equal(new RgbColor(45, 255, 0), editor.GetColor());
+            headless.Send(MouseEventKind.Up, 6, 6);
 
             owner.Log.Clear();
-            headless.Send(JEvent.MouseDown, 6 + 236 - 13, 6 + 10);
+            headless.Send(MouseEventKind.Down, 6 + 236 - 13, 6 + 10);
             Assert.Equal(["colorPanel:False"], owner.Log);
 
-            editor.SetColor(new JColor(1, 2, 3));
-            Assert.Equal(new JColor(1, 2, 3), editor.GetColor());
+            editor.SetColor(new RgbColor(1, 2, 3));
+            Assert.Equal(new RgbColor(1, 2, 3), editor.GetColor());
         }
     }
 
@@ -87,28 +125,28 @@ public class PoolEditorBehaviourTests
             Assert.Equal("0.50s", editor.FormatValue(2));
             Assert.Equal("0.90s", editor.FormatValue(3));
             // the delay row: x 70 + 54 is half of 0..3000
-            headless.Send(JEvent.MouseDown, 6 + 70 + 54, 6 + 86);
-            headless.Send(JEvent.MouseUp, 6 + 70 + 54, 6 + 86);
-            Assert.Equal(1500, editor.GetAccelerationDelayMilliseconds());
+            headless.Send(MouseEventKind.Down, 6 + 70 + 54, 6 + 86);
+            headless.Send(MouseEventKind.Up, 6 + 70 + 54, 6 + 86);
+            Assert.Equal(1500, editor.AccelerationDelayMilliseconds);
             Assert.Equal(["cue:8,8,1500,900"], owner.Log);
             Assert.Equal("1.50s", editor.FormatValue(2));
             // max: clamped to 1..140
-            headless.Send(JEvent.MouseDown, 6 + 70 + 108, 6 + 60);
-            Assert.Equal(140, editor.GetMaxUnits());
+            headless.Send(MouseEventKind.Down, 6 + 70 + 108, 6 + 60);
+            Assert.Equal(140, editor.MaxUnits);
             Assert.Equal("2.005d", editor.FormatValue(1));
-            headless.Send(JEvent.MouseUp, 0, 0);
+            headless.Send(MouseEventKind.Up, 0, 0);
 
             owner.Log.Clear();
-            headless.Send(JEvent.MouseDown, 6 + 176 + 5, 6 + 130 + 5);
+            headless.Send(MouseEventKind.Down, 6 + 176 + 5, 6 + 130 + 5);
             Assert.Equal(["cue:8,8,500,900"], owner.Log);
-            Assert.Equal((8, 8, 500, 900), (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
+            Assert.Equal((8, 8, 500, 900), (editor.TapUnits, editor.MaxUnits, editor.AccelerationDelayMilliseconds, editor.AccelerationRampMilliseconds));
 
             owner.Log.Clear();
-            headless.Send(JEvent.MouseDown, 6 + 252 - 13, 6 + 10);
+            headless.Send(MouseEventKind.Down, 6 + 252 - 13, 6 + 10);
             Assert.Equal(["cuePanel:False"], owner.Log);
 
             editor.SetValues(0, 999, -5, 99999);
-            Assert.Equal((1, 140, 0, 5000), (editor.GetTapUnits(), editor.GetMaxUnits(), editor.GetAccelerationDelayMilliseconds(), editor.GetAccelerationRampMilliseconds()));
+            Assert.Equal((1, 140, 0, 5000), (editor.TapUnits, editor.MaxUnits, editor.AccelerationDelayMilliseconds, editor.AccelerationRampMilliseconds));
         }
     }
 
@@ -126,16 +164,16 @@ public class PoolEditorBehaviourTests
     public void ColorChannelSliderReportsItsChannel()
     {
         var owner = new Owner();
-        var (headless, slider) = Show(new ColorChannelSlider(owner, 'g', JColor.Green));
+        var (headless, slider) = Show(new ColorChannelSlider(owner, 'g', RgbColor.Green));
 
         using (headless)
         {
-            headless.Send(JEvent.MouseDown, 6 + 8 + 65, 6 + 10);
-            Assert.Equal(128, slider.GetValue());
-            headless.Send(JEvent.MouseDrag, 6 + 8 + 65, 6 + 10);
+            headless.Send(MouseEventKind.Down, 6 + 8 + 65, 6 + 10);
+            Assert.Equal(128, slider.Value);
+            headless.Send(MouseEventKind.Drag, 6 + 8 + 65, 6 + 10);
             Assert.Equal(["slider:g=128"], owner.Log);
-            slider.SetValue(300);
-            Assert.Equal(255, slider.GetValue());
+            slider.Value = 300;
+            Assert.Equal(255, slider.Value);
         }
     }
 
@@ -155,9 +193,10 @@ public class PoolEditorBehaviourTests
             Assert.Contains(dialog, headless.Container.Children);
 
             var button = solids ? dialog.SolidsButton : dialog.StripesButton;
-            int x = button.GetWorldLeft(headless.Container) + 5, y = button.GetWorldTop(headless.Container) + 5;
-            headless.Send(JEvent.MouseDown, x, y);
-            headless.Send(JEvent.MouseUp, x, y);
+            var x = button.GetWorldLeft(headless.Container) + 5;
+            var y = button.GetWorldTop(headless.Container) + 5;
+            headless.Send(MouseEventKind.Down, x, y);
+            headless.Send(MouseEventKind.Up, x, y);
 
             Assert.Equal([solids ? "type:1024" : "type:2048"], owner.Log);
             Assert.DoesNotContain(dialog, headless.Container.Children);

@@ -1,22 +1,14 @@
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Server.Rooms;
 
-/// <summary>Java <c>server.po.English</c>: where the shooter is hitting the cue ball (spin).</summary>
-public sealed class EnglishState : IJavaSerializable
+/// <summary>Where the shooter is hitting the cue ball (spin).</summary>
+public sealed class EnglishState
 {
     public YIPoint Position { get; } = new();
 
-    public void Read(JavaDataReader input)
-    {
-        input.ReadInt();
-        Position.Read(input);
-    }
+    public void Set(int x, int y) => Position.SetCoordinates(Fixed.FromRaw(x), Fixed.FromRaw(y));
 
-    public void Write(JavaDataWriter output)
-    {
-        output.WriteInt(8);
-        Position.Write(output);
-    }
+    public void Write(ServerMessage message) => message.Int(Position.X.Raw).Int(Position.Y.Raw);
 }

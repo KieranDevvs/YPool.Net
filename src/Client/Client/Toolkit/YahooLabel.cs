@@ -1,27 +1,23 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
-/// <summary><c>y.controls.YahooLabel</c>: one or more lines of text ('\n'), aligned left, centre or right.</summary>
+/// <summary>One or more lines of text ('\n'), aligned left, centre or right.</summary>
 public class YahooLabel : YahooComponent
 {
-    /// <summary>Java <c>yl_a</c> / <c>yl_b</c> / <c>yl_c</c>.</summary>
-    public const int AlignCenter = 0;
-    public const int AlignLeft = 1;
-    public const int AlignRight = 2;
 
-    /// <summary>Java <c>yl_d</c>: padding on every side.</summary>
+    /// <summary>Padding on every side.</summary>
     public const int Padding = 2;
 
-    private JFontMetrics? _fontMetrics;
+    private FontMetrics? _fontMetrics;
     protected string[] Lines = [""];
     private string? _caption;
     private readonly int _fixedWidth;
-    private readonly int _textAlign;
-    protected JFont LabelFont = DefaultFont;
+    private readonly TextAlignment _textAlign;
+    protected Font LabelFont = DefaultFont;
 
-    /// <summary>Java <c>k</c>: false draws the label greyed (hatched over).</summary>
+    /// <summary>False draws the label greyed (hatched over).</summary>
     protected bool LabelEnabled = true;
 
     public YahooLabel()
@@ -30,31 +26,31 @@ public class YahooLabel : YahooComponent
     }
 
     public YahooLabel(string caption)
-        : this(caption, AlignLeft)
+        : this(caption, TextAlignment.Left)
     {
     }
 
-    public YahooLabel(string caption, JFontMetrics? fontMetrics)
-        : this(caption, AlignLeft, fontMetrics)
+    public YahooLabel(string caption, FontMetrics? fontMetrics)
+        : this(caption, TextAlignment.Left, fontMetrics)
     {
     }
 
-    public YahooLabel(string caption, int textAlign)
+    public YahooLabel(string caption, TextAlignment textAlign)
         : this(caption, textAlign, -1, null)
     {
     }
 
-    public YahooLabel(string caption, int textAlign, JFontMetrics? fontMetrics)
+    public YahooLabel(string caption, TextAlignment textAlign, FontMetrics? fontMetrics)
         : this(caption, textAlign, -1, fontMetrics)
     {
     }
 
-    public YahooLabel(string caption, int textAlign, int fixedWidth)
+    public YahooLabel(string caption, TextAlignment textAlign, int fixedWidth)
         : this(caption, textAlign, fixedWidth, null)
     {
     }
 
-    public YahooLabel(string caption, int textAlign, int fixedWidth, JFontMetrics? fontMetrics)
+    public YahooLabel(string caption, TextAlignment textAlign, int fixedWidth, FontMetrics? fontMetrics)
         : base(true)
     {
         _textAlign = textAlign;
@@ -64,16 +60,16 @@ public class YahooLabel : YahooComponent
     }
 
     /// <summary>
-    /// The metrics used for the preferred size. As in Java they are the label's font's, or those passed to the
-    /// constructor until the first paint (Java only fetched them once the label was realised).
+    /// The metrics used for the preferred size. As in the original they are the label's font's, or those passed to the
+    /// constructor until the first paint (the original only fetched them once the label was realised).
     /// </summary>
-    protected JFontMetrics FontMetrics => _fontMetrics ??= GetFontMetrics(LabelFont);
+    protected FontMetrics FontMetrics => _fontMetrics ??= GetFontMetrics(LabelFont);
 
     public string Caption => _caption ?? "";
 
     protected virtual void DrawString(YahooGraphics graphics, string text, int x, int y) => graphics.DrawString(text, x, y);
 
-    public string GetFirstLine() => Lines[0];
+    public string FirstLine => Lines[0];
 
     public override int GetPreferredHeight() => FontMetrics.Height * Lines.Length + 2 * Padding;
 
@@ -94,10 +90,10 @@ public class YahooLabel : YahooComponent
         return maxWidth + Padding * 2;
     }
 
-    /// <summary>Java <c>Oo</c>: font by index into the font list.</summary>
-    public void SetFont(int fontListIndex, int style, int size)
+    /// <summary>Font by index into the font list.</summary>
+    public void SetFont(int fontListIndex, FontStyle style, int size)
     {
-        LabelFont = new JFont(JFont.FontList[fontListIndex], style, size);
+        LabelFont = new Font(Font.FontList[fontListIndex], style, size);
         Invalidate();
     }
 
@@ -108,13 +104,13 @@ public class YahooLabel : YahooComponent
         g.SetColor(GetForeColor());
         _fontMetrics = GetFontMetrics(LabelFont);
         var metrics = _fontMetrics;
-        var y = (GetHeight() - GetPreferredHeight()) / 2 + metrics.Ascent + Padding;
+        var y = (Height - GetPreferredHeight()) / 2 + metrics.Ascent + Padding;
 
         foreach (var line in Lines)
         {
-            var x = _textAlign == AlignCenter ? (GetWidth() - metrics.StringWidth(line)) / 2
-                : _textAlign == AlignLeft ? Padding
-                : GetWidth() - Padding - metrics.StringWidth(line);
+            var x = _textAlign == TextAlignment.Center ? (Width - metrics.StringWidth(line)) / 2
+                : _textAlign == TextAlignment.Left ? Padding
+                : Width - Padding - metrics.StringWidth(line);
             DrawString(g, line, x, y);
             y += metrics.Height;
         }
@@ -122,7 +118,7 @@ public class YahooLabel : YahooComponent
         if (!LabelEnabled)
         {
             g.SetColor(GetBackColor());
-            YahooButton.DrawHatch(g, Padding, Padding, GetWidth() - 2 * Padding, GetHeight() - 2 * Padding);
+            YahooButton.DrawHatch(g, Padding, Padding, Width - 2 * Padding, Height - 2 * Padding);
         }
     }
 

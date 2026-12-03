@@ -1,15 +1,16 @@
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
 
-/// <summary><c>y.dialogs.YesNoDialog</c>: a question with two buttons; closes after either.</summary>
+/// <summary>A question with two buttons; closes after either.</summary>
 public class YesNoDialog : YahooDialog
 {
     private readonly YahooButton _yes;
     private readonly YahooButton _no;
     private readonly IYesNoHandler _handler;
 
-    /// <summary>Java <c>ynd_e</c>: the caller's data.</summary>
+    /// <summary>The caller's data.</summary>
     public object? Tag { get; }
 
     public YesNoDialog(string yes, string no, YahooControl owner, string question, IYesNoHandler handler, object? tag)
@@ -30,12 +31,14 @@ public class YesNoDialog : YahooDialog
     }
 
     public YesNoDialog(IStringLookup strings, YahooControl owner, string question, IYesNoHandler handler, object? tag = null)
-        : this(strings.LookupString(0x66500041), strings.LookupString(0x66500042), owner, question, handler, tag)
+        : this(strings.LookupString(TextId.Yes), strings.LookupString(TextId.No), owner, question, handler, tag)
     {
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
+        var argument = e.Argument;
+
         if (e.Target == _yes)
         {
             _handler.HandleYes(this);
@@ -46,7 +49,7 @@ public class YesNoDialog : YahooDialog
         }
         else
         {
-            return base.OnActionEvent(e, arg);
+            return base.OnActionEvent(e);
         }
 
         Close();

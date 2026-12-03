@@ -1,83 +1,123 @@
 using System;
-using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.PoolBall</c> (and its interface <c>IBall</c>, which had no other implementation).
+/// A ball on the table (or, built with the pixel constructor, a fixed ball obstacle).
 /// Position is the inherited <see cref="YIPoint.X"/>/<see cref="YIPoint.Y"/> in 16.16 pixels.
 /// <para>Motion state: <see cref="Velocity"/> (velocity per tick), <see cref="Roll"/> (the rolling/top-spin vector the
 /// velocity converges to while sliding), <see cref="SpinState"/> (side spin) and <see cref="Sliding"/>.</para>
-/// <para>Every method mirrors the Java line by line; renamed methods list the original name.</para>
+/// <para>Every method mirrors the original line by line.</para>
 /// </summary>
-public sealed class PoolBall : YIPoint, IJavaSerializable
+[SnapshotState]
+public sealed partial class PoolBall : YIPoint, IWireSerializable
 {
-    public int Radius;
+    public Fixed Radius;
+
+    [SnapshotFormerName("Vel")]
     public YIVector Velocity;
 
-    /// <summary>Java <c>d</c>: per-ball bit flag (from <c>Pool._d</c>/<c>nineBallD</c>).</summary>
+    /// <summary>Per-ball bit flag (from <c>Pool._d</c>/<c>nineBallD</c>).</summary>
     public int BitMask;
 
-    /// <summary>Java <c>type</c>: group (0 cue/8, 0x400 solids, 0x800 stripes) or 0x800 for the 9-ball.</summary>
-    public int Type;
+    /// <summary>Group (0 cue/8, 0x400 solids, 0x800 stripes) or 0x800 for the 9-ball.</summary>
+    [SnapshotFormerName("Type")]
+    public BallGroup Group;
 
-    /// <summary>Java <c>wX</c>.</summary>
+    [SnapshotFormerName("WX")]
     public YIVector Roll;
 
-    /// <summary>Java <c>h</c>: side spin.</summary>
+    /// <summary>Side spin.</summary>
+    [SnapshotFormerName("H")]
     public Vel SpinState;
 
     public bool Sliding;
     public int Index;
-    public int X0;
-    public int Y0;
+    public Fixed X0;
+    public Fixed Y0;
+
+    [SnapshotIgnore]
     public IPoolHandler? Handler;
 
-    /// <summary>Java <c>obstacle</c>: the cushion found by the last <see cref="TimeToObstacle"/>.</summary>
+    /// <summary>The cushion found by the last <see cref="TimeToObstacle"/>.</summary>
     public Obstacle? Obstacle;
 
-    /// <summary>Java <c>o</c> (unused).</summary>
+    /// <summary>Unused.</summary>
+    [SnapshotFormerName("O")]
     public int Unused;
 
-    /// <summary>Java <c>m_inSlot</c>: pocket index, or -1 while on the table.</summary>
+    /// <summary>Pocket index, or -1 while on the table.</summary>
     public sbyte PocketIndex;
 
-    // Java scratch vectors u, v, w, x, A, C and point D.
+    // Scratch vectors and point, reused across calls.
+    [SnapshotFormerName("_u")]
     private YIVector _rollTransfer;
+
+    [SnapshotFormerName("_v")]
     private YIVector _velocityTransfer;
+
+    [SnapshotFormerName("_w")]
     private YIVector _workVector;
+
     private YIVector _x;
+
+    [SnapshotFormerName("_a")]
     private YIVector _velocityBeforeCollision;
+
+    [SnapshotFormerName("_c")]
     private YIVector _direction;
+
+    [SnapshotFormerName("_d")]
     private YIPoint _contactPoint;
 
-    /// <summary>Java <c>ballColided</c>: the aimer supplied a first-contact hint for this shot.</summary>
+    /// <summary>The aimer supplied a first-contact hint for this shot.</summary>
     public bool BallCollided;
-    private YIPoint? _firstContact;
-    private int _hintBall;
-    private YIVector _unusedVector;
-    private readonly List<string> _messages = [];
 
-    /// <summary>Java <c>K</c>: the ball may leave the bounce-free zone this tick (checked for out-of-bounds).</summary>
+    [SnapshotFormerName("_firstColl")]
+    private YIPoint? _firstContact;
+
+    [SnapshotFormerName("_collBall")]
+    private int _hintBall;
+
+    [SnapshotFormerName("_h2")]
+    private YIVector _unusedVector;
+
+    /// <summary>The ball may leave the bounce-free zone this tick (checked for out-of-bounds).</summary>
     public bool NearCushion;
 
-    /// <summary>Java <c>L</c>: this strike is an opening break.</summary>
+    /// <summary>
+    /// The ball's path this tick passed over a pocket and it was put there (<see cref="CatchOverPocket"/>): the engine
+    /// drops it in at the end of the tick, if the pocket's own look hasn't. Never set between ticks.
+    /// </summary>
+    [SnapshotIgnore]
+    public bool CaughtOverPocket;
+
+    /// <summary>
+    /// The ball has hit a cushion this tick for being on its line (<c>Obstacle.IsOnLine</c>): once a tick, so a ball
+    /// on two cushions' lines at once (in a pocket's jaw) can't be bounced between them for ever. Never set between ticks.
+    /// </summary>
+    [SnapshotIgnore]
+    public bool HitOnLine;
+
+    /// <summary>This strike is an opening break.</summary>
     public bool OpeningBreak;
 
+    [SnapshotIgnore]
     public IPoolParams? Pool;
 
     public PoolBall()
-        : base(0, 0)
+        : base(Fixed.Zero, Fixed.Zero)
     {
         Velocity = new YIVector();
-        Type = 0;
+        Group = BallGroup.None;
         Roll = new YIVector();
         SpinState = new Vel();
         Sliding = true;
 
-        X0 = 0;
-        Y0 = 0;
+        X0 = Fixed.Zero;
+        Y0 = Fixed.Zero;
         Unused = 1;
         PocketIndex = -1;
 
@@ -96,12 +136,12 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         Reset();
     }
 
-    /// <summary>Java <c>PoolBall(int x, int y, int r)</c> (pixels; used for ball obstacles).</summary>
+    /// <summary>A fixed ball at (<paramref name="x"/>, <paramref name="y"/>) with <paramref name="radius"/>, all in pixels; used for ball obstacles.</summary>
     public PoolBall(int x, int y, int radius)
-        : base(PoolMath.IntToFixed(x), PoolMath.IntToFixed(y))
+        : base(Fixed.FromInt(x), Fixed.FromInt(y))
     {
         Velocity = new YIVector();
-        Type = 0;
+        Group = BallGroup.None;
         Roll = new YIVector();
         SpinState = new Vel();
         Sliding = true;
@@ -118,15 +158,19 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         _contactPoint = new YIPoint();
         _unusedVector = new YIVector();
 
-        Radius = PoolMath.IntToFixed(radius);
+        Radius = Fixed.FromInt(radius);
     }
 
-    private PoolContext GameContext => Pool!.Context;
+    /// <summary>No time from the aimer's hint (as raw -1, which the comparisons rely on).</summary>
+    private static readonly Fixed NoGuidedTime = Fixed.FromRaw(-1);
 
-    /// <summary>Java static <c>Az</c>: set the opening-break boost from the cue ball's speed.</summary>
+    [SnapshotFormerName("Ctx")]
+    internal PoolContext GameContext => Pool!.Context;
+
+    /// <summary>Set the opening-break boost from the cue ball's speed.</summary>
     public static void SetBreakBoost(PoolContext context, YIVector velocity)
     {
-        var speed = (int)PoolMath.FixedToFloat(velocity.Abs());
+        var speed = (int)velocity.Abs().ToFloat();
         var boost = 0x10000;
 
         if (speed > 5)
@@ -134,17 +178,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             boost += (speed - 5) * 579;
         }
 
-        context.BreakBoost = boost;
-    }
-
-    public void AppendMessage(string message)
-    {
-        if (_messages.Count > 20)
-        {
-            _messages.RemoveAt(0);
-        }
-
-        _messages.Add(message);
+        context.BreakBoost = Fixed.FromRaw(boost);
     }
 
     public void Assign(PoolBall ball)
@@ -157,12 +191,11 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         PocketIndex = ball.PocketIndex;
         Radius = ball.Radius;
         BitMask = ball.BitMask;
-        Type = ball.Type;
+        Group = ball.Group;
 
         Reset();
     }
 
-    /// <summary>Java <c>Bv</c>.</summary>
     public Vel SideSpin => SpinState;
 
     /// <summary>Drop the ball into a pocket it is over, or let a nearby pocket pull it in slightly.</summary>
@@ -173,9 +206,10 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             return;
         }
 
-        if ((GameContext.PocketArea is not null
-                && GameContext.PocketArea.ContainsPoint((int)PoolMath.FixedToFloat(X), (int)PoolMath.FixedToFloat(Y)))
-            || !IsMoving())
+        // (The area test is pure, so the cheaper test goes first.)
+        if (!IsMoving
+            || (GameContext.PocketArea is not null
+                && GameContext.PocketArea.ContainsPoint((int)X.ToFloat(), (int)Y.ToFloat())))
         {
             return;
         }
@@ -187,20 +221,23 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                 continue;
             }
 
-            if (pocket.Captures(this))
+            // Captures and IsNear are both a (pure) distance test: computed once.
+            var distance = pocket.Distance(this);
+
+            if (distance < pocket.Radius - Fixed.Epsilon)
             {
                 DropInto(pocket);
                 break;
             }
 
-            if (pocket.IsNear(this))
+            if (distance <= pocket.Radius + Pocket.Margin)
             {
-                Velocity.Add(pocket.PullVector(this));
+                pocket.AddPullTo(Velocity, this);
             }
         }
     }
 
-    /// <summary>Java <c>Copy</c>: position and identity only.</summary>
+    /// <summary>Position and identity only.</summary>
     public PoolBall CopyBall()
     {
         var result = new PoolBall();
@@ -211,46 +248,55 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         result.Y0 = Y0;
         result.PocketIndex = PocketIndex;
         result.BitMask = BitMask;
-        result.Type = Type;
+        result.Group = Group;
 
         return result;
     }
 
-    public sbyte GetSlot() => PocketIndex;
+    public sbyte Slot
+    {
+        get => PocketIndex;
+        set => PocketIndex = value;
+    }
 
-    public float FloatX => PoolMath.FixedToFloat(X);
+    public float FloatX => X.ToFloat();
 
-    public float FloatY => PoolMath.FixedToFloat(Y);
+    public float FloatY => Y.ToFloat();
 
     public bool InSlot => PocketIndex >= 0;
 
-    public bool IsAtInitialPosition() => X == X0 && Y == Y0;
+    public bool IsAtInitialPosition => X == X0 && Y == Y0;
 
-    public bool IsMoving() => Velocity.X != 0 || Velocity.Y != 0;
+    public bool IsMoving => Velocity.X != Fixed.Zero || Velocity.Y != Fixed.Zero;
 
-    /// <summary>Java <c>Jv</c>.</summary>
-    public bool IsStripe => Type == 2048;
+    public bool IsStripe => Group == BallGroup.Stripes;
 
     /// <summary>
-    /// Java <c>Kv(int)</c>: move by <paramref name="ticks"/> ticks of velocity. If the ball ends up outside the
-    /// table (and not over a pocket), push it back towards the centre until it is clear of other balls.
+    /// Move by <paramref name="ticks"/> ticks of velocity. If the ball ends up outside the table (and not over a
+    /// pocket), put it back inside the cushion it went into (<see cref="PutBackInsideCushion"/>), or push it towards the
+    /// centre until it's clear of the other balls (see <see cref="PoolContext.LegacyOutOfBoundsFix"/>).
     /// Returns whether the ball still has any motion or spin.
     /// </summary>
-    public bool Advance(int ticks)
+    public bool Advance(Fixed ticks)
     {
-        if (IsMoving())
+        if (IsMoving)
         {
+            var stepStartX = X;
+            var stepStartY = Y;
             Velocity.CopyTo(_workVector);
             _workVector.Multiply(ticks);
             Add(_workVector);
 
-            if (NearCushion && PocketIndex == -1 && !GameContext.InArea.ContainsPoint(X, Y))
+            // Caught over a pocket, it's the pocket's to take (at the next look), wherever that is.
+            var caught = PocketIndex == -1 && !GameContext.LegacyPocketSweep && CatchOverPocket(stepStartX, stepStartY);
+
+            if (!caught && NearCushion && PocketIndex == -1 && !GameContext.InArea.ContainsPoint(X, Y))
             {
                 var overPocket = false;
 
                 for (var i = 0; i < 6; i++)
                 {
-                    if (!GameContext.PocketBoxes[i].ContainsPoint(X, Y))
+                    if (!GameContext.PocketBoxesInUse[i].ContainsPoint(X, Y))
                     {
                         continue;
                     }
@@ -260,15 +306,16 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                     break;
                 }
 
-                if (!overPocket)
+                // Back inside the cushion it went into; failing that (another ball is there), or as the original did,
+                // towards the centre until clear of the other balls (see PoolContext.LegacyOutOfBoundsFix).
+                if (!overPocket && (GameContext.LegacyOutOfBoundsFix || !PutBackInsideCushion()))
                 {
-                    int fromX = X, fromY = Y;
-                    AppendMessage($" outOfBoundFix{this}");
-                    ClearMessages();
-                    // Java also computed vel.je().neg2().mul(1.2) here; the result was unused and had no side effects.
+                    var fromX = X;
+                    var fromY = Y;
+                    // The original also computed a scaled, negated copy of the velocity here; the result was unused and had no side effects.
                     var towardsCenter = new YIVector(this, GameContext.Geometry.CenterPoint);
                     towardsCenter.Normalize();
-                    towardsCenter.Multiply(PoolMath.Two);
+                    towardsCenter.Multiply(Fixed.Two);
                     var others = Pool!.GetBallsInPlayArea();
                     var playArea = GameContext.Geometry.PlayAreaBalls;
 
@@ -281,7 +328,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                         {
                             var other = others[k];
 
-                            if (!ReferenceEquals(this, other) && Distance(other) < PoolMath.IntToFixed(20))
+                            if (!ReferenceEquals(this, other) && Distance(other) < Fixed.FromInt(20))
                             {
                                 touching = true;
                             }
@@ -295,31 +342,219 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             }
         }
 
-        if (IsMoving() || Roll.Abs() > 0 || SpinState.AbsSpin > 0)
+        if (IsMoving || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
         {
-            Handler?.HandleSetPosition(Index, 1, X, Y, Roll, SpinState);
+            Handler?.HandleSetPosition(Index, BallPositionKind.Moved, X, Y, Roll, SpinState);
             return true;
         }
 
         return false;
     }
 
-    /// <summary>Java <c>Mv</c>: the ball drops into <paramref name="pocket"/>.</summary>
+    /// <summary>
+    /// Out of the play area (inside a cushion): back to the nearest point in it, just inside the cushion (both, in a
+    /// corner), slid along the cushion clear of a ball it's then on (touching it, as a ball pressed against another on
+    /// a cushion is); the velocity heading into the cushion bounces off it, a quarter of that lost, as a cushion takes
+    /// it (without the spin a cushion gives: this only catches what the cushions missed). Wedged between balls, it's
+    /// put back on the cushion all the same, a little on one of them: balls overlapping and closing collide at once,
+    /// which parts them, where pushing it clear of them took it through them (docs/divergences.md row 54). True: it's
+    /// always put back.
+    /// </summary>
+    private bool PutBackInsideCushion()
+    {
+        var area = GameContext.Geometry.PlayAreaBalls;
+        var right = area.Left + area.Width - Fixed.FromRaw(1);
+        var bottom = area.Top + area.Height - Fixed.FromRaw(1);
+        var fromX = X;
+        var fromY = Y;
+        var outsideX = X < area.Left || X > right;
+        var outsideY = Y < area.Top || Y > bottom;
+
+        var x = X < area.Left ? area.Left : X > right ? right : X;
+        var y = Y < area.Top ? area.Top : Y > bottom ? bottom : Y;
+        var (onCushionX, onCushionY) = (x, y);
+        var others = Pool!.GetBallsInPlayArea();
+        var widthSquared = Fixed.FromInt(400);
+
+        // Along the cushion, away from each ball the spot is on (a few times: clearing one may put it on another); not
+        // in a corner, where there's no along.
+        for (var pass = 0; pass < 3 && outsideX != outsideY; pass++)
+        {
+            var moved = false;
+
+            for (var k = 0; k < others.Count; k++)
+            {
+                var other = others[k];
+
+                if (ReferenceEquals(this, other) || !Overlaps(x, y, other))
+                {
+                    continue;
+                }
+
+                var deltaX = x - other.X;
+                var deltaY = y - other.Y;
+
+                // Across the cushion the other ball is this far off; along it, the rest of a ball's width (and a 32nd of a
+                // pixel: the root is a little low).
+                var across = outsideX ? deltaX : deltaY;
+                var along = (widthSquared - across * across).Sqrt() + Fixed.FromRaw(2048);
+                var side = outsideX ? deltaY : deltaX;
+
+                if (side == Fixed.Zero)
+                {
+                    side = outsideX ? fromY - other.Y : fromX - other.X;
+                }
+
+                var position = (outsideX ? other.Y : other.X) + (side < Fixed.Zero ? -along : along);
+
+                if (outsideX)
+                {
+                    y = position;
+                }
+                else
+                {
+                    x = position;
+                }
+
+                moved = true;
+            }
+
+            if (!moved)
+            {
+                break;
+            }
+        }
+
+        // Slid off the end of the cushion, or still on a ball: on the cushion where it went in, all the same.
+        var clear = area.ContainsPoint(x, y);
+
+        for (var k = 0; k < others.Count && clear; k++)
+        {
+            clear = ReferenceEquals(this, others[k]) || !Overlaps(x, y, others[k]);
+        }
+
+        if (!clear)
+        {
+            (x, y) = (onCushionX, onCushionY);
+        }
+
+        SetCoordinates(x, y);
+        var intoCushion = Fixed.Zero;
+        var velocityX = Velocity.X;
+        var velocityY = Velocity.Y;
+
+        if ((fromX < area.Left && velocityX < Fixed.Zero) || (fromX > right && velocityX > Fixed.Zero))
+        {
+            intoCushion += velocityX.Abs();
+            velocityX = -velocityX;
+        }
+
+        if ((fromY < area.Top && velocityY < Fixed.Zero) || (fromY > bottom && velocityY > Fixed.Zero))
+        {
+            intoCushion += velocityY.Abs();
+            velocityY = -velocityY;
+        }
+
+        Velocity.Set(velocityX, velocityY);
+
+        if (intoCushion > Fixed.Zero)
+        {
+            Velocity.Shorten(intoCushion * GameContext.Quarter);
+        }
+
+        GameContext.Diagnostic?.Invoke(this, "put back inside the cushion", fromX, fromY);
+
+        return true;
+    }
+
+    /// <summary>
+    /// A ball at (x, y) would be on <paramref name="other"/>: their centres less than a ball's width (20 pixels) apart.
+    /// Balls further off along either axis aren't squared (in 16.16 that overflows past 181 pixels).
+    /// </summary>
+    private static bool Overlaps(Fixed x, Fixed y, PoolBall other)
+    {
+        var width = Fixed.FromInt(20);
+        var deltaX = x - other.X;
+        var deltaY = y - other.Y;
+
+        return deltaX.Abs() < width && deltaY.Abs() < width && deltaX * deltaX + deltaY * deltaY < Fixed.FromInt(400);
+    }
+
+    /// <summary>
+    /// The ball went from (<paramref name="fromX"/>, <paramref name="fromY"/>) to where it is in a straight line (a step
+    /// ends at every cushion and collision). If that line passed over a pocket, close enough to its centre to drop, the
+    /// ball is put at the point on it nearest the pocket's centre, where the pocket takes it. Pockets are looked for
+    /// only where the ball is, so a fast ball crossing a pocket's mouth in one step flew over it (docs/divergences.md
+    /// row 58).
+    /// </summary>
+    private bool CatchOverPocket(Fixed fromX, Fixed fromY)
+    {
+        var area = GameContext.PocketArea;
+
+        // Inside the area no pocket reaches, at both ends: so the whole line is.
+        if (area is not null && area.ContainsPoint((int)fromX.ToFloat(), (int)fromY.ToFloat()) && area.ContainsPoint((int)X.ToFloat(), (int)Y.ToFloat()))
+        {
+            return false;
+        }
+
+        Fixed64 lineX = X - fromX;
+        Fixed64 lineY = Y - fromY;
+        var length = lineX * lineX + lineY * lineY;
+
+        if (length == Fixed64.Zero)
+        {
+            return false;
+        }
+
+        foreach (var pocket in GameContext.Geometry.Pockets)
+        {
+            // The nearest point of the line to the pocket's centre (as a fraction of the line).
+            Fixed64 toPocketX = pocket.X - fromX;
+            Fixed64 toPocketY = pocket.Y - fromY;
+            var along = (toPocketX * lineX + toPocketY * lineY) / length;
+
+            // Its start is where the pocket looked already. Its end is where it looks next, but the out-of-bounds fix
+            // comes first: a ball deep in a pocket's mouth, past the pocket's box, was put back on the table from
+            // inside the pocket's reach (docs/divergences.md row 58).
+            if (along <= Fixed64.Zero)
+            {
+                continue;
+            }
+
+            var nearestX = along >= Fixed64.One ? X : fromX + (Fixed)(lineX * along);
+            var nearestY = along >= Fixed64.One ? Y : fromY + (Fixed)(lineY * along);
+
+            if (pocket.Captures(nearestX, nearestY))
+            {
+                SetCoordinates(nearestX, nearestY);
+                CaughtOverPocket = true;
+                GameContext.Diagnostic?.Invoke(this, "caught over a pocket", fromX, fromY);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The ball drops into <paramref name="pocket"/>.</summary>
     public void DropInto(Pocket pocket)
     {
-        Velocity.Set(0, 0);
-        Roll.Set(0, 0);
-        SpinState.SetSpin(0);
+        Velocity.Set(Fixed.Zero, Fixed.Zero);
+        Roll.Set(Fixed.Zero, Fixed.Zero);
+        SpinState.SetSpin(Fixed.Zero);
         X = pocket.X;
         Y = pocket.Y;
         PocketIndex = pocket.IndexByte;
-        Handler?.HandleSetPosition(Index, 2, X, Y, null, null);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Pocketed, X, Y, null, null);
     }
 
-    /// <summary>Apply friction for the rest of the tick (Java <c>nextPosition</c>).</summary>
+    /// <summary>Apply friction for the rest of the tick.</summary>
     public void NextPosition()
     {
-        if (IsMoving() || Roll.Abs() > 0 || SpinState.AbsSpin > 0)
+        HitOnLine = false;
+
+        if (IsMoving || Roll.Abs() > Fixed.Zero || SpinState.AbsSpin > Fixed.Zero)
         {
             if (Sliding)
             {
@@ -334,14 +569,8 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         SpinState.ReduceSpin(GameContext.SideRotationFriction);
     }
 
-    /// <summary>Java <c>nv</c>.</summary>
-    public void ClearMessages()
-    {
-        _messages.Clear();
-    }
-
     /// <summary>
-    /// Java <c>ov(IBall, YIVector)</c>: resolve a ball-ball collision for this ball, given the other
+    /// Resolve a ball-ball collision for this ball, given the other
     /// ball's velocity before the collision (<paramref name="otherVelocity"/>).
     /// </summary>
     public void ResolveBallCollision(PoolBall other, YIVector otherVelocity)
@@ -359,7 +588,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
 
             if (context.BreakBoostPending)
             {
-                if (IsMoving())
+                if (IsMoving)
                 {
                     SetBreakBoost(context, Velocity);
                 }
@@ -377,24 +606,24 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         var mine = Velocity.Dot(_direction);
         var theirs = otherVelocity.Dot(_direction);
         var delta = mine - theirs;
-        _direction.Multiply((int)delta);
+        _direction.Multiply((Fixed)delta);
         Velocity.SubFrom(_direction);
 
-        if (OpeningBreak && Distance(PoolContext.BreakBoostCenter) < PoolMath.IntToFixed(40) && Index < 11
-            && (_velocityBeforeCollision.Norm() < 5L || _velocityBeforeCollision.AngleTo(Velocity) > PoolMath.Pi / 4))
+        if (OpeningBreak && Distance(PoolContext.BreakBoostCenter) < Fixed.FromInt(40) && Index < 11
+            && (_velocityBeforeCollision.Norm() < new Fixed64(5) || _velocityBeforeCollision.AngleTo(Velocity) > Fixed.Pi / 4))
         {
-            Velocity.Multiply(Velocity.Norm() >= PoolMath.One
+            Velocity.Multiply(Velocity.Norm() >= Fixed.One
                 ? context.BreakBoost
-                : context.BreakBoost * (5 - (int)PoolMath.FixedToFloat(Velocity.Abs() * 5)));
+                : context.BreakBoost * (5 - (int)(Velocity.Abs() * 5).ToFloat()));
         }
 
-        var impulse = JavaMath.Abs(Velocity.Projection(_direction));
+        var impulse = Velocity.Projection(_direction).Abs();
         _direction.Normalize();
         ApplyCollisionSpin(impulse, _direction);
         Uncollide();
     }
 
-    /// <summary>Java <c>pv</c>: bounce off <see cref="Obstacle"/>.</summary>
+    /// <summary>Bounce off <see cref="Obstacle"/>.</summary>
     public void ResolveCushionCollision()
     {
         if (Obstacle is null)
@@ -404,71 +633,82 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
 
         var context = GameContext;
 
-        if (Velocity.Norm() > PoolMath.Four && Handler is not null)
+        if (Velocity.Norm() > Fixed.Four && Handler is not null)
         {
-            Handler.HandleCollision(2);
+            Handler.HandleCollision(CollisionKind.Cushion);
         }
 
         var normal = Obstacle.NormalFor(this);
-        var spinLoss = 0;
-        var normalSpeed = JavaMath.Abs(Velocity.Projection(normal));
-        var speedLoss = PoolMath.Multiply(normalSpeed, context.Quarter);
+        var spinLoss = Fixed.Zero;
+        var normalSpeed = Velocity.Projection(normal).Abs();
+        var speedLoss = normalSpeed * context.Quarter;
 
-        if (Roll.IsNonZero())
+        if (Roll.IsNonZero)
         {
-            var amount = PoolMath.Multiply(normalSpeed, context.CushionRollLossFactor);
+            var amount = normalSpeed * context.CushionRollLossFactor;
             normal.CopyTo(_direction);
             _direction.Normalize();
             _direction.Multiply(amount);
-            spinLoss = JavaMath.Abs(_direction.Projection(Roll));
+            spinLoss = _direction.Projection(Roll).Abs();
         }
 
         var angle = Velocity.AngleFrom(normal);
-        Velocity.Rotate(PoolMath.Multiply(angle, PoolMath.Two));
+        Velocity.Rotate(angle * Fixed.Two);
         Velocity.Negate2();
         Velocity.Shorten(speedLoss);
 
-        if (SpinState.AbsSpin > 0)
+        if (SpinState.AbsSpin > Fixed.Zero)
         {
-            var spinChange = PoolMath.Multiply(context.CushionSpinFactor, normalSpeed);
-            spinChange = SpinState.Spin <= 0 ? -spinChange : spinChange;
-            var appliedSpin = SpinState.AbsSpin <= JavaMath.Abs(spinChange) ? SpinState.Spin : spinChange;
+            var spinChange = context.CushionSpinFactor * normalSpeed;
+            spinChange = SpinState.Spin <= Fixed.Zero ? -spinChange : spinChange;
+            var appliedSpin = SpinState.AbsSpin <= spinChange.Abs() ? SpinState.Spin : spinChange;
             normal.CopyTo(_direction);
-            _direction.Rotate(-PoolMath.HalfPi);
+            _direction.Rotate(-Fixed.HalfPi);
             _direction.Normalize();
             _direction.Multiply(appliedSpin);
             Velocity.Add(_direction);
             SpinState.ReduceSpin(appliedSpin);
         }
 
-        if (spinLoss > 0)
+        if (spinLoss > Fixed.Zero)
         {
             Roll.Shorten(spinLoss);
+        }
+
+        // Moving all but along the cushion, the turn through nearly a right angle can round back, leaving the ball
+        // still heading into the cushion: then its velocity across the cushion is reversed. Otherwise the tick finds it
+        // hitting the cushion at the same instant again, for ever (docs/divergences.md row 55).
+        var into = Velocity.Dot(normal);
+
+        if (into < Fixed64.Zero && !context.LegacyCushionBounce)
+        {
+            normal.CopyTo(_direction);
+            _direction.Multiply((Fixed)(-into) * Fixed.Two);
+            Velocity.Add(_direction);
         }
 
         Sliding = true;
         Uncollide();
     }
 
-    /// <summary>Java <c>Pv</c>.</summary>
     public void SetOpeningBreak(bool value) => OpeningBreak = value;
 
-    public override void Read(JavaDataReader input)
+    public override void Read(IWireReader input)
     {
         Index = input.ReadInt();
-        X0 = input.ReadInt();
-        Y0 = input.ReadInt();
-        X = input.ReadInt();
-        Y = input.ReadInt();
+        X0 = Fixed.FromRaw(input.ReadInt());
+        Y0 = Fixed.FromRaw(input.ReadInt());
+        X = Fixed.FromRaw(input.ReadInt());
+        Y = Fixed.FromRaw(input.ReadInt());
         PocketIndex = input.ReadByte();
-        Radius = input.ReadInt();
+        Radius = Fixed.FromRaw(input.ReadInt());
         BitMask = input.ReadInt();
-        Type = input.ReadInt();
+        Group = (BallGroup)input.ReadInt();
 
         Reset();
     }
 
-    /// <summary>Replaces the motion vectors with fresh objects (fresh caches), as in Java.</summary>
+    /// <summary>Replaces the motion vectors with fresh objects (fresh caches), as in the original.</summary>
     public void Reset()
     {
         Velocity = new YIVector();
@@ -479,25 +719,25 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
     /// <summary>Back to the initial position, off the pockets, at rest.</summary>
     public void ResetBall()
     {
-        Velocity.Set(0, 0);
-        Roll.Set(0, 0);
-        SpinState.Set(0, 0);
-        SpinState.SetSpin(0);
+        Velocity.Set(Fixed.Zero, Fixed.Zero);
+        Roll.Set(Fixed.Zero, Fixed.Zero);
+        SpinState.Set(Fixed.Zero, Fixed.Zero);
+        SpinState.SetSpin(Fixed.Zero);
         PocketIndex = -1;
         SetCoordinates(X0, Y0);
-        Handler?.HandleSetPosition(Index, 0, X, Y, Roll, SpinState);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Placed, X, Y, Roll, SpinState);
     }
 
     public void SetHandler(IPoolHandler? handler) => Handler = handler;
 
-    /// <summary>Java <c>setNull</c>: stop all motion before a strike (note: does not reset <see cref="SpinState"/>'s vector part).</summary>
+    /// <summary>Stop all motion before a strike (note: does not reset <see cref="SpinState"/>'s vector part).</summary>
     public void SetNull()
     {
-        Velocity.Set(0, 0);
-        Roll.Set(0, 0);
-        SpinState.SetSpin(0);
-        _velocityTransfer.Set(0, 0);
-        _rollTransfer.Set(0, 0);
+        Velocity.Set(Fixed.Zero, Fixed.Zero);
+        Roll.Set(Fixed.Zero, Fixed.Zero);
+        SpinState.SetSpin(Fixed.Zero);
+        _velocityTransfer.Set(Fixed.Zero, Fixed.Zero);
+        _rollTransfer.Set(Fixed.Zero, Fixed.Zero);
         Sliding = false;
     }
 
@@ -511,19 +751,17 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         }
     }
 
-    public void SetPosition(int x, int y)
+    public void SetPosition(Fixed x, Fixed y)
     {
         SetCoordinates(x, y);
-        Handler?.HandleSetPosition(Index, 1, x, y, Roll, SpinState);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Moved, x, y, Roll, SpinState);
     }
 
-    /// <summary>Java <c>setRadius</c> (pixels).</summary>
-    public void SetRadius(int radius) => Radius = PoolMath.IntToFixed(radius);
-
-    public void SetSlot(sbyte slot) => PocketIndex = slot;
+    /// <summary>Sets the radius from <paramref name="radius"/> pixels.</summary>
+    public void SetRadius(int radius) => Radius = Fixed.FromInt(radius);
 
     /// <summary>
-    /// Java <c>start</c>: strike this ball. <paramref name="cueTip"/> is the cue tip position (distance
+    /// Strike this ball. <paramref name="cueTip"/> is the cue tip position (distance
     /// beyond the radius is the power), <paramref name="englishOffset"/> the contact offset (spin) and
     /// <paramref name="firstContact"/>/<paramref name="hintBall"/> the aimer's first-contact hint (X == 0: none).
     /// </summary>
@@ -532,38 +770,39 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         var context = GameContext;
         var power = Distance(cueTip) - Radius;
 
-        if (power <= 0)
+        if (power <= Fixed.Zero)
         {
             return;
         }
 
         var englishLength = englishOffset.Abs();
-        var english = PoolMath.Divide(englishLength, Radius);
-        int speed;
+        var english = englishLength / Radius;
+        Fixed speed;
 
-        if (englishLength != 0)
+        if (englishLength != Fixed.Zero)
         {
-            speed = PoolMath.Divide(PoolMath.Multiply(PoolMath.Multiply(PoolMath.FloatToFixed(30F), power), PoolMath.FloatToFixed(0.001F)), PoolMath.FloatToFixed(0.157F));
-            var offCentre = PoolMath.Sqrt(PoolMath.IntToFixed(1) - PoolMath.Multiply(english, english));
-            speed = PoolMath.Multiply(speed, offCentre);
+            speed = Fixed.FromFloat(30F) * power * Fixed.FromFloat(0.001F) / Fixed.FromFloat(0.157F);
+            var offCentre = (Fixed.One - english * english).Sqrt();
+            speed *= offCentre;
         }
         else
         {
-            speed = PoolMath.Divide(PoolMath.Multiply(PoolMath.Multiply(PoolMath.FloatToFixed(30F), power), PoolMath.FloatToFixed(0.001F)), PoolMath.FloatToFixed(0.157F));
+            speed = Fixed.FromFloat(30F) * power * Fixed.FromFloat(0.001F) / Fixed.FromFloat(0.157F);
         }
 
         var direction = new YIVector(X - cueTip.X, Y - cueTip.Y);
         direction.Normalize();
         direction.Multiply(speed);
         Velocity.SetFrom(direction);
-        Roll.Set(0, 0);
-        SpinState.Set(0, 0);
+        Roll.Set(Fixed.Zero, Fixed.Zero);
+        SpinState.Set(Fixed.Zero, Fixed.Zero);
 
-        if (englishLength != 0)
+        if (englishLength != Fixed.Zero)
         {
-            var spin = PoolMath.Divide(
-                PoolMath.Multiply(PoolMath.FloatToFixed(30F), PoolMath.Multiply(power, PoolMath.Multiply(PoolMath.FloatToFixed(0.001F), PoolMath.Multiply(PoolMath.FloatToFixed(2.5F), english)))),
-                PoolMath.Multiply(PoolMath.FloatToFixed(0.157F), Radius));
+            // Intended design, not real physics (README, "Fuzzing the physics"): these constants put on up to about
+            // twice as much roll as speed, more than a real cue can, so a spin shot ends up to about 1.4 times as fast
+            // as it was struck. That's the game's English as the original played it; keep it.
+            var spin = (Fixed.FromFloat(30F) * (power * (Fixed.FromFloat(0.001F) * (Fixed.FromFloat(2.5F) * english)))) / (Fixed.FromFloat(0.157F) * Radius);
 
             var spinDir = new YIVector(englishOffset.X, -1 * englishOffset.Y);
             spinDir.Normalize();
@@ -571,15 +810,15 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
 
             var roll = Velocity.Copy();
             roll.Normalize();
-            roll.Multiply(PoolMath.Multiply(spinDir.Y, Radius));
+            roll.Multiply(spinDir.Y * Radius);
             Roll.SetFrom(roll);
-            SpinState.SetSpin(PoolMath.Multiply(spinDir.X, PoolMath.Two));
+            SpinState.SetSpin(spinDir.X * Fixed.Two);
         }
 
         Sliding = true;
         Uncollide();
 
-        if (firstContact.X != 0)
+        if (firstContact.X != Fixed.Zero)
         {
             BallCollided = true;
             _firstContact = firstContact;
@@ -597,9 +836,9 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             context.BreakDirection = Velocity.CopyTo(context.BreakDirection);
             context.BreakDirection.Normalize();
 
-            if (context.BreakDirection.X == PoolMath.One)
+            if (context.BreakDirection.X == Fixed.One)
             {
-                context.BreakDirection.Multiply(PoolMath.One / 2);
+                context.BreakDirection.Multiply(Fixed.One / 2);
             }
 
             context.BreakBoostPending = true;
@@ -609,20 +848,33 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             context.BreakBoostPending = false;
         }
 
-        Handler?.HandleCollision(3);
-        ClearMessages();
+        Handler?.HandleCollision(CollisionKind.Cue);
     }
 
     public void Stop()
     {
-        Velocity.Set(0, 0);
-        Roll.Set(0, 0);
-        SpinState.SetSpin(0);
-        Handler?.HandleSetPosition(Index, 3, X, Y, Roll, SpinState);
+        Velocity.Set(Fixed.Zero, Fixed.Zero);
+        Roll.Set(Fixed.Zero, Fixed.Zero);
+        SpinState.SetSpin(Fixed.Zero);
+        Handler?.HandleSetPosition(Index, BallPositionKind.Stopped, X, Y, Roll, SpinState);
     }
 
-    /// <summary>Java <c>timeToBall</c>: time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>.</summary>
-    public int TimeToBall(PoolBall other)
+    /// <summary>Time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>.</summary>
+    public Fixed TimeToBall(PoolBall other) => TimeToBall(other, catchOverlap: false);
+
+    /// <summary>
+    /// Time (16.16 fraction of a tick) until this ball touches <paramref name="other"/>. With
+    /// <paramref name="catchOverlap"/>, balls already touching or overlapping and still closing meet now (the smallest
+    /// time, as the engine takes only times above zero) instead of at the time the gap closed, which has passed, or at
+    /// a time too small to be one (docs/divergences.md rows 44 and 57).
+    /// </summary>
+    public Fixed TimeToBall(PoolBall other, bool catchOverlap) => TimeToBall(other, catchOverlap, catchOverlap);
+
+    /// <summary>
+    /// As <see cref="TimeToBall(PoolBall, bool)"/>; <paramref name="catchTouching"/>: balls a hair apart and closing,
+    /// whose time to meet is too small to be one, meet now too (docs/divergences.md row 57).
+    /// </summary>
+    public Fixed TimeToBall(PoolBall other, bool catchOverlap, bool catchTouching)
     {
         var contactDistance = Radius + other.Radius;
         var dvx = Velocity.X - other.Velocity.X;
@@ -630,58 +882,72 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         var deltaX = X - other.X;
         var deltaY = Y - other.Y;
 
-        if (dvx == 0 && dvy == 0)
+        if (dvx == Fixed.Zero && dvy == Fixed.Zero)
         {
-            return NearFirstCollisionWithinTick(other, PoolMath.Two);
+            return NearFirstCollisionWithinTick(other, Fixed.Two);
         }
 
-        if (JavaMath.Abs(deltaX) - JavaMath.Abs(dvx) > contactDistance + PoolMath.Five
-            && JavaMath.Abs(deltaY) - JavaMath.Abs(dvy) > contactDistance + PoolMath.Five)
+        if (deltaX.Abs() - dvx.Abs() > contactDistance + Fixed.Five
+            && deltaY.Abs() - dvy.Abs() > contactDistance + Fixed.Five)
         {
-            return NearFirstCollisionWithinTick(other, PoolMath.Two);
+            return NearFirstCollisionWithinTick(other, Fixed.Two);
         }
 
-        long wideContactDistance = contactDistance;
-        long wideVelocityDeltaX = dvx;
-        long wideVelocityDeltaY = dvy;
-        long wideDeltaX = deltaX;
-        long wideDeltaY = deltaY;
-        var quadratic = PoolMath64.Multiply(wideVelocityDeltaX, wideVelocityDeltaX) + PoolMath64.Multiply(wideVelocityDeltaY, wideVelocityDeltaY);
+        Fixed64 wideContactDistance = contactDistance;
+        Fixed64 wideVelocityDeltaX = dvx;
+        Fixed64 wideVelocityDeltaY = dvy;
+        Fixed64 wideDeltaX = deltaX;
+        Fixed64 wideDeltaY = deltaY;
+        var quadratic = wideVelocityDeltaX * wideVelocityDeltaX + wideVelocityDeltaY * wideVelocityDeltaY;
 
-        if (quadratic == 0L)
+        if (quadratic == Fixed64.Zero)
         {
-            return NearFirstCollisionWithinTick(other, PoolMath.Two);
+            return NearFirstCollisionWithinTick(other, Fixed.Two);
         }
 
-        var linear = PoolMath64.Multiply(PoolMath64.Two, PoolMath64.Multiply(wideDeltaX, wideVelocityDeltaX) + PoolMath64.Multiply(wideDeltaY, wideVelocityDeltaY));
-        var constant = PoolMath64.Multiply(wideDeltaX, wideDeltaX) + PoolMath64.Multiply(wideDeltaY, wideDeltaY) - PoolMath64.Multiply(wideContactDistance, wideContactDistance);
-        var delta = PoolMath64.Multiply(linear, linear) - PoolMath64.Multiply(PoolMath64.Four, PoolMath64.Multiply(quadratic, constant));
+        var linear = Fixed64.Two * (wideDeltaX * wideVelocityDeltaX + wideDeltaY * wideVelocityDeltaY);
+        var constant = wideDeltaX * wideDeltaX + wideDeltaY * wideDeltaY - wideContactDistance * wideContactDistance;
+        var delta = linear * linear - Fixed64.Four * (quadratic * constant);
 
-        if (delta < 0L)
+        if (delta < Fixed64.Zero)
         {
-            return NearFirstCollisionWithinTick(other, PoolMath.Two);
+            return NearFirstCollisionWithinTick(other, Fixed.Two);
         }
 
-        var sqrtDelta = PoolMath64.Sqrt(delta);
-        var x2 = PoolMath64.Divide(-linear - sqrtDelta, PoolMath64.Multiply(PoolMath64.Two, quadratic));
+        var sqrtDelta = delta.Sqrt();
+        var x2 = (-linear - sqrtDelta) / (Fixed64.Two * quadratic);
 
-        return NearFirstCollisionWithinTick(other, PoolMath64.ToInt(x2));
+        // Closing and touching now: overlapping already (the time they met has passed), or a hair apart (the time is
+        // less than the smallest time there is, so it comes out as none). Either way they meet now.
+        if (catchOverlap && linear < Fixed64.Zero && (Fixed)x2 <= Fixed.Zero
+            && ((constant <= Fixed64.Zero && x2 <= Fixed64.Zero) || (catchTouching && constant > Fixed64.Zero && x2 >= Fixed64.Zero)))
+        {
+            return NearFirstCollisionWithinTick(other, Fixed.Epsilon);
+        }
+
+        return NearFirstCollisionWithinTick(other, (Fixed)x2);
     }
 
-    private int NearFirstCollisionWithinTick(PoolBall other, int defaultTime)
+    private Fixed NearFirstCollisionWithinTick(PoolBall other, Fixed defaultTime)
     {
+        // Without an aimer's hint on either ball there's no guided time (the usual case: said first, for speed).
+        if (!BallCollided && !other.BallCollided)
+        {
+            return defaultTime;
+        }
+
         var guided = NearFirstCollisionWithinTick(this, other);
 
-        if (guided > 0)
+        if (guided > Fixed.Zero)
         {
-            return defaultTime == PoolMath.Two ? guided : Math.Min(defaultTime, guided);
+            return defaultTime == Fixed.Two ? guided : Fixed.Min(defaultTime, guided);
         }
 
         guided = NearFirstCollisionWithinTick(other, this);
 
-        if (guided > 0)
+        if (guided > Fixed.Zero)
         {
-            return defaultTime == PoolMath.Two ? guided : Math.Min(defaultTime, guided);
+            return defaultTime == Fixed.Two ? guided : Fixed.Min(defaultTime, guided);
         }
 
         return defaultTime;
@@ -690,50 +956,50 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
     /// <summary>
     /// If <paramref name="moving"/> carries an aimer hint for <paramref name="target"/> and the hinted
     /// contact point lies on this tick's path, return the time to reach it (so the collision happens
-    /// exactly where the shooter aimed). Mixes float maths in, exactly as the Java does.
+    /// exactly where the shooter aimed). Mixes float maths in, exactly as the original does.
     /// </summary>
-    private static int NearFirstCollisionWithinTick(PoolBall moving, PoolBall target)
+    private static Fixed NearFirstCollisionWithinTick(PoolBall moving, PoolBall target)
     {
         if (!moving.BallCollided || moving._firstContact is null || moving._hintBall != target.Index)
         {
-            return -1;
+            return NoGuidedTime;
         }
 
         var speed = moving.Velocity.Abs();
 
-        if (speed <= 0)
+        if (speed <= Fixed.Zero)
         {
-            return -1;
+            return NoGuidedTime;
         }
 
         moving._contactPoint.SetCoordinates(moving._firstContact);
         moving._direction.SetFrom(moving, moving._contactPoint);
 
-        if (moving.Velocity.Dot(moving._direction) <= 0L)
+        if (moving.Velocity.Dot(moving._direction) <= Fixed64.Zero)
         {
-            return -1;
+            return NoGuidedTime;
         }
 
         var distanceToFirstCollision = moving._direction.Abs();
 
         if (distanceToFirstCollision > speed + moving.Radius)
         {
-            return -1;
+            return NoGuidedTime;
         }
 
-        var startX = PoolMath.FixedToFloat(moving.X);
-        var startY = PoolMath.FixedToFloat(moving.Y);
-        var endX = PoolMath.FixedToFloat(moving.X + moving.Velocity.X);
-        var endY = PoolMath.FixedToFloat(moving.Y + moving.Velocity.Y);
-        var pointX = PoolMath.FixedToFloat(moving._firstContact.X);
-        var pointY = PoolMath.FixedToFloat(moving._firstContact.Y);
+        var startX = moving.X.ToFloat();
+        var startY = moving.Y.ToFloat();
+        var endX = (moving.X + moving.Velocity.X).ToFloat();
+        var endY = (moving.Y + moving.Velocity.Y).ToFloat();
+        var pointX = moving._firstContact.X.ToFloat();
+        var pointY = moving._firstContact.Y.ToFloat();
         var segmentX = endX - startX;
         var segmentY = endY - startY;
         var segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
 
         if (segmentLengthSquared <= 0.0F)
         {
-            return -1;
+            return NoGuidedTime;
         }
 
         var fraction = ((pointX - startX) * segmentX + (pointY - startY) * segmentY) / segmentLengthSquared;
@@ -752,39 +1018,39 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         var deltaX = pointX - closestX;
         var deltaY = pointY - closestY;
         var distanceToSegment = (float)Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
-        var tolerance = Math.Max(0.4F, PoolMath.FixedToFloat(moving.Radius) * 0.2F);
+        var tolerance = Math.Max(0.4F, moving.Radius.ToFloat() * 0.2F);
 
         if (distanceToSegment > tolerance)
         {
-            return -1;
+            return NoGuidedTime;
         }
 
-        var guidedTime = PoolMath.Divide(distanceToFirstCollision, speed);
+        var guidedTime = distanceToFirstCollision / speed;
 
-        if (guidedTime <= 0)
+        if (guidedTime <= Fixed.Zero)
         {
-            guidedTime = PoolMath.Divide(PoolMath.One, PoolMath.IntToFixed(16));
+            guidedTime = Fixed.One / Fixed.FromInt(16);
         }
 
-        if (guidedTime <= 0 || guidedTime > PoolMath.One)
+        if (guidedTime <= Fixed.Zero || guidedTime > Fixed.One)
         {
-            return -1;
+            return NoGuidedTime;
         }
 
         return guidedTime;
     }
 
-    /// <summary>Java <c>timeToObstacle</c>: earliest cushion hit this tick; also sets <see cref="Obstacle"/> and <see cref="NearCushion"/>.</summary>
-    public int TimeToObstacle(Obstacle[] obstacles)
+    /// <summary>Earliest cushion hit this tick; also sets <see cref="Obstacle"/> and <see cref="NearCushion"/>.</summary>
+    public Fixed TimeToObstacle(Obstacle[] obstacles)
     {
-        var best = PoolMath.Hundred;
+        var best = Fixed.Hundred;
 
-        if (Velocity.Abs() == 0)
+        if (Velocity.Abs() == Fixed.Zero)
         {
             return best;
         }
 
-        if (GameContext.BounceArea.ContainsPoint((int)PoolMath.FixedToFloat(X + Velocity.X), (int)PoolMath.FixedToFloat(Y + Velocity.Y)))
+        if (GameContext.BounceArea.ContainsPoint((int)(X + Velocity.X).ToFloat(), (int)(Y + Velocity.Y).ToFloat()))
         {
             NearCushion = false;
             return best;
@@ -797,7 +1063,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         {
             var time = obstacle.TimeToHit(this);
 
-            if (time < best && time >= 0)
+            if (time < best && time >= Fixed.Zero)
             {
                 best = time;
                 Obstacle = obstacle;
@@ -808,9 +1074,9 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
     }
 
     public override string ToString() => FormattableString.Invariant(
-        $"Ball {Index}({PoolMath.FixedToFloat(X)},{PoolMath.FixedToFloat(Y)})vel=({PoolMath.FixedToFloat(Velocity.X)} {PoolMath.FixedToFloat(Velocity.Y)}) wX=({PoolMath.FixedToFloat(Roll.X)},{PoolMath.FixedToFloat(Roll.Y)}) sliding={Sliding} m_inSlot={PocketIndex}");
+        $"Ball {Index}({X.ToFloat()},{Y.ToFloat()})vel=({Velocity.X.ToFloat()} {Velocity.Y.ToFloat()}) wX=({Roll.X.ToFloat()},{Roll.Y.ToFloat()}) sliding={Sliding} m_inSlot={PocketIndex}");
 
-    /// <summary>Java <c>tz</c>: rolling friction.</summary>
+    /// <summary>Rolling friction.</summary>
     public void RollStep()
     {
         Velocity.Shorten(GameContext.RotationFriction);
@@ -827,7 +1093,6 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         }
     }
 
-    /// <summary>Java <c>uncolide</c>.</summary>
     public void Uncollide()
     {
         BallCollided = false;
@@ -842,22 +1107,22 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
 
         context.InArea = geometry.InArea;
         context.LinearFriction = geometry.LinearFriction;
-        context.SlideFrictionFactor = PoolMath.FloatToFixed(0.4F);
-        context.SpinTransferFactor = PoolMath.FloatToFixed(0.3F);
+        context.SlideFrictionFactor = Fixed.FromFloat(0.4F);
+        context.SpinTransferFactor = Fixed.FromFloat(0.3F);
         context.RotationFriction = geometry.RotationFriction;
         context.SideRotationFriction = geometry.SideRotationFriction;
-        context.CushionRollLossFactor = PoolMath.FloatToFixed(6F);
-        context.CushionSpinFactor = PoolMath.FloatToFixed(8F);
-        context.Half = PoolMath.FloatToFixed(0.5F);
-        context.Tenth = PoolMath.FloatToFixed(0.1F);
-        context.Quarter = PoolMath.FloatToFixed(0.25F);
+        context.CushionRollLossFactor = Fixed.FromFloat(6F);
+        context.CushionSpinFactor = Fixed.FromFloat(8F);
+        context.Half = Fixed.FromFloat(0.5F);
+        context.Tenth = Fixed.FromFloat(0.1F);
+        context.Quarter = Fixed.FromFloat(0.25F);
         context.BounceArea = geometry.OutOfBounceArea;
         context.PocketArea = geometry.OutOfPocketArea;
 
         context.BallParametersLoaded = true;
     }
 
-    /// <summary>Java <c>uz</c>: sliding friction, converging velocity and roll.</summary>
+    /// <summary>Sliding friction, converging velocity and roll.</summary>
     public void SlideStep()
     {
         var context = GameContext;
@@ -867,15 +1132,15 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
         var speed = Velocity.Abs();
         var roll = Roll.Abs();
         var rollExcess = roll - speed;
-        var reducedFriction = PoolMath.Multiply(linearFriction, context.SlideFrictionFactor);
+        var reducedFriction = linearFriction * context.SlideFrictionFactor;
 
-        if (Velocity.IsSameDirection(Roll) || direction == -1 || roll == 0)
+        if (Velocity.IsSameDirection(Roll) || direction == -1 || roll == Fixed.Zero)
         {
             Velocity.CopyDirectionTo(_velocityTransfer);
 
             if (direction == 1)
             {
-                if (rollExcess < 0)
+                if (rollExcess < Fixed.Zero)
                 {
                     if (rollExcess * -1 <= linearFriction + reducedFriction)
                     {
@@ -886,7 +1151,7 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                     {
                         Velocity.Shorten(reducedFriction);
 
-                        if (!Roll.IsNonZero())
+                        if (!Roll.IsNonZero)
                         {
                             Velocity.CopyDirectionTo(Roll);
                         }
@@ -924,6 +1189,21 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
             _velocityTransfer.Multiply(linearFriction);
             _rollTransfer.AbsoluteMultiply(context.SpinTransferFactor);
             _rollTransfer.Multiply(linearFriction);
+
+            // Below 3.3 pixels a tick, each trade is a whole friction's worth (AbsoluteMultiply makes it a unit
+            // vector): for a slow ball more than it has, so velocity and roll swapped over and grew, tick after tick
+            // (docs/divergences.md row 60). When the trade would carry them past each other, they meet halfway, and
+            // the ball rolls.
+            if (!context.LegacySpinTransfer && TradeOvershoots())
+            {
+                Velocity.Add(Roll);
+                Velocity.Multiply(context.Half);
+                Roll.SetFrom(Velocity);
+                Sliding = false;
+
+                return;
+            }
+
             Roll.SubFrom(_rollTransfer);
             Roll.Add(_velocityTransfer);
 
@@ -937,56 +1217,78 @@ public sealed class PoolBall : YIPoint, IJavaSerializable
                 var rollSpeed = Roll.Abs();
                 Velocity.CopyTo(Roll);
                 Roll.Normalize();
-                Roll.AbsoluteMultiply(rollSpeed);
+
+                // Turned along the velocity, keeping its speed: AbsoluteMultiply made a roll slower than a pixel a
+                // tick a pixel a tick (row 60).
+                if (context.LegacySpinTransfer)
+                {
+                    Roll.AbsoluteMultiply(rollSpeed);
+                }
+                else
+                {
+                    Roll.Multiply(rollSpeed);
+                }
             }
         }
     }
 
-    /// <summary>Java <c>vv</c>.</summary>
-    public int GetBitMask() => BitMask;
-
-    public override void Write(JavaDataWriter output)
+    /// <summary>
+    /// Whether trading <c>_velocityTransfer</c> and <c>_rollTransfer</c> would move velocity and roll at least as far
+    /// as they are apart: past where they meet. Each moves by the difference of the two trades.
+    /// </summary>
+    private bool TradeOvershoots()
     {
-        output.WriteInt(Index);
-        output.WriteInt(X0);
-        output.WriteInt(Y0);
-        output.WriteInt(X);
-        output.WriteInt(Y);
-        output.WriteByte(PocketIndex);
-        output.WriteInt(Radius);
-        output.WriteInt(BitMask);
-        output.WriteInt(Type);
+        Fixed64 apartX = Velocity.X - Roll.X;
+        Fixed64 apartY = Velocity.Y - Roll.Y;
+        var stepX = (Fixed64)_rollTransfer.X - _velocityTransfer.X;
+        var stepY = (Fixed64)_rollTransfer.Y - _velocityTransfer.Y;
+
+        // Each moves by the step; the gap closes by twice it.
+        return 4 * (stepX * stepX + stepY * stepY).Raw >= (apartX * apartX + apartY * apartY).Raw;
     }
 
-    /// <summary>Java <c>zz</c>: after a ball-ball collision, bleed roll and side spin and damp the velocity.</summary>
-    public void ApplyCollisionSpin(int impulse, YIVector normal)
+    public override void Write(IWireWriter output)
+    {
+        output.WriteInt(Index);
+        output.WriteInt(X0.Raw);
+        output.WriteInt(Y0.Raw);
+        output.WriteInt(X.Raw);
+        output.WriteInt(Y.Raw);
+        output.WriteByte(PocketIndex);
+        output.WriteInt(Radius.Raw);
+        output.WriteInt(BitMask);
+        output.WriteInt((int)Group);
+    }
+
+    /// <summary>After a ball-ball collision, bleed roll and side spin and damp the velocity.</summary>
+    public void ApplyCollisionSpin(Fixed impulse, YIVector normal)
     {
         var context = GameContext;
-        var halfImpulse = PoolMath.Multiply(impulse, context.Half);
+        var halfImpulse = impulse * context.Half;
         normal.CopyTo(_workVector);
         _workVector.Normalize();
         _workVector.Multiply(halfImpulse);
         var rollLoss = _workVector.Projection(Roll);
 
-        if (rollLoss > 0)
+        if (rollLoss > Fixed.Zero)
         {
             Roll.Shorten(rollLoss);
         }
 
-        if (SpinState.AbsSpin > 0)
+        if (SpinState.AbsSpin > Fixed.Zero)
         {
-            var spinChange = PoolMath.Multiply(context.Tenth, impulse);
-            spinChange = SpinState.Spin <= 0 ? -spinChange : spinChange;
-            var appliedSpin = SpinState.AbsSpin <= JavaMath.Abs(spinChange) ? SpinState.Spin : spinChange;
+            var spinChange = context.Tenth * impulse;
+            spinChange = SpinState.Spin <= Fixed.Zero ? -spinChange : spinChange;
+            var appliedSpin = SpinState.AbsSpin <= spinChange.Abs() ? SpinState.Spin : spinChange;
             SpinState.ReduceSpin(appliedSpin);
         }
 
-        Velocity.Multiply(55536);
+        Velocity.Multiply(Fixed.FromRaw(55536));
 
-        if (Velocity.Norm() < 5L)
+        if (Velocity.Norm() < new Fixed64(5))
         {
-            Velocity.Set(0, 0);
-            Roll.Set(0, 0);
+            Velocity.Set(Fixed.Zero, Fixed.Zero);
+            Roll.Set(Fixed.Zero, Fixed.Zero);
         }
     }
 }

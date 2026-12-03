@@ -2,19 +2,22 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Media;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using SkiaSharp;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Hosting;
 
 /// <summary>
-/// Shows a toolkit container (a <see cref="CanvasSurface"/>) in Avalonia and feeds it Java 1.0 events. The toolkit
-/// paints on the UI thread at device resolution (logical size × zoom × the screen's scaling); the render thread only
-/// draws the resulting snapshot.
+/// Shows a toolkit container (a <see cref="CanvasSurface"/>) in Avalonia and feeds it events in the original applet's
+/// event model. The toolkit paints on the UI thread at device resolution (logical size × zoom × the screen's
+/// scaling), recorded rather than drawn; the render thread plays the recordings into buffers on the graphics card and
+/// draws them (<see cref="CanvasPlayback"/>).
 /// </summary>
 public sealed class CanvasControl : Control
 {
@@ -22,6 +25,19 @@ public sealed class CanvasControl : Control
     private bool _buttonDown;
     private int _lastX;
     private int _lastY;
+
+    /// <summary>
+    /// A finger's latest drag, not dispatched yet (null: none). A touch screen reports moves faster than the display
+    /// draws (120 a second on some), and each turns the cue and predicts the shot again: only the last of a frame's
+    /// moves is dispatched, as the frame starts, so the cue keeps up with the finger instead of falling behind it.
+    /// </summary>
+    private (int X, int Y, ModifierKeys Modifiers)? _pendingTouchDrag;
+
+    private readonly KeyboardClient _keyboardClient;
+    private readonly CanvasPlayback _playback;
+
+    /// <summary>The text box the platform's keyboard is typing into (<see cref="SoftKeyboard"/>), while it's up.</summary>
+    private YahooTextBox? _keyboardBox;
 
     public CanvasControl(CanvasSurface surface)
     {
@@ -32,13 +48,35 @@ public sealed class CanvasControl : Control
         surface.FocusRequested += () => Focus();
         surface.LayoutInvalidated += InvalidateMeasure;
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.None);
+        _keyboardClient = new KeyboardClient(this);
+
+        // Not a text input until a text box is tapped (Avalonia takes every control for one).
+        InputMethod.SetIsInputMethodEnabled(this, false);
+
+        // Touch screens show their keyboard only for a text input: the canvas is one while a toolkit text box has the focus.
+        AddHandler(TextInputMethodClientRequestedEvent, (_, args) =>
+        {
+            if (IsTextFocused)
+            {
+                args.Client = _keyboardClient;
+            }
+        });
+
+        // The buffers were lost on the render thread: a frame painting everything, from the UI thread.
+        _playback = new CanvasPlayback(surface, () =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual, Avalonia.Threading.DispatcherPriority.Render));
         AttachedToVisualTree += (_, _) => FrameClock.FlushRepaints += FlushRepaints;
-        DetachedFromVisualTree += (_, _) => FrameClock.FlushRepaints -= FlushRepaints;
+        DetachedFromVisualTree += (_, _) =>
+        {
+            FrameClock.FlushRepaints -= FlushRepaints;
+            _playback.Release();
+        };
     }
 
     /// <summary>At the end of a display frame's ticks: pending repaints go out, so this frame draws them.</summary>
     private void FlushRepaints()
     {
+        FlushTouchDrag();
         _surface.Container.FlushPendingRepaint();
 
         // While something moves, draw every display frame (an idle frame makes the next one late).
@@ -65,6 +103,20 @@ public sealed class CanvasControl : Control
         InvalidateVisual();
     }
 
+    /// <summary>
+    /// The most device pixels the canvas is painted at per logical pixel when there's no graphics card to paint with
+    /// (set by the platform). A phone's screen has three or more per device-independent pixel: painting the window at
+    /// that resolution in memory costs more than twice what two does, and the difference can't be seen at that
+    /// density. Above it, the painting is stretched to fit.
+    /// </summary>
+    public static double MaxRenderScale { get; set; } = double.PositiveInfinity;
+
+    /// <summary>
+    /// A touch screen's keyboard typing through a text input of the platform's own (the browser's): set by the
+    /// platform. Without one, the keyboard types through Avalonia's text input, which only takes whole characters.
+    /// </summary>
+    public static ISoftKeyboard? SoftKeyboard { get; set; }
+
     /// <summary>Logical pixels to device-independent pixels (the user's zoom).</summary>
     public double Zoom
     {
@@ -76,6 +128,29 @@ public sealed class CanvasControl : Control
             InvalidateVisual();
         }
     } = 1;
+
+    /// <summary>
+    /// The part of the canvas shown, in logical pixels (null: all of it). The rest is still laid out and painted, just
+    /// not shown, and the pointer is mapped through it.
+    /// </summary>
+    public PixelRectangle? Viewport
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            InvalidateMeasure();
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>The canvas's logical size: the viewport's, or the whole surface's.</summary>
+    public (int Width, int Height) ShownSize => Viewport is { } viewport ? (viewport.Width, viewport.Height) : (_surface.Width, _surface.Height);
 
     /// <summary>Antialiased text instead of the applet's exact pixels.</summary>
     public bool SmoothText
@@ -89,20 +164,26 @@ public sealed class CanvasControl : Control
     }
 
     protected override Size MeasureOverride(Size availableSize) =>
-        new(_surface.Width * Zoom, _surface.Height * Zoom);
+        new(ShownSize.Width * Zoom, ShownSize.Height * Zoom);
 
     public override void Render(DrawingContext context)
     {
         var scaling = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-        var scale = (float)(Zoom * scaling);
-        SKImage? image;
+        var exact = Zoom * scaling;
+        var scale = (float)(_playback.OnGraphicsCard ? exact : Math.Min(exact, MaxRenderScale));
+        RecordedPaint? frame;
         _inRender = true;
         var paintStart = ClientTime.NowMillisecondsExact;
 
         try
         {
-            _surface.SetSettings(_surface.Settings with { Scale = scale, TextAntialias = SmoothText });
-            image = _surface.Paint();
+            // Only builds new settings when they change (this runs every frame).
+            if (_surface.Settings is var settings && (settings.Scale != scale || settings.TextAntialias != SmoothText))
+            {
+                _surface.SetSettings(settings with { Scale = scale, TextAntialias = SmoothText });
+            }
+
+            frame = _surface.Record();
         }
         finally
         {
@@ -115,10 +196,12 @@ public sealed class CanvasControl : Control
             Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual, Avalonia.Threading.DispatcherPriority.Background);
         }
 
-        if (image is null)
+        if (frame is null)
         {
             return;
         }
+
+        _playback.Enqueue(frame);
 
         if (ReferenceEquals(_surface, MotionProbe.Surface))
         {
@@ -126,15 +209,15 @@ public sealed class CanvasControl : Control
         }
 
         MotionProbe.OnRendered(_surface, ClientTime.NowMillisecondsExact);
-        var bounds = new Rect(0, 0, _surface.Width * Zoom, _surface.Height * Zoom);
-        context.Custom(new DrawImage(bounds, image));
+        var (left, top) = Viewport is { } viewport ? (viewport.X, viewport.Y) : (0, 0);
+        var bounds = new Rect(-left * Zoom, -top * Zoom, _surface.Width * Zoom, _surface.Height * Zoom);
+        // Painted at less than the screen's resolution: stretched smoothly rather than in uneven blocks.
+        context.Custom(new DrawPlayback(bounds, _playback, smooth: scale < exact - 0.01));
     }
 
-    /// <summary>Draws a snapshot on the render thread; owns it, and releases it when Avalonia drops the operation.</summary>
-    private sealed class DrawImage(Rect bounds, SKImage image) : ICustomDrawOperation
+    /// <summary>On the render thread: plays the frames recorded since, and draws the canvas's buffer.</summary>
+    private sealed class DrawPlayback(Rect bounds, CanvasPlayback playback, bool smooth) : ICustomDrawOperation
     {
-        private SKImage? _image = image;
-
         public Rect Bounds => bounds;
 
         public bool HitTest(Point p) => bounds.Contains(p);
@@ -143,21 +226,18 @@ public sealed class CanvasControl : Control
 
         public void Render(ImmediateDrawingContext context)
         {
-            if (_image is null || context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature)
+            if (context.TryGetFeature<ISkiaSharpApiLeaseFeature>() is not { } feature)
             {
                 return;
             }
 
             using var lease = feature.Lease();
-            var canvas = lease.SkCanvas;
             var destination = new SKRect((float)bounds.Left, (float)bounds.Top, (float)bounds.Right, (float)bounds.Bottom);
-            canvas.DrawImage(_image, destination, new SKSamplingOptions(SKFilterMode.Nearest));
+            playback.Draw(lease.SkCanvas, lease.GrContext, destination, new SKSamplingOptions(smooth ? SKFilterMode.Linear : SKFilterMode.Nearest));
         }
 
         public void Dispose()
         {
-            _image?.Dispose();
-            _image = null;
         }
     }
 
@@ -166,57 +246,181 @@ public sealed class CanvasControl : Control
     private (int X, int Y) Logical(PointerEventArgs args)
     {
         var position = args.GetPosition(this);
-        return ((int)Math.Floor(position.X / Zoom), (int)Math.Floor(position.Y / Zoom));
+        var (left, top) = Viewport is { } viewport ? (viewport.X, viewport.Y) : (0, 0);
+
+        return ((int)Math.Floor(position.X / Zoom) + left, (int)Math.Floor(position.Y / Zoom) + top);
     }
 
-    private static int Modifiers(KeyModifiers keyModifiers, PointerPointProperties? props = null)
+    private static ModifierKeys Modifiers(KeyModifiers keyModifiers, PointerPointProperties? props = null)
     {
-        var modifiers = 0;
+        var modifiers = ModifierKeys.None;
 
         if (keyModifiers.HasFlag(KeyModifiers.Shift))
         {
-            modifiers |= JEvent.ShiftMask;
+            modifiers |= ModifierKeys.Shift;
         }
 
         if (keyModifiers.HasFlag(KeyModifiers.Control))
         {
-            modifiers |= JEvent.ControlMask;
+            modifiers |= ModifierKeys.Control;
         }
 
         if (keyModifiers.HasFlag(KeyModifiers.Meta))
         {
-            modifiers |= JEvent.MetaMask;
+            modifiers |= ModifierKeys.Meta;
         }
 
         if (keyModifiers.HasFlag(KeyModifiers.Alt))
         {
-            modifiers |= JEvent.AltMask;
+            modifiers |= ModifierKeys.Alt;
         }
 
-        // AWT 1.0 reported the right button as META and the middle one as ALT.
+        // The original's event model reported the right button as META and the middle one as ALT.
         if (props is { } pointerProperties)
         {
             if (pointerProperties.IsRightButtonPressed || pointerProperties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
             {
-                modifiers |= JEvent.MetaMask;
+                modifiers |= ModifierKeys.Meta;
             }
 
             if (pointerProperties.IsMiddleButtonPressed || pointerProperties.PointerUpdateKind == PointerUpdateKind.MiddleButtonReleased)
             {
-                modifiers |= JEvent.AltMask;
+                modifiers |= ModifierKeys.Alt;
             }
         }
 
         return modifiers;
     }
 
-    private void Dispatch(int id, int x, int y, int key, int modifiers, int clickCount = 0)
+    private void Dispatch(UiEvent uiEvent)
     {
-        var uiEvent = new JEvent(_surface.Container, ClientTime.NowMilliseconds, id, x, y, key, modifiers) { ClickCount = clickCount };
-
         try
         {
             _surface.Container.DispatchEvent(uiEvent);
+        }
+        catch (Exception exception)
+        {
+            _surface.Container.Processor.HandleError(exception);
+        }
+    }
+
+    private void DispatchMouse(MouseEventKind kind, int x, int y, ModifierKeys modifiers, int clickCount = 0, bool touch = false)
+    {
+        Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, x, y, modifiers) { ClickCount = clickCount, IsTouch = touch });
+
+        if (kind == MouseEventKind.Down)
+        {
+            CheckTextFocus(pressed: true);
+        }
+    }
+
+    private void DispatchKey(KeyEventKind kind, KeyCode key, ModifierKeys modifiers) =>
+        Dispatch(new KeyEvent(_surface.Container, ClientTime.NowMilliseconds, kind, key, modifiers));
+
+    /// <summary>Presses (or releases) a key as if typed: for on-screen buttons standing in for keys.</summary>
+    public void SendKey(KeyEventKind kind, KeyCode key) => DispatchKey(kind, key, ModifierKeys.None);
+
+    private static bool IsTouchPointer(PointerEventArgs args) => args.Pointer.Type is PointerType.Touch or PointerType.Pen;
+
+    /// <summary>A toolkit text box has the focus.</summary>
+    private bool IsTextFocused => IsFocused && _surface.Container.FocusedComponent is YahooTextBox;
+
+    /// <summary>
+    /// Whether the platform's text input (a touch screen's keyboard) is wanted: once a press lands on a text box with
+    /// the focus, until a press lands anywhere else or the focus leaves it. A text box given the focus without a press
+    /// (the room's chat box, as the room opens) doesn't bring the keyboard up over the screen.
+    /// </summary>
+    private void CheckTextFocus(bool pressed = false)
+    {
+        var wanted = pressed
+            ? IsTextFocused && _surface.Container.PressedComponent == _surface.Container.FocusedComponent
+            : IsTextFocused && (SoftKeyboard is null ? InputMethod.GetIsInputMethodEnabled(this) : _keyboardBox is not null);
+
+        if (SoftKeyboard is { } keyboard)
+        {
+            UpdateSoftKeyboard(keyboard, wanted);
+
+            return;
+        }
+
+        // The platform asks for the text input again when this changes.
+        if (wanted != InputMethod.GetIsInputMethodEnabled(this))
+        {
+            InputMethod.SetIsInputMethodEnabled(this, wanted);
+        }
+    }
+
+    /// <summary>The platform's keyboard comes up for the focused text box, or goes away.</summary>
+    private void UpdateSoftKeyboard(ISoftKeyboard keyboard, bool wanted)
+    {
+        var box = wanted ? _surface.Container.FocusedComponent as YahooTextBox : null;
+
+        if (box == _keyboardBox)
+        {
+            return;
+        }
+
+        _keyboardBox = box;
+
+        if (box is null)
+        {
+            keyboard.Hide();
+
+            return;
+        }
+
+        var container = _surface.Container;
+        var top = Viewport?.Y ?? 0;
+        var page = TopLevel.GetTopLevel(this);
+        var boxTop = new Point(0, (box.GetWorldTop(container) - top) * Zoom);
+        var boxBottom = new Point(0, (box.GetWorldTop(container) + box.Height - top) * Zoom);
+        var pageTop = page is null ? boxTop : this.TranslatePoint(boxTop, page) ?? boxTop;
+        var pageBottom = page is null ? boxBottom : this.TranslatePoint(boxBottom, page) ?? boxBottom;
+
+        keyboard.Show(box.GetText(), box.EchoChar != '\0', pageTop.Y, pageBottom.Y,
+            text =>
+            {
+                if (_keyboardBox == box)
+                {
+                    Run(() => box.SetTypedText(text));
+                }
+            },
+            () =>
+            {
+                if (_keyboardBox != box)
+                {
+                    return;
+                }
+
+                DispatchKey(KeyEventKind.Press, KeyCode.Enter, ModifierKeys.None);
+                DispatchKey(KeyEventKind.Release, KeyCode.Enter, ModifierKeys.None);
+
+                // Enter often empties the box (the chat sends its line) or moves on (the login): the keyboard follows.
+                if (_keyboardBox == box && box == _surface.Container.FocusedComponent)
+                {
+                    keyboard.SetText(box.GetText());
+                }
+                else
+                {
+                    _keyboardBox = null;
+                    keyboard.Hide();
+                }
+            },
+            () =>
+            {
+                if (_keyboardBox == box)
+                {
+                    _keyboardBox = null;
+                }
+            });
+    }
+
+    /// <summary>Runs toolkit work from outside its events (the platform's keyboard), as an event's would be.</summary>
+    private void Run(Action action)
+    {
+        try
+        {
+            action();
         }
         catch (Exception exception)
         {
@@ -229,9 +433,10 @@ public sealed class CanvasControl : Control
         base.OnPointerPressed(e);
         Focus();
         var (x, y) = Logical(e);
+        FlushTouchDrag();
         _buttonDown = true;
         e.Pointer.Capture(this);
-        Dispatch(JEvent.MouseDown, x, y, 0, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount);
+        DispatchMouse(MouseEventKind.Down, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount, IsTouchPointer(e));
         e.Handled = true;
     }
 
@@ -239,9 +444,10 @@ public sealed class CanvasControl : Control
     {
         base.OnPointerReleased(e);
         var (x, y) = Logical(e);
+        FlushTouchDrag();
         _buttonDown = false;
         e.Pointer.Capture(null);
-        Dispatch(JEvent.MouseUp, x, y, 0, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
+        DispatchMouse(MouseEventKind.Up, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), touch: IsTouchPointer(e));
         e.Handled = true;
     }
 
@@ -257,68 +463,90 @@ public sealed class CanvasControl : Control
 
         _lastX = x;
         _lastY = y;
-        Dispatch(_buttonDown ? JEvent.MouseDrag : JEvent.MouseMove, x, y, 0, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties));
+        var modifiers = Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties);
+
+        if (_buttonDown && IsTouchPointer(e))
+        {
+            _pendingTouchDrag = (x, y, modifiers);
+            InvalidateVisual();
+
+            return;
+        }
+
+        DispatchMouse(_buttonDown ? MouseEventKind.Drag : MouseEventKind.Move, x, y, modifiers, touch: IsTouchPointer(e));
+    }
+
+    /// <summary>Dispatches the finger's latest drag, if it hasn't been.</summary>
+    private void FlushTouchDrag()
+    {
+        if (_pendingTouchDrag is { } drag)
+        {
+            _pendingTouchDrag = null;
+            DispatchMouse(MouseEventKind.Drag, drag.X, drag.Y, drag.Modifiers, touch: true);
+        }
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
         var (x, y) = Logical(e);
-        Dispatch(JEvent.MouseEnter, x, y, 0, Modifiers(e.KeyModifiers));
+        DispatchMouse(MouseEventKind.Enter, x, y, Modifiers(e.KeyModifiers));
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
         var (x, y) = Logical(e);
-        Dispatch(JEvent.MouseExit, x, y, 0, Modifiers(e.KeyModifiers));
+        DispatchMouse(MouseEventKind.Exit, x, y, Modifiers(e.KeyModifiers));
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)
     {
         base.OnGotFocus(e);
-        Dispatch(JEvent.GotFocus, 0, 0, 0, 0);
+        Dispatch(new FocusEvent(_surface.Container, gained: true));
+        CheckTextFocus();
     }
 
     protected override void OnLostFocus(FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
-        Dispatch(JEvent.LostFocus, 0, 0, 0, 0);
+        Dispatch(new FocusEvent(_surface.Container, gained: false));
+        CheckTextFocus();
     }
 
-    /// <summary>AWT 1.0 key codes for keys that aren't characters (KEY_ACTION).</summary>
-    private static int ActionKey(Key key) => key switch
+    /// <summary>The original's key codes for keys that aren't characters (KEY_ACTION).</summary>
+    private static KeyCode ActionKey(Key key) => key switch
     {
-        Key.Home => JEvent.Home,
-        Key.End => JEvent.End,
-        Key.PageUp => JEvent.PgUp,
-        Key.PageDown => JEvent.PgDn,
-        Key.Up => JEvent.Up,
-        Key.Down => JEvent.Down,
-        Key.Left => JEvent.Left,
-        Key.Right => JEvent.Right,
-        Key.Insert => JEvent.Insert,
-        >= Key.F1 and <= Key.F12 => JEvent.F1 + (key - Key.F1),
-        _ => 0,
+        Key.Home => KeyCode.Home,
+        Key.End => KeyCode.End,
+        Key.PageUp => KeyCode.PageUp,
+        Key.PageDown => KeyCode.PageDown,
+        Key.Up => KeyCode.Up,
+        Key.Down => KeyCode.Down,
+        Key.Left => KeyCode.Left,
+        Key.Right => KeyCode.Right,
+        Key.Insert => KeyCode.Insert,
+        >= Key.F1 and <= Key.F12 => KeyCode.F1 + (key - Key.F1),
+        _ => KeyCode.None,
     };
 
-    /// <summary>Keys AWT reported as KEY_PRESS characters that don't come through text input.</summary>
-    private static int ControlChar(Key key, KeyModifiers keyModifiers) => key switch
+    /// <summary>Keys the original reported as KEY_PRESS characters that don't come through text input.</summary>
+    private static KeyCode ControlChar(Key key, KeyModifiers keyModifiers) => key switch
     {
-        Key.Enter => JEvent.Enter,
-        Key.Back => JEvent.BackSpace,
-        Key.Tab => JEvent.Tab,
-        Key.Escape => JEvent.Escape,
-        Key.Delete => JEvent.Delete,
-        >= Key.A and <= Key.Z when keyModifiers.HasFlag(KeyModifiers.Control) => 1 + (key - Key.A),
-        _ => 0,
+        Key.Enter => KeyCode.Enter,
+        Key.Back => KeyCode.BackSpace,
+        Key.Tab => KeyCode.Tab,
+        Key.Escape => KeyCode.Escape,
+        Key.Delete => KeyCode.Delete,
+        >= Key.A and <= Key.Z when keyModifiers.HasFlag(KeyModifiers.Control) => KeyCode.ControlA + (key - Key.A),
+        _ => KeyCode.None,
     };
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
 
-        // Ctrl+M (Cmd+M on macOS): smooth motion on or off (a client setting, not a Java key).
+        // Ctrl+M (Cmd+M on macOS): smooth motion on or off (a client setting, not a key of the original).
         if (e.Key == Key.M && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0
             && (e.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Shift)) == 0)
         {
@@ -331,9 +559,9 @@ public sealed class CanvasControl : Control
         var modifiers = Modifiers(e.KeyModifiers);
         var action = ActionKey(e.Key);
 
-        if (action != 0)
+        if (action != KeyCode.None)
         {
-            Dispatch(JEvent.KeyAction, _lastX, _lastY, action, modifiers);
+            DispatchKey(KeyEventKind.ActionPress, action, modifiers);
             e.Handled = true;
 
             return;
@@ -341,9 +569,9 @@ public sealed class CanvasControl : Control
 
         var controlCharacter = ControlChar(e.Key, e.KeyModifiers);
 
-        if (controlCharacter != 0)
+        if (controlCharacter != KeyCode.None)
         {
-            Dispatch(JEvent.KeyPress, _lastX, _lastY, controlCharacter, modifiers);
+            DispatchKey(KeyEventKind.Press, controlCharacter, modifiers);
             e.Handled = true;
         }
     }
@@ -354,13 +582,13 @@ public sealed class CanvasControl : Control
         var modifiers = Modifiers(e.KeyModifiers);
         var action = ActionKey(e.Key);
 
-        if (action != 0)
+        if (action != KeyCode.None)
         {
-            Dispatch(JEvent.KeyActionRelease, _lastX, _lastY, action, modifiers);
+            DispatchKey(KeyEventKind.ActionRelease, action, modifiers);
         }
-        else if (ControlChar(e.Key, e.KeyModifiers) is int controlCharacter and not 0)
+        else if (ControlChar(e.Key, e.KeyModifiers) is var controlCharacter and not KeyCode.None)
         {
-            Dispatch(JEvent.KeyRelease, _lastX, _lastY, controlCharacter, modifiers);
+            DispatchKey(KeyEventKind.Release, controlCharacter, modifiers);
         }
     }
 
@@ -375,12 +603,31 @@ public sealed class CanvasControl : Control
 
         foreach (var character in e.Text)
         {
-            if (character >= 32 && character != 127)
+            if ((KeyCode)character is >= KeyCode.Space and not KeyCode.Delete)
             {
-                Dispatch(JEvent.KeyPress, _lastX, _lastY, character, 0);
+                DispatchKey(KeyEventKind.Press, (KeyCode)character, ModifierKeys.None);
             }
         }
 
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// What the platform's text input sees while a toolkit text box has the focus: enough for a touch screen to show its
+    /// keyboard, whose keys come back as text input and key presses. The text box keeps its own text.
+    /// </summary>
+    private sealed class KeyboardClient(CanvasControl canvas) : TextInputMethodClient
+    {
+        public override Visual TextViewVisual => canvas;
+
+        public override bool SupportsPreedit => false;
+
+        public override bool SupportsSurroundingText => false;
+
+        public override string SurroundingText => "";
+
+        public override Rect CursorRectangle => default;
+
+        public override TextSelection Selection { get; set; }
     }
 }

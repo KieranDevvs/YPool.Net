@@ -3,18 +3,21 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
-/// <summary>Each AWT primitive, drawn by the drawing layer at 1×, against the same script drawn by Java.</summary>
+/// <summary>
+/// Each drawing primitive, drawn by the drawing layer at 1×, against the same script recorded from the original
+/// toolkit.
+/// </summary>
 public class PrimitiveTests(ITestOutputHelper output)
 {
     private static readonly string Ops = TestData.PathOf("ui", "primitives.ops");
 
     /// <summary>Plays the ops script; <paramref name="only"/> limits it to ops whose index passes.</summary>
-    private static void Play(JGraphics graphics, string[] lines, Func<int, bool>? only = null)
+    private static void Play(Graphics graphics, string[] lines, Func<int, bool>? only = null)
     {
         for (var k = 0; k < lines.Length; k++)
         {
@@ -24,8 +27,8 @@ public class PrimitiveTests(ITestOutputHelper output)
 
             switch (fields[0])
             {
-                case "color": graphics.SetColor(new JColor(ParseField(1), ParseField(2), ParseField(3))); break;
-                case "font": graphics.SetFont(new JFont(fields[1], ParseField(2), ParseField(3))); break;
+                case "color": graphics.SetColor(new RgbColor(ParseField(1), ParseField(2), ParseField(3))); break;
+                case "font": graphics.SetFont(new Font(fields[1], (FontStyle)ParseField(2), ParseField(3))); break;
                 case "size": break;
                 default:
                     if (!draw && k > 1)
@@ -45,7 +48,7 @@ public class PrimitiveTests(ITestOutputHelper output)
                         case "poly":
                         case "fpoly":
                             var pointCount = ParseField(1);
-                            var polygon = new JPolygon();
+                            var polygon = new Polygon();
 
                             for (var i = 0; i < pointCount; i++)
                             {
@@ -71,7 +74,7 @@ public class PrimitiveTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void PrimitivesMatchJava()
+    public void PrimitivesMatchBaseline()
     {
         var lines = File.ReadAllLines(Ops).Where(line => line.Length > 0).ToArray();
         using var expected = Rendering.Load(TestData.PathOf("ui", "primitives.png"));
@@ -108,7 +111,7 @@ public class PrimitiveTests(ITestOutputHelper output)
         }
 
         // Everything is exact (drawOval outlines included: see OvalTests) except a pixel or two in a few glyphs
-        // (accents, mostly): Java's bundled FreeType hints them slightly differently from Skia's. Advances and
+        // (accents, mostly): the original's bundled FreeType hints them slightly differently from Skia's. Advances and
         // metrics are exact (see FontMetricsTests).
         Assert.All(byKind, pair => Assert.True(pair.Key.StartsWith("text ", StringComparison.Ordinal) && pair.Value <= 6, pair.Key));
     }

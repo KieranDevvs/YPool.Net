@@ -4,30 +4,39 @@ using System.IO;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
 /// Room scenes (the table list, the Game Options dialog, the invite / boot frame) built with the C# classes
-/// around a started <see cref="RoomApplet"/>, against the same scenes built with the Java classes
+/// around a started <see cref="RoomApplet"/>, against the same scenes recorded from the original applet
 /// (tools/ui-reference/GalleryRoom.java), pixel for pixel; and the table list's and the dialog's behaviour.
 /// </summary>
 [Collection("windows")] // RoomTestHost sets YahooFrame.WindowSystem
 public class GalleryRoomTests(ITestOutputHelper output)
 {
-    private static readonly JColor RatingRed = new(200, 48, 48);
-    private static readonly JColor RatingPurple = new(152, 100, 200);
+    private static readonly RgbColor RatingRed = new(200, 48, 48);
+    private static readonly RgbColor RatingPurple = new(152, 100, 200);
 
     /// <summary>The tables of the table-list scenes (as GalleryRoom.java builds them).</summary>
     private sealed class TableScene
     {
         public required TableList List;
-        public RoomTable Table1 = null!, Table3 = null!, Table5 = null!, Table7 = null!, Table9 = null!, Table12 = null!, Table14 = null!;
-        public Id Kate = null!, Fats = null!;
+        public RoomTable Table1 = null!;
+        public RoomTable Table3 = null!;
+        public RoomTable Table5 = null!;
+        public RoomTable Table7 = null!;
+        public RoomTable Table9 = null!;
+        public RoomTable Table12 = null!;
+        public RoomTable Table14 = null!;
+        public Id Kate = null!;
+        public Id Fats = null!;
     }
 
     private static Dictionary<string, string> Props(params string[] keysAndValues)
@@ -71,7 +80,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
         var box = new YahooControl(500, 280);
         container.Add(box, 0, 0, 4);
 
-        var list = new TableList(applet, applet.LookupString(0x66500b80), applet.LookupString(0x665000e2));
+        var list = new TableList(applet, applet.LookupString(TextId.Watch), applet.LookupString(TextId.WhoIsWatching));
         box.Add(list, 1, 1, 0, 0, true);
 
         var scene = new TableScene { List = list };
@@ -122,7 +131,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     private static IdFrame BuildIdFrame(RoomApplet applet)
     {
         var list = new YahooListBox();
-        var frame = new IdFrame(applet, applet.Processor, applet, list, applet.LookupString(0x66500179), false);
+        var frame = new IdFrame(applet, applet.Processor, applet, list, applet.LookupString(TextId.BootTitle), false);
 
         foreach (var name in IdFrameNames)
         {
@@ -132,21 +141,21 @@ public class GalleryRoomTests(ITestOutputHelper output)
         return frame;
     }
 
-    /// <summary>Sends events with explicit times, as the Java gallery does.</summary>
+    /// <summary>Sends events with explicit times, as the recording gallery does.</summary>
     private sealed class Input(YahooContainer container)
     {
         private long _when = 100000;
 
-        public void Send(int id, int x, int y)
+        public void Send(MouseEventKind kind, int x, int y)
         {
             _when += 1000;
-            container.DispatchEvent(new JEvent(container, _when, id, x, y, 0, 0));
+            container.DispatchEvent(new MouseEvent(container, _when, kind, x, y));
         }
 
         public void Click(int x, int y)
         {
-            Send(JEvent.MouseDown, x, y);
-            Send(JEvent.MouseUp, x, y);
+            Send(MouseEventKind.Down, x, y);
+            Send(MouseEventKind.Up, x, y);
         }
 
         public void Click(YahooComponent comp) => Click(comp.GetWorldLeft(container) + 5, comp.GetWorldTop(container) + 5);
@@ -164,13 +173,13 @@ public class GalleryRoomTests(ITestOutputHelper output)
         switch (scene)
         {
             case "room_tables_join_pressed":
-                input.Send(JEvent.MouseDown, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table3) + 5);
+                input.Send(MouseEventKind.Down, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table3) + 5);
                 break;
             case "room_tables_name_pressed":
-                input.Send(JEvent.MouseDown, canvasX + 72 + 20, TableY(list, container, tableScene.Table5) + 5);
+                input.Send(MouseEventKind.Down, canvasX + 72 + 20, TableY(list, container, tableScene.Table5) + 5);
                 break;
             case "room_tables_watch_pressed":
-                input.Send(JEvent.MouseDown, canvasX + 40, TableY(list, container, tableScene.Table9) + 5);
+                input.Send(MouseEventKind.Down, canvasX + 40, TableY(list, container, tableScene.Table9) + 5);
                 break;
             case "room_tables_changed":
             {
@@ -209,19 +218,20 @@ public class GalleryRoomTests(ITestOutputHelper output)
         container.RequestRepaint();
     }
 
-    /// <param name="scene">The gallery scene: the Java screenshot to compare with.</param>
+    /// <param name="scene">The gallery scene: the screenshot recorded from the original applet to compare with.</param>
     /// <param name="actual">What the C# client drew.</param>
     /// <param name="tolerated">
     /// Rows (y from, y to exclusive) where some differing pixels are expected, and how many at most: the table
     /// list's 8-point options lines, whose small glyphs (lowercase r, some capitals) FreeType hints differently
-    /// from Java's scaler (the drawing layer matches Java's text exactly at the toolkit's usual 12-13 points).
+    /// from the original's scaler (the drawing layer matches the original's text exactly at the toolkit's usual 12-13
+    /// points).
     /// </param>
     /// <param name="maxTolerated">How many differing pixels the <paramref name="tolerated"/> rows may have.</param>
     private void Compare(string scene, SKBitmap actual, List<(int From, int To)>? tolerated = null, int maxTolerated = 0)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java baseline is (nearly) blank");
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline is (nearly) blank");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
 
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
@@ -258,7 +268,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     [InlineData("room_options")]
     [InlineData("room_options_9ball_timer")]
     [InlineData("room_options_training")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var host = StartedHost();
         using var headless = new Headless();
@@ -287,7 +297,7 @@ public class GalleryRoomTests(ITestOutputHelper output)
     [Theory]
     [InlineData("room_idframe")]
     [InlineData("room_idframe_selected")]
-    public void IdFrameMatchesJava(string scene)
+    public void IdFrameMatchesBaseline(string scene)
     {
         using var host = StartedHost();
         var frame = BuildIdFrame(host.Applet);
@@ -352,37 +362,37 @@ public class GalleryRoomTests(ITestOutputHelper output)
 
             // JOIN on table 3's free seat (seat 1).
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table3) + 5);
-            var uiEvent = Assert.Single(headless.Unhandled, x => x.Id == JEvent.ActionEvent);
+            var uiEvent = Assert.Single(headless.Unhandled.OfType<ActionEvent>());
             Assert.Same(list, uiEvent.Target);
             Assert.Equal(new TableListAction(tableScene.Table3, 1), uiEvent.Argument);
             headless.Unhandled.Clear();
 
             // Watch on table 5.
             input.Click(canvasX + 40, TableY(list, container, tableScene.Table5) + 5);
-            uiEvent = Assert.Single(headless.Unhandled, x => x.Id == JEvent.ActionEvent);
+            uiEvent = Assert.Single(headless.Unhandled.OfType<ActionEvent>());
             Assert.Equal(new TableListAction(tableScene.Table5, -1), uiEvent.Argument);
             headless.Unhandled.Clear();
 
             // A seated player's name: a list-select event with the name.
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table5) + 5);
-            uiEvent = Assert.Single(headless.Unhandled, x => x.Id == JEvent.ListSelect);
-            Assert.Equal("Sharpshooter", uiEvent.Argument);
-            Assert.DoesNotContain(headless.Unhandled, x => x.Id == JEvent.ActionEvent);
+            var select = Assert.Single(headless.Unhandled.OfType<ListSelectEvent>());
+            Assert.Equal("Sharpshooter", select.Argument);
+            Assert.DoesNotContain(headless.Unhandled, x => x is ActionEvent);
             headless.Unhandled.Clear();
 
             // Watch on a protected table is allowed; Watch on a private one, JOIN on a protected one: nothing.
             input.Click(canvasX + 40, TableY(list, container, tableScene.Table12) + 5);
-            Assert.Equal(new TableListAction(tableScene.Table12, -1), Assert.Single(headless.Unhandled, x => x.Id == JEvent.ActionEvent).Argument);
+            Assert.Equal(new TableListAction(tableScene.Table12, -1), Assert.Single(headless.Unhandled.OfType<ActionEvent>()).Argument);
             headless.Unhandled.Clear();
             input.Click(canvasX + 40, TableY(list, container, tableScene.Table14) + 5);
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table14) + 5);
-            Assert.DoesNotContain(headless.Unhandled, x => x.Id is JEvent.ActionEvent or JEvent.ListSelect);
+            Assert.DoesNotContain(headless.Unhandled, x => x is ActionEvent or ListSelectEvent);
 
             // Pressing on one cell and releasing on another does nothing; a training table has one seat.
-            input.Send(JEvent.MouseDown, canvasX + 72 + 20, TableY(list, container, tableScene.Table1) + 5);
-            input.Send(JEvent.MouseUp, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table1) + 5);
+            input.Send(MouseEventKind.Down, canvasX + 72 + 20, TableY(list, container, tableScene.Table1) + 5);
+            input.Send(MouseEventKind.Up, canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table1) + 5);
             input.Click(canvasX + 72 + 78 + 20, TableY(list, container, tableScene.Table7) + 5);
-            Assert.DoesNotContain(headless.Unhandled, x => x.Id is JEvent.ActionEvent or JEvent.ListSelect);
+            Assert.DoesNotContain(headless.Unhandled, x => x is ActionEvent or ListSelectEvent);
         }
     }
 
@@ -391,12 +401,12 @@ public class GalleryRoomTests(ITestOutputHelper output)
     {
         using var host = StartedHost();
         var applet = host.Applet;
-        var list = (TableList)typeof(RoomApplet).GetProperty("TableList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(applet)!;
+        var list = applet.TableList;
         var table = new RoomTable(applet, 4, Props("eightBallGame", ""), -1);
         var action = new TableListAction(table, 0);
         // Not connected, so joining and sitting send nothing; the room only has to take the events.
-        Assert.True(applet.HandleEvent(new JEvent(list, JEvent.ActionEvent, action)));
-        Assert.False(applet.HandleEvent(new JEvent(new TableList(applet, "Watch", "Who"), JEvent.ActionEvent, action)));
+        Assert.True(applet.HandleEvent(new ActionEvent(list, action)));
+        Assert.False(applet.HandleEvent(new ActionEvent(new TableList(applet, "Watch", "Who"), action)));
     }
 
     [Fact]
@@ -427,21 +437,23 @@ public class GalleryRoomTests(ITestOutputHelper output)
     // ---------------------------------------------------------------- Game Options
 
     /// <summary>The combinations of GalleryRoom.java's room_properties: clicks, timer text, description.</summary>
-    private static readonly Dictionary<string, (string[] Clicks, string? Timer, string? Description)> Combos = new()
+    private static readonly Dictionary<string, (Func<PoolTableCreatorDialog, YahooComponent>[] Clicks, string? Timer, string? Description)> Combos = new()
     {
         ["default"] = ([], null, null),
-        ["nineball_timer"] = ([nameof(PoolTableCreatorDialog.NineBallGameCheckBox), nameof(PoolTableCreatorDialog.TimerCheckBox)], null, null),
-        ["eightball_timer45"] = ([nameof(PoolTableCreatorDialog.TimerCheckBox)], "45", null),
-        ["eightball_training"] = ([nameof(PoolTableCreatorDialog.TrainingCheckBox)], null, null),
-        ["nineball_training"] = ([nameof(PoolTableCreatorDialog.NineBallTrainingCheckBox)], null, null),
-        ["eightball_unrated_noff_desc"] = ([nameof(PoolTableCreatorDialog.RatedCheckBox), nameof(PoolTableCreatorDialog.ForceForfeitCheckBox)], null, "  friendly game  "),
-        ["nineball_all"] = ([nameof(PoolTableCreatorDialog.NineBallGameCheckBox), nameof(PoolTableCreatorDialog.TimerCheckBox), nameof(PoolTableCreatorDialog.ForceForfeitCheckBox)], "15", "Good players only"),
-        ["training_then_eightball"] = ([nameof(PoolTableCreatorDialog.TrainingCheckBox), nameof(PoolTableCreatorDialog.EightBallGameCheckBox), nameof(PoolTableCreatorDialog.TimerCheckBox)], "7", null),
-        ["timer_text_empty"] = ([nameof(PoolTableCreatorDialog.TimerCheckBox)], "", null),
+        ["nineball_timer"] = ([dialog => dialog.NineBallGameCheckBox, dialog => dialog.TimerCheckBox], null, null),
+        ["eightball_timer45"] = ([dialog => dialog.TimerCheckBox], "45", null),
+        ["eightball_training"] = ([dialog => dialog.TrainingCheckBox], null, null),
+        ["nineball_training"] = ([dialog => dialog.NineBallTrainingCheckBox], null, null),
+        ["eightball_unrated_noff_desc"] = ([dialog => dialog.RatedCheckBox, dialog => dialog.ForceForfeitCheckBox], null, "  friendly game  "),
+        ["nineball_all"] = ([dialog => dialog.NineBallGameCheckBox, dialog => dialog.TimerCheckBox, dialog => dialog.ForceForfeitCheckBox], "15", "Good players only"),
+        ["training_then_eightball"] = ([dialog => dialog.TrainingCheckBox, dialog => dialog.EightBallGameCheckBox, dialog => dialog.TimerCheckBox], "7", null),
+        ["timer_text_empty"] = ([dialog => dialog.TimerCheckBox], "", null),
     };
 
-    /// <summary>Java's Hashtable for each combination, in its enumeration order (from GalleryRoom.java).</summary>
-    private static Dictionary<string, List<KeyValuePair<string, string>>> JavaProperties()
+    /// <summary>
+    /// The original's property table for each combination, in its enumeration order (from GalleryRoom.java).
+    /// </summary>
+    private static Dictionary<string, List<KeyValuePair<string, string>>> ExpectedProperties()
     {
         var result = new Dictionary<string, List<KeyValuePair<string, string>>>();
 
@@ -458,9 +470,9 @@ public class GalleryRoomTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(ComboNames))]
-    public void GameOptionsGiveJavasPropertiesInJavasOrder(string combo)
+    public void GameOptionsGiveTheOriginalPropertiesInTheOriginalOrder(string combo)
     {
-        var java = JavaProperties()[combo];
+        var java = ExpectedProperties()[combo];
         using var host = StartedHost();
         using var headless = new Headless();
         var creator = BuildOptions(host.Applet, headless.Container);
@@ -469,9 +481,9 @@ public class GalleryRoomTests(ITestOutputHelper output)
         var dialog = creator.Dialog!;
         var (clicks, timer, description) = Combos[combo];
 
-        foreach (var name in clicks)
+        foreach (var control in clicks)
         {
-            input.Click((YahooComponent)typeof(PoolTableCreatorDialog).GetProperty(name)!.GetValue(dialog)!);
+            input.Click(control(dialog));
         }
 
         if (timer is not null)
@@ -486,12 +498,12 @@ public class GalleryRoomTests(ITestOutputHelper output)
 
         input.Click(dialog.StartButton);
 
-        // The dialog closed and collected exactly Java's properties.
+        // The dialog closed and collected exactly the original's properties.
         Assert.DoesNotContain(dialog, headless.Container.Children);
         Assert.Equal(java.OrderBy(pair => pair.Key, StringComparer.Ordinal), creator.Properties.OrderBy(pair => pair.Key, StringComparer.Ordinal));
         Assert.NotNull(creator.Options);
         List<KeyValuePair<string, string>> sent = [.. creator.Options!.ToProperties()];
-        output.WriteLine($"Java {string.Join(' ', java)}\nC#   {string.Join(' ', sent)}");
+        output.WriteLine($"baseline {string.Join(' ', java)}\nC#   {string.Join(' ', sent)}");
 
         if (combo == "timer_text_empty")
         {
@@ -540,13 +552,13 @@ public class GalleryRoomTests(ITestOutputHelper output)
         var input = new Input(headless.Container);
         var dialog = creator.Dialog!;
 
-        Assert.True(dialog.RatedCheckBox.IsChecked());
-        Assert.True(dialog.EightBallGameCheckBox.IsChecked());
+        Assert.True(dialog.RatedCheckBox.IsChecked);
+        Assert.True(dialog.EightBallGameCheckBox.IsChecked);
 
         input.Click(dialog.TrainingCheckBox);
-        Assert.False(dialog.RatedCheckBox.IsChecked());
-        Assert.False(dialog.EightBallGameCheckBox.IsChecked());
-        Assert.True(dialog.TrainingCheckBox.IsChecked());
+        Assert.False(dialog.RatedCheckBox.IsChecked);
+        Assert.False(dialog.EightBallGameCheckBox.IsChecked);
+        Assert.True(dialog.TrainingCheckBox.IsChecked);
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using YPool.Client.Core.Room;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 // Reads a shot recorder export (the table window's Options > Export) and replays its shots from their saved state.
@@ -111,7 +112,7 @@ foreach (var shot in shots.Where(capture => only is null || capture.Number == on
 
             for (var i = 0; i < frame.Length; i += 3)
             {
-                builder.Append(CultureInfo.InvariantCulture, $",{frame[i] / (double)PoolMath.One:0.####},{frame[i + 1] / (double)PoolMath.One:0.####},{frame[i + 2]}");
+                builder.Append(CultureInfo.InvariantCulture, $",{Fixed.FromRaw(frame[i]).ToDouble():0.####},{Fixed.FromRaw(frame[i + 1]).ToDouble():0.####},{frame[i + 2]}");
             }
 
             builder.AppendLine();

@@ -6,9 +6,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Hosting;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -164,14 +164,14 @@ public sealed class PageWindowSystemTests : IDisposable
         Assert.Equal("Table 3", WindowOf(frame).Title);
     }
 
-    /// <summary>A frame that counts its close requests and then closes (Java WINDOW_DESTROY → dispose).</summary>
+    /// <summary>A frame that counts its close requests and then closes (close request → dispose).</summary>
     private sealed class TestFrame(string title) : YahooFrame(title, true, new Processor())
     {
         public int CloseRequests { get; private set; }
 
-        public override bool HandleEvent(JEvent uiEvent)
+        public override bool HandleEvent(UiEvent uiEvent)
         {
-            if (uiEvent.Id == JEvent.WindowDestroy)
+            if (uiEvent is WindowCloseEvent)
             {
                 CloseRequests++;
                 Close();
@@ -181,5 +181,25 @@ public sealed class PageWindowSystemTests : IDisposable
 
             return base.HandleEvent(uiEvent);
         }
+    }
+
+    [AvaloniaFact]
+    public void TitleBarsShowTheIconWhenThereIsOne()
+    {
+        var plain = Frame("Plain", 200, 100);
+        plain.Show();
+        var icon = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(32, 32), new Vector(96, 96));
+        _windows.TitleIcon = icon;
+        var withIcon = Frame("Icon", 200, 100);
+        withIcon.Show();
+        _page.Show();
+        Settle();
+
+        Assert.DoesNotContain(WindowOf(plain).TitleBar.Children, child => child is Image);
+        var image = Assert.IsType<Image>(Assert.Single(WindowOf(withIcon).TitleBar.Children, child => child is Image));
+        Assert.Same(icon, image.Source);
+        Assert.Equal((16, 16), ((int)image.Bounds.Width, (int)image.Bounds.Height));
+        plain.Dispose();
+        withIcon.Dispose();
     }
 }

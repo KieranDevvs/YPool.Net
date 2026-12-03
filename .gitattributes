@@ -17,5 +17,6 @@
 *.ldict binary
 *.png binary
 *.ttf binary
+*.bin binary
 *.gz binary
 *.au binary

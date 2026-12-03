@@ -1,18 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using YPool.Common.Java;
+using YPool.Common.Pool;
+using YPool.Common.Protocol.Messages;
 using YPool.Data;
 using YPool.Server.Persistence;
 
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.net.YahooServer</c> / <c>YahooPoolServer</c> and the login half of
-/// <c>YahooServerConnection</c>: the rooms, the shared player profiles, logins and the physics tick.
+/// The game server: the rooms, the shared player profiles, logins and the physics tick.
 /// Everything here runs on the game loop.
 /// </summary>
 public sealed class Lobby
@@ -27,6 +26,7 @@ public sealed class Lobby
     private readonly List<Room> _roomList = [];
     private readonly Dictionary<string, PlayerProfile> _profiles = new(StringComparer.Ordinal);
     private readonly HashSet<PoolTable> _ticking = [];
+    private readonly List<PoolTable> _tickScratch = [];
 
     public Lobby(IGameScheduler loop, IPoolPersistence database, TimeProvider clock, ServerOptions options, ILogger<Lobby> log)
     {
@@ -47,6 +47,18 @@ public sealed class Lobby
 
     public IReadOnlyDictionary<string, PlayerProfile> Profiles => _profiles;
 
+    /// <summary>
+    /// The random numbers the tables' games draw (the 9-ball rack shuffle); null for the shared generator. Tests seed
+    /// it so a session plays the same every time.
+    /// </summary>
+    internal Func<double>? MathRandom { get; set; }
+
+    /// <summary>
+    /// Called with every table's physics as it's made (null: the defaults). Tests replaying a session recorded on the
+    /// original physics turn on the switches it had (<see cref="PoolContext.LegacyCushionBounce"/>, ...).
+    /// </summary>
+    internal Action<PoolContext>? ConfigurePhysics { get; set; }
+
     /// <summary>Creates the rooms; their order fixes each room's port index.</summary>
     public void LoadRooms(IEnumerable<PoolRoom> rows)
     {
@@ -54,7 +66,7 @@ public sealed class Lobby
         {
             if (_rooms.ContainsKey(row.Name))
             {
-                continue; // Same name in several countries: Java kept the last; the first is as good and stable.
+                continue; // Same name in several countries: the original kept the last; the first is as good and stable.
             }
 
             var room = new Room(this, _roomList.Count, row);
@@ -68,7 +80,7 @@ public sealed class Lobby
     public Room? FindRoom(string yport) => _rooms.GetValueOrDefault(yport);
 
     /// <summary>
-    /// Legacy <c>handleOpen</c>: a client opens a room. <paramref name="createLink"/> receives the room's port index
+    /// A client opens a room. <paramref name="createLink"/> receives the room's port index
     /// and must send the transport's open reply before returning. Returns null if there is no such room.
     /// </summary>
     public ClientSession? OpenSession(string yport, Func<int, IClientLink> createLink)
@@ -82,7 +94,8 @@ public sealed class Lobby
 
         var link = createLink(room.Index);
         var session = new ClientSession(this, room, link);
-        session.Send(Message.Raw().Utf("GAMES").Utf(_options.RoomVersion).Utf(_options.TableVersion).ToArray());
+        using var ready = ServerMessage.Create(ServerMessageId.RoomReady);
+        session.Send(ready);
 
         return session;
     }
@@ -95,17 +108,27 @@ public sealed class Lobby
             return;
         }
 
-        foreach (var table in _ticking.ToArray())
+        // A copy, because a tick can start or stop tables ticking; reused rather than allocated every 15 ms.
+        _tickScratch.AddRange(_ticking);
+
+        try
         {
-            try
+            foreach (var table in _tickScratch)
             {
-                table.Tick();
+                try
+                {
+                    table.Tick();
+                }
+                catch (Exception exception)
+                {
+                    _log.LogError(exception, "Physics error on table {Table}", table);
+                    StopTicking(table);
+                }
             }
-            catch (Exception exception)
-            {
-                _log.LogError(exception, "Physics error on table {Table}", table);
-                StopTicking(table);
-            }
+        }
+        finally
+        {
+            _tickScratch.Clear();
         }
     }
 
@@ -141,17 +164,17 @@ public sealed class Lobby
     }
 
     /// <summary>
-    /// Legacy login (first message on a room channel): byte, cookie <c>id=&lt;name&gt;</c>, session token, agent
-    /// (with the client hash), language. Checks the account and token, loads the profile, refuses banned players,
-    /// then replies <c>0 + name</c> and enters the room.
+    /// The login (the first message on a room channel): cookie <c>id=&lt;name&gt;</c>, session token, agent (with
+    /// the client hash), language. Checks the account and token, loads the profile, refuses banned players, then
+    /// replies with the name and enters the room.
     /// </summary>
-    internal void HandleLogin(ClientSession session, JavaDataReader input)
+    internal void HandleLogin(ClientSession session, ClientMessage message)
     {
-        input.ReadByte();
-        var cookie = input.ReadUtf();
-        var token = input.ReadUtf();
-        var agent = input.ReadUtf();
-        var internationalCode = input.ReadUtf();
+        if (message is not ClientMessage.Login (var cookie, var token, var agent, var internationalCode))
+        {
+            throw new System.IO.InvalidDataException($"Expected the login, got {message.Id}");
+        }
+
         session.Cookie = cookie;
         session.InternationalCode = internationalCode;
         var room = session.Room!;
@@ -232,7 +255,7 @@ public sealed class Lobby
                 return;
         }
 
-        // Java checked the client version after the account and token.
+        // The original checked the client version after the account and token.
         if (_options.RequiredClientHash.Length > 0
             && !string.Equals(_options.RequiredClientHash, clientHash, StringComparison.OrdinalIgnoreCase))
         {
@@ -252,7 +275,7 @@ public sealed class Lobby
                 return;
             }
 
-            // Java (aquireProfileId) gave a new profile the connection's address, used to spread bans by IP.
+            // The original gave a new profile the connection's address, used to spread bans by IP.
             profile = new PlayerProfile(data.Player with { Ip = session.Ip }, Database, _clock);
             _profiles.Add(name, profile);
         }
@@ -261,20 +284,24 @@ public sealed class Lobby
 
         if (profile.GetBan() is { Type: BanType.Ban } ban)
         {
-            var until = ban.IsForever ? "forever" : $"until {FormatJavaDate(ban.Until)}";
+            var until = ban.IsForever ? "forever" : $"until {FormatDate(ban.Until)}";
             room.Alert(session, $"Your are banned from the game {until}.\r\nReason: {ban.Reason}");
             session.Close();
 
             return;
         }
 
-        session.Send(Message.Raw().Byte(0).Utf(name).ToArray());
+        using (var loggedIn = ServerMessage.Create(ServerMessageId.LoggedIn).Text(name))
+        {
+            session.Send(loggedIn);
+        }
+
         room.AddId(session, data.Preferences);
         session.State = 1;
         session.ResumeInput();
     }
 
-    /// <summary>Legacy <c>releaseProfileId</c>. Java never actually evicted profiles (it removed by the wrong key).</summary>
+    /// <summary>The original never actually evicted profiles (it removed by the wrong key).</summary>
     internal void ReleaseProfile(ClientSession session, PlayerProfile profile)
     {
         profile.RemoveListener(session);
@@ -329,7 +356,7 @@ public sealed class Lobby
         return markerIndex < 0 ? agent : agent[..markerIndex];
     }
 
-    /// <summary>Java <c>Date.toString()</c> layout, in UTC.</summary>
-    internal static string FormatJavaDate(DateTime utc) =>
+    /// <summary>The original's date layout (<c>Wed Nov 04 17:41:00 UTC 2026</c>), in UTC.</summary>
+    internal static string FormatDate(DateTime utc) =>
         utc.ToString("ddd MMM dd HH:mm:ss 'UTC' yyyy", CultureInfo.InvariantCulture);
 }

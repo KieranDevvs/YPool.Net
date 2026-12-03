@@ -5,7 +5,14 @@
     <AssemblyName>YPool</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The program's icon in Explorer and on the taskbar (the Yahoo! logo, every size from 16 to 256). -->
+    <ApplicationIcon>Assets\ypool.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Every window's icon. -->
+    <EmbeddedResource Include="Assets\ypool.png" LogicalName="YPool.Client.Desktop.Assets.ypool.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />

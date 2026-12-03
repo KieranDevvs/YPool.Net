@@ -6,4 +6,10 @@ namespace YPool.Server.Rooms;
 public interface IGameScheduler
 {
     void Post(Action work);
+
+    /// <summary>
+    /// Runs <c>work.Run(argument, state)</c> on the game thread: the same as posting a closure, without allocating one
+    /// (for what arrives with every message).
+    /// </summary>
+    void Post(IGameWork work, int argument, object? state) => Post(() => work.Run(argument, state));
 }

@@ -6,7 +6,7 @@ namespace YPool.Data;
 
 /// <summary>
 /// The client preferences the server stores per account (legacy <c>ids</c> columns, addressed by key in the
-/// protocol). Java wrote whatever column name the client sent; the port only accepts these keys.
+/// protocol). The original wrote whatever column name the client sent; the port only accepts these keys.
 /// </summary>
 public static class AccountPreferences
 {

@@ -2,7 +2,7 @@ using System;
 
 namespace YPool.Client.Room;
 
-/// <summary>The login dialog as the room drives it (Java <c>AppletLoginDialog</c>'s public methods).</summary>
+/// <summary>The login dialog as the room drives it.</summary>
 public interface ILoginView
 {
     event Action<LoginMode, string[]>? Submitted;

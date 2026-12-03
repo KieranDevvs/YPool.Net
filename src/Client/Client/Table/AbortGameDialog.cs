@@ -1,49 +1,46 @@
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ydialogs.AbortGameDialog</c>: asked when a seated player tries to leave a game in progress: quit and
+/// Asked when a seated player tries to leave a game in progress: quit and
 /// forfeit, quit and ask to cancel (or save) the game, or stay. Shown at once.
 /// </summary>
 public class AbortGameDialog : YahooDialog
 {
-    /// <summary>Java <c>btnQuitAndForfeit</c>.</summary>
     public YahooButton QuitAndForfeitButton;
 
-    /// <summary>Java <c>btnQuitAndSave</c> (only if the game can be saved).</summary>
+    /// <summary>The quit-and-save button (only if the game can be saved).</summary>
     public YahooButton? QuitAndSaveButton;
 
-    /// <summary>Java <c>btnQuitAndCancel</c>.</summary>
     public YahooButton QuitAndCancelButton;
 
-    /// <summary>Java <c>btnNeverMind</c>.</summary>
     public YahooButton NeverMindButton;
 
-    /// <summary>Java <c>table</c>.</summary>
     private IGamesTable? _table;
 
     public AbortGameDialog(IGamesTable table)
-        : base(table.GetTableControlContainer(), table.Applet.LookupString(0x6650004a))
+        : base(table.GetTableControlContainer(), table.Applet.LookupString(TextId.QuitConfirmationTitle))
     {
         var applet = table.Applet;
-        NeverMindButton = new YahooButton(applet.LookupString(0x66500049));
-        QuitAndForfeitButton = new YahooButton(applet.LookupString(0x6650004d));
-        QuitAndCancelButton = new YahooButton(applet.LookupString(0x6650004c));
+        NeverMindButton = new YahooButton(applet.LookupString(TextId.NeverMind));
+        QuitAndForfeitButton = new YahooButton(applet.LookupString(TextId.QuitAndForfeit));
+        QuitAndCancelButton = new YahooButton(applet.LookupString(TextId.QuitAndCancel));
         _table = table;
 
-        Add(new YahooLabel(applet.LookupString(0x66500052)), 2, 1, 0, 0);
-        Add(new YahooLabel(applet.LookupString(0x6650004b), YahooLabel.AlignRight), 12, 2, 1, 1, 1, 0, 1);
-        Add(new YahooLabel(applet.LookupString(0x6650004e)), 18, 2, 2, 1, 1, 1, 1);
-        Add(new YahooLabel(applet.LookupString(0x66500050), YahooLabel.AlignRight), 12, 2, 1, 1, 1, 0, 2);
-        Add(new YahooLabel(applet.LookupString(0x66500048)), 18, 1, 2, 1, 1, 1, 2);
+        Add(new YahooLabel(applet.LookupString(TextId.QuittingUnfinishedRatedGame)), 2, 1, 0, 0);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndForfeitLabel), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 1);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndForfeitDescription)), 18, 2, 2, 1, 1, 1, 1);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndCancelLabel), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 2);
+        Add(new YahooLabel(applet.LookupString(TextId.QuitAndCancelDescription)), 18, 1, 2, 1, 1, 1, 2);
 
         if (table.CanSave())
         {
-            Add(new YahooLabel(applet.LookupString(0x6650004f), YahooLabel.AlignRight), 12, 2, 1, 1, 1, 0, 3);
-            Add(new YahooLabel(applet.LookupString(0x66500051)), 18, 1, 2, 1, 1, 1, 3);
+            Add(new YahooLabel(applet.LookupString(TextId.QuitAndSaveLabel), TextAlignment.Right), 12, 2, 1, 1, 1, 0, 3);
+            Add(new YahooLabel(applet.LookupString(TextId.QuitAndSaveDescription)), 18, 1, 2, 1, 1, 1, 3);
         }
 
         var buttons = new YahooControl(1);
@@ -54,7 +51,7 @@ public class AbortGameDialog : YahooDialog
 
         if (table.CanSave())
         {
-            QuitAndSaveButton = new YahooButton(applet.LookupString(0x66500053));
+            QuitAndSaveButton = new YahooButton(applet.LookupString(TextId.QuitAndSave));
             buttons.Add(QuitAndSaveButton, ++column, 0, 2);
         }
 
@@ -68,7 +65,7 @@ public class AbortGameDialog : YahooDialog
         base.Close();
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
         if (e.Target == QuitAndForfeitButton)
         {

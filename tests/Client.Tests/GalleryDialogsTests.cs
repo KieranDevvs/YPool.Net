@@ -4,17 +4,19 @@ using System.Globalization;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
 /// The room's dialogs and frames (options, information + admin panel + avatar picture, private chat, invitation,
-/// All-Star) against the same scenes built with the Java classes (tools/ui-reference/GalleryDialogs.java), pixel
-/// for pixel, and their behaviour.
+/// All-Star) against the same scenes recorded from the original applet (tools/ui-reference/GalleryDialogs.java),
+/// pixel for pixel, and their behaviour.
 /// </summary>
 [Collection("windows")] // YahooFrame.WindowSystem and ClientPlatform are global
 public class GalleryDialogsTests(ITestOutputHelper output)
@@ -60,7 +62,9 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
     private static Id Player(string name, string text) => new(name, name) { RatingText = text };
 
-    /// <summary>The information frame for minnesota_fats after a ping answer (delays fixed, as in the Java scene).</summary>
+    /// <summary>
+    /// The information frame for minnesota_fats after a ping answer (delays fixed, as in the recorded scene).
+    /// </summary>
     private static InformationFrame Information(RoomApplet applet)
     {
         var id = Player(Other, "2210");
@@ -69,8 +73,8 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         applet.SendPing(frame);
         applet.DoPingDispatched(id.Name);
         applet.DoResponsePing(id);
-        frame.PingLabel.SetCaption($"{id.Caption}{applet.LookupString(0x665000fb)}{Formater.FormatFloat(140, 1000)}"
-            + $"{applet.LookupString(0x665000ea)}{Formater.FormatFloat(47, 1000)}{applet.LookupString(0x6650017c)}");
+        frame.PingLabel.SetCaption($"{id.Caption}{applet.LookupString(TextId.NetDelay)}{Formater.FormatFloat(140, 1000)}"
+            + $"{applet.LookupString(TextId.NetDelaySecondsAndMyDelay)}{Formater.FormatFloat(47, 1000)}{applet.LookupString(TextId.NetDelaySeconds)}");
 
         return frame;
     }
@@ -80,9 +84,9 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         applet.DoPrivateChat("cue_ball_kate", "hi! fancy a game of 8-ball?");
         var chatFrame = applet.PrivateChatTable["cue_ball_kate"];
         chatFrame.MessageTextBox.SetText("sure, table 7 is free");
-        chatFrame.HandleEvent(new JEvent(chatFrame.MessageTextBox, JEvent.ActionEvent, null));
+        chatFrame.HandleEvent(new ActionEvent(chatFrame.MessageTextBox));
         applet.DoPrivateChat("cue_ball_kate", "great, see you there. I will sit on the left side of the table so you can break");
-        chatFrame.AppendMessage("***cue_ball_kate has left of the room", JColor.Blue);
+        chatFrame.AppendMessage("***cue_ball_kate has left of the room", RgbColor.Blue);
 
         return chatFrame;
     }
@@ -102,7 +106,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         {
             using var host = StartHost();
             using var headless = new Headless();
-            headless.Container.SetBackColor(new JColor(0x999966));
+            headless.Container.SetBackColor(new RgbColor(0x999966));
             headless.Container.Add(scene == "dialogs_options" ? new YahooComponent(560, 400) : new YahooComponent(420, 160), 1, 1, 0, 0);
             headless.Show();
             var applet = host.Applet;
@@ -110,12 +114,12 @@ public class GalleryDialogsTests(ITestOutputHelper output)
             if (scene == "dialogs_options")
             {
                 applet.NotifyFlagsAvatar();
-                applet.AvatarList.SetCurrentAvatar(2);
+                applet.AvatarList.CurrentAvatar = 2;
                 new OptionsDialog(headless.Container, applet).Show();
             }
             else
             {
-                _ = new AllStarDialog(applet, headless.Container, applet.LookupString(0x6650169c));
+                _ = new AllStarDialog(applet, headless.Container, applet.LookupString(TextId.NineBallAllStarOnly));
             }
 
             headless.Container.RequestRepaint(); // dialogs are overlays: they appear with the next repaint
@@ -124,7 +128,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         }
 
         string[] parameters = scene == "dialogs_info_avatar" ? ["avatar_host", "avatars.example.com"] : [];
-        ClientPlatform.LoadImage = (_, loaded) => loaded(JImage.FromPixels(180, 180, AvatarPicture()));
+        ClientPlatform.LoadImage = (_, loaded) => loaded(PixelImage.FromPixels(180, 180, AvatarPicture()));
 
         try
         {
@@ -175,20 +179,20 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     [InlineData("dialogs_info_avatar")]
     [InlineData("dialogs_privatechat")]
     [InlineData("dialogs_invited")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
         using var actual = Snapshot(scene);
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java scene is blank: nothing to compare");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline scene is blank: nothing to compare");
         Assert.Empty(differences);
     }
 
     [Fact]
-    public void EveryAvatarImageDecodesToJavasPixels()
+    public void EveryAvatarImageDecodesToTheBaselinePixels()
     {
         // GalleryDialogs.java --avatars: one line per image: width height pixels (ARGB hex), from PixelGrabber.
         var lines = TestData.ReadLines(TestData.PathOf("ui", "avatar_images.txt.gz")).Where(line => line.Length > 0).ToArray();
@@ -199,7 +203,8 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         for (var i = 0; i < lines.Length; i++)
         {
             var parts = lines[i].Split(' ');
-            int width = int.Parse(parts[0], CultureInfo.InvariantCulture), height = int.Parse(parts[1], CultureInfo.InvariantCulture);
+            var width = int.Parse(parts[0], CultureInfo.InvariantCulture);
+            var height = int.Parse(parts[1], CultureInfo.InvariantCulture);
             var expected = parts.Skip(2).Select(hex => unchecked((int)uint.Parse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture))).ToArray();
             var image = list.Image[i];
             Assert.Equal((width, height), (image.Width, image.Height));
@@ -210,16 +215,18 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     private static void Click(YahooFrame frame, YahooComponent component)
     {
         var container = frame.Container!;
-        int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
-        container.DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseDown, x, y, 0, 0));
-        container.DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseUp, x, y, 0, 0));
+        var x = component.GetWorldLeft(container) + component.Width / 2;
+        var y = component.GetWorldTop(container) + component.Height / 2;
+        container.DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Down, x, y));
+        container.DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Up, x, y));
     }
 
     private static void ClickIn(YahooControl container, YahooComponent component)
     {
-        int x = component.GetWorldLeft(container) + component.Width / 2, y = component.GetWorldTop(container) + component.Height / 2;
-        ((YahooContainer)container).DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseDown, x, y, 0, 0));
-        ((YahooContainer)container).DispatchEvent(new JEvent(container, Environment.TickCount64, JEvent.MouseUp, x, y, 0, 0));
+        var x = component.GetWorldLeft(container) + component.Width / 2;
+        var y = component.GetWorldTop(container) + component.Height / 2;
+        ((YahooContainer)container).DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Down, x, y));
+        ((YahooContainer)container).DispatchEvent(new MouseEvent(container, Environment.TickCount64, MouseEventKind.Up, x, y));
     }
 
     [Fact]
@@ -256,7 +263,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void IdleTimeIsFormattedAsInJava()
+    public void IdleTimeIsFormattedAsTheOriginal()
     {
         using var host = StartHost();
         var applet = host.Applet;
@@ -280,24 +287,24 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         var applet = Recorder(host);
         applet.DoInformation(Player(Other, ""), Profile, Idle);
         var frame = applet.InformationTable[Other];
-        Assert.False(frame.IgnoreCheckBox.IsChecked());
+        Assert.False(frame.IgnoreCheckBox.IsChecked);
 
         using (host.Paint(frame))
         {
         }
 
         Click(frame, frame.IgnoreCheckBox);
-        Assert.True(frame.IgnoreCheckBox.IsChecked());
+        Assert.True(frame.IgnoreCheckBox.IsChecked);
         Assert.True(applet.IsIgnored(Other));
         Click(frame, frame.IgnoreCheckBox);
-        Assert.False(frame.IgnoreCheckBox.IsChecked());
+        Assert.False(frame.IgnoreCheckBox.IsChecked);
         Assert.False(applet.IsIgnored(Other));
         Assert.Equal(["Ignore minnesota_fats", "NoIgnore minnesota_fats"], applet.Calls);
         // An ignored player's frame opens with the box checked.
         applet.CloseInformationFrame(Other);
         applet.IgnoreName(Other);
         applet.DoInformation(Player(Other, ""), Profile, Idle);
-        Assert.True(applet.InformationTable[Other].IgnoreCheckBox.IsChecked());
+        Assert.True(applet.InformationTable[Other].IgnoreCheckBox.IsChecked);
     }
 
     [Fact]
@@ -385,7 +392,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         {
         }
 
-        Assert.Equal(8, adminPanel.TimeComboBox.GetItemCount());
+        Assert.Equal(8, adminPanel.TimeComboBox.ItemCount);
         Click(frame, adminPanel.BanButton);
         adminPanel.TimeComboBox.Select(5);
         adminPanel.ReasonTextBox.SetText("  spamming ");
@@ -400,7 +407,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     public void AvatarPictureLoadsFromTheHostAndLinksToTheAvatarSite()
     {
         var urls = new List<string>();
-        Action<JImage>? later = null;
+        Action<PixelImage>? later = null;
         ClientPlatform.LoadImage = (url, loaded) => { urls.Add(url); later = loaded; };
         var opened = new List<string>();
         ClientPlatform.OpenUrl = opened.Add;
@@ -416,9 +423,10 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
             using (var before = host.Paint(frame))
             {
-                later!(JImage.FromPixels(180, 180, AvatarPicture()));
+                later!(PixelImage.FromPixels(180, 180, AvatarPicture()));
                 using var after = host.Paint(frame);
-                int x = avatarImage.GetWorldLeft(frame.Container!) + 50, y = avatarImage.GetWorldTop(frame.Container!) + 50;
+                var x = avatarImage.GetWorldLeft(frame.Container!) + 50;
+                var y = avatarImage.GetWorldTop(frame.Container!) + 50;
                 Assert.NotEqual(before.GetPixel(x, y), after.GetPixel(x, y));
             }
 
@@ -450,7 +458,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         }
 
         Click(chatFrame, chatFrame.InstantMessagesFromFriendsOnlyCheckBox);
-        Assert.True(applet.InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+        Assert.True(applet.InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
         Assert.Equal("ImFromFriendsOnly True", applet.Calls[^1]);
         Click(chatFrame, chatFrame.IgnoreButton);
         Assert.Equal("Ignore cue_ball_kate", applet.Calls[^1]);
@@ -480,10 +488,10 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void JavaDateFormat()
+    public void TimestampFormat()
     {
         var time = new DateTimeOffset(2026, 3, 7, 9, 5, 2, TimeSpan.FromHours(-5));
-        Assert.Equal("Sat Mar 07 09:05:02 GMT-05:00 2026", PrivateChatFrame.JavaDateString(time));
+        Assert.Equal("Sat Mar 07 09:05:02 GMT-05:00 2026", PrivateChatFrame.FormatTimestamp(time));
     }
 
     [Fact]
@@ -517,7 +525,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
         Click(frame, frame.DeclineAllCheckBox);
         Assert.Equal(["DeclineAllInvites True"], applet.Calls);
-        Assert.True(applet.DeclineAllInvitesCheckBox.IsChecked());
+        Assert.True(applet.DeclineAllInvitesCheckBox.IsChecked);
         frame.ReasonTextBox.SetText(" busy ");
         frame.OnCloseRequested();
         Assert.Equal("DeclineInvite minnesota_fats busy", applet.Calls[^1]);
@@ -545,7 +553,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         headless.Container.Add(new YahooComponent(560, 400), 1, 1, 0, 0);
         headless.Show();
         applet.NotifyFlagsAvatar();
-        applet.AvatarList.SetCurrentAvatar(4);
+        applet.AvatarList.CurrentAvatar = 4;
         var dialog = new OptionsDialog(headless.Container, applet);
         dialog.Show();
 

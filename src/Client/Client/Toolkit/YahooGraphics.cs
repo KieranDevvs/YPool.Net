@@ -1,14 +1,14 @@
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooGraphics</c>: a graphics plus a mutable origin (<see cref="Left"/>, <see cref="Top"/>) that the
+/// A graphics plus a mutable origin (<see cref="Left"/>, <see cref="Top"/>) that the
 /// toolkit moves as it walks the component tree, and the toolkit's bevel helpers.
 /// </summary>
 public sealed class YahooGraphics
 {
-    public JGraphics Graphics { get; set; } = null!;
+    public Graphics Graphics { get; set; } = null!;
 
     public int Left { get; set; }
 
@@ -22,19 +22,23 @@ public sealed class YahooGraphics
     {
     }
 
-    /// <summary>Java <c>drawChars</c>: drops characters from the end until the text fits <paramref name="width"/>.</summary>
-    public void DrawCharacters(char[] data, int offset, int length, int x, int y, int width, JFontMetrics metrics)
+    /// <summary>Drops characters from the end until the text fits <paramref name="width"/>.</summary>
+    public void DrawCharacters(char[] data, int offset, int length, int x, int y, int width, FontMetrics metrics)
     {
-        while (metrics.CharactersWidth(data, offset, length) > width && length > 0)
+        // The width is a sum of character widths: take the dropped character's off instead of re-measuring.
+        var textWidth = metrics.CharactersWidth(data, offset, length);
+
+        while (textWidth > width && length > 0)
         {
             length--;
+            textWidth -= metrics.CharWidth(data[offset + length]);
         }
 
         Graphics.DrawCharacters(data, offset, length, x + Left, y + Top);
     }
 
-    /// <summary>Java <c>drawCursor</c>: the text-box I-beam.</summary>
-    public void DrawCursor(int x, int y, JFontMetrics metrics)
+    /// <summary>The text-box I-beam.</summary>
+    public void DrawCursor(int x, int y, FontMetrics metrics)
     {
         var top = y - metrics.Ascent;
         var bottom = y + metrics.Descent;
@@ -43,15 +47,15 @@ public sealed class YahooGraphics
         DrawLine(x - 2, top, x + 2, top);
     }
 
-    public void DrawImage(JImage? image, int x, int y) => Graphics.DrawImage(image, x + Left, y + Top);
+    public void DrawImage(PixelImage? image, int x, int y) => Graphics.DrawImage(image, x + Left, y + Top);
 
-    public void DrawImage(JImage? image, int x, int y, int width, int height) => Graphics.DrawImage(image, x + Left, y + Top, width, height);
+    public void DrawImage(PixelImage? image, int x, int y, int width, int height) => Graphics.DrawImage(image, x + Left, y + Top, width, height);
 
     public void DrawLine(int x1, int y1, int x2, int y2) => Graphics.DrawLine(x1 + Left, y1 + Top, x2 + Left, y2 + Top);
 
     public void DrawOval(int x, int y, int width, int height) => Graphics.DrawOval(x + Left, y + Top, width, height);
 
-    public void DrawPolygon(JPolygon polygon)
+    public void DrawPolygon(Polygon polygon)
     {
         polygon.Translate(Left, Top);
         Graphics.DrawPolygon(polygon);
@@ -62,8 +66,8 @@ public sealed class YahooGraphics
 
     public void DrawString(string text, int x, int y) => Graphics.DrawString(text, x + Left, y + Top);
 
-    /// <summary>Java <c>du</c>: a rounded double frame (outer colour <paramref name="outer"/>, inner <paramref name="inner"/>).</summary>
-    public void DrawRoundedFrame(int x, int y, int width, int height, JColor? outer, JColor? inner)
+    /// <summary>A rounded double frame (outer colour <paramref name="outer"/>, inner <paramref name="inner"/>).</summary>
+    public void DrawRoundedFrame(int x, int y, int width, int height, RgbColor? outer, RgbColor? inner)
     {
         SetColor(outer);
 
@@ -85,42 +89,41 @@ public sealed class YahooGraphics
         }
     }
 
-    /// <summary>Java <c>eu</c>: a button bevel, raised or (when <paramref name="pressed"/>) a dark outline.</summary>
+    /// <summary>A button bevel, raised or (when <paramref name="pressed"/>) a dark outline.</summary>
     public void DrawBevel(int x, int y, int width, int height, bool pressed)
     {
         if (pressed)
         {
-            SetColor(JColor.DarkGray);
+            SetColor(RgbColor.DarkGray);
             DrawRectangle(x, y, width - 1, height - 1);
         }
         else
         {
-            SetColor(JColor.LightGray);
+            SetColor(RgbColor.LightGray);
             MirrorLine(x, y, 0, 0, width - 2, 0, 0, 0, 0);
             MirrorLine(x, y, 0, 1, 0, height - 2, 0, 0, 0);
 
-            SetColor(JColor.White);
+            SetColor(RgbColor.White);
             MirrorLine(x, y, 1, 1, width - 3, 1, 0, 0, 0);
             MirrorLine(x, y, 1, 2, 1, height - 3, 0, 0, 0);
 
-            SetColor(JColor.DarkGray);
+            SetColor(RgbColor.DarkGray);
             MirrorLine(x, y, 1, height - 2, width - 2, height - 2, 0, 0, 0);
             MirrorLine(x, y, width - 2, height - 3, width - 2, 1, 0, 0, 0);
 
-            SetColor(JColor.Black);
+            SetColor(RgbColor.Black);
             MirrorLine(x, y, 0, height - 1, width - 1, height - 1, 0, 0, 0);
             MirrorLine(x, y, width - 1, height - 2, width - 1, 0, 0, 0, 0);
         }
     }
 
-    /// <summary>Java <c>fill3DRect</c>.</summary>
     public void Fill3DRectangle(int x, int y, int width, int height, bool raised) => Graphics.Fill3DRectangle(x + Left, y + Top, width, height, raised);
 
     public void FillOval(int x, int y, int width, int height) => Graphics.FillOval(x + Left, y + Top, width, height);
 
-    public void FillPolygon(JPolygon polygon) => FillPolygon(polygon, Left, Top);
+    public void FillPolygon(Polygon polygon) => FillPolygon(polygon, Left, Top);
 
-    internal void FillPolygon(JPolygon polygon, int x, int y)
+    internal void FillPolygon(Polygon polygon, int x, int y)
     {
         polygon.Translate(x, y);
         Graphics.FillPolygon(polygon);
@@ -132,7 +135,7 @@ public sealed class YahooGraphics
     public void FillRoundRectangle(int x, int y, int width, int height, int arcWidth, int arcHeight) =>
         Graphics.FillRoundRectangle(x + Left, y + Top, width, height, arcWidth, arcHeight);
 
-    /// <summary>Java <c>iu</c>: a line mirrored into all four corners of a w×h box (and transposed).</summary>
+    /// <summary>A line mirrored into all four corners of a w×h box (and transposed).</summary>
     public void MirrorCorners(int width, int height, int x1, int y1, int x2, int y2)
     {
         for (var i = 0; i < 2; i++)
@@ -149,7 +152,7 @@ public sealed class YahooGraphics
     }
 
     /// <summary>
-    /// Java <c>ou</c>: a line in a w×h box at (x, y), in one of four orientations (0 as is, 1 rotated, 2 mirrored
+    /// A line in a w×h box at (x, y), in one of four orientations (0 as is, 1 rotated, 2 mirrored
     /// both ways, 3 rotated the other way).
     /// </summary>
     public void MirrorLine(int x, int y, int x1, int y1, int x2, int y2, int width, int height, int orientation)
@@ -171,7 +174,7 @@ public sealed class YahooGraphics
         }
     }
 
-    /// <summary>Java <c>qu</c>: an octagon outline with corners cut by <paramref name="corner"/>.</summary>
+    /// <summary>An octagon outline with corners cut by <paramref name="corner"/>.</summary>
     public void DrawOctagon(int x, int y, int width, int height, int corner)
     {
         DrawLine(x + corner, y, x + width - corner - 1, y);
@@ -184,7 +187,7 @@ public sealed class YahooGraphics
         DrawLine(x, y + corner, x + corner, y);
     }
 
-    public void SetColor(JColor? color) => Graphics.SetColor(color);
+    public void SetColor(RgbColor? color) => Graphics.SetColor(color);
 
-    public void SetFont(JFont? font) => Graphics.SetFont(font);
+    public void SetFont(Font? font) => Graphics.SetFont(font);
 }

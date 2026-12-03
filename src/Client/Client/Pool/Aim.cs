@@ -1,69 +1,59 @@
 using System;
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.Aim</c>: the aimer's overlay: the guide lines (cue ball path, its deflection, the object ball's
+/// The aimer's overlay: the guide lines (cue ball path, its deflection, the object ball's
 /// path) and the ghost ball where the cue ball will touch, in one of the <c>Style…</c> looks.
 /// </summary>
 public class Aim : YahooComponent
 {
-    public const int StyleAuto = 0;
-    public const int StyleOutline = 1;
-    public const int StyleGreenOutline = 2;
-    public const int StyleRedOutline = 3;
-    public const int StyleGhostImage = 4;
 
-    /// <summary>Today's date for <see cref="StyleAuto"/> (Java <c>new Date()</c>); a hook for tests.</summary>
+    /// <summary>Today's date for <see cref="AimMarkerStyle.Auto"/>; a hook for tests.</summary>
     public static Func<DateTime> Now = () => DateTime.Now;
 
-    /// <summary>Java <c>a_e</c>: the guide lines' colour.</summary>
-    private readonly JColor _lineColor;
+    /// <summary>The guide lines' colour.</summary>
+    private readonly RgbColor _lineColor;
 
-    /// <summary>Java <c>a_h</c>.</summary>
-    private readonly JColor _green;
+    private readonly RgbColor _green;
 
-    /// <summary>Java <c>a_f</c>.</summary>
-    private readonly JImage? _ghostImage;
+    private readonly PixelImage? _ghostImage;
 
-    /// <summary>Java <c>a_g</c>: the ghost ball's diameter.</summary>
+    /// <summary>The ghost ball's diameter.</summary>
     private readonly int _ghostSize;
 
-    private int _markerStyle;
+    private AimMarkerStyle _markerStyle;
 
-    /// <summary>Java <c>table</c>.</summary>
     private readonly IPoolAreaHandler _table;
 
-    /// <summary>Java <c>line</c>.</summary>
     private readonly List<YLine> _lines;
 
-    /// <summary>Java <c>path</c>: the ghost ball positions.</summary>
+    /// <summary>The ghost ball positions.</summary>
     private readonly List<YPoint> _path;
 
-    /// <summary>Java <c>Aim(int, int, int, PoolAreaHandler)</c> (the third argument is ignored).</summary>
-    public Aim(int width, int height, int unused, IPoolAreaHandler table)
+    public Aim(int width, int height, IPoolAreaHandler table)
         : base(width, height)
     {
         _lines = [];
         _path = [];
 
-        _lineColor = new JColor(99, 142, 38);
-        _green = new JColor(0, 220, 0);
+        _lineColor = new RgbColor(99, 142, 38);
+        _green = new RgbColor(0, 220, 0);
 
         _ghostImage = YahooPoolImageList.LoadImages().GhostBall;
         _ghostSize = 20;
-        _markerStyle = StyleGhostImage;
+        _markerStyle = AimMarkerStyle.GhostImage;
 
         _table = table;
         SetTransparent(true);
         SetLocation(0, 0);
     }
 
-    /// <summary>Java <c>add</c>: three lines and a ghost ball.</summary>
+    /// <summary>Three lines and a ghost ball.</summary>
     public void Add(YLine line1, YLine line2, YLine line3, YPoint path)
     {
         _lines.Add(line1);
@@ -85,11 +75,19 @@ public class Aim : YahooComponent
     /// <summary>The ghost ball positions (for tests).</summary>
     public IReadOnlyList<YPoint> Path => _path;
 
-    public int GetMarkerStyle() => _markerStyle;
-
-    private int GetResolvedMarkerStyle()
+    public AimMarkerStyle MarkerStyle
     {
-        if (_markerStyle != StyleAuto)
+        get => _markerStyle;
+        set
+        {
+            _markerStyle = value;
+            Invalidate();
+        }
+    }
+
+    private AimMarkerStyle GetResolvedMarkerStyle()
+    {
+        if (_markerStyle != AimMarkerStyle.Auto)
         {
             return _markerStyle;
         }
@@ -104,24 +102,18 @@ public class Aim : YahooComponent
         // keeps the default outlined marker.
         if (month == 1 && day == 14 || month == 5 && day == 3 || month == 9 && day == 31 || month == 0 && day == 1)
         {
-            return StyleGhostImage;
+            return AimMarkerStyle.GhostImage;
         }
 
-        return StyleOutline;
+        return AimMarkerStyle.Outline;
     }
 
-    private JColor GetMarkerColor(int style) => style switch
+    private RgbColor GetMarkerColor(AimMarkerStyle style) => style switch
     {
-        StyleRedOutline => JColor.Red,
-        StyleGreenOutline => _green,
-        _ => JColor.White,
+        AimMarkerStyle.RedOutline => RgbColor.Red,
+        AimMarkerStyle.GreenOutline => _green,
+        _ => RgbColor.White,
     };
-
-    public void SetMarkerStyle(int style)
-    {
-        _markerStyle = style;
-        Invalidate();
-    }
 
     public override void Paint(YahooGraphics g)
     {
@@ -141,7 +133,7 @@ public class Aim : YahooComponent
                 var point = _path[i];
                 var style = GetResolvedMarkerStyle();
 
-                if (style == StyleGhostImage && _ghostImage is not null)
+                if (style == AimMarkerStyle.GhostImage && _ghostImage is not null)
                 {
                     g.DrawImage(_ghostImage, (int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
                 }
@@ -150,7 +142,7 @@ public class Aim : YahooComponent
                     g.SetColor(GetMarkerColor(style));
                     g.DrawOval((int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
 
-                    if (style == StyleGreenOutline)
+                    if (style == AimMarkerStyle.GreenOutline)
                     {
                         g.DrawOval((int)point.X - (_ghostSize - 2) / 2, (int)point.Y - (_ghostSize - 2) / 2, _ghostSize - 2, _ghostSize - 2);
                     }

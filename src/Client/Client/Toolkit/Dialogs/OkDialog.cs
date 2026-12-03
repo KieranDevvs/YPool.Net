@@ -1,28 +1,31 @@
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit.Dialogs;
 
-/// <summary><c>y.dialogs.OkDialog</c>: a message with an OK button (shown at once).</summary>
+/// <summary>A message with an OK button (shown at once).</summary>
 public class OkDialog : YahooDialog
 {
     private readonly YahooButton _ok;
 
     public OkDialog(YahooControl owner, string message, IStringLookup strings)
-        : base(owner, strings.LookupString(0x66500164))
+        : base(owner, strings.LookupString(TextId.AlertDialogTitle))
     {
         Add(new YahooLabel(message), 1, 1, 0, 0);
-        Add(_ok = new YahooButton(strings.LookupString(0x66500165)), 1, 1, 0, 1);
+        Add(_ok = new YahooButton(strings.LookupString(TextId.AlertDialogOk)), 1, 1, 0, 1);
         Show();
     }
 
-    public override bool OnActionEvent(JEvent e, object? arg)
+    public override bool OnActionEvent(ActionEvent e)
     {
+        var argument = e.Argument;
+
         if (e.Target == _ok)
         {
             Close();
             return true;
         }
 
-        return base.OnActionEvent(e, arg);
+        return base.OnActionEvent(e);
     }
 }

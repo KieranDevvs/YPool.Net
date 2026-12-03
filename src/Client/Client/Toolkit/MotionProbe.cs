@@ -24,8 +24,13 @@ public static class MotionProbe
 
     private static int _lastId = -1;
 
-    private static double _start = -1, _last, _maxGap;
-    private static int _frames, _still, _maxStep, _minStep = int.MaxValue;
+    private static double _start = -1;
+    private static double _last;
+    private static double _maxGap;
+    private static int _frames;
+    private static int _still;
+    private static int _maxStep;
+    private static int _minStep = int.MaxValue;
     private static double _sumStep;
     private static (int X, int Y)? _lastBall;
     private static double _idleSince = -1;

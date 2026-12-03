@@ -4,14 +4,13 @@ using System.Linq;
 using System.Text;
 using Xunit;
 using Xunit.Abstractions;
-using YPool.Common.Java;
-using YPool.Common.Protocol;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Tests;
 
 /// <summary>
-/// Replays the client side of the reference Java session (two players, an 8-ball game) into the C# server and
-/// compares what it sends each client with what the Java server sent, message by message.
+/// Replays the client side of the reference session recorded from the original (two players, an 8-ball game) into
+/// the C# server and compares what it sends each client with what the original server sent, message by message.
 /// </summary>
 public class CaptureReplayTests(ITestOutputHelper output)
 {
@@ -19,7 +18,7 @@ public class CaptureReplayTests(ITestOutputHelper output)
     {
         var database = new FakePersistence();
 
-        foreach (var frame in frames.Where(captured => captured.Direction == FrameDirection.ClientToServer && captured.Frame.Kind == FrameKind.Data))
+        foreach (var frame in frames.Where(captured => captured.Direction == FrameDirection.ClientToServer && captured.Frame.Kind == LegacyFrameKind.Data))
         {
             var reader = new JavaDataReader(frame.Frame.Payload);
 
@@ -29,14 +28,14 @@ public class CaptureReplayTests(ITestOutputHelper output)
             }
 
             reader.ReadByte();
-            var cookie = reader.ReadUtf();
+            var cookie = reader.ReadString();
 
             if (!cookie.StartsWith("id=", StringComparison.Ordinal))
             {
                 continue;
             }
 
-            var token = reader.ReadUtf();
+            var token = reader.ReadString();
             var name = cookie[3..];
 
             if (database.Accounts.TryGetValue(name, out var existing))
@@ -53,8 +52,8 @@ public class CaptureReplayTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// The Java reference session must replay identically. The <c>csharp_session_*</c> recordings were made with
-    /// the Java applet against the C# server (tools/applet-test): they guard against regressions.
+    /// The reference session recorded from the original must replay identically. The <c>csharp_session_*</c> recordings
+    /// were made with the original applet against the C# server, when it still spoke the original protocol: they guard against regressions.
     /// </summary>
     [Theory]
     [InlineData(Capture.ReferenceSession)]
@@ -73,10 +72,13 @@ public class CaptureReplayTests(ITestOutputHelper output)
 
         foreach (var connection in frames.Select(frame => frame.Connection).Distinct().Order())
         {
+            // Compared by meaning: the recording holds the legacy layout, the server now speaks the game protocol.
+            var legacy = new MessageText();
+            var current = new MessageText();
             var expected = frames
-                .Where(frame => frame.Connection == connection && frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == FrameKind.Data)
-                .Select(frame => frame.Frame.Payload.ToArray()).ToList();
-            var actual = replay.Sent[connection];
+                .Where(frame => frame.Connection == connection && frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == LegacyFrameKind.Data)
+                .SelectMany(frame => legacy.Legacy(frame.Frame.Payload)).ToList();
+            var actual = replay.Sent[connection].SelectMany(message => current.Current(message)).ToList();
             report.AppendLine($"connection {connection}: expected {expected.Count} messages, got {actual.Count}");
             var (differences, text) = Compare(expected, actual);
             mismatches += differences;
@@ -95,10 +97,10 @@ public class CaptureReplayTests(ITestOutputHelper output)
     /// </summary>
     internal const int ReorderWindow = 3;
 
-    internal static (int Count, string Text) Compare(List<byte[]> expected, List<byte[]> actual)
+    internal static (int Count, string Text) Compare(List<string> expected, List<string> actual)
     {
-        var expectedKeys = expected.Select(Key).ToArray();
-        var actualKeys = actual.Select(Key).ToArray();
+        var expectedKeys = expected.ToArray();
+        var actualKeys = actual.ToArray();
         var longestCommonSubsequence = new int[expectedKeys.Length + 1, actualKeys.Length + 1];
 
         for (var i = expectedKeys.Length - 1; i >= 0; i--)
@@ -111,7 +113,8 @@ public class CaptureReplayTests(ITestOutputHelper output)
 
         var added = new List<int>();
         var removed = new List<int>();
-        int x = 0, y = 0;
+        var x = 0;
+        var y = 0;
 
         while (x < expectedKeys.Length || y < actualKeys.Length)
         {
@@ -141,29 +144,21 @@ public class CaptureReplayTests(ITestOutputHelper output)
                 continue;
             }
 
-            report.AppendLine($"  ~ [{removedIndex}->{added[match]}] reordered {Capture.Describe(expected[removedIndex])}");
+            report.AppendLine($"  ~ [{removedIndex}->{added[match]}] reordered {expected[removedIndex]}");
             added.RemoveAt(match);
             removed.Remove(removedIndex);
         }
 
         foreach (var addedIndex in added)
         {
-            report.AppendLine($"  + [{addedIndex}] {Capture.Describe(actual[addedIndex])}");
+            report.AppendLine($"  + [{addedIndex}] {actual[addedIndex]}");
         }
 
         foreach (var removedIndex in removed)
         {
-            report.AppendLine($"  - [{removedIndex}] {Capture.Describe(expected[removedIndex])}");
+            report.AppendLine($"  - [{removedIndex}] {expected[removedIndex]}");
         }
 
         return (added.Count + removed.Count, report.ToString());
     }
-
-    internal static string Key(byte[] message) => Convert.ToHexStringLower(MessageMask.Apply(message));
-}
-
-/// <summary>Blanks the parts of a message that legitimately differ between runs (wall-clock times).</summary>
-file static class MessageMask
-{
-    public static byte[] Apply(byte[] message) => message;
 }

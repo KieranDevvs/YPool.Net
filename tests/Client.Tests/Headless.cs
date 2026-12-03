@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using SkiaSharp;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
 /// <summary>A toolkit container on a canvas surface with no window: for building scenes, sending events and painting.</summary>
-internal sealed class Headless : AwtComponent, IDisposable
+internal sealed class Headless : EventOwner, IDisposable
 {
     public Headless(RenderSettings? settings = null)
     {
@@ -23,18 +24,18 @@ internal sealed class Headless : AwtComponent, IDisposable
 
     public CanvasSurface Surface { get; }
 
-    public List<JEvent> Unhandled { get; } = [];
+    public List<UiEvent> Unhandled { get; } = [];
 
-    public override bool HandleEvent(JEvent e)
+    public override bool HandleEvent(UiEvent e)
     {
         Unhandled.Add(e);
         return base.HandleEvent(e);
     }
 
-    /// <summary>Realises the tree at its preferred size (Java: pack, addNotify, reshape).</summary>
+    /// <summary>Realises the tree at its preferred size (attach, measure, then lay out).</summary>
     public Headless Show()
     {
-        // AWT's pack realises the tree (addNotify) before asking for the preferred size.
+        // As in the original toolkit, packing realises (attaches) the tree before asking for the preferred size.
         Container.Attach();
         var (width, height) = Container.GetPreferredSize();
         Surface.SetSize(width, height);
@@ -43,8 +44,18 @@ internal sealed class Headless : AwtComponent, IDisposable
         return this;
     }
 
-    public void Send(int id, int x, int y, int key = 0, int modifiers = 0) =>
-        Container.DispatchEvent(new JEvent(Container, Environment.TickCount64, id, x, y, key, modifiers));
+    public void Send(MouseEventKind kind, int x, int y, ModifierKeys modifiers = ModifierKeys.None) =>
+        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y, modifiers));
+
+    /// <summary>A finger on a touch screen.</summary>
+    public void Touch(MouseEventKind kind, int x, int y, int clickCount = 1) =>
+        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y) { IsTouch = true, ClickCount = clickCount });
+
+    public void Send(KeyEventKind kind, KeyCode key, ModifierKeys modifiers = ModifierKeys.None) =>
+        Container.DispatchEvent(new KeyEvent(Container, Environment.TickCount64, kind, key, modifiers));
+
+    /// <summary>A character key.</summary>
+    public void Send(KeyEventKind kind, char character, ModifierKeys modifiers = ModifierKeys.None) => Send(kind, (KeyCode)character, modifiers);
 
     /// <summary>Runs timers for <paramref name="milliseconds"/> and paints.</summary>
     public SKBitmap Snapshot(long milliseconds = 30)

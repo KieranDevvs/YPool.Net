@@ -92,3 +92,157 @@ export function download(name, contentType, data) {
 export function reload() {
   location.reload();
 }
+
+// ---- small touch screens ----
+
+// The page fills the screen at every tap that finds it not filling it, while this is on (browsers only allow it in
+// answer to the user). Only leaving it from the menu turns it off: a phone drops full screen by itself at times.
+let wantFullscreen = false;
+
+export function isTouchScreen() {
+  return navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+}
+
+export function canFullscreen() {
+  return typeof document.documentElement.requestFullscreen === 'function'
+    && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+}
+
+export function isFullscreen() {
+  return document.fullscreenElement != null;
+}
+
+function requestFullscreen() {
+  return document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    // A table is wider than it's tall: turn the screen sideways where the browser allows it.
+    .then(() => screen.orientation?.lock?.('landscape'))
+    .catch(() => {});
+}
+
+// Called while answering a tap (the menu): fills the screen at once. Already filling it, the browser may still have
+// brought its bars back over the page (Android does, after the keyboard or a swipe from the edge): leaving and
+// entering again hides them.
+export function enterFullscreen() {
+  wantFullscreen = canFullscreen();
+
+  if (!wantFullscreen) {
+    return;
+  }
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().then(requestFullscreen, requestFullscreen);
+  } else {
+    requestFullscreen();
+  }
+}
+
+export function leaveFullscreen() {
+  wantFullscreen = false;
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+document.addEventListener('pointerup', () => {
+  if (wantFullscreen && !document.fullscreenElement) {
+    requestFullscreen();
+  }
+}, { capture: true });
+
+// ---- the on-screen keyboard ----
+
+// A text input of the page's own that the keyboard types into for the toolkit's text boxes: Avalonia's input only
+// takes whole characters, and a phone's keyboard composes words, corrects them and deletes through the input's
+// value instead. Its whole value goes back to the text box on every change.
+let keyboardInput = null;
+let keyboard = null;
+
+function input() {
+  if (keyboardInput) {
+    return keyboardInput;
+  }
+
+  const element = document.createElement('input');
+  element.className = 'ypool-keyboard';
+  // Not a form to fill: no autofill bar over the keyboard, no address or card suggestions, no capitals forced.
+  element.setAttribute('autocomplete', 'off');
+  element.setAttribute('autocorrect', 'off');
+  element.setAttribute('autocapitalize', 'off');
+  element.setAttribute('spellcheck', 'false');
+  element.setAttribute('enterkeyhint', 'send');
+  element.setAttribute('aria-hidden', 'true');
+  element.setAttribute('data-form-type', 'other');
+  element.name = `ypool-${Math.random().toString(36).slice(2)}`;
+
+  element.addEventListener('input', () => keyboard?.changed(element.value));
+  element.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      keyboard?.enter();
+    }
+  });
+  element.addEventListener('blur', () => {
+    const closing = keyboard;
+    keyboard = null;
+    shiftPage(0);
+    closing?.closed();
+  });
+
+  document.body.appendChild(element);
+  keyboardInput = element;
+
+  return element;
+}
+
+// The page is moved up while the keyboard covers the text box (the page keeps its size under the keyboard).
+function shiftPage(by) {
+  const page = document.getElementById('out');
+
+  if (page) {
+    page.style.transform = by > 0 ? `translateY(${-by}px)` : '';
+  }
+}
+
+function keepInSight() {
+  if (!keyboard || !window.visualViewport) {
+    return;
+  }
+
+  const visibleBottom = visualViewport.offsetTop + visualViewport.height;
+  const top = document.getElementById('out')?.getBoundingClientRect().top ?? 0;
+  const pageTop = top + (keyboard.shift ?? 0);
+  const boxBottom = pageTop + keyboard.bottom + 12;
+  const shift = Math.max(0, Math.min(boxBottom - visibleBottom, pageTop + keyboard.top - 8));
+  keyboard.shift = shift;
+  shiftPage(shift);
+}
+
+window.visualViewport?.addEventListener('resize', keepInSight);
+
+export function showKeyboard(text, password, top, bottom, changed, enter, closed) {
+  const element = input();
+  const previous = keyboard;
+  keyboard = { changed, enter, closed, top, bottom, shift: previous?.shift ?? 0 };
+  element.type = password ? 'password' : 'text';
+  element.value = text;
+
+  if (document.activeElement !== element) {
+    element.focus({ preventScroll: true });
+  }
+
+  element.setSelectionRange(text.length, text.length);
+  keepInSight();
+}
+
+export function setKeyboardText(text) {
+  if (keyboardInput) {
+    keyboardInput.value = text;
+  }
+}
+
+export function hideKeyboard() {
+  keyboard = null;
+  shiftPage(0);
+  keyboardInput?.blur();
+}

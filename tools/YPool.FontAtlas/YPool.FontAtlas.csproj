@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- FreeType, which the original's runtime drew text with: the atlas is its output, so the client needs none. -->
+    <PackageReference Include="FreeTypeSharp" Version="3.0.0" />
+  </ItemGroup>
+
+</Project>

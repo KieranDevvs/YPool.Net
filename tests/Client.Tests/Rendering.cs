@@ -2,21 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SkiaSharp;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Tests;
 
 /// <summary>Renders into a CPU bitmap with the drawing layer, and compares bitmaps.</summary>
 internal static class Rendering
 {
-    public static SKBitmap Render(int width, int height, Action<JGraphics> draw, RenderSettings? settings = null)
+    public static SKBitmap Render(int width, int height, Action<Graphics> draw, RenderSettings? settings = null)
     {
-        settings ??= RenderSettings.Exact;
-        int deviceWidth = (int)MathF.Round(width * settings.Scale), deviceHeight = (int)MathF.Round(height * settings.Scale);
+        settings ??= RenderSettings.Original;
+        var deviceWidth = (int)MathF.Round(width * settings.Scale);
+        var deviceHeight = (int)MathF.Round(height * settings.Scale);
         var bitmap = new SKBitmap(new SKImageInfo(deviceWidth, deviceHeight, SKColorType.Bgra8888, SKAlphaType.Premul));
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.White);
-        using var graphics = new JGraphics(canvas, settings, width, height);
+        using var graphics = new Graphics(canvas, settings, width, height);
         draw(graphics);
         canvas.Flush();
 
@@ -68,7 +69,8 @@ internal static class Rendering
     /// <summary>Writes expected | actual | difference side by side, for looking at failures.</summary>
     public static string SaveComparison(SKBitmap expected, SKBitmap actual, string name)
     {
-        int width = Math.Max(expected.Width, actual.Width), height = Math.Max(expected.Height, actual.Height);
+        var width = Math.Max(expected.Width, actual.Width);
+        var height = Math.Max(expected.Height, actual.Height);
         using var sheet = new SKBitmap(width * 3, height);
 
         using (var canvas = new SKCanvas(sheet))

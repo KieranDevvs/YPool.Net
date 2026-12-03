@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using System.Linq;
-using YPool.Client.Awt;
 using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
 /// A stand-in for the table window (the lead's PoolTableWindow): an <see cref="IPoolAreaHandler"/> and
-/// <see cref="IPoolHandler"/> that does for the drawing what Java <c>YahooPoolTable</c> does (the shooter's view:
+/// <see cref="IPoolHandler"/> that does for the drawing what the original pool table did (the shooter's view:
 /// my seat is always the one whose turn it is). The same class exists in tools/ui-reference/GalleryPool.java.
 /// Everything that reaches it from the drawing is recorded in <see cref="Log"/>.
 /// </summary>
@@ -26,14 +27,14 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
     public PoolTestTable(Dictionary<string, string> properties, bool small = false)
     {
         Small = small;
-        // The 9-ball rack shuffle uses Math.random: 0 keeps the rack unshuffled (Java: rackPos = initPos).
+        // The 9-ball rack shuffle uses the context's random source: 0 keeps the rack unshuffled (in its initial order).
         Pool = new PoolGame(new PoolContext(() => 0.0));
         var seats = properties.ContainsKey("training") || properties.ContainsKey("automat") ? 1 : 2;
         Pool.Initialize(properties, this, seats);
         Area = new PoolArea(this);
         Area.SetBackColor();
-        Area.PoolAimer.SetTableColor(new JColor(45, 109, 43));
-        Area.SetTableColor(new JColor(45, 109, 43));
+        Area.PoolAimer.SetTableColor(new RgbColor(45, 109, 43));
+        Area.SetTableColor(new RgbColor(45, 109, 43));
     }
 
     public PoolGame Pool { get; }
@@ -48,55 +49,56 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
     public bool EchoPlacement { get; set; } = true;
 
     // ---- IPoolAreaHandler ----
-    public bool CueActive() => Area?.CueSprite is not null && Area.CueSprite.IsAiming();
+    public bool CueActive() => Area?.CueSprite is not null && Area.CueSprite.IsAiming;
 
     public void ShowMessage(string s) => Log.Add($"Fd:{s}");
 
-    public bool GetPullHintPending() => _pullHint;
+    public bool PullHintPending
+    {
+        get => _pullHint;
+        set => _pullHint = value;
+    }
 
     public List<PoolBall> GetBallInPlayArea() => Pool.GetBallsInPlayArea();
 
-    public YRectangle? GetBounceArea() => Pool.GetProperty("OUT_OF_BOUNCE_AREA") as YRectangle;
+    public YRectangle? BounceArea => Pool.Context.Geometry.OutOfBounceArea;
 
-    public YIPoint? GetCenterPoint() => Pool.GetProperty("CENTER_POINT") as YIPoint;
+    public YIPoint? CenterPoint => Pool.Context.Geometry.CenterPoint;
 
-    public YRectangle? GetInArea() => Pool.GetProperty("IN_AREA") as YRectangle;
+    public FixedRectangle? InArea => Pool.Context.Geometry.InArea;
 
-    public int GetLinearFriction() => Pool.GetIntProperty("linearFriction");
+    public Fixed LinearFriction => Pool.Context.Geometry.LinearFriction;
 
-    public int GetMySitIndex() => Pool.Turn;
+    public int MySitIndex => Pool.Turn;
 
-    public Obstacle[]? GetObstacles() => Pool.GetProperty("OBSTACLES") as Obstacle[];
+    public Obstacle[]? Obstacles => Pool.Context.Geometry.Obstacles;
 
-    public YRectangle? GetPlayArea() => Pool.GetProperty("PLAY_AREA_BALLS") as YRectangle;
+    public FixedRectangle? PlayArea => Pool.Context.Geometry.PlayAreaBalls;
 
-    public YRectangle? GetPocketArea() => Pool.GetProperty("OUT_OF_POCKET_AREA") as YRectangle;
+    public YRectangle? PocketArea => Pool.Context.Geometry.OutOfPocketArea;
 
     public PoolGame GetPool() => Pool;
 
-    public object? GetProperty(string name) => Pool.GetProperty(name);
 
-    public int GetRotationFriction() => Pool.GetIntProperty("rotationFriction");
+    public Fixed RotationFriction => Pool.Context.Geometry.RotationFriction;
 
-    public int GetSideRotationFriction() => Pool.GetIntProperty("sideRotationFriction");
+    public Fixed SideRotationFriction => Pool.Context.Geometry.SideRotationFriction;
 
-    public int GetSitCount() => !Pool.Training ? 2 : 1;
+    public int SitCount => !Pool.Training ? 2 : 1;
 
-    public Pocket[]? GetSlots() => Pool.GetProperty("SLOTS") as Pocket[];
+    public Pocket[]? Slots => Pool.Context.Geometry.Pockets;
 
-    public bool HaveInitialTimePerMove() => Pool.GetIntProperty("INIT_TIME_PER_MOVE") > 0;
+    public bool HaveInitialTimePerMove() => Pool.InitialTimePerMove > 0;
 
     public void ShowTurnHint() => Log.Add("Hd");
 
-    public bool IsMyTurn() => Pool.IsSameTurn(GetMySitIndex());
+    public bool IsMyTurn() => Pool.IsSameTurn(MySitIndex);
 
     public bool IsSmallWindows() => Small;
 
-    public string LookupString(int id) => Strings.LookupString(id);
+    public string LookupString(TextId id) => Strings.LookupString(id);
 
     public void Reset() => Log.Add("reset");
-
-    public void SetPullHintPending(bool value) => _pullHint = value;
 
     public void SetSlot(int slot) => Log.Add($"setSlot:{slot}");
 
@@ -108,7 +110,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         return new YahooControl(SitWidth, SitHeight);
     }
 
-    public void UpdatePlacedBall(int index, int x, int y)
+    public void UpdatePlacedBall(int index, Fixed x, Fixed y)
     {
         Log.Add($"updatePB:{index},{x},{y}");
 
@@ -118,7 +120,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    // ---- IPoolHandler (what YahooPoolTable does with the area) ----
+    // ---- IPoolHandler (what the original pool table did with the area) ----
     public override void HandleStart()
     {
         Area.ActivateBalls();
@@ -134,25 +136,25 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
 
         Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.GetType0());
+        Area.ShowGroups(Pool.Group0);
         int targetBall;
 
         if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
         {
-            Area.ShowGroups(-1);
+            Area.ShowGroups(BallGroup.None);
             Area.ShowTargetBall(Pool.Turn, targetBall);
         }
     }
 
-    public override void OnGroupsAssigned(int type0) => Area.ShowGroups(type0);
+    public override void OnGroupsAssigned(BallGroup type0) => Area.ShowGroups(type0);
 
-    public override void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin)
+    public override void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
     {
         var rollVector = new YVector();
 
         if (roll is not null)
         {
-            rollVector.SetCoordinates(PoolMath.FixedToFloat(roll.X), PoolMath.FixedToFloat(roll.Y));
+            rollVector.SetCoordinates(roll.X.ToFloat(), roll.Y.ToFloat());
         }
         else
         {
@@ -172,7 +174,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         Area.ShowCue();
         Area.Activate();
         Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.GetType0());
+        Area.ShowGroups(Pool.Group0);
 
         if (Pool.Rules.IsNineBall)
         {
@@ -183,7 +185,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
         if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
         {
-            Area.ShowGroups(-1);
+            Area.ShowGroups(BallGroup.None);
             Area.ShowTargetBall(Pool.Turn, targetBall);
         }
 
@@ -219,7 +221,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
         if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
         {
-            Area.ShowGroups(-1);
+            Area.ShowGroups(BallGroup.None);
             Area.ShowTargetBall(turn, targetBall);
         }
 
@@ -234,7 +236,7 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
 
         if (!Pool.Training)
         {
-            var timePerMove = Pool.GetIntProperty("INIT_TIME_PER_MOVE");
+            var timePerMove = Pool.InitialTimePerMove;
 
             if (timePerMove > 0)
             {
@@ -248,7 +250,10 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    /// <summary>Java <c>Jd</c> (restoreMyTurnView without a snapshot).</summary>
+    /// <summary>
+    /// Our turn: selects the cue ball and, while the game runs, shows the cue aimed at the target ball (the my-turn
+    /// view, restored without a snapshot).
+    /// </summary>
     private void MyTurn()
     {
         Area.SelectCueBall();
@@ -271,18 +276,17 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         ShowTurnHint();
     }
 
-    /// <summary>Java <c>Id</c>.</summary>
     private void NotMyTurn()
     {
         Area.Deactivate();
 
-        if (!Pool.Running || Pool.CurrentState != 0)
+        if (!Pool.Running || Pool.Phase != GamePhase.Aiming)
         {
             Area.HideCue();
         }
     }
 
-    /// <summary>The highlight offsets the Java gallery fixes (BallSprite's Math.random start).</summary>
+    /// <summary>The highlight offsets the recording gallery fixes (BallSprite starts them at random).</summary>
     public static readonly float[][] Rolls = Enumerable.Range(0, 16).Select(index => new[] { (index % 5 - 2) * 2.5F, (index % 3 - 1) * 3.5F }).ToArray();
 
     public void FixRolls()
@@ -295,7 +299,6 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    /// <summary>Java <c>pool.setup(); pool.setRunning(true)</c>.</summary>
     public void Start()
     {
         Pool.Setup();

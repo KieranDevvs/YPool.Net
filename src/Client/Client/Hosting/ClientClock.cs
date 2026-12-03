@@ -7,7 +7,7 @@ using YPool.Client.Toolkit;
 namespace YPool.Client.Hosting;
 
 /// <summary>
-/// The client's clock (Java ran a timer thread per applet; here everything runs on the UI thread). It runs on the
+/// The client's clock (the original ran a timer thread per applet; here everything runs on the UI thread). It runs on the
 /// display's frames: each frame calls the registered ticks with <see cref="ClientTime.NowMilliseconds"/> (they run whatever is
 /// due: network, the 15 ms engine steps, toolkit timers), then <see cref="FrameClock.RaiseFrame"/> (motion
 /// smoothing, then repaints flushed into this frame). When the display's frames stop coming (all windows

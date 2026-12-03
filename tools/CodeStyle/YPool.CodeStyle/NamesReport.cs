@@ -94,7 +94,7 @@ public static class NamesReport
             .Count();
     }
 
-    /// <summary>A name from the declaration's type: <c>PoolBall b</c> → <c>ball</c>, <c>JGraphics g</c> → <c>graphics</c>.</summary>
+    /// <summary>A name from the declaration's type: <c>PoolBall b</c> → <c>ball</c>, <c>Graphics g</c> → <c>graphics</c>.</summary>
     private static string? FromType(ISymbol? symbol)
     {
         var type = symbol switch

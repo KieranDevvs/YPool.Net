@@ -1,10 +1,11 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooContainer</c>: the root of a window's component tree. Dispatches the canvas's events to
+/// The root of a window's component tree. Dispatches the canvas's events to
 /// components (mouse to the component under the pointer, or the one pressed; keys to the focused one), tracks the
 /// area to repaint, and schedules repaints on a timer whose interval adapts to how long painting takes.
 /// </summary>
@@ -16,46 +17,44 @@ public class YahooContainer : YahooControl, ITimerHandler
     private int _dirtyTop = -1;
     private int _dirtyBottom = -1;
 
-    /// <summary>Java <c>yc_a</c>: target share (%) of time spent painting.</summary>
+    /// <summary>Target share (%) of time spent painting.</summary>
     public int PaintBudgetPercent = 50;
 
-    /// <summary>Java <c>e</c>: the component the mouse was pressed on (gets drags and the release).</summary>
+    /// <summary>The component the mouse was pressed on (gets drags and the release).</summary>
     public YahooComponent? PressedComponent;
 
-    /// <summary>Java <c>yc_f</c>: the component with the keyboard focus.</summary>
+    /// <summary>The component with the keyboard focus.</summary>
     public YahooComponent? FocusedComponent;
 
-    /// <summary>Java <c>yc_g</c>: the canvas has the focus.</summary>
+    /// <summary>The canvas has the focus.</summary>
     public bool HasFocus;
 
-    /// <summary>Java <c>h</c>: the focused component loses the focus when another component is clicked.</summary>
+    /// <summary>The focused component loses the focus when another component is clicked.</summary>
     public bool FocusLostOnClickElsewhere;
 
-    /// <summary>Java <c>j</c>.</summary>
     public bool Closed;
 
-    /// <summary>Java <c>invalidateOn</c>.</summary>
     public bool RepaintPending;
 
-    /// <summary>Java <c>yc_n</c>: when the canvas isn't focused, don't paint changes (show the last frame).</summary>
+    /// <summary>When the canvas isn't focused, don't paint changes (show the last frame).</summary>
     public bool PaintOnlyWhenFocused;
 
-    /// <summary>Java <c>yc_t</c>: repaint even though nothing is dirty (to run queued work).</summary>
+    /// <summary>Repaint even though nothing is dirty (to run queued work).</summary>
     public bool ForceRepaint;
 
-    /// <summary>Java <c>yc_u</c> / <c>yc_v</c> / <c>yc_w</c>: the component under the pointer, and where.</summary>
+    /// <summary>The component under the pointer, and where.</summary>
     public YahooComponent? HoverComponent;
     public int HoverX;
     public int HoverY;
 
     public YahooContainer(IEventOwner owner, Processor processor)
     {
-        BackColor = JColor.LightGray;
-        ForeColor = JColor.Black;
-        FaceColor = JColor.LightGray;
-        ShadowColor = JColor.DarkGray;
-        LightColor = JColor.White;
-        DarkColor = JColor.Black;
+        BackColor = RgbColor.LightGray;
+        ForeColor = RgbColor.Black;
+        FaceColor = RgbColor.LightGray;
+        ShadowColor = RgbColor.DarkGray;
+        LightColor = RgbColor.White;
+        DarkColor = RgbColor.Black;
         Owner = owner;
         Processor = processor;
         Timer = processor.Timers.Add(this);
@@ -70,7 +69,7 @@ public class YahooContainer : YahooControl, ITimerHandler
 
     public TimerEntry? Timer { get; private set; }
 
-    /// <summary>Java <c>Bb</c>: make sure a repaint (and so the queued work) happens soon.</summary>
+    /// <summary>Make sure a repaint (and so the queued work) happens soon.</summary>
     public void WakeUp()
     {
         if (_dirtyLeft == -1)
@@ -83,7 +82,7 @@ public class YahooContainer : YahooControl, ITimerHandler
 
     public override YahooControl GetContainer() => this;
 
-    /// <summary>Java <c>getDimension</c>: the preferred size of the window's canvas.</summary>
+    /// <summary>The preferred size of the window's canvas.</summary>
     public (int Width, int Height) GetPreferredSize() => (GetPreferredWidth(), GetPreferredHeight());
 
     public void HandleTimer(long elapsedMs)
@@ -95,7 +94,6 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>jb</c>.</summary>
     internal void ScheduleRepaint()
     {
         RepaintPending = true;
@@ -106,7 +104,7 @@ public class YahooContainer : YahooControl, ITimerHandler
             return;
         }
 
-        // Java: the next repaint waits long enough that painting takes at most PaintBudgetPercent of the time. A
+        // As in the original, the next repaint waits long enough that painting takes at most PaintBudgetPercent of the time. A
         // host that repaints on display frames turns this off (the display paces repaints, and a slow paint
         // shouldn't halve the frame rate).
         var average = AdaptiveRepaint ? _paintTimes.Average : 0;
@@ -114,7 +112,7 @@ public class YahooContainer : YahooControl, ITimerHandler
     }
 
     /// <summary>
-    /// Java's adaptive repaint interval (on by default, as in the applet). The desktop host turns it off and calls
+    /// The adaptive repaint interval (on by default, as in the original applet). The desktop host turns it off and calls
     /// <see cref="FlushPendingRepaint"/> once per display frame.
     /// </summary>
     public static bool AdaptiveRepaint { get; set; } = true;
@@ -132,74 +130,78 @@ public class YahooContainer : YahooControl, ITimerHandler
     /// <summary>Records how long a paint took (drives the repaint interval).</summary>
     public void RecordPaintTime(int milliseconds) => _paintTimes.Add(milliseconds);
 
-    /// <summary>Java <c>mb</c>: dispatches an event from the canvas.</summary>
-    public void DispatchEvent(JEvent uiEvent)
+    /// <summary>
+    /// Routes an event from the canvas (in container coordinates) to its component: a press to the component under the
+    /// pointer, which then gets the drags and the release; a move to the component under the pointer, with an exit
+    /// for the one it left and an enter for the new one; keys to the focused component; and the window's own focus
+    /// changes to the focused component. The event is given in that component's coordinates. Anything without a
+    /// component goes to the container itself (and so to the window).
+    /// </summary>
+    public void DispatchEvent(UiEvent uiEvent)
     {
         YahooComponent? target = null;
         var focused = FocusedComponent;
 
-        switch (uiEvent.Id)
+        switch (uiEvent)
         {
-            case JEvent.MouseDown:
-                target = PressedComponent = ComponentAt(uiEvent.X, uiEvent.Y);
+            case MouseEvent { Kind: MouseEventKind.Down } mouse:
+                target = PressedComponent = ComponentAt(mouse.X, mouse.Y);
 
                 if (FocusLostOnClickElsewhere && focused is not null && focused != target)
                 {
-                    focused.DoEvent(new JEvent(focused, JEvent.LostFocus, null));
+                    focused.DoEvent(new FocusEvent(focused, gained: false));
                     FocusedComponent = null;
                 }
 
                 break;
-            case JEvent.MouseMove:
-                target = ComponentAt(uiEvent.X, uiEvent.Y);
+            case MouseEvent { Kind: MouseEventKind.Move } mouse:
+                target = ComponentAt(mouse.X, mouse.Y);
 
                 if (HoverComponent != target)
                 {
                     if (HoverComponent is not null)
                     {
-                        var exit = new JEvent(HoverComponent, uiEvent.When, JEvent.MouseExit, HoverX, HoverY, uiEvent.Key, uiEvent.Modifiers);
-                        exit.X -= HoverComponent.GetWorldLeft(this);
-                        exit.Y -= HoverComponent.GetWorldTop(this);
+                        // Where the pointer was last over it.
+                        var exit = new MouseEvent(HoverComponent, mouse.Timestamp, MouseEventKind.Exit, HoverX, HoverY, mouse.Modifiers);
+                        exit.Offset(-HoverComponent.GetWorldLeft(this), -HoverComponent.GetWorldTop(this));
                         HoverComponent.DoEvent(exit);
                     }
 
-                    var enter = new JEvent(target, uiEvent.When, JEvent.MouseEnter, uiEvent.X, uiEvent.Y, uiEvent.Key, uiEvent.Modifiers);
-                    enter.X -= target.GetWorldLeft(this);
-                    enter.Y -= target.GetWorldTop(this);
+                    var enter = new MouseEvent(target, mouse.Timestamp, MouseEventKind.Enter, mouse.X, mouse.Y, mouse.Modifiers);
+                    enter.Offset(-target.GetWorldLeft(this), -target.GetWorldTop(this));
                     target.DoEvent(enter);
                     HoverComponent = target;
-                    HoverX = uiEvent.X;
-                    HoverY = uiEvent.Y;
+                    HoverX = mouse.X;
+                    HoverY = mouse.Y;
                 }
 
                 break;
-            case JEvent.MouseExit:
+            case MouseEvent { Kind: MouseEventKind.Exit }:
                 target = HoverComponent;
                 HoverComponent = null;
                 break;
-            case JEvent.MouseEnter:
-                target = ComponentAt(uiEvent.X, uiEvent.Y);
+            case MouseEvent { Kind: MouseEventKind.Enter } mouse:
+                target = ComponentAt(mouse.X, mouse.Y);
                 HoverComponent = target;
-                HoverX = uiEvent.X;
-                HoverY = uiEvent.Y;
+                HoverX = mouse.X;
+                HoverY = mouse.Y;
                 break;
-            case JEvent.MouseDrag:
+            case MouseEvent { Kind: MouseEventKind.Drag } mouse:
                 if (DragImage is not null)
                 {
-                    uiEvent.X += DragOffsetX;
-                    uiEvent.Y += DragOffsetY;
-                    uiEvent.Argument = DragImage;
-                    DragImage.SetLocation(uiEvent.X, uiEvent.Y);
+                    mouse.Offset(DragOffsetX, DragOffsetY);
+                    mouse.DraggedImage = DragImage;
+                    DragImage.SetLocation(mouse.X, mouse.Y);
                     RequestUpdate();
                 }
 
                 target = PressedComponent;
                 break;
-            case JEvent.MouseUp:
+            case MouseEvent { Kind: MouseEventKind.Up }:
                 target = PressedComponent;
                 PressedComponent = null;
                 break;
-            case JEvent.LostFocus:
+            case FocusEvent { Gained: false }:
                 if (HasFocus)
                 {
                     HasFocus = false;
@@ -211,7 +213,7 @@ public class YahooContainer : YahooControl, ITimerHandler
                 }
 
                 break;
-            case JEvent.GotFocus:
+            case FocusEvent { Gained: true }:
                 if (!HasFocus)
                 {
                     HasFocus = true;
@@ -229,18 +231,14 @@ public class YahooContainer : YahooControl, ITimerHandler
 
                 Processor.Container = this;
                 break;
-            case JEvent.KeyPress:
-            case JEvent.KeyRelease:
-            case JEvent.KeyAction:
-            case JEvent.KeyActionRelease:
+            case KeyEvent:
                 target = FocusedComponent;
                 break;
         }
 
         if (target is not null)
         {
-            uiEvent.X -= target.GetWorldLeft(this);
-            uiEvent.Y -= target.GetWorldTop(this);
+            uiEvent.Offset(-target.GetWorldLeft(this), -target.GetWorldTop(this));
             uiEvent.Target = target;
             target.DoEvent(uiEvent);
         }
@@ -250,7 +248,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>nb</c>: the window closed.</summary>
+    /// <summary>The window closed.</summary>
     public void Close()
     {
         Closed = true;
@@ -296,7 +294,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    /// <summary>Java <c>ob</c>: asks the canvas to repaint the dirty area.</summary>
+    /// <summary>Asks the canvas to repaint the dirty area.</summary>
     internal void FlushRepaint()
     {
         if (Closed)
@@ -312,7 +310,10 @@ public class YahooContainer : YahooControl, ITimerHandler
             }
             else
             {
-                int left = _dirtyLeft, right = _dirtyRight, top = _dirtyTop, bottom = _dirtyBottom;
+                var left = _dirtyLeft;
+                var right = _dirtyRight;
+                var top = _dirtyTop;
+                var bottom = _dirtyBottom;
                 _dirtyLeft = _dirtyTop = _dirtyRight = _dirtyBottom = -1;
                 Host?.Repaint(left, top, right - left + 1, bottom - top + 1);
             }
@@ -323,11 +324,11 @@ public class YahooContainer : YahooControl, ITimerHandler
         }
     }
 
-    public override bool ProcessEvent(JEvent e)
+    public override bool ProcessEvent(UiEvent uiEvent)
     {
-        if (!base.ProcessEvent(e))
+        if (!base.ProcessEvent(uiEvent))
         {
-            Owner.HandleEvent(e);
+            Owner.HandleEvent(uiEvent);
         }
 
         return true;
@@ -339,7 +340,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         Host?.InvalidateLayout();
     }
 
-    /// <summary>Java <c>setGraphics</c>: the incremental paint of everything dirty, onto the persistent buffer.</summary>
+    /// <summary>The incremental paint of everything dirty, onto the persistent buffer.</summary>
     public void PaintAll(YahooGraphics graphics)
     {
         graphics.Left = 0;
@@ -347,7 +348,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         Paint(graphics);
     }
 
-    /// <summary>Java <c>tb</c>: the overlay pass for the area (left, top)–(right, bottom).</summary>
+    /// <summary>The overlay pass for the area (left, top)–(right, bottom).</summary>
     public void PaintOverlayArea(YahooGraphics graphics, int left, int top, int right, int bottom)
     {
         graphics.Left = -left;
@@ -376,12 +377,12 @@ public class YahooContainer : YahooControl, ITimerHandler
 
         if (HasFocus && previous != FocusedComponent)
         {
-            previous?.DoEvent(new JEvent(previous, JEvent.LostFocus, null));
-            FocusedComponent.DoEvent(new JEvent(FocusedComponent, JEvent.GotFocus, null));
+            previous?.DoEvent(new FocusEvent(previous, gained: false));
+            FocusedComponent.DoEvent(new FocusEvent(FocusedComponent, gained: true));
         }
     }
 
-    /// <summary>Java <c>yb</c>: the canvas was resized.</summary>
+    /// <summary>The canvas was resized.</summary>
     public void Resize(int width, int height)
     {
         Width = width;
@@ -389,7 +390,7 @@ public class YahooContainer : YahooControl, ITimerHandler
         Layout();
     }
 
-    /// <summary>Java <c>_cls67</c>: a running average of the last N values.</summary>
+    /// <summary>A running average of the last N values.</summary>
     private sealed class RunningAverage(int size)
     {
         private readonly int[] _values = new int[size];

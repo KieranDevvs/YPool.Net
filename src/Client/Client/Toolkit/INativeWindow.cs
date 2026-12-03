@@ -15,7 +15,7 @@ public interface INativeWindow
 
     void ToFront();
 
-    /// <summary>The canvas's logical size changed (Java <c>pack</c> / <c>setSize</c>).</summary>
+    /// <summary>The canvas's logical size changed.</summary>
     void SetCanvasSize(int width, int height);
 
     void SetLocation(int x, int y);

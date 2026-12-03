@@ -1,45 +1,47 @@
 using System;
+using YPool.Common.Numerics;
+
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Port of <c>common.po.YIVector</c>: a mutable 16.16 fixed-point vector with a lazily computed
-/// cos/sin/length cache guarded by two dirty flags.
+/// A mutable fixed-point vector with a lazily computed cos/sin/length cache guarded by two dirty flags.
 /// <para><b>The cache is part of the physics state.</b> Several operations deliberately leave it stale
 /// (for example <see cref="Normalize"/> keeps the old angle cache, <see cref="Rotate"/> does not mark the
 /// length dirty and <see cref="Negate2"/> keeps the length), and later steps read those stale values.
-/// The golden traces check the cache after every tick, so it must stay exactly as in Java.</para>
+/// The golden traces check the cache after every tick, so it must stay exactly as it is.</para>
 /// </summary>
-public class YIVector
+[SnapshotState(Kind = 0)]
+public partial class YIVector
 {
-    public int X;
-    public int Y;
+    public Fixed X;
+    public Fixed Y;
 
-    // Java: protected int cos, sin, e; private boolean angleChanged, absChanged.
-    protected int CachedCos;
-    protected int CachedSin;
-    protected int CachedAbs;
+    protected Fixed CachedCos;
+    protected Fixed CachedSin;
+    protected Fixed CachedAbs;
     private bool _angleChanged;
     private bool _absChanged;
 
-    public YIVector() : this(0, 0)
+    public YIVector() : this(Fixed.Zero, Fixed.Zero)
     {
     }
 
-    public YIVector(float x, float y) : this(PoolMath.FloatToFixed(x), PoolMath.FloatToFixed(y))
-    {
-    }
+    /// <summary>
+    /// From pixels as floats. A factory, not a constructor: an int would convert to float silently and be scaled.
+    /// </summary>
+    public static YIVector FromFloats(float x, float y) => new(Fixed.FromFloat(x), Fixed.FromFloat(y));
 
-    public YIVector(int x, int y) => Set(x, y);
+    public YIVector(Fixed x, Fixed y) => Set(x, y);
 
     /// <summary>Vector from <paramref name="from"/> to <paramref name="to"/>.</summary>
     public YIVector(YIPoint from, YIPoint to) => Set(to.X - from.X, to.Y - from.Y);
 
-    /// <summary>Exposes the hidden cache for golden-trace comparison (cos, sin, length, flags bit0=angle, bit1=abs).</summary>
+    /// <summary>The hidden cache, raw, for the golden-trace comparison (cos, sin, length, flags bit0=angle, bit1=abs).</summary>
     public (int Cos, int Sin, int Abs, int Flags) CacheState =>
-        (CachedCos, CachedSin, CachedAbs, (_angleChanged ? 1 : 0) | (_absChanged ? 2 : 0));
+        (CachedCos.Raw, CachedSin.Raw, CachedAbs.Raw, (_angleChanged ? 1 : 0) | (_absChanged ? 2 : 0));
 
     /// <summary>Cached length.</summary>
-    public int Abs()
+    public Fixed Abs()
     {
         if (_absChanged)
         {
@@ -50,31 +52,31 @@ public class YIVector
         return CachedAbs;
     }
 
-    protected int ComputeAbs() => (int)PoolMath64.Sqrt(PoolMath64.Multiply(X, X) + PoolMath64.Multiply(Y, Y));
+    protected Fixed ComputeAbs() => (Fixed)((Fixed64)X * X + (Fixed64)Y * Y).Sqrt();
 
-    /// <summary>Java <c>absMul</c>: scale by a factor, or normalise if the result would drop below unit length.</summary>
-    public void AbsoluteMultiply(int factor)
+    /// <summary>Scales by <paramref name="factor"/>, or normalises if the result would drop below unit length.</summary>
+    public void AbsoluteMultiply(Fixed factor)
     {
-        if (Abs() == 0 || factor < PoolMath.Divide(PoolMath.One, Abs()))
+        if (Abs() == Fixed.Zero || factor < Fixed.One / Abs())
         {
             Normalize();
         }
         else
         {
-            X = PoolMath.Multiply(X, factor);
-            Y = PoolMath.Multiply(Y, factor);
+            X *= factor;
+            Y *= factor;
         }
 
         _angleChanged = true;
         _absChanged = true;
     }
 
-    /// <summary>Java <c>add(int)</c>: lengthen along the (cached) direction. Overridden by <see cref="Vel"/>.</summary>
-    public virtual void Add(int amount)
+    /// <summary>Lengthens along the (cached) direction. Overridden by <see cref="Vel"/>.</summary>
+    public virtual void Add(Fixed amount)
     {
         ComputeCosSin();
-        X += PoolMath.Multiply(CachedCos, amount);
-        Y += PoolMath.Multiply(CachedSin, amount);
+        X += CachedCos * amount;
+        Y += CachedSin * amount;
         _angleChanged = true;
         _absChanged = true;
     }
@@ -88,15 +90,15 @@ public class YIVector
     }
 
     /// <summary>Signed angle from this vector to <paramref name="other"/>, wrapped to (-π, π].</summary>
-    public int AngleFrom(YIVector other)
+    public Fixed AngleFrom(YIVector other)
     {
         var ownAngle = PoolMath.Arctan(Y, X);
         var otherAngle = PoolMath.Arctan(other.Y, other.X);
         var difference = otherAngle - ownAngle;
 
-        if (Java.JavaMath.Abs(difference) > PoolMath.Pi)
+        if (difference.Abs() > Fixed.Pi)
         {
-            difference = difference > 0 ? -(PoolMath.Pi * 2 - difference) : PoolMath.Pi * 2 - Java.JavaMath.Abs(difference);
+            difference = difference > Fixed.Zero ? -(Fixed.Pi * 2 - difference) : Fixed.Pi * 2 - difference.Abs();
         }
 
         return difference;
@@ -108,38 +110,36 @@ public class YIVector
         {
             var length = Abs();
 
-            if (length == 0)
+            if (length == Fixed.Zero)
             {
-                CachedCos = 0;
-                CachedSin = 0;
+                CachedCos = Fixed.Zero;
+                CachedSin = Fixed.Zero;
             }
             else
             {
-                CachedCos = PoolMath.Divide(X, length);
-                CachedSin = PoolMath.Divide(Y, length);
+                CachedCos = X / length;
+                CachedSin = Y / length;
             }
 
             _angleChanged = false;
         }
     }
 
-    /// <summary>Java <c>Ef</c>: equal after dropping the low 8 bits of each component.</summary>
-    public bool EqualsCoarse(YIVector vector) =>
-        PoolMath.Truncate8(X) == PoolMath.Truncate8(vector.X) && PoolMath.Truncate8(Y) == PoolMath.Truncate8(vector.Y);
+    /// <summary>Equal after dropping the low 8 bits of each component.</summary>
+    public bool EqualsCoarse(YIVector vector) => X.Truncate8() == vector.X.Truncate8() && Y.Truncate8() == vector.Y.Truncate8();
 
-    /// <summary>Java <c>je</c>.</summary>
     public virtual YIVector Copy() => new(X, Y);
 
-    public void Multiply(int factor)
+    public void Multiply(Fixed factor)
     {
-        X = PoolMath.Multiply(X, factor);
-        Y = PoolMath.Multiply(Y, factor);
+        X *= factor;
+        Y *= factor;
         _angleChanged = true;
         _absChanged = true;
     }
 
-    /// <summary>Java <c>mul(YIVector)</c>: dot product as a long.</summary>
-    public long Dot(YIVector vector) => PoolMath64.Multiply(X, vector.X) + PoolMath64.Multiply(Y, vector.Y);
+    /// <summary>The dot product, in 64 bits.</summary>
+    public Fixed64 Dot(YIVector vector) => (Fixed64)X * vector.X + (Fixed64)Y * vector.Y;
 
     public void Negate()
     {
@@ -149,7 +149,7 @@ public class YIVector
         _absChanged = true;
     }
 
-    /// <summary>Java <c>neg2</c>: negate without marking the (unchanged) length dirty.</summary>
+    /// <summary>Negates without marking the (unchanged) length dirty.</summary>
     public void Negate2()
     {
         X = -X;
@@ -157,55 +157,64 @@ public class YIVector
         _angleChanged = true;
     }
 
-    /// <summary>Java <c>Nf</c>: directions are (nearly) opposite.</summary>
+    /// <summary>The directions are (nearly) opposite.</summary>
     public bool IsOpposite(YIVector vector)
     {
         ComputeCosSin();
         vector.ComputeCosSin();
-        long dot = PoolMath.Multiply(CachedCos, vector.CachedCos) + PoolMath.Multiply(CachedSin, vector.CachedSin);
+        // The products are added in 32 bits, then compared in 64.
+        Fixed64 dot = CachedCos * vector.CachedCos + CachedSin * vector.CachedSin;
 
-        return Java.JavaMath.Abs(PoolMath.One + dot) < 1000L;
+        return WrappingMath.Abs((Fixed64.One + dot).Raw) < 1000L;
     }
 
-    public bool IsNonZero() => X != 0 || Y != 0;
+    public bool IsNonZero => X != Fixed.Zero || Y != Fixed.Zero;
 
-    public long Norm() => PoolMath64.Multiply(X, X) + PoolMath64.Multiply(Y, Y);
+    /// <summary>
+    /// <see cref="Abs"/> would return zero without computing anything: the length is cached, and it is zero. (The
+    /// cached length is what counts: a stale one can be non-zero for a zero vector.)
+    /// </summary>
+    internal bool HasCachedZeroLength => !_absChanged && CachedAbs == Fixed.Zero;
 
-    /// <summary>Java <c>Of</c>: directions are (nearly) the same.</summary>
+    /// <summary>The squared length, in 64 bits.</summary>
+    public Fixed64 Norm() => (Fixed64)X * X + (Fixed64)Y * Y;
+
+    /// <summary>The directions are (nearly) the same.</summary>
     public bool IsSameDirection(YIVector vector)
     {
         ComputeCosSin();
         vector.ComputeCosSin();
-        long dot = PoolMath.Multiply(CachedCos, vector.CachedCos) + PoolMath.Multiply(CachedSin, vector.CachedSin);
+        // The products are added in 32 bits, then compared in 64.
+        Fixed64 dot = CachedCos * vector.CachedCos + CachedSin * vector.CachedSin;
 
-        return Java.JavaMath.Abs(PoolMath.One - dot) < 1000L;
+        return WrappingMath.Abs((Fixed64.One - dot).Raw) < 1000L;
     }
 
     /// <summary>Projection of this vector onto the direction of <paramref name="vector"/>.</summary>
-    public int Projection(YIVector vector)
+    public Fixed Projection(YIVector vector)
     {
         vector.ComputeCosSin();
-        return PoolMath.Multiply(X, vector.CachedCos) + PoolMath.Multiply(Y, vector.CachedSin);
+        return X * vector.CachedCos + Y * vector.CachedSin;
     }
 
-    /// <summary>Rotate by <paramref name="angle"/>. Marks only the angle dirty, as in Java.</summary>
-    public void Rotate(int angle)
+    /// <summary>Rotates by <paramref name="angle"/>. Marks only the angle dirty.</summary>
+    public void Rotate(Fixed angle)
     {
-        if (Abs() == 0)
+        if (Abs() == Fixed.Zero)
         {
             return;
         }
 
         var cos = PoolMath.Cos(angle);
         var sin = PoolMath.Sin(angle);
-        var x = PoolMath.Multiply(X, cos) - PoolMath.Multiply(Y, sin);
-        var y = PoolMath.Multiply(X, sin) + PoolMath.Multiply(Y, cos);
+        var x = X * cos - Y * sin;
+        var y = X * sin + Y * cos;
         X = x;
         Y = y;
         _angleChanged = true;
     }
 
-    public void Set(int x, int y)
+    public void Set(Fixed x, Fixed y)
     {
         X = x;
         Y = y;
@@ -219,14 +228,14 @@ public class YIVector
 
     public void SetFrom(YIVector vector) => Set(vector.X, vector.Y);
 
-    /// <summary>Java <c>setTo</c>: copy this vector into <paramref name="target"/>.</summary>
+    /// <summary>Copies this vector into <paramref name="target"/>.</summary>
     public YIVector CopyTo(YIVector target)
     {
         target.Set(X, Y);
         return target;
     }
 
-    /// <summary>Java <c>setVersor</c>: write this vector's unit direction into <paramref name="target"/>.</summary>
+    /// <summary>Writes this vector's unit direction into <paramref name="target"/>.</summary>
     public YIVector CopyDirectionTo(YIVector target)
     {
         ComputeCosSin();
@@ -235,22 +244,22 @@ public class YIVector
         return target;
     }
 
-    /// <summary>Java <c>sub(int)</c>: shorten by <paramref name="amount"/>, clamping at zero.</summary>
-    public void Shorten(int amount)
+    /// <summary>Shortens by <paramref name="amount"/>, clamping at zero.</summary>
+    public void Shorten(Fixed amount)
     {
         var length = Abs();
 
-        if (length == 0)
+        if (length == Fixed.Zero)
         {
-            Set(0, 0);
+            Set(Fixed.Zero, Fixed.Zero);
             return;
         }
 
         var remaining = length - amount;
 
-        if (remaining <= 0)
+        if (remaining <= Fixed.Zero)
         {
-            Set(0, 0);
+            Set(Fixed.Zero, Fixed.Zero);
         }
         else
         {
@@ -271,9 +280,9 @@ public class YIVector
 
     public YIPoint ToFixedPoint() => new(X, Y);
 
-    public YVector ToFloatVector() => new(PoolMath.FixedToFloat(X), PoolMath.FixedToFloat(Y));
+    public YVector ToFloatVector() => new(X.ToFloat(), Y.ToFloat());
 
-    /// <summary>Java <c>versor</c>: replace with the (cached) unit direction. Keeps the angle cache.</summary>
+    /// <summary>Replaces with the (cached) unit direction. Keeps the angle cache.</summary>
     public void Normalize()
     {
         ComputeCosSin();
@@ -282,25 +291,25 @@ public class YIVector
         _absChanged = true;
     }
 
-    /// <summary>Java <c>zf</c>: unsigned angle between the two directions (acos of the dot product).</summary>
-    public int AngleTo(YIVector other)
+    /// <summary>The unsigned angle between the two directions (the arc-cosine of the dot product).</summary>
+    public Fixed AngleTo(YIVector other)
     {
         ComputeCosSin();
         other.ComputeCosSin();
-        var dot = PoolMath.Multiply(CachedCos, other.CachedCos) + PoolMath.Multiply(CachedSin, other.CachedSin);
+        var dot = CachedCos * other.CachedCos + CachedSin * other.CachedSin;
 
-        if (dot > PoolMath.One)
+        if (dot > Fixed.One)
         {
-            dot = PoolMath.One;
+            dot = Fixed.One;
         }
 
-        if (dot < -PoolMath.One)
+        if (dot < -Fixed.One)
         {
-            dot = -PoolMath.One;
+            dot = -Fixed.One;
         }
 
         return PoolMath.Arctan(dot);
     }
 
-    public override string ToString() => FormattableString.Invariant($"({PoolMath.FixedToFloat(X)} {PoolMath.FixedToFloat(Y)})");
+    public override string ToString() => FormattableString.Invariant($"({X.ToFloat()} {Y.ToFloat()})");
 }

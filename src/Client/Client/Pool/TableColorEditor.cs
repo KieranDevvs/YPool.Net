@@ -1,17 +1,18 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Pool;
 
 /// <summary>
-/// Java <c>y.po.TableColorEditor</c>: the "Custom RGB" popup of the table colour chooser: three sliders, a preview
+/// The "Custom RGB" popup of the table colour chooser: three sliders, a preview
 /// with the hex value, and a close box.
 /// </summary>
 /// <remarks>
-/// Like the Java, it uses the toolkit's <see cref="YahooComponent.Clipped"/> flag (Java <c>visible</c>) as "shown"
-/// and <see cref="YahooComponent.HitTestDisabled"/> (Java <c>c</c>) to ignore clicks while hidden; the owner sets
-/// both to show it (Java <c>setCustomTableColorPanelVisible</c>).
+/// Like the original, it uses the toolkit's <see cref="YahooComponent.Clipped"/> flag as "shown"
+/// and <see cref="YahooComponent.HitTestDisabled"/> to ignore clicks while hidden; the owner sets
+/// both to show it.
 /// </remarks>
 public class TableColorEditor : YahooComponent
 {
@@ -38,8 +39,11 @@ public class TableColorEditor : YahooComponent
         HitTestDisabled = true;
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        var x = e.X;
+        var y = e.Y;
+
         if (!Clipped)
         {
             return false;
@@ -59,8 +63,11 @@ public class TableColorEditor : YahooComponent
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        var x = e.X;
+        var y = e.Y;
+
         if (!Clipped)
         {
             return false;
@@ -76,7 +83,7 @@ public class TableColorEditor : YahooComponent
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         if (!Clipped)
         {
@@ -88,7 +95,7 @@ public class TableColorEditor : YahooComponent
         return true;
     }
 
-    public JColor GetColor() => new(_values[0], _values[1], _values[2]);
+    public RgbColor GetColor() => new(_values[0], _values[1], _values[2]);
 
     public override void Paint(YahooGraphics g)
     {
@@ -99,13 +106,17 @@ public class TableColorEditor : YahooComponent
 
         base.Paint(g);
 
-        g.SetColor(new JColor(0x88aeb2));
-        g.FillRectangle(0, 0, GetWidth(), GetHeight());
+        // Its own font (see PowerBar.CaptionFont): the graphics carry whichever font was set last. The graphics'
+        // own, which the editor has always been drawn in (as in the original).
+        g.SetFont(Graphics.DefaultFont);
 
-        g.SetColor(new JColor(0xbfd7d9));
-        g.DrawRectangle(0, 0, GetWidth() - 1, GetHeight() - 1);
+        g.SetColor(new RgbColor(0x88aeb2));
+        g.FillRectangle(0, 0, Width, Height);
 
-        g.SetColor(JColor.Black);
+        g.SetColor(new RgbColor(0xbfd7d9));
+        g.DrawRectangle(0, 0, Width - 1, Height - 1);
+
+        g.SetColor(RgbColor.Black);
         g.DrawString("Custom RGB", 76, 18);
 
         g.DrawRectangle(PopupWidth - CloseSize - 6, 6, CloseSize, CloseSize);
@@ -120,12 +131,12 @@ public class TableColorEditor : YahooComponent
         var preview = GetColor();
         g.SetColor(preview);
         g.FillRectangle(144, 102, 78, 18);
-        g.SetColor(JColor.White);
+        g.SetColor(RgbColor.White);
         g.DrawRectangle(144, 102, 78, 18);
         g.DrawString(ToHex(preview), 150, 116);
     }
 
-    public void SetColor(JColor? color)
+    public void SetColor(RgbColor? color)
     {
         if (color is null)
         {
@@ -158,17 +169,17 @@ public class TableColorEditor : YahooComponent
     private void PaintRow(YahooGraphics graphics, int row)
     {
         var y = RowY[row];
-        graphics.SetColor(JColor.Black);
+        graphics.SetColor(RgbColor.Black);
         graphics.DrawString(RowLabels[row], 8, y + 8);
-        graphics.SetColor(new JColor(45, 45, 45));
+        graphics.SetColor(new RgbColor(45, 45, 45));
         graphics.FillRectangle(SliderLeft, y, SliderWidth, SliderHeight);
-        graphics.SetColor(JColor.LightGray);
+        graphics.SetColor(RgbColor.LightGray);
         graphics.DrawRectangle(SliderLeft, y, SliderWidth, SliderHeight);
         var fillWidth = _values[row] * SliderWidth / 255;
 
         if (fillWidth > 0)
         {
-            graphics.SetColor(row == 0 ? new JColor(204, 60, 60) : row == 1 ? new JColor(74, 170, 82) : new JColor(66, 132, 224));
+            graphics.SetColor(row == 0 ? new RgbColor(204, 60, 60) : row == 1 ? new RgbColor(74, 170, 82) : new RgbColor(66, 132, 224));
             graphics.FillRectangle(SliderLeft + 1, y + 1, fillWidth, SliderHeight - 1);
         }
 
@@ -184,9 +195,9 @@ public class TableColorEditor : YahooComponent
             knobLeft = SliderLeft + SliderWidth - 8;
         }
 
-        graphics.SetColor(JColor.White);
+        graphics.SetColor(RgbColor.White);
         graphics.FillRectangle(knobLeft, y - 3, 8, SliderHeight + 6);
-        graphics.SetColor(JColor.Black);
+        graphics.SetColor(RgbColor.Black);
         graphics.DrawRectangle(knobLeft, y - 3, 8, SliderHeight + 6);
         graphics.DrawString(_values[row].ToString(System.Globalization.CultureInfo.InvariantCulture), 188, y + 8);
     }
@@ -210,7 +221,7 @@ public class TableColorEditor : YahooComponent
         return bestRow;
     }
 
-    private static string ToHex(JColor color) => $"#{color.RedChannel:X2}{color.GreenChannel:X2}{color.BlueChannel:X2}";
+    private static string ToHex(RgbColor color) => $"#{color.RedChannel:X2}{color.GreenChannel:X2}{color.BlueChannel:X2}";
 
     private void UpdateValue(int row, int x)
     {

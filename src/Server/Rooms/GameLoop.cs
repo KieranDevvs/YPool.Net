@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -8,17 +9,26 @@ using Microsoft.Extensions.Logging;
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// The game thread. Java gave every connection, table timer and database call its own thread and guarded shared
+/// The game thread. The original gave every connection, table timer and database call its own thread and guarded shared
 /// state with locks; the port runs all game state on this one thread instead: network input, database
-/// completions and the 15 ms physics tick (Java's per-table <c>ReverseClock</c>) are queued here in order.
+/// completions and the 15 ms physics tick (the original's per-table timer) are queued here in order.
 /// </summary>
 public sealed class GameLoop : IGameScheduler, IDisposable
 {
-    private readonly BlockingCollection<Action> _queue = new();
+    private readonly BlockingCollection<WorkItem> _queue = new();
     private readonly ILogger _log;
     private readonly TimeSpan _tick;
     private Action? _onTick;
     private Thread? _thread;
+    private long _busyTimestamps;
+    private long _workCount;
+
+    // Output queued during the current burst of work, sent when it ends (loop thread only).
+    private readonly List<IGameFlush> _flushes = [];
+    private int _sinceFlush;
+
+    /// <summary>The most work items run before queued output is sent anyway, however busy the loop is.</summary>
+    private const int FlushEvery = 64;
 
     public GameLoop(ILogger<GameLoop> log, TimeSpan? tick = null)
     {
@@ -30,6 +40,38 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
     public bool IsOnLoop => Environment.CurrentManagedThreadId == ManagedThreadId;
 
+    /// <summary>
+    /// Time the loop spends running work and ticks (not waiting), once <see cref="MeasureBusyTime"/> is on. The loop
+    /// is the one thread all game state runs on, so this is what bounds how much a server can take.
+    /// </summary>
+    public TimeSpan BusyTime => Stopwatch.GetElapsedTime(0, Volatile.Read(ref _busyTimestamps));
+
+    /// <summary>Work items and ticks run while <see cref="MeasureBusyTime"/> was on.</summary>
+    public long WorkCount => Volatile.Read(ref _workCount);
+
+    /// <summary>Measure <see cref="BusyTime"/> (off by default: it reads the clock twice per work item).</summary>
+    public bool MeasureBusyTime { get; set; }
+
+    /// <summary>
+    /// On the loop: <paramref name="target"/> has output queued; flush it when the current burst of work ends (the
+    /// queue is empty, or <see cref="FlushEvery"/> items have run). Messages from consecutive work items then go out
+    /// in one write per connection instead of one each, in the same order. Each target is added once per burst.
+    /// </summary>
+    public void FlushAfterWork(IGameFlush target) => _flushes.Add(target);
+
+    private void FlushPending()
+    {
+        _sinceFlush = 0;
+
+        // A flush only signals a connection's writer, so the list can't change while it runs.
+        foreach (var target in _flushes)
+        {
+            target.Flush();
+        }
+
+        _flushes.Clear();
+    }
+
     public void Start(Action onTick)
     {
         _onTick = onTick;
@@ -37,17 +79,37 @@ public sealed class GameLoop : IGameScheduler, IDisposable
         _thread.Start();
     }
 
-    public void Post(Action work)
+    public void Post(Action work) => Enqueue(new WorkItem(work, null, 0, null));
+
+    public void Post(IGameWork work, int argument, object? state) => Enqueue(new WorkItem(null, work, argument, state));
+
+    private void Enqueue(WorkItem item)
     {
         if (!_queue.IsAddingCompleted)
         {
             try
             {
-                _queue.Add(work);
+                _queue.Add(item);
             }
             catch (InvalidOperationException)
             {
                 // Shutting down.
+            }
+        }
+    }
+
+    /// <summary>Either a closure or a work object with its argument (stored by value: posting one allocates nothing).</summary>
+    private readonly record struct WorkItem(Action? Action, IGameWork? Work, int Argument, object? State)
+    {
+        public void Run()
+        {
+            if (Action is not null)
+            {
+                Action();
+            }
+            else
+            {
+                Work!.Run(Argument, State);
             }
         }
     }
@@ -86,7 +148,7 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
     private void Run()
     {
-        // Messages concatenate numbers into text (ratings, durations): format them as Java did.
+        // Messages concatenate numbers into text (ratings, durations): format them as the original did.
         Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
         var clock = Stopwatch.StartNew();
         var nextTick = _tick;
@@ -97,7 +159,8 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
             if (now >= nextTick)
             {
-                RunSafely(_onTick);
+                RunSafely(new WorkItem(_onTick, null, 0, null));
+                FlushIfIdle();
                 nextTick += _tick;
 
                 // After a stall, don't try to catch up with a burst of ticks.
@@ -111,27 +174,50 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
             var wait = (int)Math.Ceiling((nextTick - now).TotalMilliseconds);
 
-            if (_queue.TryTake(out var work, wait))
+            // Output waiting to go means no waiting here: send it first, then wait.
+            if (_queue.TryTake(out var work, _flushes.Count > 0 ? 0 : wait))
             {
                 RunSafely(work);
+                FlushIfIdle();
+            }
+            else if (_flushes.Count > 0)
+            {
+                FlushPending();
             }
         }
     }
 
-    private void RunSafely(Action? work)
+    /// <summary>Sends queued output once nothing else is waiting to run (or after a long burst).</summary>
+    private void FlushIfIdle()
     {
-        if (work is null)
+        if (_flushes.Count > 0 && (_queue.Count == 0 || ++_sinceFlush >= FlushEvery))
+        {
+            FlushPending();
+        }
+    }
+
+    private void RunSafely(WorkItem work)
+    {
+        if (work.Action is null && work.Work is null)
         {
             return;
         }
 
+        var start = MeasureBusyTime ? Stopwatch.GetTimestamp() : 0;
+
         try
         {
-            work();
+            work.Run();
         }
         catch (Exception exception)
         {
             _log.LogError(exception, "Unhandled error on the game loop");
+        }
+
+        if (start != 0)
+        {
+            Volatile.Write(ref _busyTimestamps, _busyTimestamps + (Stopwatch.GetTimestamp() - start));
+            Volatile.Write(ref _workCount, _workCount + 1);
         }
     }
 }

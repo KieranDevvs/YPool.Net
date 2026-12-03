@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
@@ -11,7 +12,7 @@ namespace YPool.Common.Pool;
 /// <param name="X">Where the ball was (for a fix-up or jump: before it; 16.16).</param>
 /// <param name="Y">See <paramref name="X"/>.</param>
 /// <param name="Distance">For a fix-up or jump: how far the ball was moved, in pixels.</param>
-public sealed record ReplayEvent(int Tick, int Ball, string What, int X, int Y, double Distance = 0)
+public sealed record ReplayEvent(int Tick, int Ball, string What, Fixed X, Fixed Y, double Distance = 0)
 {
     /// <summary>A ball moved without its velocity carrying it there (a teleport, as seen on the table).</summary>
     public bool IsSuspicious => IsFixUp(What) || What == "jump";
@@ -21,5 +22,5 @@ public sealed record ReplayEvent(int Tick, int Ball, string What, int X, int Y, 
         what is "out-of-bounds fix" or "placed clear of overlap" || what.StartsWith("shift from intersect", StringComparison.Ordinal);
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture,
-        $"tick {Tick}: ball {Ball} {What} at ({PoolMath.FixedToFloat(X):0.###},{PoolMath.FixedToFloat(Y):0.###}){(Distance > 0 ? $", moved {Distance:0.###} px" : "")}");
+        $"tick {Tick}: ball {Ball} {What} at ({X.ToFloat():0.###},{Y.ToFloat():0.###}){(Distance > 0 ? $", moved {Distance:0.###} px" : "")}");
 }

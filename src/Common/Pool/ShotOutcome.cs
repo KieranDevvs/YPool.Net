@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
@@ -13,7 +14,8 @@ public sealed record ShotOutcome(bool TurnCollided, bool SideCollided, int First
 
         for (var i = 0; i < balls.Length; i++)
         {
-            balls[i] = new BallPosition(result.TurnInArea[4 * i], result.TurnInArea[4 * i + 1], result.TurnInArea[4 * i + 2], result.TurnInArea[4 * i + 3]);
+            balls[i] = new BallPosition(result.TurnInArea[4 * i], Fixed.FromRaw(result.TurnInArea[4 * i + 1]), Fixed.FromRaw(result.TurnInArea[4 * i + 2]),
+                result.TurnInArea[4 * i + 3]);
         }
 
         var pocketed = new int[result.TurnPocketed.Count];
@@ -65,8 +67,8 @@ public sealed record ShotOutcome(bool TurnCollided, bool SideCollided, int First
 
     public static double Distance(BallPosition first, BallPosition second)
     {
-        var deltaX = (first.X - (double)second.X) / PoolMath.One;
-        var deltaY = (first.Y - (double)second.Y) / PoolMath.One;
+        var deltaX = first.X.ToDouble() - second.X.ToDouble();
+        var deltaY = first.Y.ToDouble() - second.Y.ToDouble();
 
         return Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
     }

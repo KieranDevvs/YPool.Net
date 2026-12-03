@@ -2,7 +2,17 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The double-precision reference of the physics (tests/Common.Tests/Reference) reads the engine's tunables. -->
+    <InternalsVisibleTo Include="YPool.Common.Tests" />
+    <InternalsVisibleTo Include="YPool.PhysicsFuzz" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Writes the snapshot walk over the game state at compile time (SnapshotStateGenerator). -->
+    <ProjectReference Include="../SourceGenerators/YPool.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
 
 </Project>

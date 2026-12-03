@@ -13,6 +13,8 @@ using YPool.Client.Core.Room;
 using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
+using YPool.Common.Pool;
 using YPool.Server;
 using YPool.Server.Rooms;
 using YPool.Server.Tests;
@@ -21,7 +23,7 @@ namespace YPool.Client.Tests;
 
 /// <summary>
 /// The table window end to end: two room applets (headless windows) against the real game server over TCP. One
-/// creates a table, both sit, start and play a shot; the windows must follow along as Java's did.
+/// creates a table, both sit, start and play a shot; the windows must follow along as the original's did.
 /// </summary>
 [Collection("windows")]
 public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
@@ -135,6 +137,47 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
         output.WriteLine(Rendering.SaveComparison(bitmap, bitmap, name));
     }
 
+    /// <summary>
+    /// The table's buttons as commands (for the menu over the game on a phone, where the buttons can't be seen): each
+    /// enabled as its button is, and running one is pressing it.
+    /// </summary>
+    [Fact]
+    public void TheTablesButtonsAreCommandsForTheMenu() => PumpedContext.Run(context =>
+    {
+        var alice = Start("alice", "ta");
+        var bob = Start("bob", "tb");
+        TickUntil(context, () => alice.MyId == "alice" && bob.MyId == "bob" && alice.GetId("bob") is not null, "both in the room");
+        alice.MakeTable(new TableOptions { Rated = false });
+        TickUntil(context, () => WindowOf(alice) is not null, "alice's table window");
+        var aliceWindow = WindowOf(alice)!;
+        var aliceFrame = aliceWindow.Listeners.OfType<TableTitle>().Single().Frame!;
+        bob.JoinTable(aliceWindow.Number);
+        TickUntil(context, () => WindowOf(bob) is not null, "bob's table window");
+        var bobWindow = WindowOf(bob)!;
+        var bobFrame = bobWindow.Listeners.OfType<TableTitle>().Single().Frame!;
+
+        FrameCommand StartGame(YahooFrame frame, PoolTableWindow window) =>
+            Assert.Single(frame.Commands, command => command.Label == window.StartGameButton.Caption);
+
+        // Every button beside the game, named as it is; Start Game is there but not yet enabled.
+        var labels = aliceFrame.Commands.Select(command => command.Label).ToArray();
+        Assert.Contains(aliceWindow.StartGameButton.Caption, labels);
+        Assert.Contains(aliceWindow.StandButton.Caption, labels);
+        Assert.Contains(aliceWindow.QuitButton.Caption, labels);
+        Assert.Contains(aliceWindow.HelpButton.Caption, labels);
+        Assert.False(StartGame(aliceFrame, aliceWindow).Enabled);
+
+        aliceWindow.Sit(0);
+        TickUntil(context, () => aliceWindow.MySitIndex == 0, "alice seated");
+        bobWindow.Sit(1);
+        TickUntil(context, () => bobWindow.MySitIndex == 1 && aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
+
+        Assert.True(StartGame(aliceFrame, aliceWindow).Enabled);
+        StartGame(aliceFrame, aliceWindow).Run();
+        StartGame(bobFrame, bobWindow).Run();
+        TickUntil(context, () => aliceWindow.Client.IsRunning && bobWindow.Client.IsRunning, "game running");
+    });
+
     [Fact]
     public void TwoPlayersSitStartAndShoot() => PumpedContext.Run(context =>
     {
@@ -145,7 +188,7 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
         alice.MakeTable(new TableOptions { Rated = false });
         TickUntil(context, () => WindowOf(alice) is not null, "alice's table window");
         var aliceWindow = WindowOf(alice)!;
-        var number = aliceWindow.GetNumber();
+        var number = aliceWindow.Number;
 
         var title = aliceWindow.Listeners.OfType<TableTitle>().Single();
         Assert.NotNull(title.Frame);
@@ -161,21 +204,21 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
         TickUntil(context, () => aliceWindow.Container!.IdList.Find("bob", 0) is not null, "alice sees bob join");
 
         aliceWindow.Sit(0);
-        TickUntil(context, () => aliceWindow.GetMySitIndex() == 0 && bobWindow.Sits[0]!.NameLabel.GetLine(0) == "alice", "alice seated");
+        TickUntil(context, () => aliceWindow.MySitIndex == 0 && bobWindow.Sits[0]!.NameLabel.GetLine(0) == "alice", "alice seated");
         Assert.True(aliceWindow.StandButton.IsEnabled);
         Assert.False(bobWindow.Sits[0]!.SitButton.IsEnabled);
         Assert.True(bobWindow.Sits[1]!.SitButton.IsEnabled);
         bobWindow.Sit(1);
-        TickUntil(context, () => bobWindow.GetMySitIndex() == 1 && aliceWindow.Sits[1]!.NameLabel.GetLine(0) == "bob", "bob seated");
+        TickUntil(context, () => bobWindow.MySitIndex == 1 && aliceWindow.Sits[1]!.NameLabel.GetLine(0) == "bob", "bob seated");
         TickUntil(context, () => aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
         Save(title.Frame, "table_live_seated");
 
-        aliceWindow.ProcessEvent(new Awt.JEvent(aliceWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
-        bobWindow.ProcessEvent(new Awt.JEvent(bobWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
+        aliceWindow.ProcessEvent(new ActionEvent(aliceWindow.StartGameButton));
+        bobWindow.ProcessEvent(new ActionEvent(bobWindow.StartGameButton));
         TickUntil(context, () => aliceWindow.Client.IsRunning && bobWindow.Client.IsRunning, "game running");
         var shooter = aliceWindow.IsMyTurn() ? aliceWindow : bobWindow;
         var watcher = shooter == aliceWindow ? bobWindow : aliceWindow;
-        Assert.True(shooter.PoolArea.CueSprite.IsVisible());
+        Assert.True(shooter.PoolArea.CueSprite.IsVisible);
         Assert.False(watcher.IsMyTurn());
         Save(title.Frame, "table_live_started");
 
@@ -188,7 +231,7 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
 
         shooter.Strike();
         TickUntil(context, () => shooter.Client.Pool.TurnNumber > turnNumber && watcher.Client.Pool.TurnNumber > turnNumber
-            && shooter.Client.Pool.CurrentState == 0 && watcher.Client.Pool.CurrentState == 0, "shot settled", 30_000);
+            && shooter.Client.Pool.Phase == GamePhase.Aiming && watcher.Client.Pool.Phase == GamePhase.Aiming, "shot settled", 30_000);
 
         TickFor(context, 300);
         Save(title.Frame, "table_live_after_shot");
@@ -218,17 +261,17 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
             TickUntil(context, () => WindowOf(alice) is not null, "alice's table window");
             var aliceWindow = WindowOf(alice)!;
 
-            bob.JoinTable(aliceWindow.GetNumber());
+            bob.JoinTable(aliceWindow.Number);
             TickUntil(context, () => WindowOf(bob) is not null, "bob's table window");
             var bobWindow = WindowOf(bob)!;
 
             aliceWindow.Sit(0);
-            TickUntil(context, () => aliceWindow.GetMySitIndex() == 0, "alice seated");
+            TickUntil(context, () => aliceWindow.MySitIndex == 0, "alice seated");
             bobWindow.Sit(1);
-            TickUntil(context, () => bobWindow.GetMySitIndex() == 1 && aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
+            TickUntil(context, () => bobWindow.MySitIndex == 1 && aliceWindow.StartGameButton.IsEnabled && bobWindow.StartGameButton.IsEnabled, "start enabled");
 
-            aliceWindow.ProcessEvent(new Awt.JEvent(aliceWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
-            bobWindow.ProcessEvent(new Awt.JEvent(bobWindow.StartGameButton, Awt.JEvent.ActionEvent, null));
+            aliceWindow.ProcessEvent(new ActionEvent(aliceWindow.StartGameButton));
+            bobWindow.ProcessEvent(new ActionEvent(bobWindow.StartGameButton));
             TickUntil(context, () => aliceWindow.Client.IsRunning && bobWindow.Client.IsRunning, "game running");
 
             var shooter = aliceWindow.IsMyTurn() ? aliceWindow : bobWindow;
@@ -256,13 +299,13 @@ public sealed class TableWindowTests(ITestOutputHelper output) : IAsyncLifetime
 
             shooter.Strike();
             TickUntil(context, () => shooter.Client.Pool.TurnNumber > turnNumber && watcher.Client.Pool.TurnNumber > turnNumber
-                && shooter.Client.Pool.CurrentState == 0 && watcher.Client.Pool.CurrentState == 0, "shot settled", 30_000);
+                && shooter.Client.Pool.Phase == GamePhase.Aiming && watcher.Client.Pool.Phase == GamePhase.Aiming, "shot settled", 30_000);
             TickFor(context, 300);
 
             _onFrame = null;
             Assert.True(between > 0, "no ball was ever drawn between engine steps");
 
-            // Once everything stopped, every ball is exactly where Java draws it.
+            // Once everything stopped, every ball is exactly where the original draws it.
             foreach (var window in new[] { shooter, watcher })
             {
                 foreach (var sprite in window.PoolArea.BallSprites.Where(candidate => candidate.Active && candidate.ExactX != 0))

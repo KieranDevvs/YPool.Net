@@ -1,24 +1,24 @@
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
 /// <summary>
-/// <c>y.controls.IdFrame</c>: pick a player, by typing a name or choosing one from a list, for a table (used to
+/// Pick a player, by typing a name or choosing one from a list, for a table (used to
 /// invite and to boot). The button (captioned like the frame) passes the name and the table to the handler.
 /// </summary>
 public class IdFrame : YahooFrame
 {
-    /// <summary>Java <c>table</c>: what <see cref="Open"/> was given.</summary>
+    /// <summary>What <see cref="Open"/> was given.</summary>
     private int _table;
 
-    /// <summary>Java <c>e</c>: the button that picks the name.</summary>
+    /// <summary>The button that picks the name.</summary>
     private readonly YahooButton _okButton;
 
-    /// <summary>Java <c>g</c>: the frame is kept (hidden) after use rather than disposed.</summary>
+    /// <summary>The frame is kept (hidden) after use rather than disposed.</summary>
     private readonly bool _keepOpen;
 
-    /// <summary>Java <c>handler</c>.</summary>
     private readonly IIdFrameHandler _handler;
 
     /// <param name="handler">Gets the name picked.</param>
@@ -35,16 +35,16 @@ public class IdFrame : YahooFrame
         List = list;
         _handler = handler;
 
-        Container!.Add(new YahooLabel(strings.LookupString(0x665000bf)), 1, 1, 0, 0); // Enter Name:
+        Container!.Add(new YahooLabel(strings.LookupString(TextId.EnterName)), 1, 1, 0, 0);
         Container.Add(NameBox, 1, 1, 1, 0);
-        Container.Add(new YahooLabel(strings.LookupString(0x665000c1)), 2, 1, 0, 1); // - or -
-        Container.Add(new YahooLabel(strings.LookupString(0x665000c0)), 2, 1, 0, 2); // Select From List
+        Container.Add(new YahooLabel(strings.LookupString(TextId.Or)), 2, 1, 0, 1);
+        Container.Add(new YahooLabel(strings.LookupString(TextId.SelectFromList)), 2, 1, 0, 2);
         Container.Add(list, 2, 1, 0, 3, true);
 
         var buttons = new YahooControl(1);
         Container.Add(buttons, 2, 1, 0, 4);
         buttons.Add(_okButton = new YahooButton(caption), 0, 0, 2);
-        var cancel = new YahooButton(strings.LookupString(0x66500168)); // Cancel
+        var cancel = new YahooButton(strings.LookupString(TextId.IdFrameCancel));
         SetDefaultAction(cancel);
         buttons.Add(cancel, 1, 0, 2);
         CancelButton = cancel;
@@ -52,13 +52,13 @@ public class IdFrame : YahooFrame
         Pack();
     }
 
-    /// <summary>Java <c>if_c</c>: the list to choose from.</summary>
+    /// <summary>The list to choose from.</summary>
     public YahooListBox List { get; }
 
-    /// <summary>Java <c>d</c>: the name box.</summary>
+    /// <summary>The name box.</summary>
     public YahooTextBox NameBox { get; }
 
-    /// <summary>The button that picks the name (Java <c>e</c>).</summary>
+    /// <summary>The button that picks the name.</summary>
     public YahooButton OkButton => _okButton;
 
     /// <summary>The Cancel button (the frame's default action: it closes the frame).</summary>
@@ -67,11 +67,11 @@ public class IdFrame : YahooFrame
     /// <summary>The table <see cref="Open"/> was given.</summary>
     public int Table => _table;
 
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
         if (e.Target == _okButton)
         {
-            var name = TableDescription.JavaTrim(NameBox.GetText());
+            var name = TextTrimming.Trim(NameBox.GetText());
             _handler.HandleIdClick(name, _table);
             SetVisible(false);
 
@@ -86,11 +86,11 @@ public class IdFrame : YahooFrame
         return false;
     }
 
-    public override bool HandleEvent(JEvent e)
+    public override bool HandleEvent(UiEvent e)
     {
-        if (e.Target == List && e.Id == JEvent.ListSelect)
+        if (e.Target == List && e is ListSelectEvent)
         {
-            if (List.GetSelected() is { } item)
+            if (List.Selected is { } item)
             {
                 var id = (Id)item.Data!;
                 NameBox.SetText(id.Caption);
@@ -102,7 +102,7 @@ public class IdFrame : YahooFrame
         return base.HandleEvent(e);
     }
 
-    /// <summary>Java <c>open</c>: shows the frame for <paramref name="table"/>.</summary>
+    /// <summary>Shows the frame for <paramref name="table"/>.</summary>
     public virtual void Open(int table)
     {
         _table = table;

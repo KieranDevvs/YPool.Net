@@ -1,15 +1,19 @@
 using System;
 using SkiaSharp;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// Java's <c>YahooCanvas</c> painting, platform-neutral: a persistent primary buffer the container paints into
+/// The canvas painting, platform-neutral: a persistent primary buffer the container paints into
 /// incrementally (only dirty components), and a secondary buffer that is refreshed from it in the repaint area and
 /// gets the overlay pass, then shown. Both are at device resolution (logical size × scale), so the incremental
 /// algorithm is unchanged at any scale.
 /// </summary>
+/// <remarks>
+/// <see cref="Record"/> is the same painting recorded instead of drawn, for buffers kept elsewhere (on the graphics
+/// card): a surface is either painted or recorded, not both.
+/// </remarks>
 public sealed class CanvasSurface : ICanvasHost, IDisposable
 {
     private SKSurface? _primary;
@@ -18,12 +22,21 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
     private SKRectI _pending;      // logical area requested since the last paint
     private bool _hasPending;
 
+    /// <summary>Recording: the device size the last frame was recorded at (null: none yet, or start over).</summary>
+    private (int Width, int Height)? _recordedSize;
+
+    /// <summary>Recording: the buffers the frames are played into were lost; the next frame starts over.</summary>
+    private volatile bool _restartRecording;
+
     public CanvasSurface(YahooContainer container, RenderSettings? settings = null)
     {
         Container = container;
-        _settings = settings ?? RenderSettings.Exact;
+        _settings = settings ?? DefaultSettings;
         container.Host = this;
     }
+
+    /// <summary>The settings of surfaces made without any (the frames' own): the tests draw the original's glyphs.</summary>
+    internal static RenderSettings DefaultSettings { get; set; } = RenderSettings.Exact;
 
     public YahooContainer Container { get; }
 
@@ -43,7 +56,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
 
     public bool NeedsPaint => _hasPending || _primary is null;
 
-    /// <summary>Java <c>reshape</c>: a new logical size; the buffers are recreated on the next paint.</summary>
+    /// <summary>A new logical size; the buffers are recreated on the next paint.</summary>
     public void SetSize(int width, int height)
     {
         if (width == Width && height == Height && _primary is not null)
@@ -75,6 +88,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
         _primary?.Dispose();
         _secondary?.Dispose();
         _primary = _secondary = null;
+        _recordedSize = null;
     }
 
     public void Repaint(int x, int y, int width, int height)
@@ -108,7 +122,8 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
 
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
         var scale = _settings.Scale;
-        int deviceWidth = (int)MathF.Round(Width * scale), deviceHeight = (int)MathF.Round(Height * scale);
+        var deviceWidth = (int)MathF.Round(Width * scale);
+        var deviceHeight = (int)MathF.Round(Height * scale);
 
         if (_primary is null)
         {
@@ -125,7 +140,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
 
         if (Container.HasFocus || !Container.PaintOnlyWhenFocused)
         {
-            var primary = new JGraphics(_primary.Canvas, _settings, Width, Height);
+            var primary = new Graphics(_primary.Canvas, _settings, Width, Height);
             Container.PaintAll(new YahooGraphics { Graphics = primary });
             primary.Dispose();
             var area = _hasPending ? _pending : new SKRectI(0, 0, 1, 1);
@@ -145,7 +160,7 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
                 }
 
                 canvas.Restore();
-                var overlay = new JGraphics(canvas, _settings, Width, Height);
+                var overlay = new Graphics(canvas, _settings, Width, Height);
                 var overlayGraphics = new YahooGraphics { Graphics = overlay.Create(area.Left, area.Top, area.Width, area.Height) };
                 Container.PaintOverlayArea(overlayGraphics, area.Left, area.Top, area.Right - 1, area.Bottom - 1);
                 overlay.Dispose();
@@ -162,6 +177,77 @@ public sealed class CanvasSurface : ICanvasHost, IDisposable
 
         return image;
     }
+
+    /// <summary>
+    /// The painting of <see cref="Paint"/>, recorded: the primary buffer's (only what's dirty, as always), and the
+    /// overlay over the area to refresh. The first frame, and the first after a new size or settings, or after
+    /// <see cref="RestartRecording"/>, paints everything onto a cleared buffer. The caller owns the frame.
+    /// </summary>
+    public RecordedPaint? Record()
+    {
+        if (Width <= 0 || Height <= 0)
+        {
+            return null;
+        }
+
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var scale = _settings.Scale;
+        var deviceWidth = (int)MathF.Round(Width * scale);
+        var deviceHeight = (int)MathF.Round(Height * scale);
+        var fresh = _restartRecording || _recordedSize != (deviceWidth, deviceHeight);
+
+        if (fresh)
+        {
+            _restartRecording = false;
+            _recordedSize = (deviceWidth, deviceHeight);
+            Container.MarkDirty();
+            _pending = new SKRectI(0, 0, Width, Height);
+            _hasPending = true;
+        }
+
+        var bounds = new SKRect(0, 0, deviceWidth, deviceHeight);
+        using var recorder = new SKPictureRecorder();
+        RecordedPaint frame;
+
+        if (Container.HasFocus || !Container.PaintOnlyWhenFocused)
+        {
+            var primary = new Graphics(recorder.BeginRecording(bounds), _settings, Width, Height);
+            Container.PaintAll(new YahooGraphics { Graphics = primary });
+            primary.Dispose();
+            var primaryPicture = recorder.EndRecording();
+            var area = _hasPending ? _pending : new SKRectI(0, 0, 1, 1);
+            area.Intersect(new SKRectI(0, 0, Width, Height));
+            _hasPending = false;
+            SKPicture? overlayPicture = null;
+            var device = SKRect.Empty;
+
+            if (!area.IsEmpty)
+            {
+                device = new SKRect(MathF.Round(area.Left * scale), MathF.Round(area.Top * scale), MathF.Round(area.Right * scale), MathF.Round(area.Bottom * scale));
+                var overlay = new Graphics(recorder.BeginRecording(bounds), _settings, Width, Height);
+                var overlayGraphics = new YahooGraphics { Graphics = overlay.Create(area.Left, area.Top, area.Width, area.Height) };
+                Container.PaintOverlayArea(overlayGraphics, area.Left, area.Top, area.Right - 1, area.Bottom - 1);
+                overlay.Dispose();
+                overlayPicture = recorder.EndRecording();
+            }
+
+            frame = new RecordedPaint(deviceWidth, deviceHeight, fresh, primaryPicture, device, overlayPicture, showPrimary: false);
+        }
+        else
+        {
+            frame = new RecordedPaint(deviceWidth, deviceHeight, fresh, null, SKRect.Empty, null, showPrimary: true);
+        }
+
+        Container.RecordPaintTime((int)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+
+        return frame;
+    }
+
+    /// <summary>
+    /// The frames' buffers were lost (a new graphics card context): the next frame paints everything. Any thread (the
+    /// caller asks for that frame).
+    /// </summary>
+    public void RestartRecording() => _restartRecording = true;
 
     public void Dispose() => DropBuffers();
 }

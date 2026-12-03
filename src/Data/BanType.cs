@@ -1,6 +1,6 @@
 namespace YPool.Data;
 
-/// <summary>Ban or mute type (legacy <c>IgnoredEntry</c>).</summary>
+/// <summary>Ban or mute type.</summary>
 public enum BanType : short
 {
     None = 0,

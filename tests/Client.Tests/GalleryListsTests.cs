@@ -3,24 +3,25 @@ using System.Collections.Generic;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
 /// List scenes (list boxes, scroll bars, header, rating squares, avatar list) built with the C# widgets, against
-/// the same scenes built with the Java classes (tools/ui-reference/GalleryLists.java), pixel for pixel.
+/// the same scenes recorded from the original applet (tools/ui-reference/GalleryLists.java), pixel for pixel.
 /// </summary>
 public class GalleryListsTests(ITestOutputHelper output)
 {
-    private static readonly JColor RatingRed = new(200, 48, 48);
-    private static readonly JColor RatingOrange = new(248, 162, 96);
-    private static readonly JColor RatingPurple = new(152, 100, 200);
-    private static readonly JColor RatingBlue = new(96, 152, 200);
-    private static readonly JColor RatingGray = new(160, 160, 160);
-    private static readonly JColor RatingGreen = new(96, 152, 96);
+    private static readonly RgbColor RatingRed = new(200, 48, 48);
+    private static readonly RgbColor RatingOrange = new(248, 162, 96);
+    private static readonly RgbColor RatingPurple = new(152, 100, 200);
+    private static readonly RgbColor RatingBlue = new(96, 152, 200);
+    private static readonly RgbColor RatingGray = new(160, 160, 160);
+    private static readonly RgbColor RatingGreen = new(96, 152, 96);
 
     /// <summary>Name, rating, table ("" none), avatar, friend, admin flags (as in GalleryLists.java).</summary>
     internal static readonly (string Name, int Rating, string Table, int Avatar, bool Friend, int Admin)[] Players =
@@ -58,7 +59,8 @@ public class GalleryListsTests(ITestOutputHelper output)
         {
             for (var x = 0; x < 16; x++)
             {
-                int deltaX = 2 * x - 15, deltaY = 2 * y - 15;
+                var deltaX = 2 * x - 15;
+                var deltaY = 2 * y - 15;
                 int pixel;
 
                 if (deltaX * deltaX + deltaY * deltaY > 225)
@@ -89,11 +91,11 @@ public class GalleryListsTests(ITestOutputHelper output)
         return pixels;
     }
 
-    internal static JImage Avatar(int index) => JImage.FromPixels(16, 16, AvatarPixels(index));
+    internal static PixelImage Avatar(int index) => PixelImage.FromPixels(16, 16, AvatarPixels(index));
 
-    internal static JImage[] Avatars() => [.. Enumerable.Range(0, 8).Select(Avatar)];
+    internal static PixelImage[] Avatars() => [.. Enumerable.Range(0, 8).Select(Avatar)];
 
-    private static JColor RatingColor(int rating) =>
+    private static RgbColor RatingColor(int rating) =>
         rating == Id.Provisional ? RatingGray
         : rating >= 2100 ? RatingRed
         : rating >= 1800 ? RatingOrange
@@ -102,21 +104,21 @@ public class GalleryListsTests(ITestOutputHelper output)
         : rating >= 1200 ? RatingGray
         : RatingGreen;
 
-    /// <summary><c>y.yutils.RatingSort</c> for a rating-milestones room (reverse, no provisional colour).</summary>
+    /// <summary>The rating sort for a rating-milestones room (reverse, no provisional colour).</summary>
     internal sealed class GalleryRatingSort : ListItemSort
     {
         public override int Compare(ListItem a, ListItem b)
         {
             var id = (Id)a.Data!;
             var otherId = (Id)b.Data!;
-            var column = a.GetSortColumn();
+            var column = a.SortColumn;
             int result;
 
             if (column == 0)
             {
                 if (a.Color != b.Color)
                 {
-                    result = a.Color != JColor.Blue ? 1 : -1;
+                    result = a.Color != RgbColor.Blue ? 1 : -1;
                 }
                 else if (a.Rating != b.Rating)
                 {
@@ -165,9 +167,9 @@ public class GalleryListsTests(ITestOutputHelper output)
         result.SetCell(1, "Rtng");
         result.SetColumnProportion(2, 0.34999999999999998);
         result.SetCell(2, "Tbl");
-        result.SetBackColor(JColor.White);
-        result.SetForeColor(JColor.Black);
-        result.Header.SetForeColor(JColor.Black);
+        result.SetBackColor(RgbColor.White);
+        result.SetForeColor(RgbColor.Black);
+        result.Header.SetForeColor(RgbColor.Black);
 
         for (var k = 1; k < 3; k++)
         {
@@ -186,7 +188,7 @@ public class GalleryListsTests(ITestOutputHelper output)
 
             if (player.Friend)
             {
-                list.SetColor(JColor.Blue, id.IdListItem);
+                list.SetColor(RgbColor.Blue, id.IdListItem);
             }
 
             id.Rating = player.Rating;
@@ -214,10 +216,10 @@ public class GalleryListsTests(ITestOutputHelper output)
             var line = Chat[i];
             var colon = line.IndexOf(':');
             var id = new Id(line[..colon], line[..colon]) { Avatar = i };
-            list.Append(id, line[(colon + 2)..], i == 2 ? JColor.Blue : list.GetForeColor());
+            list.Append(id, line[(colon + 2)..], i == 2 ? RgbColor.Blue : list.GetForeColor());
         }
 
-        list.Append("*** kitchen_rail joined the room", new JColor(0x808080));
+        list.Append("*** kitchen_rail joined the room", new RgbColor(0x808080));
     }
 
     private static void Build(string scene, YahooContainer container)
@@ -257,21 +259,21 @@ public class GalleryListsTests(ITestOutputHelper output)
         }
     }
 
-    /// <summary>Sends events with explicit times, as the Java gallery does (for double clicks).</summary>
+    /// <summary>Sends events with explicit times, as the recording gallery does (for double clicks).</summary>
     internal sealed class Input(Headless headless)
     {
         public long When = 100000;
 
-        public void Send(int id, int x, int y)
+        public void Send(MouseEventKind kind, int x, int y)
         {
             When += 1000;
-            headless.Container.DispatchEvent(new JEvent(headless.Container, When, id, x, y, 0, 0));
+            headless.Container.DispatchEvent(new MouseEvent(headless.Container, When, kind, x, y));
         }
 
         public void Click(int x, int y)
         {
-            Send(JEvent.MouseDown, x, y);
-            Send(JEvent.MouseUp, x, y);
+            Send(MouseEventKind.Down, x, y);
+            Send(MouseEventKind.Up, x, y);
         }
     }
 
@@ -290,8 +292,10 @@ public class GalleryListsTests(ITestOutputHelper output)
             var view = list.View;
             YahooComponent canvas = view.Canvas;
             YahooComponent bar = view.VScrollBar;
-            int canvasX = WorldLeft(canvas, container), canvasY = WorldTop(canvas, container);
-            int barX = WorldLeft(bar, container), by = WorldTop(bar, container);
+            var canvasX = WorldLeft(canvas, container);
+            var canvasY = WorldTop(canvas, container);
+            var barX = WorldLeft(bar, container);
+            var by = WorldTop(bar, container);
 
             switch (scene)
             {
@@ -303,7 +307,7 @@ public class GalleryListsTests(ITestOutputHelper output)
                     input.Click(barX + 7, by + bar.Height - 5);
                     input.Click(barX + 7, by + bar.Height - 5);
                     input.Click(canvasX + 60, canvasY + list.ItemHeight * 2 + 3);
-                    input.Send(JEvent.MouseDown, barX + 7, by + bar.Height - 5);
+                    input.Send(MouseEventKind.Down, barX + 7, by + bar.Height - 5);
                     break;
                 case "lists_players_paged":
                     input.Click(barX + 7, by + bar.Height - 20);
@@ -312,7 +316,7 @@ public class GalleryListsTests(ITestOutputHelper output)
                     break;
                 case "lists_chat_more":
                 {
-                    list.Append("*** Sharpshooter joined the room", new JColor(0x808080));
+                    list.Append("*** Sharpshooter joined the room", new RgbColor(0x808080));
                     var id = new Id("Sharpshooter", "Sharpshooter") { Avatar = 7 };
                     list.Append(id, "hello everyone, who wants to play a rated game of nine-ball with me tonight?");
 
@@ -321,10 +325,10 @@ public class GalleryListsTests(ITestOutputHelper output)
                 case "lists_chat_dragged":
                 {
                     var y0 = by + bar.Height - 15 - 10;
-                    input.Send(JEvent.MouseDown, barX + 7, y0);
-                    input.Send(JEvent.MouseDrag, barX + 7, y0 - 15);
-                    input.Send(JEvent.MouseDrag, barX + 7, y0 - 80);
-                    input.Send(JEvent.MouseUp, barX + 7, y0 - 80);
+                    input.Send(MouseEventKind.Down, barX + 7, y0);
+                    input.Send(MouseEventKind.Drag, barX + 7, y0 - 15);
+                    input.Send(MouseEventKind.Drag, barX + 7, y0 - 80);
+                    input.Send(MouseEventKind.Up, barX + 7, y0 - 80);
                     list.Append("rackem_up: still there?");
 
                     break;
@@ -336,12 +340,12 @@ public class GalleryListsTests(ITestOutputHelper output)
                     input.Click(canvasX + 5, canvasY + list.ItemHeight + 2);
 
                     var y3 = canvasY + list.ItemHeight * 3 + 2;
-                    input.Send(JEvent.MouseDown, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Down, canvasX + 5, y3);
                     input.When -= 700;
-                    input.Send(JEvent.MouseUp, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Up, canvasX + 5, y3);
                     input.When -= 900;
-                    input.Send(JEvent.MouseDown, canvasX + 5, y3);
-                    input.Send(JEvent.MouseUp, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Down, canvasX + 5, y3);
+                    input.Send(MouseEventKind.Up, canvasX + 5, y3);
 
                     break;
                 }
@@ -351,8 +355,10 @@ public class GalleryListsTests(ITestOutputHelper output)
         {
             var inner = (ComponentList)avatars.Children[3];
             YahooComponent bar = inner.VScrollBar;
-            int barX = WorldLeft(bar, container), by = WorldTop(bar, container);
-            int canvasX = WorldLeft(inner.Canvas, container), canvasY = WorldTop(inner.Canvas, container);
+            var barX = WorldLeft(bar, container);
+            var by = WorldTop(bar, container);
+            var canvasX = WorldLeft(inner.Canvas, container);
+            var canvasY = WorldTop(inner.Canvas, container);
 
             if (scene == "lists_avatars_selected")
             {
@@ -393,10 +399,10 @@ public class GalleryListsTests(ITestOutputHelper output)
     [InlineData("lists_plain_selected")]
     [InlineData("lists_avatars")]
     [InlineData("lists_avatars_selected")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
-        Assert.True(ColourCount(expected) > 3, "the Java baseline is (nearly) blank");
+        Assert.True(ColourCount(expected) > 3, "the baseline is (nearly) blank");
 
         using var headless = new Headless();
         Build(scene, headless.Container);
@@ -404,7 +410,7 @@ public class GalleryListsTests(ITestOutputHelper output)
         Act(scene, headless);
 
         using var actual = headless.Snapshot();
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 

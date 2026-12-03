@@ -10,9 +10,9 @@ using YPool.Common.Protocol;
 namespace YPool.Client.Core.Accounts;
 
 /// <summary>
-/// The account endpoints the client signs in with (Java applet <c>login_url</c>, <c>register_url</c>,
-/// <c>change_password_url</c>): form posts answered with <c>OK</c> / <c>cookie=…</c> / <c>ycookie=…</c> lines.
-/// Works against the YPool server's account endpoints (<see cref="AccountRoutes"/>) and the original Java JSP pages.
+/// The account endpoints the client signs in with (the original applet's <c>login_url</c>, <c>register_url</c> and
+/// <c>change_password_url</c> page parameters): form posts answered with <c>OK</c> / <c>cookie=…</c> / <c>ycookie=…</c>
+/// lines. Works against the YPool server's account endpoints (<see cref="AccountRoutes"/>) and the original JSP pages.
 /// </summary>
 public sealed class AccountClient(HttpClient http, Uri loginUrl, Uri registerUrl, Uri changePasswordUrl)
 {
@@ -76,10 +76,12 @@ public sealed class AccountClient(HttpClient http, Uri loginUrl, Uri registerUrl
         return Parse(body);
     }
 
-    /// <summary>Parses the legacy plain-text reply (Java <c>processAppletLoginResponse</c>).</summary>
+    /// <summary>Parses the legacy plain-text reply.</summary>
     public static AccountResponse Parse(string body)
     {
-        string? cookie = null, token = null, message = null;
+        string? cookie = null;
+        string? token = null;
+        string? message = null;
         var error = false;
 
         foreach (var raw in body.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))

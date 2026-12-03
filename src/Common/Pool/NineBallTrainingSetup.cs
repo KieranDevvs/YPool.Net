@@ -1,30 +1,31 @@
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.NineBallTrainingSetup</c> (9-ball practice; same quirks as <see cref="TrainingSetup"/>).</summary>
-public sealed class NineBallTrainingSetup : PoolSetup
+/// <summary>9-ball practice; same quirks as <see cref="TrainingSetup"/>.</summary>
+[SnapshotState]
+public sealed partial class NineBallTrainingSetup : PoolSetup
 {
-    private readonly YIPoint[] _rackPositions;
+    private YIPoint[] _rackPositions;
 
     public NineBallTrainingSetup(PoolGame pool) : base(pool) =>
         _rackPositions = NineBallSetup.CreateRackPositions(pool.Context.MathRandom);
 
     public override bool IsNineBall => true;
 
-    public override YRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
+    public override FixedRectangle GetAimBallInitialArea() => Pool.Context.Geometry.AimBallInitialArea;
 
-    public override int GetBallCount() => 10;
+    public override int BallCount => 10;
 
-    public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint(0, 0) : _rackPositions[index];
+    public override YIPoint GetInitialPosition(int index) => index >= _rackPositions.Length ? new YIPoint() : _rackPositions[index];
 
     public override int GetSlotIndex() => TrainingSetup.TrainingSlotIndex(Pool);
 
-    public override int GetState()
+    public override RulesVerdict JudgeShot()
     {
         TurnChanged = false;
-        return 0;
+        return RulesVerdict.Continue;
     }
 
-    public override PoolBall? GetWhiteBall() => null;
+    public override PoolBall? WhiteBall => null;
 
     public override bool IsFoul() => TrainingSetup.TrainingIsFoul(Pool);
 

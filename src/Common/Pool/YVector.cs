@@ -1,8 +1,9 @@
 using System;
+using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
-/// <summary>Port of <c>common.po.YVector</c>: float vector with the same lazy cos/sin/length cache as <see cref="YIVector"/>.</summary>
+/// <summary>Float vector with the same lazy cos/sin/length cache as <see cref="YIVector"/>.</summary>
 public sealed class YVector
 {
     public float X;
@@ -83,7 +84,7 @@ public sealed class YVector
         return Math.Acos(dot);
     }
 
-    /// <summary>Java <c>Dt</c>: projection onto the direction of <paramref name="vector"/>.</summary>
+    /// <summary>Projection onto the direction of <paramref name="vector"/>.</summary>
     public float Projection(YVector vector)
     {
         vector.ComputeCosSin();
@@ -121,7 +122,7 @@ public sealed class YVector
         _angleChanged = true;
     }
 
-    /// <summary>Java <c>setAbs</c>: shorten by <paramref name="amount"/>, clamping at zero.</summary>
+    /// <summary>Shorten by <paramref name="amount"/>, clamping at zero.</summary>
     public void Shorten(float amount)
     {
         var length = Abs();
@@ -170,11 +171,11 @@ public sealed class YVector
         _angleChanged = true;
     }
 
-    public YIPoint ToFixedPoint() => new(PoolMath.FloatToFixed(X), PoolMath.FloatToFixed(Y));
+    public YIPoint ToFixedPoint() => new(Fixed.FromFloat(X), Fixed.FromFloat(Y));
 
-    public YIVector ToFixedVector() => new(PoolMath.FloatToFixed(X), PoolMath.FloatToFixed(Y));
+    public YIVector ToFixedVector() => new(Fixed.FromFloat(X), Fixed.FromFloat(Y));
 
-    /// <summary>Java <c>tt</c>: signed angle from this vector to <paramref name="other"/> in (-π, π].</summary>
+    /// <summary>Signed angle from this vector to <paramref name="other"/> in (-π, π].</summary>
     public double AngleFrom(YVector other)
     {
         var ownAngle = Math.Atan2(Y, X);

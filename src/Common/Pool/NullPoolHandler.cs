@@ -1,15 +1,16 @@
-using YPool.Common.Java;
+using YPool.Common.Numerics;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Pool;
 
-/// <summary>Handler that ignores every callback (what the Java server's stub implementations amounted to).</summary>
+/// <summary>Handler that ignores every callback (what the original server's stub implementations amounted to).</summary>
 public class NullPoolHandler : IPoolHandler
 {
     public virtual void HandleStart() { }
 
     public virtual void HandleStartTick(int time) { }
 
-    public virtual void HandleStop(IJavaSerializable? data) { }
+    public virtual void HandleStop(IWireSerializable? data) { }
 
     public virtual void HandleStopTick() { }
 
@@ -17,15 +18,15 @@ public class NullPoolHandler : IPoolHandler
 
     public virtual void OnTurnTimeElapsed() { }
 
-    public virtual void OnGroupsAssigned(int type0) { }
+    public virtual void OnGroupsAssigned(BallGroup group0) { }
 
-    public virtual void HandleCollision(int kind) { }
+    public virtual void HandleCollision(CollisionKind kind) { }
 
     public virtual void HandleFirstContact(PoolBall ball) { }
 
     public virtual void HandleIterate() { }
 
-    public virtual void HandleSetPosition(int index, int kind, int x, int y, YIVector? roll, Vel? spin) { }
+    public virtual void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin) { }
 
     public virtual void HandleShiftFromIntersect() { }
 
@@ -39,7 +40,7 @@ public class NullPoolHandler : IPoolHandler
 
     public virtual void LogState(string message) { }
 
-    public virtual void OnGameOver(IJavaSerializable result) { }
+    public virtual void OnGameOver(IWireSerializable result) { }
 
     public virtual void OnBallPlaced(PoolBall ball) { }
 

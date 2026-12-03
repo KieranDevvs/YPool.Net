@@ -1,14 +1,16 @@
 using System;
 using Xunit;
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// Toolkit scenes built with the C# widgets, against the same scenes built with the Java classes
+/// Toolkit scenes built with the C# widgets, against the same scenes recorded from the original applet
 /// (tools/ui-reference/Gallery.java), pixel for pixel.
 /// </summary>
 public class GalleryTests(ITestOutputHelper output)
@@ -20,17 +22,17 @@ public class GalleryTests(ITestOutputHelper output)
             case "labels":
             {
                 container.Add(new YahooLabel("Left aligned"), 1, 1, 0, 0);
-                container.Add(new YahooLabel("Centred", YahooLabel.AlignCenter, 120), 1, 1, 0, 1);
-                container.Add(new YahooLabel("Right", YahooLabel.AlignRight, 120), 1, 1, 0, 2);
+                container.Add(new YahooLabel("Centred", TextAlignment.Center, 120), 1, 1, 0, 1);
+                container.Add(new YahooLabel("Right", TextAlignment.Right, 120), 1, 1, 0, 2);
                 container.Add(new YahooLabel("Two\nlines"), 1, 1, 0, 3);
 
                 var big = new YahooLabel("Bold 14");
-                big.SetFont(0, 1, 14);
+                big.SetFont(0, FontStyle.Bold, 14);
                 container.Add(big, 1, 1, 0, 4);
 
                 var blue = new YahooLabel("Blue on yellow");
-                blue.SetForeColor(JColor.Blue);
-                blue.SetBackColor(new JColor(0xffffcc));
+                blue.SetForeColor(RgbColor.Blue);
+                blue.SetBackColor(new RgbColor(0xffffcc));
                 container.Add(blue, 1, 1, 0, 5);
 
                 break;
@@ -43,7 +45,7 @@ public class GalleryTests(ITestOutputHelper output)
                 off.SetEnabled(false);
                 container.Add(off, 0, 2, 2);
                 var colored = new YahooButton("Exit Games");
-                colored.SetColors(JColor.Black, new JColor(0x999966), new JColor(0xcccc99), JColor.Black, JColor.White, JColor.DarkGray);
+                colored.SetColors(RgbColor.Black, new RgbColor(0x999966), new RgbColor(0xcccc99), RgbColor.Black, RgbColor.White, RgbColor.DarkGray);
                 container.Add(colored, 0, 3, 2);
                 container.Add(new YahooButton("Pressed"), 0, 4, 2);
 
@@ -51,26 +53,26 @@ public class GalleryTests(ITestOutputHelper output)
             }
             case "dialog_ok":
             case "dialog_yesno":
-                container.SetBackColor(new JColor(0x999966));
+                container.SetBackColor(new RgbColor(0x999966));
                 container.Add(new YahooComponent(300, 200), 1, 1, 0, 0);
                 break;
 
             case "panels":
-                container.SetBackColor(new JColor(0x88aeb2));
-                container.Add(new YahooPannel("Table Type", new YahooButton("Public"), new JColor(0x336699), JColor.White), 0, 0, 4);
-                container.Add(new YahooPannel("Options", new YahooLabel("8-ball."), new JColor(0x336699), JColor.White), 0, 1, 4);
+                container.SetBackColor(new RgbColor(0x88aeb2));
+                container.Add(new YahooPannel("Table Type", new YahooButton("Public"), new RgbColor(0x336699), RgbColor.White), 0, 0, 4);
+                container.Add(new YahooPannel("Options", new YahooLabel("8-ball."), new RgbColor(0x336699), RgbColor.White), 0, 1, 4);
                 break;
         }
     }
 
     private sealed class Strings : IStringLookup
     {
-        public string LookupString(int id) => id switch
+        public string LookupString(TextId id) => id switch
         {
-            0x66500164 => "Message",
-            0x66500165 => "OK",
-            0x66500041 => "Yes",
-            0x66500042 => "No",
+            TextId.AlertDialogTitle => "Message",
+            TextId.AlertDialogOk => "OK",
+            TextId.Yes => "Yes",
+            TextId.No => "No",
             _ => "X",
         };
     }
@@ -106,7 +108,7 @@ public class GalleryTests(ITestOutputHelper output)
         if (scene == "buttons")
         {
             var button = headless.Container.Children[4];
-            headless.Send(JEvent.MouseDown, button.GetWorldLeft(headless.Container) + 5, button.GetWorldTop(headless.Container) + 5);
+            headless.Send(MouseEventKind.Down, button.GetWorldLeft(headless.Container) + 5, button.GetWorldTop(headless.Container) + 5);
             headless.Container.RequestRepaint();
         }
     }
@@ -117,7 +119,7 @@ public class GalleryTests(ITestOutputHelper output)
     [InlineData("panels")]
     [InlineData("dialog_ok")]
     [InlineData("dialog_yesno")]
-    public void SceneMatchesJava(string scene)
+    public void SceneMatchesBaseline(string scene)
     {
         using var expected = Rendering.Load(TestData.PathOf("ui", "gallery", $"{scene}.png"));
 
@@ -127,12 +129,12 @@ public class GalleryTests(ITestOutputHelper output)
         Act(scene, headless);
 
         using var actual = headless.Snapshot();
-        output.WriteLine($"Java {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
+        output.WriteLine($"baseline {expected.Width}x{expected.Height}, C# {actual.Width}x{actual.Height}");
         var differences = Rendering.Differences(expected, actual);
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 
         Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
-        Assert.True(Rendering.ColourCount(expected) > 3, "the Java scene is blank: nothing to compare");
+        Assert.True(Rendering.ColourCount(expected) > 3, "the baseline scene is blank: nothing to compare");
         Assert.Empty(differences);
     }
 }

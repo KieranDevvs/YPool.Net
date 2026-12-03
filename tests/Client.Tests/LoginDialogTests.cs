@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using YPool.Client.Awt;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Tests;
 
@@ -37,7 +37,7 @@ public sealed class LoginDialogTests : IDisposable
         Assert.True(_dialog.IsShowing);
         Assert.Equal("Login", _dialog.Title);
         Assert.Equal(LoginMode.SignIn, _dialog.CurrentMode);
-        Assert.True(_dialog.SignInChoice.IsChecked());
+        Assert.True(_dialog.SignInChoice.IsChecked);
         Assert.Equal([true, true, false, false], _dialog.FieldsShown);
         Assert.Equal(["User Name", "Password"], _dialog.FieldLabels.Take(2));
         Assert.Equal("Enter Room", _dialog.PrimaryCaption);
@@ -59,9 +59,9 @@ public sealed class LoginDialogTests : IDisposable
         Assert.Equal([true, true, true, true], _dialog.FieldsShown);
         Assert.Equal(["User Name", "Current Password", "New Password", "Confirm New Password"], _dialog.FieldLabels);
         Assert.Equal("Update Password", _dialog.PrimaryCaption);
-        Assert.False(_dialog.SignInChoice.IsChecked());
-        Assert.False(_dialog.RegisterChoice.IsChecked());
-        Assert.True(_dialog.ChangePasswordChoice.IsChecked());
+        Assert.False(_dialog.SignInChoice.IsChecked);
+        Assert.False(_dialog.RegisterChoice.IsChecked);
+        Assert.True(_dialog.ChangePasswordChoice.IsChecked);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class LoginDialogTests : IDisposable
         _dialog.ShowRegister();
         _dialog.Fields[0].SetText("bob");
 
-        _dialog.Fields[0].ProcessEvent(new JEvent(_dialog.Fields[0], 0, JEvent.KeyPress, 0, 0, JEvent.Enter, 0));
+        _dialog.Fields[0].ProcessEvent(new KeyEvent(_dialog.Fields[0], 0, KeyEventKind.Press, KeyCode.Enter));
 
         Assert.Equal(LoginMode.Register, Assert.Single(_submitted).Mode);
     }
@@ -151,7 +151,7 @@ public sealed class LoginDialogTests : IDisposable
         Assert.Equal("Please sign in", _dialog.Message);
     }
 
-    private static void Click(YahooComponent component) => component.DoEvent(new JEvent(component, JEvent.ActionEvent, null));
+    private static void Click(YahooComponent component) => component.DoEvent(new ActionEvent(component));
 
     private byte[] Pixels()
     {

@@ -1,7 +1,7 @@
 using System;
 namespace YPool.Common.Tests;
 
-/// <summary>CRC-32 (IEEE 802.3), identical to <c>java.util.zip.CRC32</c>.</summary>
+/// <summary>CRC-32 (IEEE 802.3, reflected polynomial <c>0xEDB88320</c>), as zlib and PNG use it.</summary>
 internal static class Crc32
 {
     private static readonly uint[] Table = Build();

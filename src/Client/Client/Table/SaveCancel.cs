@@ -1,30 +1,31 @@
 using System.Collections.Generic;
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
+using YPool.Client.Toolkit.Input;
 using YPool.Common.Games;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ycontrols.SaveCancel</c>: the cancel / save requests of a game. Asks the other player(s) to accept a
+/// The cancel / save requests of a game. Asks the other player(s) to accept a
 /// request (YesNoDialog → 'X' accept, save), stops a seated player from leaving or standing up during a game
 /// (<see cref="AbortGameDialog"/>), and offers to force a player who left a rated timed game to forfeit
 /// (<see cref="ForceForfeitDialog"/>).
 /// </summary>
 public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
 {
-    /// <summary>Java <c>enabled</c>: we were watching when the game started (so leaving is free).</summary>
+    /// <summary>We were watching when the game started (so leaving is free).</summary>
     private bool _enabled;
 
-    /// <summary>Java <c>table</c>.</summary>
     private IGamesTable? _table;
 
-    /// <summary>Java <c>acceptAndSaveDialog</c>: the open "accept to save and cancel?" question.</summary>
+    /// <summary>The open "accept to save and cancel?" question.</summary>
     private YesNoDialog? _acceptAndSaveDialog;
 
-    /// <summary>Java <c>acceptOnlyDialog</c>: the open "accept to cancel?" question.</summary>
+    /// <summary>The open "accept to cancel?" question.</summary>
     private YesNoDialog? _acceptOnlyDialog;
 
     public SaveCancel(IGamesTable table)
@@ -33,16 +34,16 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
         _table = table;
     }
 
-    /// <summary>The open "accept to save and cancel?" question (Java <c>acceptAndSaveDialog</c>).</summary>
+    /// <summary>The open "accept to save and cancel?" question.</summary>
     public YesNoDialog? AcceptAndSaveDialog => _acceptAndSaveDialog;
 
-    /// <summary>The open "accept to cancel?" question (Java <c>acceptOnlyDialog</c>).</summary>
+    /// <summary>The open "accept to cancel?" question.</summary>
     public YesNoDialog? AcceptOnlyDialog => _acceptOnlyDialog;
 
-    /// <summary>Java <c>getCurrentTurn</c>: the seat whose turn it is, or -1.</summary>
+    /// <summary>The seat whose turn it is, or -1.</summary>
     private int GetCurrentTurn()
     {
-        for (var i = 0; i < _table!.GetSeatCount(); i++)
+        for (var i = 0; i < _table!.SeatCount; i++)
         {
             if (_table.GetGame().IsCurrentTurn(i))
             {
@@ -67,7 +68,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     {
     }
 
-    public bool HandleEvent(JEvent e) => false;
+    public bool HandleEvent(UiEvent e) => false;
 
     public void HandleIterate()
     {
@@ -87,7 +88,7 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
         }
     }
 
-    /// <summary>Java <c>handleParseData</c>: '=' (seat, save?): a player asked to cancel (and save) the game.</summary>
+    /// <summary>'=' (seat, save?): a player asked to cancel (and save) the game.</summary>
     public bool HandleParseData(byte code, JavaDataReader input)
     {
         if (code == '=')
@@ -103,15 +104,15 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     }
 
     /// <summary>
-    /// The body of Java <c>handleParseData('=')</c>: logs "*** Save requested" / "*** Cancel requested", then, if we
-    /// sit in another seat, <see cref="ShowCancelRequestDialog"/>. (The C# <c>PoolTableClient</c> already logs and
+    /// The handling of a '=' message: logs "*** Save requested" / "*** Cancel requested", then, if we
+    /// sit in another seat, <see cref="ShowCancelRequestDialog"/>. (The <c>PoolTableClient</c> already logs and
     /// filters; a window wired to its <c>CancelRequested</c> event calls <see cref="ShowCancelRequestDialog"/>.)
     /// </summary>
     public void HandleCancelRequest(int sitIndex, bool save)
     {
-        _table!.LogMessage(save ? _table.Applet.LookupString(0x6650008f) : _table.Applet.LookupString(0x665000ab), JColor.Blue);
+        _table!.LogMessage(save ? _table.Applet.LookupString(TextId.SaveRequested) : _table.Applet.LookupString(TextId.CancelRequested), RgbColor.Blue);
 
-        if (_table.GetMySitIndex() >= 0 && sitIndex != _table.GetMySitIndex())
+        if (_table.MySitIndex >= 0 && sitIndex != _table.MySitIndex)
         {
             ShowCancelRequestDialog(sitIndex, save);
         }
@@ -126,12 +127,12 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
         if (save)
         {
             _acceptAndSaveDialog ??= new YesNoDialog(applet, _table.GetTableControlContainer(),
-                $"{applet.LookupString(0x665000b1)}{sitTypeText}{applet.LookupString(0x66500091)}", this);
+                $"{applet.LookupString(TextId.YourSpace)}{sitTypeText}{applet.LookupString(TextId.HasRequestedSave)}", this);
         }
         else
         {
             _acceptOnlyDialog ??= new YesNoDialog(applet, _table.GetTableControlContainer(),
-                $"{applet.LookupString(0x665000b1)}{sitTypeText}{applet.LookupString(0x66500095)}", this);
+                $"{applet.LookupString(TextId.YourSpace)}{sitTypeText}{applet.LookupString(TextId.HasRequestedCancel)}", this);
         }
     }
 
@@ -143,30 +144,30 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     {
         var table = _table!;
 
-        if (table.GetGame().Running && table.GetMySitIndex() >= 0 && index != table.GetMySitIndex()
-            && Game.IsRated(table.GetProperties()) && Game.HaveTimePerMove(table.GetProperties()))
+        if (table.GetGame().Running && table.MySitIndex >= 0 && index != table.MySitIndex
+            && Game.IsRated(table.Properties) && Game.HaveTimePerMove(table.Properties))
         {
             var applet = table.Applet;
             var text = SitTypeToString(index);
 
-            if (table.GetGame().IsCurrentTurn(index) && !table.IsTicking())
+            if (table.GetGame().IsCurrentTurn(index) && !table.IsTicking)
             {
                 ShowForceForfeitDialog(index);
             }
             else
             {
                 _ = new OkDialog(table.GetTableControlContainer(),
-                    $"{applet.LookupString(0x665000b1)}{text}{applet.LookupString(0x665000b4)}"
-                    + $"{(table.GetGame().IsCurrentTurn(table.GetMySitIndex()) ? applet.LookupString(0x6650008a) : applet.LookupString(0x665000ba))}"
-                    + $"{applet.LookupString(0x66500093)}{text}{applet.LookupString(0x6650008e)}",
+                    $"{applet.LookupString(TextId.YourSpace)}{text}{applet.LookupString(TextId.HasLeftUnfinishedRatedGame)}"
+                    + $"{(table.GetGame().IsCurrentTurn(table.MySitIndex) ? applet.LookupString(TextId.MakeYourMoveAndIf) : applet.LookupString(TextId.If))}"
+                    + $"{applet.LookupString(TextId.SpaceYourSpace)}{text}{applet.LookupString(TextId.DoesNotReturnForceResignation)}",
                     applet);
             }
         }
     }
 
-    public void HandleStart() => _enabled = _table!.GetMySitIndex() < 0;
+    public void HandleStart() => _enabled = _table!.MySitIndex < 0;
 
-    public void HandleStop(IJavaSerializable? data) => _enabled = false;
+    public void HandleStop(IWireSerializable? data) => _enabled = false;
 
     public void HandleUpdateTitle(string text)
     {
@@ -191,17 +192,17 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
     }
 
     /// <summary>
-    /// Java <c>isEnabled</c>: may we leave / stand up now? Not while seated at a numbered table before its first
+    /// May we leave / stand up now? Not while seated at a numbered table before its first
     /// game finished, nor while seated in a rated game in progress that we didn't start out watching: then the
     /// <see cref="AbortGameDialog"/> opens instead.
     /// </summary>
     public bool IsEnabled()
     {
         var table = _table!;
-        var flag = table.GetNumber() > 0 && table.GetFinishedGameCount() == 0;
+        var flag = table.Number > 0 && table.FinishedGameCount == 0;
 
-        if ((table.GetMySitIndex() >= 0 && flag) || (table.GetGame().Running && Game.IsRated(table.GetProperties())
-            && table.GetMySitIndex() >= 0 && !_enabled))
+        if ((table.MySitIndex >= 0 && flag) || (table.GetGame().Running && Game.IsRated(table.Properties)
+            && table.MySitIndex >= 0 && !_enabled))
         {
             _ = new AbortGameDialog(table);
             return false;
@@ -210,35 +211,34 @@ public class SaveCancel : IYahooGamesTableListener, IYesNoHandler
         return true;
     }
 
-    /// <summary>Java <c>nm</c>: when the clock of the player whose turn it is runs out, offer to force them to forfeit.</summary>
+    /// <summary>When the clock of the player whose turn it is runs out, offer to force them to forfeit.</summary>
     public void HandleTick(int remainingMs)
     {
         var table = _table!;
         var currentTurn = GetCurrentTurn();
 
-        if (remainingMs == 0 && table.GetMySitIndex() >= 0 && !table.GetGame().IsCurrentTurn(table.GetMySitIndex())
-            && Game.IsRated(table.GetProperties()) && Game.HaveTimePerMove(table.GetProperties()) && currentTurn >= 0)
+        if (remainingMs == 0 && table.MySitIndex >= 0 && !table.GetGame().IsCurrentTurn(table.MySitIndex)
+            && Game.IsRated(table.Properties) && Game.HaveTimePerMove(table.Properties) && currentTurn >= 0)
         {
             ShowForceForfeitDialog(currentTurn);
         }
     }
 
-    /// <summary>Java <c>showForceForfeitDialog</c>.</summary>
     private void ShowForceForfeitDialog(int index)
     {
-        if (Game.CanForceForfeit(_table!.GetProperties()))
+        if (Game.CanForceForfeit(_table!.Properties))
         {
             _ = new ForceForfeitDialog(_table, SitTypeToString(index), index);
         }
     }
 
-    /// <summary>Java <c>sitTypeToString</c>: "your opponent", or "your partner" for a partner's seat.</summary>
+    /// <summary>"your opponent", or "your partner" for a partner's seat.</summary>
     internal string SitTypeToString(int index)
     {
         var table = _table!;
-        return !table.GetGame().HasPartner() || table.GetMySitIndex() % 2 != index % 2
-            ? table.Applet.LookupString(0x66500098)
-            : table.Applet.LookupString(0x665000b8);
+        return !table.GetGame().HasPartner || table.MySitIndex % 2 != index % 2
+            ? table.Applet.LookupString(TextId.Opponent)
+            : table.Applet.LookupString(TextId.Partner);
     }
 
     public bool CanExit() => IsEnabled();

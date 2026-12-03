@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Avalonia;
@@ -9,10 +8,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
+using Avalonia.Media.Imaging;
 using Avalonia.Themes.Simple;
 using YPool.Client.Audio;
-using YPool.Client.Awt;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Transport;
 using YPool.Client.Hosting;
@@ -32,7 +30,6 @@ internal sealed class BrowserApp : Application
     public const string FontFamilyName = "avares://YPool.Client/Assets/Fonts#Liberation Sans";
 
     private static readonly HttpClient Http = new();
-    private static readonly FilePickerFileType ShotFiles = new("YPool shots") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
 
     /// <summary>The applet parameters (<see cref="WebClientParameters"/>).</summary>
     public static Dictionary<string, string> Parameters { get; set; } = [];
@@ -41,34 +38,75 @@ internal sealed class BrowserApp : Application
 
     public override void Initialize() => Styles.Add(new SimpleTheme());
 
+    /// <summary>The windows' title bar icon: the Yahoo! logo.</summary>
+    private static Bitmap TitleIcon()
+    {
+        using var stream = typeof(BrowserApp).Assembly.GetManifestResourceStream("YPool.Client.Browser.Assets.window-icon.png")
+            ?? throw new InvalidOperationException("missing the window icon");
+
+        return new Bitmap(stream);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is ISingleViewApplicationLifetime page)
         {
-            _windows = new PageWindowSystem
+            var touch = IsTouchLayout();
+            _windows = new PageWindowSystem(touch)
             {
                 Zoom = double.TryParse(Parameters.GetValueOrDefault("zoom"), CultureInfo.InvariantCulture, out var zoom) && zoom > 0 ? zoom : 1,
                 TitleFont = new FontFamily(FontFamilyName),
+                TitleIcon = TitleIcon(),
+                Role = frame => frame switch
+                {
+                    RoomFrame => PageWindowRole.ResizableScreen,
+                    YahooTableFrame or ShotRecorderFrame => PageWindowRole.FixedScreen,
+                    _ => PageWindowRole.Dialog,
+                },
             };
+
+            if (touch && BrowserInterop.CanFullscreen())
+            {
+                // Full screen from the first tap (the browser's bars take a lot of a phone's screen), again at the next tap
+                // whenever it's lost, and from the menu (which also hides bars the browser brought back over it).
+                BrowserInterop.EnterFullscreen();
+                _windows.MenuActions.Add((() => "Full screen (hide the browser's bars)", BrowserInterop.EnterFullscreen));
+                _windows.MenuActions.Add((() => BrowserInterop.IsFullscreen() ? "Leave full screen" : null, BrowserInterop.LeaveFullscreen));
+            }
+
             YahooFrame.WindowSystem = _windows;
+
+            // A phone's keyboard composes words: it types into a text input of the page's own, not Avalonia's (a desktop's
+            // keys keep going straight to the client, arrows and shortcuts included).
+            if (touch)
+            {
+                CanvasControl.SoftKeyboard = new PageKeyboard();
+            }
+
             YahooContainer.AdaptiveRepaint = false;
+
+            // Without a graphics card (WebGL) to paint with, a phone paints at no more than twice its size.
+            if (touch)
+            {
+                CanvasControl.MaxRenderScale = 2;
+            }
+
             BrowserInterop.SetTitle(Parameters.GetValueOrDefault("page_title") ?? "YPool.Net");
 
             ClientSettings.SmoothMotion = ReadSetting("smoothMotion", false);
             ClientSettings.SmoothMotionChanged += on => BrowserInterop.SetSetting("smoothMotion", on ? "true" : "false");
             ClientPlatform.OpenUrl = BrowserInterop.OpenUrl;
-            ClientPlatform.LoadImage = LoadImage;
+            // Fetched by the browser: the image's site must allow it.
+            ClientPlatform.LoadImage = (url, loaded) => HostServices.LoadImage(Http, url, loaded);
             ClientPlatform.PlaySound = new SoundPlayer(new WebAudioSoundOutput()).Play;
             ClientPlatform.ScreenSize = () => _windows.ScreenSize;
             ClientPlatform.SaveFile = SaveFile;
-            ClientPlatform.OpenFile = OpenFileAsync;
+            ClientPlatform.OpenFile = () => HostServices.OpenShotFileAsync(_windows?.View);
 
-            var (screenWidth, screenHeight) = _windows.ScreenSize;
             var shots = new ShotRecorder { Enabled = ReadSetting("shotRecording", true), SmoothMotion = () => ClientSettings.SmoothMotion };
             shots.EnabledChanged += on => BrowserInterop.SetSetting("shotRecording", on ? "true" : "false");
             var options = new ClientOptions
             {
-                ScreenSizeStatus = $"java.awt.Dimension[width={screenWidth},height={screenHeight}]",
                 Transports = new WebSocketTransportFactory(new Uri(Parameters[WebClientParameters.GameSocket])),
                 ShotRecorder = shots,
             };
@@ -93,6 +131,14 @@ internal sealed class BrowserApp : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>The windows fill the screen: on a touch screen, unless the page's <c>mobile</c> parameter says (<c>1</c> or <c>0</c>).</summary>
+    private static bool IsTouchLayout() => Parameters.GetValueOrDefault("mobile") switch
+    {
+        "1" or "true" => true,
+        "0" or "false" => false,
+        _ => BrowserInterop.IsTouchScreen(),
+    };
+
     private static bool ReadSetting(string key, bool fallback) => BrowserInterop.GetSetting(key) switch
     {
         "true" => true,
@@ -100,62 +146,12 @@ internal sealed class BrowserApp : Application
         _ => fallback,
     };
 
-    /// <summary>Java <c>getImage</c>: fetched by the browser (the image's site must allow it).</summary>
-    private static async void LoadImage(string url, Action<JImage> loaded)
-    {
-        try
-        {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            {
-                return;
-            }
-
-            var data = await Http.GetByteArrayAsync(uri);
-
-            if (JImage.Decode(data) is { } image)
-            {
-                loaded(image);
-            }
-        }
-        catch (Exception exception)
-        {
-            Console.Error.WriteLine($"cannot load {url}: {exception.Message}");
-        }
-    }
-
     /// <summary>The shot recorder's Export: the browser downloads the file.</summary>
     private static Task<string?> SaveFile(string name, byte[] data)
     {
         BrowserInterop.Download(name, "application/json", data);
 
         return Task.FromResult<string?>(name);
-    }
-
-    /// <summary>The shot recorder's Open: the browser's file picker, then the file's contents (null: cancelled).</summary>
-    private async Task<byte[]?> OpenFileAsync()
-    {
-        if (_windows is null || TopLevel.GetTopLevel(_windows.View)?.StorageProvider is not { CanOpen: true } storage)
-        {
-            return null;
-        }
-
-        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Open shots",
-            AllowMultiple = false,
-            FileTypeFilter = [ShotFiles, FilePickerFileTypes.All],
-        });
-
-        if (files.Count == 0)
-        {
-            return null;
-        }
-
-        await using var stream = await files[0].OpenReadAsync();
-        using var memory = new MemoryStream();
-        await stream.CopyToAsync(memory);
-
-        return memory.ToArray();
     }
 
     /// <summary>What the page shows after leaving the room (the applet's page went away with it).</summary>

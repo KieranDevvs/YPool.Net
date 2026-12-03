@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Protocol.Messages;
 
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// Port of <c>server.io.YahooConnectionId</c>: one client in one room — login details, the tables they're at,
+/// One client in one room — login details, the tables they're at,
 /// friends/ignore lists, flood records, and the link messages are sent on. Game-loop only.
 /// </summary>
 public sealed class ClientSession
 {
     private readonly Lobby _lobby;
-    private readonly Queue<byte[]> _pendingInput = new();
+    private readonly Queue<(ClientMessage? Message, Exception? Error)> _pendingInput = new();
     private bool _closed;
 
     internal ClientSession(Lobby lobby, Room room, IClientLink link)
@@ -81,7 +81,7 @@ public sealed class ClientSession
 
     public BanEntry? Ban => Profile?.GetBan();
 
-    // Flood records (Java constants: chat 60 in 3 s, bursts 150 in 2 s, id properties 300 in 3 s).
+    // Flood records (the original's limits: chat 60 in 3 s, bursts 150 in 2 s, id properties 300 in 3 s).
     public FloodRecord ChatFlood { get; } = FloodRecord.Chat();
     public FloodRecord PrivateChatFlood { get; } = FloodRecord.Chat();
     public FloodRecord PingFlood { get; } = FloodRecord.Burst();
@@ -103,7 +103,7 @@ public sealed class ClientSession
 
     public bool IsFriend(string name) => Friends.Contains(name);
 
-    public void Send(ReadOnlyMemory<byte> message)
+    public void Send(ReadOnlySpan<byte> message)
     {
         if (!_closed)
         {
@@ -111,14 +111,35 @@ public sealed class ClientSession
         }
     }
 
+    public void Send(ServerMessage message) => Send(message.Span);
+
     internal void AttachProfile(PlayerProfile profile)
     {
         Profile = profile;
         profile.AddListener(this);
     }
 
+    /// <summary>A message from the client, as bytes: decoded here (a connection decodes them as they arrive instead).</summary>
+    internal void Receive(ReadOnlyMemory<byte> payload)
+    {
+        ClientMessage message;
+
+        try
+        {
+            message = ClientMessage.Read(payload);
+        }
+        catch (Exception exception) when (exception is FormatException or System.IO.EndOfStreamException)
+        {
+            Reject(exception);
+
+            return;
+        }
+
+        Receive(message);
+    }
+
     /// <summary>Input from the client: the login message first, then room commands.</summary>
-    internal void Receive(byte[] payload)
+    internal void Receive(ClientMessage message)
     {
         if (_closed)
         {
@@ -127,29 +148,48 @@ public sealed class ClientSession
 
         if (LoginPending)
         {
-            _pendingInput.Enqueue(payload);
+            _pendingInput.Enqueue((message, null));
+
             return;
         }
 
         try
         {
-            var input = new JavaDataReader(payload);
-
             if (State == 0)
             {
-                _lobby.HandleLogin(this, input);
+                _lobby.HandleLogin(this, message);
             }
             else
             {
-                Room!.ParseData(this, input);
+                Room!.Handle(this, message);
             }
         }
         catch (Exception exception)
         {
-            // Java caught every Throwable from a command and closed the connection id.
+            // The original caught every error from a command and closed the connection.
             _lobby.LogCommandError(this, exception);
             Close();
         }
+    }
+
+    /// <summary>The client sent something that isn't a message: as for a command that fails, its room channel closes.</summary>
+    internal void Reject(Exception error)
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        if (LoginPending)
+        {
+            // In order: after what arrived before it.
+            _pendingInput.Enqueue((null, error));
+
+            return;
+        }
+
+        _lobby.LogCommandError(this, error);
+        Close();
     }
 
     /// <summary>Called when a pending login completes: replays input that arrived meanwhile.</summary>
@@ -157,15 +197,22 @@ public sealed class ClientSession
     {
         LoginPending = false;
 
-        while (!_closed && !LoginPending && _pendingInput.TryDequeue(out var payload))
+        while (!_closed && !LoginPending && _pendingInput.TryDequeue(out var input))
         {
-            Receive(payload);
+            if (input.Message is { } message)
+            {
+                Receive(message);
+            }
+            else
+            {
+                Reject(input.Error!);
+            }
         }
     }
 
     /// <summary>
-    /// Legacy <c>close()</c>: leave the room (and its tables), close the room channel, release the profile.
-    /// Messages to this session stop as soon as closing starts, as in Java.
+    /// Leave the room (and its tables), close the room channel, release the profile.
+    /// Messages to this session stop as soon as closing starts, as in the original.
     /// </summary>
     public void Close()
     {
@@ -218,7 +265,12 @@ public sealed class ClientSession
         }
 
         var name = Name!;
-        room.Broadcast(Room.AvatarMessage(avatar, name));
+
+        using (var message = Room.AvatarMessage(avatar, name))
+        {
+            room.Broadcast(message);
+        }
+
 
         foreach (var table in Tables.ToArray())
         {
@@ -233,17 +285,22 @@ public sealed class ClientSession
 
     internal void OnFlagsChanged(long flags) => Room?.ChangeFlags(this, flags);
 
-    internal void OnPublicFlagsChanged(int flags) => Room?.Broadcast(Room.PublicFlagsMessage(Name!, flags));
+    internal void OnPublicFlagsChanged(int flags)
+    {
+        using var message = Room.PublicFlagsMessage(Name!, flags);
+        Room?.Broadcast(message);
+    }
 
     internal void OnRatingChanged(int totalGames, int rating)
     {
         if (totalGames >= 20)
         {
-            Room?.Broadcast(Room.RatingMessage(Name!, rating));
+            using var message = Room.RatingMessage(Name!, rating);
+            Room?.Broadcast(message);
         }
     }
 
-    // Java: (time == -1 ? "forever" : " for " + time + " minute(s)"), giving a double space before "for".
+    // As in the original: "forever" or " for n minute(s)", giving a double space before "for".
     private static string DescribeDuration(int minutes) =>
         minutes == -1 ? "forever" : $" for {minutes} minute{(minutes == 1 ? "" : "s")}";
 

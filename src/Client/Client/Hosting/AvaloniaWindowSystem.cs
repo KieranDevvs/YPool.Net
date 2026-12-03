@@ -67,7 +67,7 @@ public sealed class AvaloniaWindowSystem : IWindowSystem
                     return;
                 }
 
-                // The frame decides (Java WINDOW_DESTROY): it hides or disposes itself.
+                // The frame decides (as for the original's window-destroy event): it hides or disposes itself.
                 args.Cancel = true;
                 _frame.OnCloseRequested();
             };

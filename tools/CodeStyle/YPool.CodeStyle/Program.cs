@@ -19,10 +19,15 @@ public static class Program
           check                 Report every code-style problem left (YP rules and the .editorconfig IDE rules).
           fix                   Fix everything that can be fixed automatically: dotnet format (braces, var,
                                 file-scoped namespaces, usings, formatting), then interpolation (YP0001),
-                                one type per file (YP0002, YP0003) and blank lines (YP0004, YP0005).
+                                one type per file (YP0002, YP0003), one variable per declaration
+                                (YP0007) and blank lines (YP0004, YP0005).
           names [file]          List the names that aren't full words (YP0006) with a suggested name, as a
                                 tab-separated list to review and save as tools/CodeStyle/renames.tsv.
           rename [file]         Apply the renames in tools/CodeStyle/renames.tsv (or [file]).
+          properties [file]     Turn accessor methods (GetX/SetX, IsX, HasX) into properties where that can't
+                                change what any code means; lists what was converted and what was refused.
+          tokens [file]         Write every file's tokens without comments or spacing (compare two dumps to
+                                check that an edit changed only comments).
           usings                Remove the using directives a file doesn't need, and sort the rest.
                                 --from-implicit: first write the SDK's implicit usings into every file
                                 (to switch ImplicitUsings off; build first).

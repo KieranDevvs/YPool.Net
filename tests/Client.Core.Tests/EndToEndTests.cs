@@ -2,8 +2,10 @@ using System;
 using System.Linq;
 using Xunit;
 using YPool.Client.Core.Room;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Messages;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Tests;
 
@@ -29,7 +31,8 @@ public class EndToEndTests
     {
         var alice = _server.Connect("alice");
         var bob = _server.Connect("bob");
-        PoolTableClient? aliceTable = null, bobTable = null;
+        PoolTableClient? aliceTable = null;
+        PoolTableClient? bobTable = null;
         alice.Room.JoinedTable += tableClient => aliceTable = tableClient;
         bob.Room.JoinedTable += tableClient => bobTable = tableClient;
 
@@ -55,12 +58,21 @@ public class EndToEndTests
     {
         var cue = table.Pool.GetBall(0);
         var target = table.Pool.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        long deltaX = target.X - (long)cue.X, deltaY = target.Y - (long)cue.Y;
+        var deltaX = target.X.Raw - (long)cue.X.Raw;
+        var deltaY = target.Y.Raw - (long)cue.Y.Raw;
         var length = Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
-        var pull = PoolMath.IntToFixed(power) / length;
-        var cueTip = new YIPoint((int)(cue.X - deltaX * pull), (int)(cue.Y - deltaY * pull));
+        var pull = Fixed.FromInt(power).Raw / length;
+        var cueTip = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
 
-        return new ShotRequest(0, cueTip, new YIPoint(0, 0), new YIPoint(0, 0), -1, power);
+        return new ShotRequest(0, cueTip, new YIPoint(), new YIPoint(), -1, power);
+    }
+
+    private static ShotResult ReadResult(WireReader input)
+    {
+        var result = new ShotResult();
+        result.Read(input);
+
+        return result;
     }
 
     private static string Hex(ShotResult result)
@@ -82,18 +94,14 @@ public class EndToEndTests
         var turn = table.Pool.TurnNumber;
 
         Assert.True(table.Strike(ShotAtOneBall(table)));
-        _server.RunUntil(() => other.Received(game.Number, 0x9b).Any() && otherTable.Pool.CurrentState == 0
-            && table.Pool.CurrentState == 0 && table.Pool.TurnNumber > turn, 60_000);
+        _server.RunUntil(() => other.Received(game.Number, ServerMessageId.ShotResult).Any() && otherTable.Pool.Phase == GamePhase.Aiming
+            && table.Pool.Phase == GamePhase.Aiming && table.Pool.TurnNumber > turn, 60_000);
 
         // The shooter's balls stopped a network hop before the server's, where the server took its result.
-        var server = Convert.ToHexStringLower(shooter.Received(game.Number, 0x9b).Single().AsSpan(3));
+        var server = Hex(ReadResult(shooter.Received(game.Number, ServerMessageId.ShotResult).Single()));
         Assert.Equal(server, local);
-        // …so it reported its own result too (0x85: turn number, then the same body).
-        var report = Assert.Single(shooter.TableCommands(game.Number, 0x85)).Message;
-        Assert.Equal(server, Convert.ToHexStringLower(report.AsSpan(7)));
-        Assert.Empty(other.TableCommands(game.Number, 0x85));
         // The other player's table, wherever its own replay of the shot had got to, ends where the server's did.
-        Assert.Equal(server, Convert.ToHexStringLower(other.Received(game.Number, 0x9b).Single().AsSpan(3)));
+        Assert.Equal(server, Hex(ReadResult(other.Received(game.Number, ServerMessageId.ShotResult).Single())));
         Assert.Equal(Hex(table.Pool.BuildShotResult()), Hex(otherTable.Pool.BuildShotResult()));
         Assert.Equal(table.Pool.TurnNumber, otherTable.Pool.TurnNumber);
         Assert.True(game.AliceTable.IsMyTurn ^ game.BobTable.IsMyTurn);
@@ -103,14 +111,15 @@ public class EndToEndTests
     public void ResigningEndsTheGameForBothAndRecordsIt()
     {
         var game = StartGame(new TableOptions { Rated = true });
-        int over = 0, games = game.AliceTable.FinishedGameCount;
+        var over = 0;
+        var games = game.AliceTable.FinishedGameCount;
         game.AliceTable.GameOver += _ => over++;
         game.BobTable.GameOver += _ => over++;
         game.AliceTable.Resign();
         _server.RunUntil(() => over == 2, 5_000);
         Assert.False(game.AliceTable.IsRunning);
         Assert.False(game.BobTable.IsRunning);
-        Assert.Equal(games + 1, game.AliceTable.FinishedGameCount); // the server counts from 1, as in Java
+        Assert.Equal(games + 1, game.AliceTable.FinishedGameCount); // the server counts from 1, as the original did
     }
 
     [Fact]
@@ -119,7 +128,7 @@ public class EndToEndTests
         var game = StartGame(new TableOptions());
         var (shooter, table) = game.Shooter;
         var (_, watcher) = game.Other;
-        var before = shooter.TableCommands(game.Number, 0x80).Count();
+        var before = shooter.Commands<ClientMessage.Cue>().Count();
         var start = _server.NowMilliseconds;
 
         for (var i = 0; i < 300; i++) // 4.5 s of continuous aiming
@@ -128,7 +137,7 @@ public class EndToEndTests
             _server.Step();
         }
 
-        var sent = shooter.TableCommands(game.Number, 0x80).Skip(before).Select(command => command.TimeMs).ToList();
+        var sent = shooter.Commands<ClientMessage.Cue>().Skip(before).Select(command => command.TimeMs).ToList();
         Assert.InRange(sent.Count, 4, 5);
         Assert.All(sent.Zip(sent.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 1000, $"{pair.First} → {pair.Second}"));
         _server.RunFor(1_100);
@@ -143,11 +152,11 @@ public class EndToEndTests
         var (shooter, table) = game.Shooter;
         Assert.True(table.ClockRunning);
         _server.RunFor(179_000);
-        Assert.Empty(shooter.TableCommands(game.Number, '('));
+        Assert.True(table.ClockRunning);
         _server.RunFor(1_100);
-        var expired = Assert.Single(shooter.TableCommands(game.Number, '('));
-        Assert.Empty(shooter.TableCommands(game.Number, 0x91)); // no per-move timer on this table
-        Assert.InRange(expired.TimeMs, 179_000, 181_000);
+        Assert.False(table.ClockRunning);
+        Assert.Equal(0, table.ClockRemainingMilliseconds);
+        Assert.Empty(shooter.Commands<ClientMessage.TimeExpired>()); // no per-move timer on this table
     }
 
     [Fact]
@@ -165,9 +174,10 @@ public class EndToEndTests
         Assert.InRange(table.ClockRemainingMilliseconds, 29_000, 30_000);
         var start = _server.NowMilliseconds;
         _server.RunFor(31_000);
-        var request = shooter.TableCommands(game.Number, 0x91).First();
-        Assert.Equal(turn, new JavaDataReader(request.Message.AsMemory(3)).ReadInt());
+        var request = shooter.Commands<ClientMessage.TimeExpired>().First();
+        Assert.Equal(game.Number, request.Message.Table);
         Assert.InRange(request.TimeMs - start, 29_000, 30_100);
+        Assert.True(table.Pool.TurnNumber > turn, "the server didn't move the game on");
     }
 
     /// <summary>Breaks and waits until the next shot can be played.</summary>
@@ -177,7 +187,7 @@ public class EndToEndTests
         var turn = table.Pool.TurnNumber;
         Assert.True(table.Strike(ShotAtOneBall(table)));
         _server.RunUntil(() => game.AliceTable.Pool.TurnNumber > turn && game.BobTable.Pool.TurnNumber > turn
-            && game.AliceTable.Pool.CurrentState == 0 && game.BobTable.Pool.CurrentState == 0, 60_000);
+            && game.AliceTable.Pool.Phase == GamePhase.Aiming && game.BobTable.Pool.Phase == GamePhase.Aiming, 60_000);
     }
 
     [Fact]
@@ -185,7 +195,7 @@ public class EndToEndTests
     {
         var game = StartGame(new TableOptions());
         var alice = game.Alice;
-        int Sent() => alice.Sent.Count(sentMessage => sentMessage.Message[0] == 'F');
+        int Sent() => alice.Commands<ClientMessage.SetAvatar>().Count();
 
         game.AliceTable.CycleAvatar(false);
         _server.RunFor(4_000);
@@ -197,8 +207,8 @@ public class EndToEndTests
         _server.RunFor(200);
         Assert.Equal(1, Sent());
 
-        var avatarMessage = alice.Sent.Single(sentMessage => sentMessage.Message[0] == 'F').Message;
-        Assert.Equal(game.AliceTable.SeatAvatars[0], avatarMessage[1]);
+        var avatarMessage = alice.Commands<ClientMessage.SetAvatar>().Single().Message;
+        Assert.Equal(game.AliceTable.SeatAvatars[0], avatarMessage.Avatar);
 
         _server.RunFor(9_000);
         Assert.Equal(1, Sent());

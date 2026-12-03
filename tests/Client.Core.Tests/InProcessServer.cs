@@ -4,6 +4,9 @@ using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using YPool.Client.Core.Room;
+using YPool.Common.Numerics;
+using YPool.Common.Protocol.Messages;
+using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
 using YPool.Server.Tests;
 
@@ -21,7 +24,7 @@ internal sealed class InProcessServer
 
     public InProcessServer()
     {
-        Lobby = new Lobby(_scheduler, Database, _clock, new ServerOptions(), NullLogger<Lobby>.Instance);
+        Lobby = new Lobby(_scheduler, Database, _clock, new ServerOptions(), NullLogger<Lobby>.Instance) { MathRandom = new Lcg48Random(0x9BA11).NextDouble };
         Lobby.LoadRooms(Database.RoomRows);
     }
 
@@ -40,6 +43,8 @@ internal sealed class InProcessServer
         internal readonly Queue<(long DueMs, byte[] Message)> ToServer = new();
         internal readonly Queue<(long DueMs, byte[] Message)> ToClient = new();
         internal int Forwarded;
+        internal long ClosedDueMilliseconds = -1;
+        internal bool CloseDelivered;
 
         public required RoomClient Room { get; init; }
         public required FakeLink Link { get; init; }
@@ -48,16 +53,25 @@ internal sealed class InProcessServer
         /// <summary>Everything this client sent, with the client time.</summary>
         public List<(long TimeMs, byte[] Message)> Sent { get; } = [];
 
-        /// <summary>Table commands this client sent to <paramref name="table"/> (the byte after <c>'+' table</c>).</summary>
-        public IEnumerable<(long TimeMs, byte[] Message)> TableCommands(int table, int command) =>
-            Sent.Where(sentMessage => sentMessage.Message.Length >= 3 && sentMessage.Message[0] == '+' && sentMessage.Message[1] == table && sentMessage.Message[2] == (byte)command);
+        /// <summary>The messages of type <typeparamref name="T"/> this client sent, with the client time.</summary>
+        public IEnumerable<(long TimeMs, T Message)> Commands<T>()
+            where T : ClientMessage =>
+            Sent.Select(sent => (sent.TimeMs, Message: ClientMessage.Read(sent.Message))).Where(sent => sent.Message is T).Select(sent => (sent.TimeMs, (T)sent.Message));
 
-        /// <summary>Table messages the server sent this client (<c>'=' table command …</c>).</summary>
-        public IEnumerable<byte[]> Received(int table, int command) => Link.Sent.Where(message =>
-            message.Length >= 3 && message[0] == '=' && message[1] == table && message[2] == (byte)command);
+        /// <summary>Table messages <paramref name="id"/> the server sent this client about <paramref name="table"/>: their fields, after the table's number.</summary>
+        public IEnumerable<WireReader> Received(int table, ServerMessageId id) => Link.Sent
+            .Where(message => message.Length >= 2 && message[0] == (byte)id && message[1] == table)
+            .Select(message => new WireReader(message.AsMemory(2)));
     }
 
-    public Connection Connect(string name, string room = "beginner_lounge", ClientOptions? options = null)
+    /// <param name="name">The account (created with token <c>tok-name</c> unless it already exists).</param>
+    /// <param name="room">The room to open.</param>
+    /// <param name="options">The client's options.</param>
+    /// <param name="token">The session token the client presents (default: the account's).</param>
+    /// <param name="wait">Wait until the client is in the room (false for logins expected to fail).</param>
+    /// <param name="attach">Called with the client before anything reaches it.</param>
+    public Connection Connect(string name, string room = "beginner_lounge", ClientOptions? options = null, string? token = null, bool wait = true,
+        Action<RoomClient>? attach = null)
     {
         if (!Database.Accounts.ContainsKey(name))
         {
@@ -65,17 +79,22 @@ internal sealed class InProcessServer
         }
 
         Connection? connection = null;
-        var roomClient = new RoomClient(room, GameCredentials.For(name, $"tok-{name}"), message =>
+        var roomClient = new RoomClient(room, GameCredentials.For(name, token ?? $"tok-{name}"), message =>
         {
             connection!.Sent.Add((NowMilliseconds, message));
             connection.ToServer.Enqueue((NowMilliseconds + LatencyMilliseconds, message));
         }, options ?? new ClientOptions { NextRandom = _ => 0 });
+        attach?.Invoke(roomClient);
         var link = new FakeLink();
         var session = Lobby.OpenSession(room, _ => link) ?? throw new InvalidOperationException(room);
         connection = new Connection { Room = roomClient, Link = link, Session = session };
         _connections.Add(connection);
         Pump();
-        RunUntil(() => roomClient.State == RoomState.InRoom, 2_000);
+
+        if (wait)
+        {
+            RunUntil(() => roomClient.State == RoomState.InRoom, 2_000);
+        }
 
         return connection;
     }
@@ -128,10 +147,24 @@ internal sealed class InProcessServer
 
                 connection.Room.SetTime(NowMilliseconds);
 
+                if (connection.Link.Closed && connection.ClosedDueMilliseconds < 0)
+                {
+                    connection.ClosedDueMilliseconds = NowMilliseconds + LatencyMilliseconds;
+                }
+
                 while (connection.ToClient.TryPeek(out var down) && down.DueMs <= NowMilliseconds)
                 {
                     connection.ToClient.Dequeue();
                     connection.Room.Receive(down.Message);
+                    moved = true;
+                }
+
+                // The channel's close reaches the client after what was sent before it (as GameClient reports it).
+                if (!connection.CloseDelivered && connection.ClosedDueMilliseconds >= 0 && connection.ClosedDueMilliseconds <= NowMilliseconds
+                    && connection.ToClient.Count == 0)
+                {
+                    connection.CloseDelivered = true;
+                    connection.Room.OnChannelClosed();
                     moved = true;
                 }
             }

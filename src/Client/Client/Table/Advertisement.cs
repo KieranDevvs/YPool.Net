@@ -1,38 +1,39 @@
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
 
 /// <summary>
-/// Java <c>y.ycontrols.Advertisement</c>: two cards: card 0 the game area (with its status line), card 1 an ad
+/// Two cards: card 0 the game area (with its status line), card 1 an ad
 /// panel shown after a game (a caption, the ad picture, what the game-over dialog would have shown, and a
-/// countdown). The C# client fetches no ads, so only card 0 is ever shown, but the panel is built as in Java.
+/// countdown). The C# client fetches no ads, so only card 0 is ever shown, but the panel is built as in the original.
 /// </summary>
 public class Advertisement : YahooControl
 {
-    /// <summary>Java <c>ad_b</c>: milliseconds the ad panel stays (counted down by the table's tick).</summary>
+    /// <summary>Milliseconds the ad panel stays (counted down by the table's tick).</summary>
     public int Countdown;
 
-    /// <summary>Java <c>ad_c</c>: the ad picture (300x200).</summary>
+    /// <summary>The ad picture (300x200).</summary>
     public YahooImage AdvertisementImage;
 
-    /// <summary>Java <c>ad_d</c>: card 1.</summary>
+    /// <summary>The ad panel (card 1).</summary>
     public YahooControl AdvertisementPanel;
 
-    /// <summary>Java <c>e</c>: the content shown beside the ad (the game result).</summary>
+    /// <summary>The content shown beside the ad (the game result).</summary>
     public YahooComponent? AdvertisementContent;
 
-    /// <summary>Java <c>ad_f</c>: where a click on the picture goes.</summary>
+    /// <summary>Where a click on the picture goes.</summary>
     public string? AdvertisementUrl;
 
-    /// <summary>Java <c>ad_g</c>.</summary>
     public RoomApplet Applet;
 
-    /// <summary>Java <c>h</c>: the countdown line.</summary>
+    /// <summary>The countdown line.</summary>
     public YahooLabel CountdownLabel;
 
-    /// <summary>Java <c>i</c>: the countdown line's text before the time.</summary>
+    /// <summary>The countdown line's text before the time.</summary>
     public string CountdownPrefix;
 
     public Advertisement(YahooComponent gameArea, RoomApplet applet, string countdownPrefix)
@@ -42,29 +43,29 @@ public class Advertisement : YahooControl
         AdvertisementImage = new YahooImage(null, 300, 200, true);
         AdvertisementPanel = new YahooControl();
         AdvertisementUrl = null;
-        CountdownLabel = new YahooLabel("", YahooLabel.AlignCenter);
+        CountdownLabel = new YahooLabel("", TextAlignment.Center);
 
         Add(gameArea, 0);
         Add(AdvertisementPanel, 1);
 
-        AdvertisementPanel.Add(new YahooLabel(applet.LookupString(0x66501131)), 15, 0, 3, 1, 1, 0, 0);
+        AdvertisementPanel.Add(new YahooLabel(applet.LookupString(TextId.Advertisement)), 15, 0, 3, 1, 1, 0, 0);
         AdvertisementPanel.Add(AdvertisementImage, 1, 1, 0, 1, 0, 4, 0, 4);
-        AdvertisementPanel.SetBackColor(JColor.White);
+        AdvertisementPanel.SetBackColor(RgbColor.White);
         AdvertisementPanel.Add(CountdownLabel, 15, 2, 3, 2, 1, 0, 2);
 
         Applet = applet;
         CountdownPrefix = countdownPrefix;
     }
 
-    /// <summary>Java <c>Ap</c>: shows an ad picture linking to <paramref name="url"/>, for 20 seconds.</summary>
-    public void ShowAdvertisement(string? url, JImage? image)
+    /// <summary>Shows an ad picture linking to <paramref name="url"/>, for 20 seconds.</summary>
+    public void ShowAdvertisement(string? url, PixelImage? image)
     {
         AdvertisementImage.SetImage(image);
         AdvertisementUrl = url;
         Countdown = 20000;
     }
 
-    /// <summary>Java <c>Bp</c>: updates the countdown line.</summary>
+    /// <summary>Updates the countdown line.</summary>
     public void UpdateCountdown(int milliseconds)
     {
         if (milliseconds < 0)
@@ -75,14 +76,14 @@ public class Advertisement : YahooControl
         CountdownLabel.SetCaption($"{CountdownPrefix}{Formater.FormatTimer(milliseconds + 999)}");
     }
 
-    /// <summary>Java <c>Cp</c>: back to the game area.</summary>
+    /// <summary>Back to the game area.</summary>
     public void HideAdvertisement()
     {
         AdvertisementUrl = null;
         ShowCard(0);
     }
 
-    /// <summary>Java <c>Dp</c>: shows the ad panel with <paramref name="content"/> beside the picture.</summary>
+    /// <summary>Shows the ad panel with <paramref name="content"/> beside the picture.</summary>
     public void SetAdvertisementContent(YahooComponent content)
     {
         if (AdvertisementContent is not null)
@@ -95,7 +96,7 @@ public class Advertisement : YahooControl
         ShowCard(1);
     }
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
         if (e.Target == AdvertisementImage && AdvertisementUrl is not null)
         {

@@ -1,16 +1,19 @@
 using System.Collections.Generic;
-using YPool.Common.Java;
+using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Games;
 
-/// <summary>Port of <c>common.yutils.Game</c>: seat bookkeeping shared by the board games.</summary>
-public abstract class Game : IJavaSerializable
+/// <summary>Seat bookkeeping shared by the board games.</summary>
+[SnapshotState]
+public abstract partial class Game : IWireSerializable
 {
     protected bool[] SeatStarted = [];
     protected int SeatsStartedCount;
 
     public bool Running { get; set; }
 
+    [SnapshotIgnore]
     protected IGameHandler GameHandler { get; private set; } = null!;
 
     public static bool CanForceForfeit(IReadOnlyDictionary<string, string> properties) => !properties.ContainsKey("ff");
@@ -19,7 +22,7 @@ public abstract class Game : IJavaSerializable
 
     public static bool IsRated(IReadOnlyDictionary<string, string> properties) => properties.ContainsKey("rd");
 
-    /// <summary>Java <c>getInRange</c>: parse an int property and clamp it, falling back to a default.</summary>
+    /// <summary>Parse an int property and clamp it, falling back to a default.</summary>
     public static int GetInRange(string key, IReadOnlyDictionary<string, string> properties, int low, int high, int defaultValue)
     {
         if (!properties.TryGetValue(key, out var text))
@@ -53,7 +56,7 @@ public abstract class Game : IJavaSerializable
 
     public abstract bool DoStop();
 
-    protected void DoStop(IJavaSerializable? data)
+    protected void DoStop(IWireSerializable? data)
     {
         Running = false;
         GameHandler.HandleStop(data);
@@ -62,7 +65,7 @@ public abstract class Game : IJavaSerializable
 
     public void DoUpdateStatus() => GameHandler.HandleUpdateStatus(AllSeatsStarted());
 
-    public virtual bool HasPartner() => false;
+    public virtual bool HasPartner => false;
 
     public void Initialize(IReadOnlyDictionary<string, string> properties, IGameHandler handler, int seats)
     {
@@ -75,7 +78,7 @@ public abstract class Game : IJavaSerializable
 
     public virtual bool IsCurrentTurn(int turn) => false;
 
-    public abstract void Read(JavaDataReader input);
+    public abstract void Read(IWireReader input);
 
     public virtual void Refresh()
     {
@@ -87,7 +90,7 @@ public abstract class Game : IJavaSerializable
         }
     }
 
-    /// <summary>Java <c>setRunning</c>: starts the game when requested or when every seat is ready.</summary>
+    /// <summary>Starts the game when requested or when every seat is ready.</summary>
     public bool SetRunning(bool value)
     {
         if ((value && !Running) || AllSeatsStarted())
@@ -117,5 +120,5 @@ public abstract class Game : IJavaSerializable
 
     public bool Stop() => DoStop();
 
-    public abstract void Write(JavaDataWriter output);
+    public abstract void Write(IWireWriter output);
 }

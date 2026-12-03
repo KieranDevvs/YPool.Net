@@ -1,13 +1,13 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooFrame</c>: a top-level window whose content is one toolkit container. Closing it (the window's
+/// A top-level window whose content is one toolkit container. Closing it (the window's
 /// close button, or the <see cref="SetDefaultAction">default action</see> button) calls <see cref="Close"/>.
 /// </summary>
-public class YahooFrame : AwtComponent
+public class YahooFrame : EventOwner
 {
     /// <summary>Set once at startup by the platform.</summary>
     public static IWindowSystem? WindowSystem { get; set; }
@@ -38,7 +38,7 @@ public class YahooFrame : AwtComponent
 
     public Processor Processor { get; }
 
-    /// <summary>Null once disposed (as in Java).</summary>
+    /// <summary>Null once disposed (as in the original).</summary>
     public YahooContainer? Container { get; private set; }
 
     public CanvasSurface Surface { get; }
@@ -64,8 +64,8 @@ public class YahooFrame : AwtComponent
     protected INativeWindow Window => _window ??= (WindowSystem ?? throw new InvalidOperationException("no window system")).CreateWindow(this, Surface);
 
     /// <summary>
-    /// Java <c>pack</c>: sizes the window to the container's preferred size. As in AWT, the tree is realised
-    /// first (<c>addNotify</c> → <c>realingChilds</c>), since some sizes (list rows) are only known then.
+    /// Sizes the window to the container's preferred size. As in the original, the tree is realised
+    /// first (the container is attached), since some sizes (list rows) are only known then.
     /// </summary>
     public void Pack()
     {
@@ -91,6 +91,20 @@ public class YahooFrame : AwtComponent
 
     public (int Width, int Height) Size => (Surface.Width, Surface.Height);
 
+    /// <summary>
+    /// The part of the window worth filling a small screen with (the game, at a table), in canvas pixels; null when the
+    /// whole window is.
+    /// </summary>
+    public virtual Drawing.PixelRectangle? FocusArea => null;
+
+    /// <summary>What the window's buttons outside <see cref="FocusArea"/> do, for when only that area is shown.</summary>
+    public virtual System.Collections.Generic.IReadOnlyList<FrameCommand> Commands => [];
+
+    /// <summary>Gives the keyboard focus to what <see cref="FocusArea"/> shows (on-screen keys over it are for it).</summary>
+    public virtual void FocusGame()
+    {
+    }
+
     public void SetLocation(int x, int y) => Window.SetLocation(x, y);
 
     public (int X, int Y) Location => _window?.Location ?? (0, 0);
@@ -109,7 +123,7 @@ public class YahooFrame : AwtComponent
                 Pack();
             }
 
-            // AWT's addNotify runs once (pack may already have done it).
+            // The tree is realised only once (Pack may already have done it).
             if (Container is { Attached: false })
             {
                 Container.Attach();
@@ -127,7 +141,7 @@ public class YahooFrame : AwtComponent
 
     public void ToFront() => _window?.ToFront();
 
-    /// <summary>Java <c>close</c>: hide, and dispose if the frame was made to.</summary>
+    /// <summary>Hide, and dispose if the frame was made to.</summary>
     protected virtual void Close()
     {
         SetVisible(false);
@@ -138,7 +152,6 @@ public class YahooFrame : AwtComponent
         }
     }
 
-    /// <summary>Java <c>dispose</c>.</summary>
     public virtual void Dispose()
     {
         if (Container is null)
@@ -162,31 +175,34 @@ public class YahooFrame : AwtComponent
     {
     }
 
-    public override bool HandleEvent(JEvent e)
+    public override bool HandleEvent(UiEvent uiEvent)
     {
-        if ((e.Id == JEvent.WindowDestroy && e.Target == this) || (e.Id == JEvent.ActionEvent && e.Target == _defaultAction && _defaultAction is not null))
+        if ((uiEvent is WindowCloseEvent && uiEvent.Target == this)
+            || (uiEvent is ActionEvent && uiEvent.Target == _defaultAction && _defaultAction is not null))
         {
             Close();
             return true;
         }
 
-        if (e.Id == JEvent.GotFocus)
+        if (uiEvent is FocusEvent focus)
         {
-            DoGotFocus();
+            if (focus.Gained)
+            {
+                DoGotFocus();
+            }
+            else
+            {
+                DoLostFocus();
+            }
+
             return true;
         }
 
-        if (e.Id == JEvent.LostFocus)
-        {
-            DoLostFocus();
-            return true;
-        }
-
-        return base.HandleEvent(e);
+        return base.HandleEvent(uiEvent);
     }
 
     /// <summary>The platform window's close button was pressed.</summary>
-    public void OnCloseRequested() => HandleEvent(new JEvent(this, JEvent.WindowDestroy, null));
+    public void OnCloseRequested() => HandleEvent(new WindowCloseEvent(this));
 
     public void SetDefaultAction(YahooComponent? value) => _defaultAction = value;
 }

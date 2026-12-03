@@ -1,24 +1,29 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using YPool.Common.Java;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Tests;
 
 /// <summary>
-/// C# counterpart of the Java harness's <c>PoSim</c>: builds games exactly as the harness (and the
+/// C# counterpart of the reference harness's simulator: builds games exactly as the harness (and the
 /// server) does and serialises state in the same canonical formats (see baselines/README.md).
 /// </summary>
 internal sealed class PoolSim
 {
-    /// <summary>One context per scenario, like one JVM per scenario in the Java runner.</summary>
-    private PoolContext _context = new() { LegacySettleTiming = true }; // compared with Java
+    /// <summary>One context per scenario, like one process per scenario in the reference runner.</summary>
+    private PoolContext _context = new() { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true, LegacySettleSeparation = true, LegacyPocketSweep = true, LegacyCushionCrossing = true, LegacyTouchingPassThrough = true, LegacySpinTransfer = true, LegacyCushionEnds = true, LegacyPocketBoxes = true }; // compared with the original
 
     private Dictionary<string, string> _props = [];
 
     public PoolGame Pool { get; private set; } = null!;
+
+    /// <summary>The handler each new game gets (by default one that does nothing).</summary>
+    public Func<IPoolHandler> Handlers { get; init; } = () => new NullPoolHandler();
 
     public static Dictionary<string, string> Properties(string game)
     {
@@ -44,15 +49,15 @@ internal sealed class PoolSim
     public void ContinueInFreshGame(PoolSnapshot snapshot, bool viaNamedValues)
     {
         var random = _context.MathRandom;
-        var context = new PoolContext(() => 0.0) { LegacySettleTiming = true };
+        var context = new PoolContext(() => 0.0) { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true, LegacySettleSeparation = true, LegacyPocketSweep = true, LegacyCushionCrossing = true, LegacyTouchingPassThrough = true, LegacySpinTransfer = true, LegacyCushionEnds = true, LegacyPocketBoxes = true };
         var pool = new PoolGame(context);
-        pool.Initialize(_props, new NullPoolHandler(), 2);
+        pool.Initialize(_props, Handlers(), 2);
         pool.Setup();
         pool.Engine.LogMessages = false;
 
         if (viaNamedValues)
         {
-            var scratch = new PoolGame(new PoolContext(() => 0.0) { LegacySettleTiming = true });
+            var scratch = new PoolGame(new PoolContext(() => 0.0) { LegacySettleTiming = true, LegacyOverlapPassThrough = true, LegacyRailTiming = true, LegacyOutOfBoundsFix = true, LegacyCushionBounce = true, LegacySettleSeparation = true, LegacyPocketSweep = true, LegacyCushionCrossing = true, LegacyTouchingPassThrough = true, LegacySpinTransfer = true, LegacyCushionEnds = true, LegacyPocketBoxes = true });
             scratch.Initialize(_props, new NullPoolHandler(), 2);
             scratch.Setup();
             snapshot.RestoreInto(scratch);
@@ -73,14 +78,14 @@ internal sealed class PoolSim
     {
         var props = Properties(game);
         _props = props;
-        // The Java harness replaces the 9-ball shuffle with java.util.Random(0x9BA11), fresh per game.
-        _context.MathRandom = new JavaRandom(0x9BA11L).NextDouble;
+        // The reference harness replaces the 9-ball shuffle with the 48-bit LCG seeded with 0x9BA11, fresh per game.
+        _context.MathRandom = new Lcg48Random(0x9BA11L).NextDouble;
         Pool = new PoolGame(_context);
-        Pool.Initialize(props, new NullPoolHandler(), 2);
+        Pool.Initialize(props, Handlers(), 2);
         Pool.Setup();
         Pool.Running = true;
         Pool.Turn = 0;
-        Pool.CurrentState = 0;
+        Pool.Phase = GamePhase.Aiming;
         Pool.Engine.LogMessages = false;
     }
 
@@ -102,16 +107,16 @@ internal sealed class PoolSim
 
         foreach (var ball in Pool.Balls)
         {
-            writer.WriteInt(ball.X);
-            writer.WriteInt(ball.Y);
+            writer.WriteInt(ball.X.Raw);
+            writer.WriteInt(ball.Y.Raw);
             writer.WriteByte(ball.PocketIndex);
-            writer.WriteInt(ball.Velocity.X);
-            writer.WriteInt(ball.Velocity.Y);
-            writer.WriteInt(ball.Roll.X);
-            writer.WriteInt(ball.Roll.Y);
-            writer.WriteInt(ball.SpinState.X);
-            writer.WriteInt(ball.SpinState.Y);
-            writer.WriteInt(ball.SpinState.Spin);
+            writer.WriteInt(ball.Velocity.X.Raw);
+            writer.WriteInt(ball.Velocity.Y.Raw);
+            writer.WriteInt(ball.Roll.X.Raw);
+            writer.WriteInt(ball.Roll.Y.Raw);
+            writer.WriteInt(ball.SpinState.X.Raw);
+            writer.WriteInt(ball.SpinState.Y.Raw);
+            writer.WriteInt(ball.SpinState.Spin.Raw);
             WriteCache(writer, ball.Velocity);
             WriteCache(writer, ball.Roll);
             WriteCache(writer, ball.SpinState);
@@ -156,7 +161,7 @@ internal sealed class PoolSim
         var game = Pool;
         var builder = new StringBuilder();
         builder.Append(CultureInfo.InvariantCulture,
-            $"running={FormatBoolean(game.Running)} turn={game.Turn} turnNum={game.TurnNumber} state={game.CurrentState} type0={game.Type0} type1={game.Type1} aimInit={FormatBoolean(game.InitialAimState)} slot={game.SelectedSlotIndex} turnChanged={FormatBoolean(game.Rules.IsTurnChanged())} firstColl={(game.FirstCollidedBall is null ? -1 : game.FirstCollidedBall.Index)} sideColl={FormatBoolean(game.SideCollided)} pocketed=[");
+            $"running={FormatBoolean(game.Running)} turn={game.Turn} turnNum={game.TurnNumber} state={(int)game.Phase} type0={(int)game.Group0} type1={(int)game.Group1} aimInit={FormatBoolean(game.InitialAimState)} slot={game.SelectedSlotIndex} turnChanged={FormatBoolean(game.Rules.IsTurnChanged)} firstColl={(game.FirstCollidedBall is null ? -1 : game.FirstCollidedBall.Index)} sideColl={FormatBoolean(game.SideCollided)} pocketed=[");
         builder.Append(string.Join(',', game.TurnPocketed.Select(ball => ball.Index)));
         builder.Append(']');
 

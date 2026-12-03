@@ -7,8 +7,8 @@ using System.Text;
 namespace YPool.Client.Core.Text;
 
 /// <summary>
-/// The newer interface texts that aren't in the <c>.ldict</c> dictionaries (login dialog and the like): Java
-/// <c>AbstractYahooApplet.uiText</c>, read from the bundled <c>ui_messages.tsv</c> (locale, key, value).
+/// The newer interface texts that aren't in the <c>.ldict</c> dictionaries (login dialog and the like),
+/// read from the bundled <c>ui_messages.tsv</c> (locale, key, value).
 /// Lookup falls back to English, then to the caller's default.
 /// </summary>
 public sealed class UiMessages
@@ -20,7 +20,6 @@ public sealed class UiMessages
 
     public UiMessages(string? internationalCode) => _locale = Normalize(internationalCode);
 
-    /// <summary>Java <c>normalizeLocaleCode</c>.</summary>
     public static string Normalize(string? locale) =>
         string.IsNullOrWhiteSpace(locale) ? "us" : locale.Trim().ToLowerInvariant().Replace('-', '_');
 
@@ -93,7 +92,7 @@ public sealed class UiMessages
             return _lines = [];
         }
 
-        // Java's reader kept a leading byte-order mark, so the header line never matched a locale either.
+        // The original's reader kept a leading byte-order mark, so the header line never matched a locale either.
         using var reader = new StreamReader(stream, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false);
         var list = new List<string>();
 

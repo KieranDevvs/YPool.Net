@@ -1,6 +1,6 @@
 namespace YPool.Data;
 
-/// <summary>What the game server needs about a player when they enter a room (legacy <c>YahooProfileId.updateValues</c>).</summary>
+/// <summary>What the game server needs about a player when they enter a room.</summary>
 public sealed record PlayerSnapshot(
     string Name,
     byte Avatar,

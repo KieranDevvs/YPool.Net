@@ -18,6 +18,9 @@ namespace YPool.Server.Http;
 /// </summary>
 public static class WebClientHosting
 {
+    /// <summary>The precompressed copies served, best first: (Accept-Encoding name, file extension).</summary>
+    private static readonly (string Name, string Extension)[] PrecompressedEncodings = [("br", ".br"), ("gzip", ".gz")];
+
     /// <summary>
     /// Adds the client's files to the pipeline when they're there. Returns where it's served (<c>/play</c>; ""
     /// for the site's root), or null when it isn't.
@@ -103,7 +106,7 @@ public static class WebClientHosting
         var accepted = http.Request.Headers.AcceptEncoding.ToString();
         string? encoding = null;
 
-        foreach (var (name, extension) in new[] { ("br", ".br"), ("gzip", ".gz") })
+        foreach (var (name, extension) in PrecompressedEncodings)
         {
             if (accepted.Contains(name, StringComparison.OrdinalIgnoreCase) && files.GetFileInfo($"{path}{extension}") is { Exists: true } compressed)
             {

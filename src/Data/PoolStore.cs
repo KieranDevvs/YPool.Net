@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace YPool.Data;
 
 /// <summary>
-/// The pool game server's persistence (the legacy <c>MySQLTable</c> calls made by <c>server.*</c>). Every method
-/// uses its own short-lived context; the server runs them one at a time, in order, off its game loop.
+/// The pool game server's persistence. Every method uses its own short-lived context; the server runs them one
+/// at a time, in order, off its game loop.
 /// </summary>
 public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
 {
@@ -142,7 +142,6 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
         await database.PoolProfiles.Where(profile => profile.Name == name).ExecuteUpdateAsync(setters => setters.SetProperty(profile => profile.Rating, rating), cancellationToken);
     }
 
-    /// <summary>Legacy <c>incrementWins</c>/<c>incrementLosses</c>/<c>incrementDraws</c>.</summary>
     public async Task RecordResultAsync(string name, GameOutcome outcome, int newRating, CancellationToken cancellationToken = default)
     {
         await using var database = await factory.CreateDbContextAsync(cancellationToken);
@@ -172,9 +171,8 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
     }
 
     /// <summary>
-    /// Records a ban or mute for <paramref name="name"/> and applies it to every other record with the same IP
-    /// (legacy <c>notifyBan</c>/<c>notifyMute</c>/<c>YahooRoom.ban</c>). When <paramref name="ip"/> is null it is
-    /// looked up from the existing ban, the pool profile, then the account.
+    /// Records a ban or mute for <paramref name="name"/> and applies it to every other record with the same IP.
+    /// When <paramref name="ip"/> is null it is looked up from the existing ban, the pool profile, then the account.
     /// </summary>
     public async Task BanAsync(string name, BanType type, DateTime date, long minutes, string reason, string admin, string? ip,
         CancellationToken cancellationToken = default)
@@ -209,7 +207,7 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
             .SetProperty(otherBan => otherBan.Admin, admin), cancellationToken);
     }
 
-    /// <summary>Removes an expired ban (legacy <c>assyncDelete("name", ...)</c> / <c>("ip", ...)</c>).</summary>
+    /// <summary>Removes an expired ban.</summary>
     public async Task DeleteBanAsync(string name, string? ip, CancellationToken cancellationToken = default)
     {
         await using var database = await factory.CreateDbContextAsync(cancellationToken);

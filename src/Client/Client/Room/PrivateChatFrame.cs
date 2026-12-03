@@ -1,29 +1,30 @@
 using System;
 using System.Globalization;
-using YPool.Client.Awt;
+using YPool.Client.Core.Text;
+using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Room;
 
 /// <summary>
-/// Java <c>y.ydialogs.PrivateChatFrame</c>: an instant message conversation with one player: the messages, a box
+/// An instant message conversation with one player: the messages, a box
 /// to type in, "IMs from friends only", Ignore / Profile / Send / Close.
 /// </summary>
 public class PrivateChatFrame : YahooFrame
 {
     private readonly RoomApplet _applet;
 
-    /// <summary>Java <c>fromIdName</c>.</summary>
     private readonly string _fromIdName;
 
     public PrivateChatFrame(RoomApplet applet, string fromIdName, bool instantMessagesFromFriendsOnly)
-        : base($"{applet.LookupString(0x66500085)}{fromIdName}{applet.LookupString(0x66500086)}{JavaDateString(DateTimeOffset.Now)}", applet.Processor)
+        : base($"{applet.LookupString(TextId.PrivateChatFrom)}{fromIdName}{applet.LookupString(TextId.PrivateChatStarted)}{FormatTimestamp(DateTimeOffset.Now)}", applet.Processor)
     {
-        MessageTextBox = new YahooTextBox(applet.GetTimerHandler(), 320);
-        IgnoreButton = new YahooButton(applet.LookupString(0x66500084));
-        ProfileButton = new YahooButton(applet.LookupString(0x66500087));
-        SendButton = new YahooButton(applet.LookupString(0x66500088));
-        CloseButton = new YahooButton(applet.LookupString(0x66500089));
+        MessageTextBox = new YahooTextBox(applet.TimerHandler, 320);
+        IgnoreButton = new YahooButton(applet.LookupString(TextId.PrivateChatIgnore));
+        ProfileButton = new YahooButton(applet.LookupString(TextId.PrivateChatProfile));
+        SendButton = new YahooButton(applet.LookupString(TextId.PrivateChatSend));
+        CloseButton = new YahooButton(applet.LookupString(TextId.PrivateChatClose));
 
         var container = new YahooControl();
         Container!.Add(container, 1, 1, 0, 0, true, 4, 4, 4, 4);
@@ -36,7 +37,7 @@ public class PrivateChatFrame : YahooFrame
         container.Add(ChatList, 4, 1, 0, 0, true);
         container.Add(MessageTextBox, 4, 1, 0, 1, false);
 
-        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(applet.LookupString(0x66500083), null, instantMessagesFromFriendsOnly);
+        InstantMessagesFromFriendsOnlyCheckBox = new YahooCheckBox(applet.LookupString(TextId.InstantMessagesFromFriendsOnly), null, instantMessagesFromFriendsOnly);
         container.Add(InstantMessagesFromFriendsOnlyCheckBox, 17, 0, 2, 4, 1, 0, 2);
         container.Add(IgnoreButton, 17, 0, 0, 1, 1, 0, 3);
         container.Add(ProfileButton, 17, 0, 2, 1, 1, 1, 3, 0, 4, 0, 0);
@@ -61,10 +62,10 @@ public class PrivateChatFrame : YahooFrame
     public YahooButton CloseButton { get; }
 
     /// <summary>
-    /// Java <c>Date.toString()</c>: "EEE MMM dd HH:mm:ss zzz yyyy". The zone is "UTC" when the local zone is UTC and
-    /// "GMT±hh:mm" otherwise (Java prints the zone's abbreviation, which .NET does not know).
+    /// "EEE MMM dd HH:mm:ss zzz yyyy". The zone is "UTC" when the local zone is UTC and
+    /// "GMT±hh:mm" otherwise (the original printed the zone's abbreviation, which .NET does not know).
     /// </summary>
-    internal static string JavaDateString(DateTimeOffset time)
+    internal static string FormatTimestamp(DateTimeOffset time)
     {
         var offset = time.Offset;
         var zone = offset == TimeSpan.Zero && (TimeZoneInfo.Local.Id is "UTC" or "Etc/UTC" or "Etc/Universal" or "Universal" or "Coordinated Universal Time")
@@ -74,7 +75,7 @@ public class PrivateChatFrame : YahooFrame
         return $"{time.ToString("ddd MMM dd HH:mm:ss", CultureInfo.InvariantCulture)} {zone} {time.ToString("yyyy", CultureInfo.InvariantCulture)}";
     }
 
-    public override bool Action(JEvent e, object? arg)
+    public override bool Action(ActionEvent e)
     {
         if (e.Target == CloseButton)
         {
@@ -94,7 +95,7 @@ public class PrivateChatFrame : YahooFrame
         }
         else if (e.Target == InstantMessagesFromFriendsOnlyCheckBox)
         {
-            _applet.SetInstantMessagesFromFriendsOnly(InstantMessagesFromFriendsOnlyCheckBox.IsChecked());
+            _applet.SetInstantMessagesFromFriendsOnly(InstantMessagesFromFriendsOnlyCheckBox.IsChecked);
         }
         else if (e.Target == ProfileButton)
         {
@@ -108,17 +109,14 @@ public class PrivateChatFrame : YahooFrame
         return true;
     }
 
-    /// <summary>Java <c>apendMessage(message)</c>.</summary>
     public virtual void AppendMessage(string message) => ChatList.Append(message);
 
-    /// <summary>Java <c>apendMessage(message, color)</c>: a notice line.</summary>
-    public virtual void AppendMessage(string message, JColor color) => ChatList.Append(message, color);
+    /// <summary>A notice line.</summary>
+    public virtual void AppendMessage(string message, RgbColor color) => ChatList.Append(message, color);
 
-    /// <summary>Java <c>apendMessage(name, message)</c>.</summary>
     public virtual void AppendMessage(string name, string message) => ChatList.Append($"{name}: {message}");
 
-    /// <summary>Java <c>apendMessage(name, message, color)</c>.</summary>
-    public virtual void AppendMessage(string name, string message, JColor color) => ChatList.Append($"{name}: {message}", color);
+    public virtual void AppendMessage(string name, string message, RgbColor color) => ChatList.Append($"{name}: {message}", color);
 
     protected override void Close() => _applet.HandlePrivateChatClose(_fromIdName);
 }

@@ -1,15 +1,16 @@
 using System;
-using YPool.Client.Awt;
+using YPool.Client.Drawing;
+using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Toolkit;
 
 /// <summary>
-/// <c>y.controls.YahooButton</c>: a bevelled push button around a caption component. Fires an
-/// <see cref="JEvent.ActionEvent"/> when released over itself.
+/// A bevelled push button around a caption component. Fires an
+/// <see cref="ActionEvent"/> when released over itself.
 /// </summary>
 public class YahooButton : YahooControl
 {
-    /// <summary>Java <c>setGraphic</c>: diagonal hatching over a w×h area (the "disabled" look).</summary>
+    /// <summary>Diagonal hatching over a w×h area (the "disabled" look).</summary>
     public static void DrawHatch(YahooGraphics graphics, int x, int y, int width, int height)
     {
         for (var i = 0; i < width; i += 2)
@@ -25,10 +26,10 @@ public class YahooButton : YahooControl
         }
     }
 
-    /// <summary>Java <c>yb_c</c>: drawn pressed (pressed and the pointer is over it).</summary>
+    /// <summary>Drawn pressed (pressed and the pointer is over it).</summary>
     protected bool PressedLook;
 
-    /// <summary>Java <c>yb_d</c>: the mouse went down on it.</summary>
+    /// <summary>The mouse went down on it.</summary>
     protected bool MouseIsDown;
 
     protected bool Enabled = true;
@@ -37,7 +38,7 @@ public class YahooButton : YahooControl
 
     protected YahooComponent CaptionComponent;
 
-    /// <summary>Java <c>i</c>: the inner area holding the caption.</summary>
+    /// <summary>The inner area holding the caption.</summary>
     private readonly YahooControl _inner = new();
 
     public YahooButton(string caption)
@@ -54,8 +55,11 @@ public class YahooButton : YahooControl
 
     public bool IsEnabled => Enabled;
 
-    public override bool OnMouseDown(JEvent e, int x, int y)
+    public override bool OnMouseDown(MouseEvent e)
     {
+        var x = e.X;
+        var y = e.Y;
+
         if (Enabled)
         {
             MouseIsDown = true;
@@ -67,8 +71,11 @@ public class YahooButton : YahooControl
         return true;
     }
 
-    public override bool OnMouseDrag(JEvent e, int x, int y)
+    public override bool OnMouseDrag(MouseEvent e)
     {
+        var x = e.X;
+        var y = e.Y;
+
         _mouseX = x;
         _mouseY = y;
         UpdatePressed();
@@ -76,12 +83,12 @@ public class YahooButton : YahooControl
         return true;
     }
 
-    public override bool OnMouseUp(JEvent e, int x, int y)
+    public override bool OnMouseUp(MouseEvent e)
     {
         if (PressedLook)
         {
-            Parent!.DoEvent(new JEvent(this, JEvent.MouseUp, null));
-            DoEvent(new JEvent(this, JEvent.ActionEvent, null));
+            Parent!.DoEvent(new MouseEvent(this, 0, MouseEventKind.Up, 0, 0));
+            DoEvent(new ActionEvent(this));
             MouseIsDown = false;
             UpdatePressed();
         }
@@ -89,11 +96,11 @@ public class YahooButton : YahooControl
         return true;
     }
 
-    /// <summary>Java <c>Je</c>: hatches the face, <paramref name="inset"/> pixels in.</summary>
+    /// <summary>Hatches the face, <paramref name="inset"/> pixels in.</summary>
     protected void HatchFace(YahooGraphics graphics, int inset) =>
-        DrawHatch(graphics, inset, inset, GetWidth() - 2 * inset, GetHeight() - 2 * inset);
+        DrawHatch(graphics, inset, inset, Width - 2 * inset, Height - 2 * inset);
 
-    /// <summary>Java <c>Oe</c>: the pressed state changed: nudge the caption.</summary>
+    /// <summary>The pressed state changed: nudge the caption.</summary>
     protected virtual void OnPressedChanged()
     {
         if (PressedLook)
@@ -114,16 +121,16 @@ public class YahooButton : YahooControl
     {
         _inner.BackColor = GetFaceColor();
         base.Paint(g);
-        g.DrawRoundedFrame(0, 0, GetWidth(), GetHeight(), GetLightColor(), GetDarkColor());
+        g.DrawRoundedFrame(0, 0, Width, Height, GetLightColor(), GetDarkColor());
 
         for (var j = 0; j < 2; j++)
         {
             g.SetColor(GetDarkColor());
-            g.MirrorLine(0, 0, 3, 1, GetWidth() - 4, 1, GetWidth(), GetHeight(), j * 2);
-            g.MirrorLine(0, 0, 1, 3, 1, GetHeight() - 4, GetWidth(), GetHeight(), j * 2);
-            g.SetColor(PressedLook ^ (j % 2 == 0) ? JColor.White : GetShadowColor());
-            g.MirrorLine(0, 0, 3, 2, GetWidth() - 4, 2, GetWidth(), GetHeight(), j * 2);
-            g.MirrorLine(0, 0, 2, 3, 2, GetHeight() - 4, GetWidth(), GetHeight(), j * 2);
+            g.MirrorLine(0, 0, 3, 1, Width - 4, 1, Width, Height, j * 2);
+            g.MirrorLine(0, 0, 1, 3, 1, Height - 4, Width, Height, j * 2);
+            g.SetColor(PressedLook ^ (j % 2 == 0) ? RgbColor.White : GetShadowColor());
+            g.MirrorLine(0, 0, 3, 2, Width - 4, 2, Width, Height, j * 2);
+            g.MirrorLine(0, 0, 2, 3, 2, Height - 4, Width, Height, j * 2);
         }
 
         if (!Enabled)
@@ -133,17 +140,19 @@ public class YahooButton : YahooControl
         }
     }
 
-    /// <summary>Java <c>Qe</c>.</summary>
     protected void UpdatePressed()
     {
         var was = PressedLook;
-        PressedLook = MouseIsDown && _mouseX >= 0 && _mouseX < GetWidth() && _mouseY >= 0 && _mouseY < GetHeight();
+        PressedLook = MouseIsDown && _mouseX >= 0 && _mouseX < Width && _mouseY >= 0 && _mouseY < Height;
 
         if (was != PressedLook)
         {
             OnPressedChanged();
         }
     }
+
+    /// <summary>The caption's text (empty for a button showing something else, an image).</summary>
+    public string Caption => CaptionComponent is YahooLabel label ? label.Caption : "";
 
     public void SetCaption(string caption)
     {
