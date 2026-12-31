@@ -1,5 +1,5 @@
 using YPool.Client.Toolkit;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Pool;
 

@@ -7,11 +7,11 @@ namespace YPool.Client.Table;
 
 /// <summary>
 /// The table's window (with popup tables off, TableTitle opens one per
-/// table). Closing it leaves the table; focus changes are reported to the table ('0' got, '1' lost).
+/// table). Closing it leaves the table; the others at the table are told when it gets or loses the focus.
 /// </summary>
 public class YahooTableFrame : YahooFrame
 {
-    private IGamesTable? _table;
+    private readonly IGamesTable _table;
 
     public YahooTableFrame(IGamesTable table)
         : base(table.Applet.Processor)
@@ -24,9 +24,15 @@ public class YahooTableFrame : YahooFrame
     {
         get
         {
-            if (_table is null || Container is not { } container || _table.GameArea is not { Width: > 0, Height: > 0 } area || !IsIn(area, container))
+            if (Container is not { } container || _table.GameArea is not { Width: > 0, Height: > 0 } area || !IsIn(area, container))
             {
                 return null;
+            }
+
+            // The page shows the seats, the clock, the spin ball, the power bar and the status line itself.
+            if (WindowSystem is { HasPhoneScreen: true } && area is Pool.PoolArea { PoolAimer: { Width: > 0, Height: > 0 } table } && IsIn(table, container))
+            {
+                return new PixelRectangle(table.GetWorldLeft(container), table.GetWorldTop(container), table.Width, table.Height);
             }
 
             var left = area.GetWorldLeft(container);
@@ -49,14 +55,14 @@ public class YahooTableFrame : YahooFrame
     }
 
     /// <summary>
-    /// The buttons beside the game (Start Game, Play Robot, Stand Up, Resign, Invite, Boot, Options, Help, Quit), those
+    /// The buttons beside the game (Start Game, Stand Up, Resign, Force Forfeit, Invite, Boot, Options, Help, Quit), those
     /// this table has, each enabled as its button is; running one presses the button.
     /// </summary>
     public override IReadOnlyList<FrameCommand> Commands
     {
         get
         {
-            if (_table is not { } table || Container is not { } container)
+            if (Container is not { } container)
             {
                 return [];
             }
@@ -64,8 +70,8 @@ public class YahooTableFrame : YahooFrame
             var commands = new List<FrameCommand>();
             YahooButton?[] buttons =
             [
-                table.StartGameButton, table.AutoButton, table.StandButton, table.ResignButton, table.InviteButton,
-                table.BootButton, table.OptionsButton, table.HelpButton, table.QuitButton,
+                _table.StartGameButton, _table.StandButton, _table.ResignButton, _table.EndAloneButton, _table.InviteButton,
+                _table.BootButton, _table.OptionsButton, _table.HelpButton, _table.QuitButton,
             ];
 
             foreach (var button in buttons)
@@ -101,7 +107,7 @@ public class YahooTableFrame : YahooFrame
     /// <summary>The cue: the arrow keys turn it.</summary>
     public override void FocusGame()
     {
-        if (_table?.GameArea is Pool.PoolArea area)
+        if (_table.GameArea is Pool.PoolArea area)
         {
             area.CueSprite.RequestFocus(true);
         }
@@ -120,16 +126,12 @@ public class YahooTableFrame : YahooFrame
         return current is not null;
     }
 
-    protected override void Close()
-    {
-        if (_table is not null)
-        {
-            _table.Exit();
-            _table = null;
-        }
-    }
+    /// <summary>
+    /// Leaves the table. It may ask first, and stay: the window lets go of nothing until the table has closed (<see cref="TableTitle.HandleClose"/>).
+    /// </summary>
+    protected override void Close() => _table.Exit();
 
-    protected override void DoGotFocus() => _table?.Send('0');
+    protected override void DoGotFocus() => _table.SetFocus(true);
 
-    protected override void DoLostFocus() => _table?.Send('1');
+    protected override void DoLostFocus() => _table.SetFocus(false);
 }

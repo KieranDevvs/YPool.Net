@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The physics and rules as they were ported from the original, bit for bit, before the proved code took their place
+       (src/Common/Pool/Kernel). Never changed: the original's recordings are played back on it, and the proved code is
+       compared with it. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="YPool.Common.Tests" />
+    <InternalsVisibleTo Include="YPool.PhysicsFuzz" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Common\YPool.Common.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -104,6 +104,9 @@ public abstract class YahooList : YahooControl
 
     public abstract void CanvasMouseUp(MouseEvent uiEvent, int x, int y);
 
+    /// <summary>The whole of a text that is cut off at (x, y) of the content, or null where none is.</summary>
+    public virtual string? CanvasTextAt(int x, int y) => null;
+
     /// <summary><paramref name="height"/> pixels of content were inserted at <paramref name="y"/>.</summary>
     public void InsertSpace(int y, int height)
     {

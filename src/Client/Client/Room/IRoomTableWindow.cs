@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System;
 using YPool.Client.Toolkit;
 
 namespace YPool.Client.Room;
@@ -17,11 +17,14 @@ public interface IRoomTableWindow
 
     void OnPublicFlagsChanged(Id id, int oldFlags, int newFlags);
 
-    void NotifyChangePrivacy(int privacy);
+    /// <summary>
+    /// Whether the player may leave the room at once. If that would leave a rated game of theirs, they are asked first, and
+    /// <paramref name="leave"/> is done only if they forfeit it.
+    /// </summary>
+    bool MayLeaveRoom(Action leave);
 
-    void NotifyChangeProperties(IReadOnlyDictionary<string, string> properties);
-
-    void NotifyInvited();
+    /// <summary>Leaving the room now would leave a rated game of ours here, and we haven't said that we forfeit it.</summary>
+    bool AsksBeforeLeavingRoom { get; }
 
     void CloseWindow();
 }

@@ -117,7 +117,7 @@ public sealed class DatabaseProviderTests
             await host.StartAsync();
             Assert.True(File.Exists(file));
             var accounts = host.Services.GetRequiredService<AccountService>();
-            Assert.Equal(AccountResult.Ok, (await accounts.RegisterAsync("gina", "pw", "127.0.0.1")).Result);
+            Assert.Equal(AccountResult.Ok, (await accounts.RegisterAsync("gina", "cue-tip-0", "127.0.0.1")).Result);
             var rooms = await host.Services.GetRequiredService<PoolStore>().LoadRoomsAsync();
             Assert.Equal(RoomSeed.Count, rooms.Count);
 

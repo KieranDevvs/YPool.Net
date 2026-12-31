@@ -1,17 +1,16 @@
 namespace YPool.Common.Protocol.Messages;
 
 /// <summary>
-/// The first byte of a message from the server on a room channel. Room messages are 1–39, table messages 40–55 (the
-/// table number follows the id), pool table messages 56–71. The legacy message each replaces is in brackets; the
-/// fields are in the game protocol's encoding (<see cref="Wire.WireWriter"/>), each with the signedness the
-/// original client read it with.
+/// The first byte of a message from the server on a room channel. Room messages are 1–39, those about one table 40 and up (the
+/// table's number follows the id, but for <see cref="GameResult"/>). The legacy message each replaces is in brackets; the fields
+/// are in the game protocol's encoding (<see cref="Wire.WireWriter"/>).
 /// </summary>
 public enum ServerMessageId : byte
 {
     /// <summary>The room channel is open: the client logs in next [<c>"GAMES"</c> and the versions].</summary>
     RoomReady = 1,
 
-    /// <summary>name [byte 0, name].</summary>
+    /// <summary>name, the login's number (<see cref="ClientMessage.Login.CarriesOn"/>) [byte 0, name].</summary>
     LoggedIn = 2,
 
     /// <summary>
@@ -42,38 +41,23 @@ public enum ServerMessageId : byte
     /// <summary>Our ping was answered: name [<c>'h'</c>].</summary>
     PingAnswered = 10,
 
-    /// <summary>name, table [<c>'j'</c>].</summary>
-    PlayerJoinedTable = 11,
+    /// <summary>The player is out of the room, or isn't let in: why (<see cref="RoomExit"/>), and what the server says about it. The channel then closes.</summary>
+    ShownOut = 11,
 
     /// <summary>Our ping went out: name [<c>'k'</c>].</summary>
     PingDispatched = 12,
 
-    /// <summary>name, table [<c>'l'</c>].</summary>
-    PlayerLeftTable = 13,
-
     /// <summary>Blue system text [<c>'m'</c>].</summary>
     SystemMessage = 14,
 
-    /// <summary>table, properties [<c>'n'</c>].</summary>
+    /// <summary>table, its opening, its settings (<see cref="TableWire.ReadSettings"/>), its description [<c>'n'</c>].</summary>
     TableOpened = 15,
 
     /// <summary>avatar, name [<c>'o'</c>].</summary>
     Avatar = 16,
 
-    /// <summary>table, privacy [<c>'p'</c>].</summary>
-    TablePrivacy = 17,
-
-    /// <summary>We were booted: table, host [<c>'q'</c>].</summary>
-    Booted = 18,
-
-    /// <summary>table, seat, name ("" for an empty seat) [<c>'s'</c>].</summary>
-    Seat = 19,
-
     /// <summary>name [<c>'x'</c>].</summary>
     PlayerLeft = 20,
-
-    /// <summary>name, reason [<c>'v'</c>].</summary>
-    InvitationDeclined = 21,
 
     /// <summary>name, flags [<c>'w'</c>].</summary>
     PublicFlags = 22,
@@ -96,75 +80,38 @@ public enum ServerMessageId : byte
     /// <summary>key, value [20].</summary>
     Preference = 28,
 
-    /// <summary>table, from [<c>'i'</c>].</summary>
-    Invited = 29,
-
     /// <summary>name, rating [<c>'t'</c>].</summary>
     Rating = 30,
 
+    /// <summary>
+    /// A table as this player may know it, after every change (<see cref="TableWire.ReadTable"/>); then, for someone who is there,
+    /// what the change did to the balls (<see cref="BallsNews"/>), with the ball struck and the aim, or the balls
+    /// (<see cref="TableWire.ReadBalls"/>).
+    /// </summary>
+    Table = 40,
+
+    /// <summary>What the player asked of the table was refused: what, why, and whom it was about.</summary>
+    Refused = 41,
+
+    /// <summary>Something a player did that concerns this one (<c>Notice</c>): what, who, and what they said.</summary>
+    Notice = 42,
+
+    /// <summary>
+    /// How a game ended, to everyone it concerns until their screen has answered (<see cref="ClientMessageId.ResultHeard"/>): the
+    /// result's number, the table's, its opening, the game's number, who sat in each seat, the seat that won or -1, and whether it
+    /// was rated.
+    /// </summary>
+    GameResult = 43,
+
     /// <summary>text [table <c>'1'</c>].</summary>
-    TableLog = 40,
+    TableLog = 44,
 
     /// <summary>seat, focused [table <c>'2'</c>].</summary>
-    Focus = 41,
-
-    /// <summary>name [table <c>'5'</c>].</summary>
-    Host = 42,
-
-    /// <summary>seat, avatar [table <c>'8'</c>].</summary>
-    SeatAvatar = 43,
-
-    /// <summary>The seat pressed Start, or -1 for none [table <c>'9'</c>].</summary>
-    SitBegin = 44,
-
-    /// <summary>seat, save [table <c>'='</c>].</summary>
-    CancelRequested = 45,
-
-    /// <summary>seat [table <c>'['</c>].</summary>
-    Resigned = 46,
-
-    /// <summary>The whole game, then the finished game count [table <c>'a'</c>].</summary>
-    GameState = 47,
-
-    /// <summary>The game started [table <c>'b'</c>].</summary>
-    Begin = 48,
+    Focus = 45,
 
     /// <summary>name, text [table <c>'c'</c>].</summary>
-    TableChat = 49,
+    TableChat = 46,
 
-    /// <summary>seat [table <c>'d'</c>].</summary>
-    Stood = 50,
-
-    /// <summary>seat, avatar, name [table <c>'t'</c>].</summary>
-    Sat = 51,
-
-    /// <summary>saved, by whom [table <c>'x'</c>].</summary>
-    Cancelled = 52,
-
-    /// <summary>seat, tip x, y, offset x, y, power [0x80].</summary>
-    Cue = 56,
-
-    /// <summary>seat, x, y [0x81].</summary>
-    English = 57,
-
-    /// <summary>seat, ball, hint ball, cue tip, english offset, first contact [0x82].</summary>
-    Strike = 58,
-
-    /// <summary>seat [0x83].</summary>
-    Reset = 59,
-
-    /// <summary>group [0x86].</summary>
-    GroupSelected = 60,
-
-    /// <summary>pocket [0x8D].</summary>
-    PocketCalled = 61,
-
-    /// <summary>The shot result after the time ran out [0x90].</summary>
-    TimeExpired = 62,
-
-    /// <summary>ball, x, y [0x9A].</summary>
-    BallPlaced = 63,
-
-    /// <summary>The server's shot result [0x9B].</summary>
-    ShotResult = 64,
+    /// <summary>The shooter's cue and spin mark (<see cref="TableWire.ReadCue"/>) [0x80, 0x81].</summary>
+    Cue = 47,
 }

@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
+using System.Linq;
 using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Room;
 
@@ -22,14 +23,15 @@ public class TableList : YahooList
     /// <summary>The lines between cells.</summary>
     private static readonly RgbColor LineColor = new(0x999999);
 
-    private readonly PoolTableOptions _tableSettings;
+    /// <summary>Where the options line starts.</summary>
+    private const int OptionsLeft = 36;
 
     private readonly RoomApplet _applet;
 
     /// <summary>The tables in display order.</summary>
     private readonly List<RoomTable> _tables = [];
 
-    /// <summary>The seat captions of the header.</summary>
+    /// <summary>The seats' columns in the header.</summary>
     private readonly YahooLabel?[] _seatLabels;
 
     /// <summary>The Watch button's face, a caption (<see cref="string"/>) or a <see cref="PixelImage"/>.</summary>
@@ -62,9 +64,8 @@ public class TableList : YahooList
         _pressedRow = -1;
         SetBackColor(RgbColor.White);
         _watchFace = watchFace;
-        _tableSettings = applet.TableSettings;
         _applet = applet;
-        _seatLabels = new YahooLabel?[5];
+        _seatLabels = new YahooLabel?[PoolTableOptions.SeatCount];
 
         var header = new YahooControl();
         Add(header, 2, 1, 0, 0, false);
@@ -78,12 +79,11 @@ public class TableList : YahooList
         var watchLabel = new YahooLabel("", TextAlignment.Left, 40);
         header.Add(watchLabel, 1, 1, 1, 0);
 
-        var seatCount = _tableSettings.SitCount;
-        var seatColumnCount = Math.Min(5, seatCount <= 5 ? seatCount : seatCount / 2);
+        const int seatColumnCount = PoolTableOptions.SeatCount;
 
         for (var k = 0; k < seatColumnCount; k++)
         {
-            _seatLabels[k] = new YahooLabel(_tableSettings.GetSeatCaption(applet, k), TextAlignment.Center, 78);
+            _seatLabels[k] = new YahooLabel("", TextAlignment.Center, 78);
             header.Add(_seatLabels[k]!, 1, 1, 2 + k, 0);
         }
 
@@ -100,6 +100,7 @@ public class TableList : YahooList
     /// <summary>A new table (or one to place again).</summary>
     public virtual void Add(RoomTable table)
     {
+        table.ListGroup = SortGroup(table);
         var index = FindInsertIndex(table);
         _tables.Insert(index, table);
         LayoutTables();
@@ -130,8 +131,7 @@ public class TableList : YahooList
         {
             var table = _tables[_pressedRow];
 
-            if ((table.Privacy != 2 && _pressedSeat == -1)
-                || (table.Privacy == 0 && table.Sit[_pressedSeat] is null && _pressedSeat < table.SeatCount))
+            if (_pressedSeat == -1 ? _applet.MayWatch(table) : table.Sit[_pressedSeat] is null && _applet.MayPlay(table, _pressedSeat))
             {
                 event1 = new ActionEvent(this, new TableListAction(_tables[_pressedRow], _pressedSeat));
             }
@@ -175,7 +175,7 @@ public class TableList : YahooList
             graphics.FillRectangle(33, top, 39, seatsHeight - 1);
             graphics.SetColor(RgbColor.LightGray);
 
-            if (table.Privacy != 2)
+            if (_applet.MayWatch(table))
             {
                 graphics.Fill3DRectangle(33, top, 39, seatsHeight - 1, !(_pressedRow == row && _pressedSeat == -1));
                 graphics.SetColor(RgbColor.Black);
@@ -199,14 +199,14 @@ public class TableList : YahooList
 
             if (seat < table.SeatCount)
             {
-                if (table.Sit[seat] is not null || table.Privacy != 0)
+                if (table.Sit[seat] is not null || !_applet.MayPlay(table, seat))
                 {
                     graphics.SetColor(CellColor);
                     graphics.FillRectangle(cellLeft + 1, top + seatRow * _rowHeight, 77, _rowHeight - 1);
 
                     if (table.Sit[seat] is { } id)
                     {
-                        var square = id.Color is null ? 0 : 12;
+                        var square = SquareWidth(id);
                         var textX = DrawSeatText(graphics, top, seatRow, seatColumn, FitText(id.Caption, _metrics, 78 - square), square,
                             _pressedRow != row || _pressedSeat != seat ? RgbColor.Black : RgbColor.Red);
 
@@ -260,9 +260,7 @@ public class TableList : YahooList
         {
             var middle = (low + high) / 2;
             var other = _tables[middle];
-            var otherGroup = SortGroup(other);
-            var tableGroup = SortGroup(table);
-            var flag = otherGroup == tableGroup ? other.Number < table.Number : otherGroup > tableGroup;
+            var flag = other.ListGroup == table.ListGroup ? other.Number < table.Number : other.ListGroup > table.ListGroup;
 
             if (flag)
             {
@@ -333,7 +331,9 @@ public class TableList : YahooList
 
     /// <summary>2 an open public table, 1 a full or protected one, 0 a private one.</summary>
     private static int SortGroup(RoomTable table) =>
-        table.Training <= 0 || table.Privacy != 0 ? (table.Privacy == 2 ? 0 : 1) : 2;
+        table.Info.Privacy == TablePrivacy.Private ? 0 : table.Info.Privacy == TablePrivacy.Public && HasFreeSeat(table) ? 2 : 1;
+
+    private static bool HasFreeSeat(RoomTable table) => Array.IndexOf(table.Sit, null) >= 0;
 
     /// <summary>Places the tables one under the other.</summary>
     private void LayoutTables()
@@ -345,23 +345,22 @@ public class TableList : YahooList
             table.ListTop = top;
             table.ListColumns = table.SeatCount <= 5 ? table.SeatCount : (table.SeatCount + 1) / 2;
             table.ListRows = table.SeatCount != 0 ? (table.SeatCount + table.ListColumns - 1) / table.ListColumns : 2;
-            table.ListHeight = _rowHeight * table.ListRows + (table.PropertiesText is not null ? _optionsHeight : 0) + 1;
+            table.ListHeight = _rowHeight * table.ListRows + (table.OptionsText.Length > 0 ? _optionsHeight : 0) + 1;
             top += table.ListHeight;
         }
     }
 
-    /// <summary>Takes the table out and puts it back (its place in the order changed).</summary>
-    private void Reinsert(RoomTable table)
+    /// <summary>There is news of the table: shows it, at its new place if it has one.</summary>
+    public virtual void Follow(RoomTable table)
     {
+        if (table.ListGroup == SortGroup(table))
+        {
+            Refresh(table);
+            return;
+        }
+
         NotifyClose(table);
         Add(table);
-    }
-
-    public virtual void NotifyChangeProperties(RoomTable table, IReadOnlyDictionary<string, string> properties)
-    {
-        table.Properties = properties;
-        table.PropertiesText = _tableSettings.ToString(properties, _applet);
-        Refresh(table);
     }
 
     /// <summary>The table is gone.</summary>
@@ -382,33 +381,6 @@ public class TableList : YahooList
             {
                 _pressedRow--;
             }
-        }
-    }
-
-    /// <summary><paramref name="id"/> sat at (or, null, left) <paramref name="seat"/>.</summary>
-    public virtual void NotifySit(RoomTable table, int seat, Id? id)
-    {
-        table.Sit[seat] = id;
-        bool flag;
-
-        if (table.Sit[seat] is null)
-        {
-            table.Training++;
-            flag = table.Training == 1;
-        }
-        else
-        {
-            table.Training--;
-            flag = table.Training == 0;
-        }
-
-        if (flag)
-        {
-            Reinsert(table);
-        }
-        else
-        {
-            Refresh(table);
         }
     }
 
@@ -459,48 +431,17 @@ public class TableList : YahooList
             var watchersLeft = 72 + table.ListColumns * 78 + 1;
             var watchersWidth = right - watchersLeft - 1;
             g.FillRectangle(watchersLeft, tableTop, watchersWidth, seatsHeight - 1);
-            var watchers = new StringBuilder[table.ListRows];
-
-            for (var rowIndex = 0; rowIndex < table.ListRows; rowIndex++)
-            {
-                watchers[rowIndex] = new StringBuilder();
-            }
-
-            var watcherCount = 0;
-
-            foreach (var id in table.Ids)
-            {
-                int seatIndex;
-
-                for (seatIndex = 0; seatIndex < table.Sit.Length; seatIndex++)
-                {
-                    if (table.Sit[seatIndex] is not null && ReferenceEquals(id, table.Sit[seatIndex]))
-                    {
-                        break;
-                    }
-                }
-
-                if (seatIndex == table.Sit.Length)
-                {
-                    if (watcherCount > 0)
-                    {
-                        watchers[(watcherCount - 1) % table.ListRows].Append(',');
-                    }
-
-                    watchers[watcherCount % table.ListRows].Append(id.Caption);
-                    watcherCount++;
-                }
-            }
+            var watchers = WatcherLines(table);
 
             g.SetColor(RgbColor.Black);
 
             for (var watcherRow = 0; watcherRow < table.ListRows; watcherRow++)
             {
-                var watchersText = FitText(watchers[watcherRow].ToString(), _metrics, watchersWidth);
+                var watchersText = FitText(watchers[watcherRow], _metrics, watchersWidth);
                 g.DrawString(watchersText, 72 + table.ListColumns * 78 + 2, tableTop + watcherRow * _rowHeight + (_rowHeight + _metrics.Ascent) / 2);
             }
 
-            if (table.PropertiesText is not null)
+            if (table.OptionsText.Length > 0)
             {
                 g.SetColor(LineColor);
                 g.DrawLine(33, tableTop + seatsHeight - 1, right - 2, tableTop + seatsHeight - 1);
@@ -511,7 +452,7 @@ public class TableList : YahooList
 
                 g.SetFont(_optionsFont);
                 g.SetColor(RgbColor.Black);
-                g.DrawString($"{_applet.LookupString(TextId.TableOptionsPrefix)}{table.PropertiesText}", 36, tableTop + seatsHeight + (_optionsHeight + _optionsMetrics.Ascent) / 2);
+                g.DrawString(OptionsLineOf(table), OptionsLeft, tableTop + seatsHeight + (_optionsHeight + _optionsMetrics.Ascent) / 2);
                 g.SetFont(DefaultFont);
             }
 
@@ -534,12 +475,55 @@ public class TableList : YahooList
         }
     }
 
-    /// <summary>The table's privacy changed.</summary>
-    public virtual void NotifyChangePrivacy(RoomTable table, int privacy)
+    /// <summary>Who is watching at the table, on as many lines as it has: in turn on each.</summary>
+    private static string[] WatcherLines(RoomTable table)
     {
-        table.Privacy = privacy;
-        Reinsert(table);
+        var watchers = table.Ids.Where(id => !table.Sit.Contains(id)).Select(id => id.Caption).ToList();
+
+        // Each name but the last is followed by a comma.
+        return [.. Enumerable.Range(0, table.ListRows).Select(line => string.Concat(
+            watchers.Select((name, index) => index < watchers.Count - 1 ? $"{name}," : name).Where((_, index) => index % table.ListRows == line)))];
     }
+
+    /// <summary>What is cut off: a name in a seat, who is watching, or the options and the host's description.</summary>
+    public override string? CanvasTextAt(int x, int y)
+    {
+        if (RowAt(y) is var row && row == -1)
+        {
+            return null;
+        }
+
+        var table = _tables[row];
+        var watchersLeft = 72 + table.ListColumns * 78;
+
+        if (y >= table.ListTop + table.ListRows * _rowHeight)
+        {
+            var options = OptionsLineOf(table);
+
+            return x > 32 && table.OptionsText.Length > 0 && _optionsMetrics.StringWidth(options) > ViewWidth - OptionsLeft - 1 ? options : null;
+        }
+
+        if (x > watchersLeft)
+        {
+            return Array.Exists(WatcherLines(table), line => IsCut(line, ViewWidth - watchersLeft - 2))
+                ? string.Join(", ", table.Ids.Where(id => !table.Sit.Contains(id)).Select(id => id.Caption))
+                : null;
+        }
+
+        return HitTest(x, y) is { Seat: >= 0 } hit && table.Sit[hit.Seat] is { } sitter && IsCut(sitter.Caption, 78 - SquareWidth(sitter)) ? sitter.Caption : null;
+    }
+
+    private bool IsCut(string text, int width) => FitText(text, _metrics, width) != text;
+
+    /// <summary>The room that the square with the colour of a player's rating takes.</summary>
+    private static int SquareWidth(Id id) => id.Color is null ? 0 : 12;
+
+    private string OptionsLineOf(RoomTable table) => $"{_applet.LookupString(TextId.TableOptionsPrefix)}{OptionsOf(table)}";
+
+    /// <summary>The options line. It says when a full table is protected, as no seat shows it then.</summary>
+    internal string OptionsOf(RoomTable table) => table.Info.Privacy == TablePrivacy.Protected && !HasFreeSeat(table)
+        ? $"{_applet.UiText("option_protected", "protected.")} {table.OptionsText}"
+        : table.OptionsText;
 
     public override void Attach()
     {

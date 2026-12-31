@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
+using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -62,6 +63,80 @@ public sealed class LoginDialogTests : IDisposable
         Assert.False(_dialog.SignInChoice.IsChecked);
         Assert.False(_dialog.RegisterChoice.IsChecked);
         Assert.True(_dialog.ChangePasswordChoice.IsChecked);
+    }
+
+    /// <summary>Whoever sits down next must not be able to go in with Enter.</summary>
+    [Fact]
+    public void PasswordsDontOutliveTheDialog()
+    {
+        foreach (var field in _dialog.Fields)
+        {
+            field.SetText("typed");
+        }
+
+        _dialog.HideDialog();
+        _dialog.Open();
+        Assert.Equal(["typed", "", "", ""], _dialog.Fields.Select(field => field.GetText()));
+    }
+
+    [Fact]
+    public void AForgottenPasswordNeedsTheRecoveryCodeWhichCanBeSeen()
+    {
+        _dialog.Fields[1].SetText("a password");
+        Click(_dialog.ResetPasswordChoice);
+
+        Assert.Equal(LoginMode.ResetPassword, _dialog.CurrentMode);
+        Assert.Equal([true, true, true, true], _dialog.FieldsShown);
+        Assert.Equal(["User Name", "Recovery Code", "New Password", "Confirm New Password"], _dialog.FieldLabels);
+        Assert.Equal(['\0', '\0', '*', '*'], _dialog.Fields.Select(field => field.EchoChar));
+
+        // What was typed where a password goes must not show.
+        Assert.Equal("", _dialog.Fields[1].GetText());
+        _dialog.Fields[1].SetText("CODE");
+        Click(_dialog.SignInChoice);
+        Assert.Equal(("", '*'), (_dialog.Fields[1].GetText(), _dialog.Fields[1].EchoChar));
+    }
+
+    [Fact]
+    public void ANewRecoveryCodeIsShownUntilThePlayerGoesOn()
+    {
+        _dialog.Fields[0].SetText("alice");
+        _dialog.ShowRecoveryCode("7K2QF-0XW9D-M4T8R-PB6HE");
+
+        Assert.Equal([true, false, false, false], _dialog.FieldsShown);
+        Assert.Equal(("7K2QF-0XW9D-M4T8R-PB6HE", "Recovery Code", "Continue"), (_dialog.Fields[0].GetText(), _dialog.FieldLabels[0], _dialog.PrimaryCaption));
+        Assert.False(_dialog.SignInChoice.IsEnabled);
+
+        Click(_dialog.PrimaryButton);
+        Assert.Equal(LoginMode.RecoveryCode, Assert.Single(_submitted).Mode);
+
+        _dialog.ShowSignIn();
+        Assert.Equal(("alice", "User Name"), (_dialog.Fields[0].GetText(), _dialog.FieldLabels[0]));
+        Assert.True(_dialog.SignInChoice.IsEnabled);
+    }
+
+    /// <summary>Its start was cut off: the box was narrower than the code.</summary>
+    [Theory]
+    [InlineData("7K2QF-0XW9D-M4T8R-PB6HE")]
+    [InlineData("WWWWW-WWWWW-WWWWW-WWWWW")]
+    public void AllOfARecoveryCodeIsSeen(string code) =>
+        Assert.True(FontMetrics.For(YahooComponent.DefaultFont).StringWidth(code) <= _dialog.Fields[0].GetPreferredWidth() - 6);
+
+    /// <summary>The message is one line, as wide as the dialog.</summary>
+    [Theory]
+    [InlineData("Incorrect user name or password")]
+    [InlineData("Too many wrong passwords. Wait 60 minutes.")]
+    [InlineData("Too many new accounts. Wait 60 minutes.")]
+    [InlineData("The password needs 8 characters or more")]
+    [InlineData("The password can have 128 characters at most")]
+    [InlineData("The password was changed. Sign in again.")]
+    [InlineData("Incorrect user name or recovery code")]
+    [InlineData("Keep this for a forgotten password")]
+    [InlineData("This isn't the server from last time")]
+    public void WhatTheServerSaysFits(string message)
+    {
+        var metrics = _dialog.GetFontMetrics(new YPool.Client.Drawing.Font(YPool.Client.Drawing.Font.FontList[0], YPool.Client.Drawing.FontStyle.Bold, 12));
+        Assert.InRange(metrics.StringWidth(message), 1, 276);
     }
 
     [Fact]

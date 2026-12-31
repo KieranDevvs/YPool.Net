@@ -6,28 +6,24 @@ using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
-using YPool.Common.Numerics;
 using YPool.Common.Pool;
-using YPool.Common.Protocol.Wire;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Tests;
 
-/// <summary>Input on the pool table and what reaches the table window (<see cref="IPoolAreaHandler"/>).</summary>
+/// <summary>
+/// Input on the pool table, what it does to the drawing, and what reaches the table window (<see cref="IPoolAreaHandler"/>). What the
+/// controls do with it is proved (<see cref="Controls"/>); that it gets to them, and that the screen shows what they say, is tested here.
+/// </summary>
 public class PoolAreaBehaviourTests
 {
     private const ModifierKeys Right = ModifierKeys.Meta;
 
-    /// <summary>An 8-ball table, started (my shot, ball in hand), shown in a headless container.</summary>
-    private static (Headless H, PoolTestTable T, int Ax, int Ay) Start(string? kind = null)
+    /// <summary>A game (8-ball unless told), started, with the first shot ours and the ball in hand, shown in a headless container.</summary>
+    private static (Headless H, PoolTestTable T, int Ax, int Ay) Start(TableSettings? settings = null)
     {
         var headless = new Headless();
-        var props = kind switch
-        {
-            "9ball" => PoolTestTable.Props("nineBallGame", ""),
-            "training" => PoolTestTable.Props("training", ""),
-            _ => PoolTestTable.Props(),
-        };
-        var table = new PoolTestTable(props);
+        var table = new PoolTestTable(settings ?? PoolTestTable.EightBall);
         headless.Container.Add(table.Area, 1, 1, 0, 0);
         headless.Show();
         table.Start();
@@ -45,16 +41,25 @@ public class PoolAreaBehaviourTests
         headless.Snapshot(1000).Dispose();
     }
 
+    private static YVector Along(PoolTestTable table)
+    {
+        var cue = table.Area.CueSprite.Cue;
+        var direction = new YVector(cue.X, cue.Y);
+        direction.Normalize();
+
+        return direction;
+    }
+
     /// <summary>A point on the cue, <paramref name="distance"/> pixels from the cue ball, in container coordinates.</summary>
     private static (int X, int Y) OnCue(PoolTestTable table, int aimerX, int aimerY, float distance)
     {
-        var cue = table.Area.CueSprite;
-        var ball = cue.SelectedBall!;
-        var direction = new YVector(cue.Cue.X, cue.Cue.Y);
-        direction.Normalize();
+        var ball = table.Pool.Balls[0];
+        var direction = Along(table);
 
         return (aimerX + (int)(ball.FloatX + direction.X * distance), aimerY + (int)(ball.FloatY + direction.Y * distance));
     }
+
+    private static int PullOf(PoolTestTable table) => table.Area.Player.State.Pull >> 16;
 
     [Fact]
     public void TheShooterGetsTheCueOnTheCueBall()
@@ -64,14 +69,13 @@ public class PoolAreaBehaviourTests
         using (headless)
         {
             var cue = table.Area.CueSprite;
-            Assert.True(table.IsMyTurn());
-            Assert.True(cue.IsVisible && cue.IsActive);
-            Assert.Same(table.Pool.GetBall(0), cue.SelectedBall);
-            Assert.True(table.CueActive());
-            Assert.True(table.Area.English.IsActive);
+            var white = table.Pool.Balls[0];
+            Assert.True(cue.IsVisible && cue.IsOurs);
+            Assert.True(table.Area.Player.IsAiming);
+            Assert.Equal(0, table.Area.Player.State.Ball);
             // a fresh cue points at the ball from (275, 148), its tip 10 px from the centre, 150 long
             Assert.Equal(150F, cue.Cue.Abs(), 2);
-            Assert.Equal(10F, cue.Tip.Distance(table.Pool.GetBall(0).FloatX, table.Pool.GetBall(0).FloatY), 2);
+            Assert.Equal(10F, cue.Tip.Distance(white.FloatX, white.FloatY), 2);
             Assert.True(cue.Cue.X < 0);
             // and the aimer predicts the shot: it hits the rack
             Assert.NotEqual(-1, table.Area.PoolAimer.GetIndex());
@@ -87,22 +91,19 @@ public class PoolAreaBehaviourTests
 
         using (headless)
         {
-            var white = table.Pool.GetBall(0);
+            var white = table.Pool.Balls[0];
             var (cueX, cueY) = OnCue(table, aimerX, aimerY, 60);
             // drag the cue round to below the ball: the shot goes up
             var dragX = aimerX + (int)white.FloatX;
             var dragY = aimerY + (int)white.FloatY + 70;
             headless.Send(MouseEventKind.Down, cueX, cueY);
-            Assert.True(table.Area.CueSprite.IsGrabbed);
             headless.Send(MouseEventKind.Drag, (cueX + dragX) / 2, (cueY + dragY) / 2);
             headless.Send(MouseEventKind.Drag, dragX, dragY);
             headless.Send(MouseEventKind.Up, dragX, dragY);
-            var cue = table.Area.CueSprite;
-            Assert.False(cue.IsGrabbed);
-            Assert.True(Math.Abs(cue.Cue.X) < 1F && cue.Cue.Y > 149F, $"cue {cue.Cue}");
+            var cue = table.Area.CueSprite.Cue;
+            Assert.True(Math.Abs(cue.X) < 1F && cue.Y > 149F, $"cue {cue}");
             // straight up from the kitchen there's no ball: the guide runs to the rail
             Assert.Equal(-1, table.Area.PoolAimer.GetIndex());
-            Assert.Equal(Fixed.Zero, table.Area.PoolAimer.GetFirstContact().X);
             var marker = table.Area.PoolAimer.Aim.Path[0];
             Assert.True(marker.Y < white.FloatY - 50, $"marker {marker}");
             Assert.DoesNotContain("strike", table.Log);
@@ -116,13 +117,13 @@ public class PoolAreaBehaviourTests
 
         using (headless)
         {
-            var target = table.Pool.GetBall(1);
+            var target = table.Pool.Balls[1];
             headless.Send(MouseEventKind.Down, aimerX + (int)target.FloatX, aimerY + (int)target.FloatY, Right);
-            var cue = table.Area.CueSprite;
-            var white = table.Pool.GetBall(0);
+            var cue = table.Area.CueSprite.Cue;
+            var white = table.Pool.Balls[0];
             // the cue lies on the far side: from the ball away from the target
             var toTarget = new YVector(target.FloatX - white.FloatX, target.FloatY - white.FloatY);
-            Assert.True(cue.Cue.Angle(toTarget) > Math.PI - 0.01, $"cue {cue.Cue} target {toTarget}");
+            Assert.True(Math.Abs(cue.AngleFrom(toTarget)) > Math.PI - 0.01, $"cue {cue} target {toTarget}");
             Assert.Equal(1, table.Area.PoolAimer.GetIndex());
         }
     }
@@ -135,37 +136,34 @@ public class PoolAreaBehaviourTests
         using (headless)
         {
             var cue = table.Area.CueSprite;
-            var direction = new YVector(cue.Cue.X, cue.Cue.Y);
-            direction.Normalize();
+            var direction = Along(table);
             var (cueX, cueY) = OnCue(table, aimerX, aimerY, 50);
 
             headless.Send(MouseEventKind.Down, cueX, cueY, Right);
-            Assert.True(cue.IsPulled);
-
             headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 30), cueY + (int)(direction.Y * 30), Right);
-            var first = cue.PullPower;
+            var first = PullOf(table);
             Assert.InRange(first, 28, 31);
             Assert.Equal(first * 160 / 120, table.Area.PowerBar.Level);
+            Assert.Equal(10F + first, cue.Tip.Distance(table.Pool.Balls[0].FloatX, table.Pool.Balls[0].FloatY), 1F);
 
             // the "how to shoot" hint replaces the pull hint once
-            Assert.Single(table.Log, entry => entry.StartsWith("Fd:", StringComparison.Ordinal));
+            Assert.Single(table.Log, entry => entry.StartsWith("message:", StringComparison.Ordinal));
             Assert.False(table.PullHintPending);
 
             headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 300), cueY + (int)(direction.Y * 300), Right);
-            Assert.Equal(120, cue.PullPower);
+            Assert.Equal(120, PullOf(table));
             Assert.Equal(160, table.Area.PowerBar.Level);
-            Assert.Single(table.Log, entry => entry.StartsWith("Fd:", StringComparison.Ordinal));
+            Assert.Single(table.Log, entry => entry.StartsWith("message:", StringComparison.Ordinal));
             Assert.DoesNotContain("strike", table.Log);
 
             headless.Send(MouseEventKind.Up, cueX + (int)(direction.X * 300), cueY + (int)(direction.Y * 300), Right);
-            Assert.Contains("strike", table.Log);
-            Assert.False(cue.IsActive);
-            Assert.False(cue.IsPulled);
+            Assert.Single(table.Log, "strike");
 
-            // the table takes the shot: the tip, clamped to 120 px of pull
-            var tip = cue.GetPosition(true);
-            Assert.Equal(cue.RestTip.X, cue.Tip.X);
-            Assert.True(tip.Distance(cue.RestTip) <= 121F);
+            // the cue is put down, and the table has the shot: the tip, with 120 px of pull at most
+            Assert.False(cue.IsVisible);
+            Assert.Equal(0, table.Area.PowerBar.Level);
+            Assert.Equal(0, table.Struck.Ball);
+            Assert.InRange(Vectors.Length(table.Struck.Tip), 129 << 16, 130 << 16);
         }
     }
 
@@ -186,7 +184,7 @@ public class PoolAreaBehaviourTests
         uint[] Captions(bool fontSetFirst)
         {
             using var headless = new Headless();
-            var table = new PoolTestTable(PoolTestTable.Props());
+            var table = new PoolTestTable(PoolTestTable.EightBall);
 
             if (fontSetFirst)
             {
@@ -228,8 +226,8 @@ public class PoolAreaBehaviourTests
         using (headless)
         {
             var cue = table.Area.CueSprite;
-            var direction = new YVector(cue.Cue.X, cue.Cue.Y);
-            direction.Normalize();
+            var restX = cue.Tip.X;
+            var direction = Along(table);
             var (cueX, cueY) = OnCue(table, aimerX, aimerY, 50);
 
             headless.Send(MouseEventKind.Down, cueX, cueY, Right);
@@ -239,10 +237,8 @@ public class PoolAreaBehaviourTests
 
             // Pushed forwards past the ball, still held: the cue is back at rest with no power, the bar empty.
             headless.Send(MouseEventKind.Drag, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
-            Assert.Equal(cue.RestTip.X, cue.Tip.X);
-            Assert.Equal(0, cue.PullPower);
+            Assert.Equal(restX, cue.Tip.X);
             Assert.Equal(0, table.Area.PowerBar.Level);
-            Assert.True(cue.IsChanged);
 
             // Pulled again, the bar fills again.
             headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 40), cueY + (int)(direction.Y * 40), Right);
@@ -253,7 +249,8 @@ public class PoolAreaBehaviourTests
             // released near the ball: no strike
             headless.Send(MouseEventKind.Up, cueX - (int)(direction.X * 20), cueY - (int)(direction.Y * 20), Right);
             Assert.DoesNotContain("strike", table.Log);
-            Assert.False(cue.IsPulled);
+            Assert.False(table.Area.Player.State.Pulled);
+            Assert.True(cue.IsVisible);
         }
     }
 
@@ -265,7 +262,7 @@ public class PoolAreaBehaviourTests
         using (headless)
         {
             long now = 1000;
-            CueSprite.Clock = () => now;
+            ClientTime.Simulated = () => now;
 
             try
             {
@@ -283,24 +280,26 @@ public class PoolAreaBehaviourTests
                 // a held key repeats after 220 ms
                 headless.Send(KeyEventKind.ActionPress, KeyCode.Left);
                 now += 100;
-                cue.Animate(now);
+                table.Area.Tick();
                 Assert.Equal(0.0, before.AngleFrom(cue.Cue), 4);
                 now += 200;
-                cue.Animate(now);
+                table.Area.Tick();
                 Assert.InRange(before.AngleFrom(cue.Cue), -0.00188, -0.00186); // repeated once
                 headless.Send(KeyEventKind.ActionRelease, KeyCode.Left);
+                now += 500;
+                table.Area.Tick();
+                Assert.InRange(before.AngleFrom(cue.Cue), -0.00188, -0.00186); // let go
                 // down pulls by 2 px a press; space strikes
                 headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
                 headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
-                Assert.True(cue.IsPulled);
-                Assert.Equal(4, cue.PullPower);
+                Assert.Equal(4, PullOf(table));
                 Assert.Equal(4 * 160 / 120, table.Area.PowerBar.Level);
                 headless.Send(KeyEventKind.Press, KeyCode.Space);
-                Assert.Contains("strike", table.Log);
+                Assert.Single(table.Log, "strike");
             }
             finally
             {
-                CueSprite.Clock = () => Environment.TickCount64;
+                ClientTime.Simulated = null;
             }
         }
     }
@@ -313,10 +312,10 @@ public class PoolAreaBehaviourTests
 
         using (headless)
         {
-            var cue = table.Area.CueSprite;
             var (cueX, cueY) = OnCue(table, aimerX, aimerY, 60);
             headless.Send(MouseEventKind.Down, cueX, cueY);
             headless.Send(MouseEventKind.Up, cueX, cueY);
+            var restX = table.Area.CueSprite.Tip.X;
 
             headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
             headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
@@ -324,17 +323,15 @@ public class PoolAreaBehaviourTests
             headless.Send(KeyEventKind.ActionPress, KeyCode.Up);
             Assert.Equal(2 * 160 / 120, table.Area.PowerBar.Level);
             headless.Send(KeyEventKind.ActionPress, KeyCode.Up);
-            Assert.False(cue.IsPulled);
-            Assert.Equal(0, cue.PullPower);
+            Assert.False(table.Area.Player.State.Pulled);
             Assert.Equal(0, table.Area.PowerBar.Level);
 
             headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
             headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
             Assert.True(table.Area.PowerBar.Level > 0);
             headless.Send(KeyEventKind.Press, KeyCode.Escape);
-            Assert.False(cue.IsPulled);
-            Assert.Equal(cue.RestTip.X, cue.Tip.X);
-            Assert.Equal(0, cue.PullPower);
+            Assert.False(table.Area.Player.State.Pulled);
+            Assert.Equal(restX, table.Area.CueSprite.Tip.X);
             Assert.Equal(0, table.Area.PowerBar.Level);
             Assert.DoesNotContain("strike", table.Log);
         }
@@ -351,37 +348,30 @@ public class PoolAreaBehaviourTests
             var englishX = english.GetWorldLeft(headless.Container);
             var englishY = english.GetWorldTop(headless.Container);
             // the ball's centre is at (2 + 23, 20 + 23); the mark may go 13 px from it
-            Assert.Equal((0F, 0F), (english.GetPosition().X, english.GetPosition().Y));
-            english.SetChanged(false);
+            Assert.Equal((23F, 23F), (english.Tip.X, english.Tip.Y));
             headless.Send(MouseEventKind.Down, englishX + 25 + 9, englishY + 43 - 6);
             headless.Send(MouseEventKind.Drag, englishX + 25 + 10, englishY + 43 - 5);
             headless.Send(MouseEventKind.Up, englishX + 25 + 10, englishY + 43 - 5);
-            Assert.True(english.IsChanged);
             Assert.Equal((33F, 18F), (english.Tip.X, english.Tip.Y));
-            Assert.Equal((5F, -2F), (english.GetPosition().X, english.GetPosition().Y)); // half the offset, truncated
             // beyond the reach (anywhere on the control): on its edge, towards the pointer
             headless.Send(MouseEventKind.Down, englishX + 25 + 20, englishY + 43);
             Assert.Equal((36F, 23F), (english.Tip.X, english.Tip.Y));
             headless.Send(MouseEventKind.Drag, englishX + 25 - 20, englishY + 43 - 20);
             Assert.InRange(english.Tip.X, 23 - 10, 23 - 9);
             Assert.InRange(english.Tip.Y, 23 - 10, 23 - 9);
-            headless.Send(MouseEventKind.Drag, englishX + 25 + 9, englishY + 43 - 6);
+            headless.Send(MouseEventKind.Drag, englishX + 25 + 10, englishY + 43 - 5);
             headless.Send(MouseEventKind.Up, englishX + 25 + 10, englishY + 43 - 5);
-            Assert.Equal((33F, 18F), (english.Tip.X, english.Tip.Y));
-            // on the wire: 8, then the tip in 16.16
-            var writer = new JavaDataWriter();
-            english.Write(writer);
-            var reader = new JavaDataReader(writer.ToArray());
-            Assert.Equal(8, reader.ReadInt());
-            Assert.Equal(Fixed.FromFloat(33F).Raw, reader.ReadInt());
-            Assert.Equal(Fixed.FromFloat(18F).Raw, reader.ReadInt());
-            // a new turn resets it
-            table.Area.SwapArrow(1);
-            Assert.Equal((0F, 0F), (english.GetPosition().X, english.GetPosition().Y));
-            // inactive (not my turn): ignored
-            table.Area.Deactivate();
+            // the shot has half the offset, in whole pixels
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            headless.Send(KeyEventKind.Press, KeyCode.Space);
+            Assert.Equal(new Vec(5 << 16, -2 << 16), table.Struck.Spin);
+            // the next shot starts with the mark in the centre again
+            table.NextShot(turn: 1);
+            Assert.Equal((23F, 23F), (english.Tip.X, english.Tip.Y));
+            // not our shot: ignored
+            table.IsWatching = true;
             headless.Send(MouseEventKind.Down, englishX + 25 + 5, englishY + 43);
-            Assert.Equal((0F, 0F), (english.GetPosition().X, english.GetPosition().Y));
+            Assert.Equal((23F, 23F), (english.Tip.X, english.Tip.Y));
         }
     }
 
@@ -392,57 +382,131 @@ public class PoolAreaBehaviourTests
 
         using (headless)
         {
-            var white = table.Pool.GetBall(0);
+            var white = table.Pool.Balls[0];
             var sprite = table.Area.BallSprites[0];
             var ballX = aimerX + (int)white.FloatX;
-            var by = aimerY + (int)white.FloatY;
+            var ballY = aimerY + (int)white.FloatY;
 
-            headless.Send(MouseEventKind.Down, ballX, by);
-            Assert.True(table.Area.PlacingBall);
-            Assert.Same(sprite, table.Area.PlacedBall);
+            headless.Send(MouseEventKind.Down, ballX, ballY);
+            Assert.Equal(0, table.Area.Player.State.Carried);
             Assert.False(table.Area.CueSprite.IsVisible);
-            Assert.False(table.Area.CueSprite.IsActive);
             Assert.Equal(40, sprite.RowSpan);
 
-            headless.Send(MouseEventKind.Drag, ballX - 40, by - 50);
-            Assert.Equal((ballX - 40 - aimerX - 10, by - 50 - aimerY - 10), (sprite.Left, sprite.Top));
+            headless.Send(MouseEventKind.Drag, ballX - 40, ballY - 50);
+            Assert.Equal((ballX - 40 - aimerX - 10, ballY - 50 - aimerY - 10), (sprite.Left, sprite.Top));
             Assert.Equal(154F, white.FloatX); // the ball itself doesn't move until the table says so
 
-            headless.Send(MouseEventKind.Up, ballX - 40, by - 50);
-            var x = Fixed.FromInt(ballX - 40 - aimerX);
-            var y = Fixed.FromInt(by - 50 - aimerY);
-            Assert.Contains($"updatePB:0,{x},{y}", table.Log);
-            Assert.False(table.Area.PlacingBall);
+            headless.Send(MouseEventKind.Up, ballX - 40, ballY - 50);
+            Assert.Contains($"place:0,{ballX - 40 - aimerX},{ballY - 50 - aimerY}", table.Log);
             Assert.Equal(20, sprite.RowSpan);
 
             // the table accepted it: the ball is there and the cue is back on it
-            Assert.Equal((x, y), (white.X, white.Y));
-            Assert.True(table.Area.CueSprite.IsVisible && table.Area.CueSprite.IsActive);
+            Assert.Equal((ballX - 40 - aimerX, ballY - 50 - aimerY), (white.X.ToInt(), white.Y.ToInt()));
+            Assert.True(table.Area.CueSprite.IsVisible);
+            Assert.True(table.Area.Player.IsAiming);
+            Assert.Equal(10F, table.Area.CueSprite.Tip.Distance(white.FloatX, white.FloatY), 1);
         }
     }
 
+    /// <summary>
+    /// The ball moves as far as the hand does, so it doesn't jump when it is taken by its edge, and a click on it alone doesn't move it
+    /// (docs/physics-verification-plan.md, item 46).
+    /// </summary>
     [Fact]
-    public void BallInHandDroppedOutsideTheKitchenGoesBack()
+    public void TheBallInHandMovesOnlyAsFarAsTheHand()
     {
         var (headless, table, aimerX, aimerY) = Start();
 
         using (headless)
         {
-            var white = table.Pool.GetBall(0);
             var sprite = table.Area.BallSprites[0];
-            var left = sprite.Left;
-            var top = sprite.Top;
-            var ballX = aimerX + (int)white.FloatX;
-            var by = aimerY + (int)white.FloatY;
-            headless.Send(MouseEventKind.Down, ballX, by);
-            headless.Send(MouseEventKind.Drag, ballX + 60, by - 40);
-            headless.Send(MouseEventKind.Up, ballX + 60, by - 40);
-            // the break must be taken from behind the head string: refused by the area itself
-            Assert.DoesNotContain(table.Log, entry => entry.StartsWith("updatePB", StringComparison.Ordinal));
+            var (left, top) = (sprite.Left, sprite.Top);
+            var ballX = aimerX + 154 + 6;
+            var ballY = aimerY + 148 - 5;
+            headless.Send(MouseEventKind.Down, ballX, ballY);
             Assert.Equal((left, top), (sprite.Left, sprite.Top));
-            Assert.True(table.Area.CueSprite.IsVisible && table.Area.CueSprite.IsActive);
+            headless.Send(MouseEventKind.Up, ballX, ballY);
+            Assert.DoesNotContain(table.Log, entry => entry.StartsWith("place:", StringComparison.Ordinal));
+            Assert.True(table.Area.CueSprite.IsVisible);
+
+            headless.Send(MouseEventKind.Down, ballX, ballY);
+            headless.Send(MouseEventKind.Drag, ballX - 10, ballY + 7);
+            Assert.Equal((left - 10, top + 7), (sprite.Left, sprite.Top));
         }
     }
+
+    [Fact]
+    public void ForTheBreakTheBallInHandStaysBehindTheLine()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            var sprite = table.Area.BallSprites[0];
+            headless.Send(MouseEventKind.Down, aimerX + 154, aimerY + 148);
+            headless.Send(MouseEventKind.Drag, aimerX + 214, aimerY + 108);
+            Assert.Equal((143, 98), (sprite.Left, sprite.Top));
+            headless.Send(MouseEventKind.Up, aimerX + 214, aimerY + 108);
+            Assert.Contains("place:0,153,108", table.Log);
+        }
+    }
+
+    [Fact]
+    public void BallInHandDroppedWhereItMayNotGoGoesBack()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            var sprite = table.Area.BallSprites[0];
+            var (left, top) = (sprite.Left, sprite.Top);
+
+            foreach (var end in new[] { MouseEventKind.Up, MouseEventKind.TakenAway })
+            {
+                // on the cushion
+                headless.Send(MouseEventKind.Down, aimerX + 154, aimerY + 148);
+                headless.Send(MouseEventKind.Drag, aimerX + 104, aimerY + 20);
+                Assert.Equal((94, 10), (sprite.Left, sprite.Top));
+                headless.Send(end, aimerX + 104, aimerY + 20);
+                Assert.DoesNotContain(table.Log, entry => entry.StartsWith("place:", StringComparison.Ordinal));
+                Assert.Equal((left, top), (sprite.Left, sprite.Top));
+                Assert.True(table.Area.CueSprite.IsVisible);
+            }
+        }
+    }
+
+    /// <summary>The server never answered: until it does, there is no cue and nothing can be done.</summary>
+    [Fact]
+    public void APlacedBallWaitsForTheAnswer()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+        table.AnswersPlacing = false;
+
+        using (headless)
+        {
+            var sprite = table.Area.BallSprites[0];
+            var (left, top) = (sprite.Left, sprite.Top);
+            headless.Send(MouseEventKind.Down, aimerX + 154, aimerY + 148);
+            headless.Send(MouseEventKind.Drag, aimerX + 100, aimerY + 100);
+            headless.Send(MouseEventKind.Up, aimerX + 100, aimerY + 100);
+            Assert.Equal((90, 90), (sprite.Left, sprite.Top));
+            Assert.False(table.Area.CueSprite.IsVisible);
+
+            // Refused: it goes back.
+            table.Area.Player.Do(InputKind.Answer);
+            Assert.Equal((left, top), (sprite.Left, sprite.Top));
+            Assert.True(table.Area.CueSprite.IsVisible);
+        }
+    }
+
+    /// <summary>Only the 8 is left to pot, for seat 0.</summary>
+    private static RulesState OnTheEight(RulesState game) => game with
+    {
+        Group0 = BallGroup.Solids,
+        OnTable = game.OnTable & ~PoolRules.BallsOf(BallGroup.Solids),
+        BallInHand = false,
+        CalledPocket = 5,
+    };
 
     [Fact]
     public void ClickingAPocketCallsIt()
@@ -451,30 +515,41 @@ public class PoolAreaBehaviourTests
 
         using (headless)
         {
-            var pockets = table.Slots!;
-            var pocket = pockets[3];
-            headless.Send(MouseEventKind.Down, aimerX + pocket.X.ToInt(), aimerY + pocket.Y.ToInt());
-            Assert.Contains("setSlot:3", table.Log);
+            var pocketX = aimerX + Pockets.CentreX[3];
+            var pocketY = aimerY + Pockets.CentreY[3];
+
+            void Click(int x, int y)
+            {
+                table.Log.Clear();
+                headless.Send(MouseEventKind.Down, x, y);
+                headless.Send(MouseEventKind.Up, x, y);
+            }
+
+            // there is none to call yet
+            Click(pocketX, pocketY);
+            Assert.Empty(table.Log);
+
+            table.Change(OnTheEight);
+            Click(pocketX, pocketY);
+            Assert.Equal(["pocket:3"], table.Log);
             // just inside the radius counts, the rim doesn't
-            table.Log.Clear();
-            headless.Send(MouseEventKind.Down, aimerX + pocket.X.ToInt() + 12, aimerY + pocket.Y.ToInt());
-            Assert.Contains("setSlot:3", table.Log);
-            table.Log.Clear();
-            headless.Send(MouseEventKind.Down, aimerX + pocket.X.ToInt() + 14, aimerY + pocket.Y.ToInt());
-            Assert.DoesNotContain("setSlot:3", table.Log);
+            Click(pocketX + 12, pocketY);
+            Assert.Equal(["pocket:3"], table.Log);
+            Click(pocketX + 14, pocketY);
+            Assert.Empty(table.Log);
             // when the table confirms the call, the arrow points at the pocket
-            table.Pool.SelectedSlotIndex = 3;
-            table.OnPocketSelected(3);
-            Assert.Equal(3, table.Area.SelectedSlot);
-            Assert.True(table.Area.PoolAimer.Arrow.ArrowVisible);
-            Assert.Equal((pocket.X.ToInt() - 5, pocket.Y.ToInt() - 20), (table.Area.PoolAimer.Arrow.Left, table.Area.PoolAimer.Arrow.Top));
-            // it bobs on the aimer's 200 ms timer, and hides at the end of the turn
+            table.Change(game => game with { CalledPocket = 3 });
+            var arrow = table.Area.PoolAimer.Arrow;
+            Assert.True(arrow.ArrowVisible);
+            Assert.Equal((Pockets.CentreX[3] - 5, Pockets.CentreY[3] - 20), (arrow.Left, arrow.Top));
+            // it bobs on the aimer's 200 ms timer
             table.Area.PoolAimer.HandleTimer(0);
-            Assert.Equal(pocket.Y.ToInt() - 30, table.Area.PoolAimer.Arrow.Top);
+            Assert.Equal(Pockets.CentreY[3] - 30, arrow.Top);
             table.Area.PoolAimer.HandleTimer(0);
-            Assert.Equal(pocket.Y.ToInt() - 20, table.Area.PoolAimer.Arrow.Top);
-            table.Area.PoolAimer.HideArrow();
-            Assert.False(table.Area.PoolAimer.Arrow.ArrowVisible);
+            Assert.Equal(Pockets.CentreY[3] - 20, arrow.Top);
+            // and it is gone as soon as the shot is, a resignation included
+            table.Change(game => game with { Phase = RulesPhase.Over });
+            Assert.False(arrow.ArrowVisible);
         }
     }
 
@@ -482,26 +557,36 @@ public class PoolAreaBehaviourTests
     public void NoInputWhileBallsMoveOrBeforeTheGameIsSetUp()
     {
         using var headless = new Headless();
-        var table = new PoolTestTable(PoolTestTable.Props());
+        var table = new PoolTestTable(PoolTestTable.EightBall);
         headless.Container.Add(table.Area, 1, 1, 0, 0);
         headless.Show();
 
         Assert.False(table.Area.Ready);
         var aimerX = table.Area.PoolAimer.GetWorldLeft(headless.Container);
         var aimerY = table.Area.PoolAimer.GetWorldTop(headless.Container);
+        table.Log.Clear();
         headless.Send(MouseEventKind.Down, aimerX + 33, aimerY + 33);
-        Assert.DoesNotContain(table.Log, entry => entry.StartsWith("setSlot", StringComparison.Ordinal));
+        headless.Send(MouseEventKind.Up, aimerX + 33, aimerY + 33);
+        headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+        table.Area.Tick();
+        Assert.Empty(table.Log);
 
         table.Start();
-        table.Pool.Phase = GamePhase.Moving;
+        table.Change(game => OnTheEight(game) with { Phase = RulesPhase.Moving });
+        table.Log.Clear();
         headless.Send(MouseEventKind.Down, aimerX + 33, aimerY + 33);
-        Assert.DoesNotContain(table.Log, entry => entry.StartsWith("setSlot", StringComparison.Ordinal));
+        headless.Send(MouseEventKind.Up, aimerX + 33, aimerY + 33);
+        headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+        headless.Send(KeyEventKind.Press, KeyCode.Space);
+        table.Area.Tick();
+        Assert.Empty(table.Log);
+        Assert.False(table.Area.CueSprite.IsVisible);
     }
 
     [Fact]
     public void NineBallShowsTheBallToHitAndTrainingHasAResetButton()
     {
-        var (headless, table, _, _) = Start("9ball");
+        var (headless, table, _, _) = Start(PoolTestTable.NineBall);
 
         using (headless)
         {
@@ -511,19 +596,19 @@ public class PoolAreaBehaviourTests
             Assert.All(table.Area.BallSprites, sprite => Assert.False(sprite.NumberVisible));
         }
 
-        var (trainingHeadless, trainingTable, _, _) = Start("training");
+        var (trainingHeadless, trainingTable, _, _) = Start(PoolTestTable.Training);
 
         using (trainingHeadless)
         {
             Assert.Equal(1, trainingTable.SitCount);
             Assert.NotNull(trainingTable.Area.ResetButton);
-            trainingTable.Area.ShowResetButton();
+            trainingTable.Area.OfferReset(true);
             var resetButton = trainingTable.Area.ResetButton!;
             Paint(trainingHeadless);
             var buttonX = resetButton.GetWorldLeft(trainingHeadless.Container) + 5;
-            var by = resetButton.GetWorldTop(trainingHeadless.Container) + 5;
-            trainingHeadless.Send(MouseEventKind.Down, buttonX, by);
-            trainingHeadless.Send(MouseEventKind.Up, buttonX, by);
+            var buttonY = resetButton.GetWorldTop(trainingHeadless.Container) + 5;
+            trainingHeadless.Send(MouseEventKind.Down, buttonX, buttonY);
+            trainingHeadless.Send(MouseEventKind.Up, buttonX, buttonY);
             Assert.Contains("reset", trainingTable.Log);
         }
     }
@@ -550,42 +635,236 @@ public class PoolAreaBehaviourTests
         }
     }
 
+    /// <summary>
+    /// Whoever watches sees the shooter's cue where the shooter has it. It used to be placed with the pull of the message before
+    /// (docs/physics-verification-plan.md, item 53).
+    /// </summary>
     [Fact]
-    public void RemoteCueIsShownAndAnimated()
+    public void AWatchedCueGlidesToWhereTheShooterHasIt()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            table.IsWatching = true;
+            var cue = table.Area.CueSprite;
+            var white = table.Pool.Balls[0];
+            Assert.True(cue.IsVisible);
+            Assert.False(cue.IsOurs);
+            Assert.True(cue.Cue.X < 0);
+
+            // it now points up from below, pulled back 30 px, with the mark off the centre
+            table.WatchedCue = new CueView(table.State.Turn, 0, new Vec(0, 150 << 16), 30 << 16, new Vec(6, -4));
+            table.Area.ShowControls();
+            Assert.Equal((26F, 21F), (table.Area.English.Tip.X, table.Area.English.Tip.Y));
+            Assert.Equal(30 * 160 / 120, table.Area.PowerBar.Level);
+            Assert.True(cue.Cue.X < 0);
+
+            for (var step = 0; step < 10; step++)
+            {
+                table.Area.Tick();
+            }
+
+            Assert.Equal((white.FloatX, white.FloatY + 10 + 30), (cue.Tip.X, cue.Tip.Y));
+            Assert.Equal((0F, 150F), (cue.Cue.X, cue.Cue.Y));
+
+            // there is no shot to show, and it doesn't get in the way of the mouse
+            Assert.Equal(-1, table.Area.PoolAimer.GetIndex());
+            Assert.False(cue.Contains(aimerX + (int)cue.Tip.X, aimerY + (int)cue.Tip.Y + 60));
+
+            // a new shot: the cue is laid there at once
+            table.NextShot(turn: 1);
+            Assert.Equal((-150F, 0F), (cue.Cue.X, cue.Cue.Y));
+        }
+    }
+
+    [Fact]
+    public void TheOthersAreShownTheCueOnlyWhenItHasMoved()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            table.Area.Tick();
+            table.Area.Tick();
+            var first = Assert.Single(table.Told);
+            Assert.Equal(new CueView(table.State.Turn, 0, new Vec(-150 << 16, 0), 0, default), first);
+
+            var (cueX, cueY) = OnCue(table, aimerX, aimerY, 60);
+            headless.Send(MouseEventKind.Down, cueX, cueY);
+            headless.Send(MouseEventKind.Drag, cueX, cueY + 20);
+            headless.Send(MouseEventKind.Drag, cueX, cueY + 30);
+            table.Area.Tick();
+            table.Area.Tick();
+            Assert.Equal(2, table.Told.Count);
+            Assert.Equal(table.Area.Player.State.Cue, table.Told[1].Cue);
+        }
+    }
+
+    /// <summary>Two buttons are two hands: what the one does ends with that one (docs/physics-verification-plan.md, item 48).</summary>
+    [Fact]
+    public void EachButtonOfTheMouseHasItsOwnHold()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            var direction = Along(table);
+            var (cueX, cueY) = OnCue(table, aimerX, aimerY, 60);
+            headless.Send(MouseEventKind.Down, cueX, cueY);
+            headless.Send(MouseEventKind.Down, cueX, cueY, Right);
+            headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 40), cueY, Right);
+            Assert.InRange(PullOf(table), 39, 41);
+            headless.Send(MouseEventKind.Up, cueX + (int)(direction.X * 40), cueY);
+            Assert.DoesNotContain("strike", table.Log);
+            Assert.InRange(PullOf(table), 39, 41);
+            headless.Send(MouseEventKind.Up, cueX + (int)(direction.X * 40), cueY, Right);
+            Assert.Single(table.Log, "strike");
+        }
+    }
+
+    /// <summary>The system takes the pointer away, as when another window comes up: the cue goes back, and nobody shoots (item 48).</summary>
+    [Fact]
+    public void ATouchTakenAwayDoesNotShoot()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            var direction = Along(table);
+            var (cueX, cueY) = OnCue(table, aimerX, aimerY, 60);
+            headless.Send(MouseEventKind.Down, cueX, cueY, Right);
+            headless.Send(MouseEventKind.Drag, cueX + (int)(direction.X * 40), cueY, Right);
+            headless.Send(MouseEventKind.TakenAway, cueX + (int)(direction.X * 40), cueY, Right);
+            Assert.DoesNotContain("strike", table.Log);
+            Assert.Equal(0, table.Area.PowerBar.Level);
+            Assert.True(table.Area.CueSprite.IsVisible);
+        }
+    }
+
+    /// <summary>An arrow key that was down when the keyboard went elsewhere turned the cue for good (item 48).</summary>
+    [Fact]
+    public void AKeyIsForgottenWhenTheKeyboardGoesElsewhere()
     {
         var (headless, table, _, _) = Start();
 
         using (headless)
         {
-            var cue = table.Area.CueSprite;
-            // what the shooter sends
-            var writer = new JavaDataWriter();
-            cue.Write(writer);
-            var reader = new JavaDataReader(writer.ToArray());
-            Assert.Equal(20, reader.ReadInt());
-            Assert.Equal(Fixed.FromFloat(cue.Tip.X).Raw, reader.ReadInt());
-            Assert.Equal(Fixed.FromFloat(cue.Tip.Y).Raw, reader.ReadInt());
-            Assert.Equal(Fixed.FromFloat(cue.Cue.X).Raw, reader.ReadInt());
-            Assert.Equal(Fixed.FromFloat(cue.Cue.Y).Raw, reader.ReadInt());
-            Assert.Equal(0, reader.ReadInt());
-            // a watcher receives a cue pointing down, pulled 30 px, and animates to it in 10 steps
-            cue.Read(new YPoint(0, 0), new YVector(0, 150), 30);
-            cue.Update();
+            long now = 1000;
+            ClientTime.Simulated = () => now;
 
-            for (var i = 0; i < 10; i++)
+            try
             {
-                cue.Animate(i);
+                headless.Container.DispatchEvent(new FocusEvent(headless.Container, gained: true));
+                table.Area.CueSprite.RequestFocus(true);
+                headless.Send(KeyEventKind.ActionPress, KeyCode.Left);
+                now += 500;
+                table.Area.Tick();
+                var other = new YahooTextBox(headless.Container.Processor.Timers, 10);
+                headless.Container.Add(other, 1, 1, 0, 1);
+                other.RequestFocus(true);
+                Assert.Same(other, headless.Container.FocusedComponent);
+                var cue = table.Area.Player.State.Cue;
+                now += 500;
+                table.Area.Tick();
+                Assert.Equal(cue, table.Area.Player.State.Cue);
             }
+            finally
+            {
+                ClientTime.Simulated = null;
+            }
+        }
+    }
 
-            var white = table.Pool.GetBall(0);
-            Assert.Equal(30, cue.PullPower);
-            Assert.Equal(white.FloatX, cue.Tip.X, 1);
-            // Kept from the original: the update places the received tip with the previous pull (0), then takes the new one
-            Assert.Equal(white.FloatY + 10, cue.Tip.Y, 1);
-            Assert.True(cue.Cue.Y > 149F);
-            cue.ApplyRemoteState();
-            Assert.Equal(white.FloatY + 10, cue.RestTip.Y, 1);
-            Assert.Equal(white.FloatY + 10 + 30, cue.Tip.Y, 1);
+    /// <summary>After a click on the spin ball the keys still turned nothing: they had gone with the click (item 48).</summary>
+    [Fact]
+    public void TheKeysStayWithTheCueWhereverOnTheTableTheClickIs()
+    {
+        var (headless, table, aimerX, aimerY) = Start();
+
+        using (headless)
+        {
+            var english = table.Area.English;
+            headless.Send(MouseEventKind.Down, english.GetWorldLeft(headless.Container) + 30, english.GetWorldTop(headless.Container) + 40);
+            headless.Send(MouseEventKind.Up, english.GetWorldLeft(headless.Container) + 30, english.GetWorldTop(headless.Container) + 40);
+            Assert.Same(table.Area.CueSprite, headless.Container.FocusedComponent);
+            headless.Send(MouseEventKind.Down, aimerX + 300, aimerY + 60);
+            headless.Send(MouseEventKind.Up, aimerX + 300, aimerY + 60);
+            Assert.Same(table.Area.CueSprite, headless.Container.FocusedComponent);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            Assert.Equal(2, PullOf(table));
+        }
+    }
+
+    /// <summary>The space bar held down over the end of a shot didn't come up for the next one, and struck at once (item 48).</summary>
+    [Fact]
+    public void AKeyHeldSinceTheLastShotDoesNothing()
+    {
+        var (headless, table, _, _) = Start();
+
+        using (headless)
+        {
+            table.Area.CueSprite.RequestFocus(true);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            headless.Send(KeyEventKind.Press, KeyCode.Space);
+            Assert.Single(table.Log, "strike");
+            table.NextShot(turn: 0);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            Assert.Equal(0, PullOf(table));
+            headless.Send(KeyEventKind.ActionRelease, KeyCode.Down);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            Assert.Equal(2, PullOf(table));
+            headless.Send(KeyEventKind.Press, KeyCode.Space);
+            Assert.Single(table.Log, "strike");
+            headless.Send(KeyEventKind.Release, KeyCode.Space);
+            headless.Send(KeyEventKind.Press, KeyCode.Space);
+            Assert.Equal(2, table.Log.Count(entry => entry == "strike"));
+        }
+    }
+
+    /// <summary>The strike couldn't be sent, such as with the clock just run out: the cue is there again, with the mark in the centre.</summary>
+    [Fact]
+    public void AStrikeThatWasNotSentIsTakenBack()
+    {
+        var (headless, table, _, _) = Start();
+        table.TakesStrikes = false;
+
+        using (headless)
+        {
+            table.Area.CueSprite.RequestFocus(true);
+            headless.Send(KeyEventKind.ActionPress, KeyCode.Down);
+            headless.Send(KeyEventKind.Press, KeyCode.Space);
+            Assert.DoesNotContain("strike", table.Log);
+            Assert.True(table.Area.CueSprite.IsVisible);
+            Assert.True(table.Area.Player.IsAiming);
+            Assert.Equal(0, table.Area.PowerBar.Level);
+        }
+    }
+
+    /// <summary>
+    /// In training any ball on the table may be struck, and the cue goes to the one that is clicked. The table used to lose its aim when
+    /// that one lay in a pocket (docs/physics-verification-plan.md, item 95).
+    /// </summary>
+    [Fact]
+    public void InTrainingTheCueGoesToTheBallClicked()
+    {
+        var (headless, table, aimerX, aimerY) = Start(PoolTestTable.Training);
+
+        using (headless)
+        {
+            table.LeaveTwo((150, 150), (300, 217));
+            headless.Send(MouseEventKind.Down, aimerX + 300, aimerY + 217);
+            headless.Send(MouseEventKind.Up, aimerX + 300, aimerY + 217);
+            Assert.Equal(1, table.Area.Player.State.Ball);
+            Assert.Equal(10F, table.Area.CueSprite.Tip.Distance(300, 217), 1);
+
+            // A ball in a pocket can't be struck, but it can be put back on the table.
+            var potted = table.Area.BallSprites[5];
+            headless.Send(MouseEventKind.Down, aimerX + potted.CentreX, aimerY + potted.CentreY);
+            headless.Send(MouseEventKind.Drag, aimerX + 200, aimerY + 100);
+            headless.Send(MouseEventKind.Up, aimerX + 200, aimerY + 100);
+            Assert.Contains("place:5,200,100", table.Log);
+            Assert.Equal(-1, table.Pool.Balls[5].PocketIndex);
         }
     }
 }

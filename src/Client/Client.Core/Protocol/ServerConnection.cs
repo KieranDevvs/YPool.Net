@@ -42,6 +42,7 @@ public sealed class ServerConnection : IAsyncDisposable
     private Task _readLoop = Task.CompletedTask;
     private Task _writeLoop = Task.CompletedTask;
     private int _disconnected;
+    private int _heard = 1; // the server has sent something since the last TakeHeard
 
     private ServerConnection(ITransport transport) => _transport = transport;
 
@@ -76,7 +77,7 @@ public sealed class ServerConnection : IAsyncDisposable
 
         if (status != GameProtocol.Accepted)
         {
-            throw new InvalidDataException($"The server speaks game protocol version {version}; this client speaks version {GameProtocol.Version}.");
+            throw new OtherVersionException(version);
         }
 
         Discard(GameProtocol.ServerHelloLength);
@@ -126,6 +127,15 @@ public sealed class ServerConnection : IAsyncDisposable
 
         SignalOutgoing();
     }
+
+    /// <summary>Whether the server has sent anything since the last time this was asked.</summary>
+    public bool TakeHeard() => Interlocked.Exchange(ref _heard, 0) != 0;
+
+    /// <summary>Says that the line is alive. On one that isn't, that may be what makes the network say so.</summary>
+    public void SayAlive() => SendControl(ControlMessage.Alive());
+
+    /// <summary>Takes the line for dead: ends as if it had broken.</summary>
+    public void GiveUp() => Disconnect(new TimeoutException("The server has gone quiet."));
 
     /// <summary>Says goodbye; the server then closes the connection.</summary>
     public void Exit() => SendControl(ControlMessage.Exit());
@@ -184,6 +194,7 @@ public sealed class ServerConnection : IAsyncDisposable
                     break;
                 }
 
+                Volatile.Write(ref _heard, 1);
                 _readFilled = Consume(_readBuffer, _readFilled + received);
             }
         }
@@ -219,6 +230,14 @@ public sealed class ServerConnection : IAsyncDisposable
             }
 
             var control = ControlMessage.Read(payload);
+
+            if (control.Id == ControlMessageId.Alive)
+            {
+                // Answered here, at once: nobody above needs to know, and a page that isn't shown may not get to it for a minute.
+                SayAlive();
+                continue;
+            }
+
             _inbox.Enqueue(control.Id switch
             {
                 ControlMessageId.Opened => new ConnectionEvent(ConnectionEventKind.Opened, control.Port, control.Text, default),

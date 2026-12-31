@@ -5,10 +5,11 @@ using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Pool;
 
-/// <summary>The shot power gauge (green, yellow, orange, red as the cue is pulled).</summary>
+/// <summary>The shot power gauge (green, yellow, orange, red as the cue is pulled). A finger on it pulls the cue: it goes to the <see cref="TableHands"/>.</summary>
 public class PowerBar : YahooComponent
 {
     private readonly IPoolAreaHandler _handler;
+    private readonly TableHands _hands;
 
     /// <summary>The tick spacing.</summary>
     private readonly int _step;
@@ -39,7 +40,7 @@ public class PowerBar : YahooComponent
     /// <summary>The caption's font: the labels' (as "English" over the bar has).</summary>
     public static Font CaptionFont => DefaultFont;
 
-    public PowerBar(IPoolAreaHandler handler)
+    public PowerBar(IPoolAreaHandler handler, TableHands hands)
         : base(50, 220)
     {
         _step = 20;
@@ -56,11 +57,9 @@ public class PowerBar : YahooComponent
         _red = new RgbColor(191, 69, 50);
 
         _handler = handler;
+        _hands = hands;
         _maxPower = 120;
     }
-
-    /// <summary>A finger on the bar pulls the cue (null: the bar only shows the pull).</summary>
-    public TouchCueGestures? Touch { get; set; }
 
     /// <summary>The filled height in pixels (for tests).</summary>
     public int Level => _level;
@@ -108,38 +107,15 @@ public class PowerBar : YahooComponent
         g.DrawString(_handler.LookupString(TextId.Power), 5, 210);
     }
 
-    public override bool OnMouseDown(MouseEvent e) => e.IsTouch && Touch?.PowerBarDown(e.Y) == true;
+    public override bool OnMouseDown(MouseEvent e) => _hands.OnPowerBar(e);
 
-    public override bool OnMouseDrag(MouseEvent e)
-    {
-        if (!e.IsTouch || Touch is null)
-        {
-            return false;
-        }
+    public override bool OnMouseDrag(MouseEvent e) => _hands.OnPowerBar(e);
 
-        Touch.PowerBarDrag(e.Y);
+    public override bool OnMouseUp(MouseEvent e) => _hands.OnPowerBar(e);
 
-        return true;
-    }
+    public override bool OnMouseTakenAway(MouseEvent e) => _hands.OnPowerBar(e);
 
-    public override bool OnMouseUp(MouseEvent e)
-    {
-        if (!e.IsTouch || Touch is null)
-        {
-            return false;
-        }
-
-        Touch.PowerBarUp();
-
-        return true;
-    }
-
-    public void Reset()
-    {
-        _level = 0;
-        Invalidate();
-    }
-
+    /// <summary>Shows how far the cue is pulled, from 0 to 120 pixels.</summary>
     public void SetPower(int power)
     {
         if (power < 0)
@@ -152,7 +128,12 @@ public class PowerBar : YahooComponent
             power = _maxPower;
         }
 
-        _level = power * _barHeight / _maxPower;
-        Invalidate();
+        var level = power * _barHeight / _maxPower;
+
+        if (level != _level)
+        {
+            _level = level;
+            Invalidate();
+        }
     }
 }

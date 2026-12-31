@@ -3,6 +3,7 @@ using YPool.Client.Core.Room;
 using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
+using YPool.Common.Numerics;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Table;
@@ -30,17 +31,17 @@ public sealed class ShotOverlay : YahooComponent
     }
 
     /// <summary>Shows <paramref name="capture"/>'s cue on <paramref name="area"/> (null: hides it).</summary>
-    public void Show(ShotCapture? capture, PoolGame game, PoolArea area)
+    public void Show(ShotCapture? capture, ShownGame game, PoolArea area)
     {
         _visible = capture is not null;
 
         if (capture is not null)
         {
-            var ball = game.GetBall(capture.Strike.Index);
-            _tipX = capture.Strike.CueTip.X.ToFloat();
-            _tipY = capture.Strike.CueTip.Y.ToFloat();
+            var ball = game.Balls[capture.Strike.Index];
             _ballX = ball.FloatX;
             _ballY = ball.FloatY;
+            _tipX = _ballX + Fixed.FromRaw(capture.Strike.Tip.X).ToFloat();
+            _tipY = _ballY + Fixed.FromRaw(capture.Strike.Tip.Y).ToFloat();
         }
 
         // Table pixels are the aimer's coordinates: place the overlay over the aimer.

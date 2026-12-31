@@ -45,8 +45,8 @@ public class ReferencePhysicsTests(ITestOutputHelper output)
     public void ATableLoadedIsTheEnginesExactly()
     {
         var shot = ShotGenerator.Generate(Seed, 1);
-        var game = shot.NewTable();
-        Assert.True(shot.Strike(game));
+        var game = OriginalShots.NewTable(shot);
+        Assert.True(OriginalShots.Strike(shot, game));
         var reference = ReferenceTable.From(game);
 
         foreach (var ball in game.Engine.Balls)

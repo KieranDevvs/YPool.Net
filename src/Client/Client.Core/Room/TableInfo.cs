@@ -1,50 +1,48 @@
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Core.Room;
 
 /// <summary>A table as the room list shows it.</summary>
 public sealed class TableInfo
 {
-    internal TableInfo(int number, Dictionary<string, string> properties, long createdTimeMilliseconds)
+    internal TableInfo(int number, int opening, TableSettings settings, string description)
     {
         Number = number;
-        Properties = properties;
-        SeatCount = properties.ContainsKey("training") || properties.ContainsKey("automat") ? 1 : 2;
+        Settings = settings;
+        Description = description;
         Seats = new Player?[SeatCount];
-        StartTimeMilliseconds = createdTimeMilliseconds;
+        State = TableRules.Open(opening, settings, TableRules.Nobody, 0) with
+        {
+            There = ImmutableArray<int>.Empty,
+            Invited = ImmutableHashSet<int>.Empty,
+        };
     }
 
     public int Number { get; }
 
-    /// <summary>Table options: <c>rd</c> rated, <c>eightBallGame</c>/<c>nineBallGame</c>, <c>training</c>, <c>timer</c>, <c>ff</c> no forced forfeit, <c>dc</c> description.</summary>
-    public Dictionary<string, string> Properties { get; internal set; }
+    /// <summary>What it was opened with.</summary>
+    public TableSettings Settings { get; }
 
-    public int SeatCount { get; }
+    /// <summary>What its maker says of it, or nothing.</summary>
+    public string Description { get; }
+
+    /// <summary>The table as we last heard of it.</summary>
+    public TableState State { get; internal set; }
+
+    public int SeatCount => Settings.Training ? 1 : 2;
 
     public Player?[] Seats { get; }
 
+    /// <summary>Everybody at the table, in the order they came.</summary>
     public List<Player> Watchers { get; } = [];
 
-    /// <summary>0 public, 1 protected, 2 private.</summary>
-    public int Privacy { get; internal set; }
+    public TablePrivacy Privacy => State.Privacy;
 
-    /// <summary>We were invited to this table.</summary>
-    public bool Invited { get; internal set; }
-
-    /// <summary>When the table may start (-1 if the server gave no countdown).</summary>
-    public long StartTimeMilliseconds { get; }
+    /// <summary>We count as invited to this table.</summary>
+    public bool Invited => !State.Invited.IsEmpty;
 
     /// <summary>The table we're at (null if we're not at it).</summary>
     public PoolTableClient? Client { get; internal set; }
-
-    public bool IsRated => Properties.ContainsKey("rd");
-
-    public bool IsTraining => Properties.ContainsKey("training") || Properties.ContainsKey("automat");
-
-    public bool IsNineBall => Properties.ContainsKey("nineBallGame");
-
-    /// <summary>Seconds per shot, or -1 for no timer.</summary>
-    public int TimerSeconds => Common.Pool.PoolGame.GetTimer(Properties);
-
-    public string? Description => Properties.GetValueOrDefault("dc");
 }

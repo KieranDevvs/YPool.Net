@@ -36,6 +36,8 @@ public class ListCanvas : YahooComponent
         return true;
     }
 
+    public override string? WholeTextAt(int x, int y) => List.CanvasTextAt(x + List.ScrollLeft, y + List.ScrollTop);
+
     public override int GetPreferredHeight() => List.CanvasHeight;
 
     public override int GetPreferredWidth() => List.CanvasWidth;

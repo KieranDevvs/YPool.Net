@@ -5,6 +5,9 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -48,6 +51,67 @@ public sealed class WebClientHostingTests(SqliteFixture database) : IClassFixtur
         File.WriteAllBytes(Path.Combine(_folder, "_framework", "dotnet.native.wasm"), [0, 0x61, 0x73, 0x6d]);
         File.WriteAllText(Path.Combine(_folder, "main.js"), "// plain");
         File.WriteAllText(Path.Combine(_folder, "main.js.br"), "// brotli");
+    }
+
+    /// <summary>On a real port: the web side takes five times as many connections as there may be players, and the game's socket counts with the game port.</summary>
+    [SkippableFact]
+    public async Task OneConnectionTooManyIsTurnedAway()
+    {
+        Skip.IfNot(database.Available, database.SkipReason);
+        await using var server = CreateServer(("Server:MaxConnections", "1"), ("Urls", "http://127.0.0.1:0"));
+        server.UseKestrel(0);
+        server.StartServer();
+        var port = server.ClientOptions.BaseAddress.Port;
+        var socketAddress = new Uri($"ws://127.0.0.1:{port}/game");
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+
+        using var player = new ClientWebSocket();
+        await player.ConnectAsync(socketAddress, patience.Token);
+
+        using (var late = new ClientWebSocket())
+        {
+            late.Options.CollectHttpResponseDetails = true;
+            await Assert.ThrowsAsync<WebSocketException>(() => late.ConnectAsync(socketAddress, patience.Token));
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, late.HttpStatusCode);
+        }
+
+        // However many of those five are open already, one of the next six is turned away.
+        var visitors = new List<TcpClient>();
+
+        try
+        {
+            var closed = false;
+
+            for (var count = 0; count < 6 && !closed; count++)
+            {
+                var visitor = new TcpClient();
+                visitors.Add(visitor);
+                await visitor.ConnectAsync(IPAddress.Loopback, port, patience.Token);
+                closed = await IsTurnedAwayAsync(visitor, patience.Token);
+            }
+
+            Assert.True(closed);
+            Assert.InRange(visitors.Count, 4, 5);
+        }
+        finally
+        {
+            visitors.ForEach(visitor => visitor.Dispose());
+        }
+    }
+
+    /// <summary>Asks for a page, and hears nothing but the end.</summary>
+    private static async Task<bool> IsTurnedAwayAsync(TcpClient visitor, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await visitor.GetStream().WriteAsync("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"u8.ToArray(), cancellationToken);
+
+            return await visitor.GetStream().ReadAsync(new byte[100], cancellationToken) == 0;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
     }
 
     [SkippableFact]

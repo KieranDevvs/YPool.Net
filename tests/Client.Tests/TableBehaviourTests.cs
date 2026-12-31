@@ -1,113 +1,110 @@
-using System.Collections.Generic;
 using System.Linq;
 using Xunit;
+using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
-using YPool.Client.Drawing;
+using YPool.Client.Room;
 using YPool.Client.Table;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
-using YPool.Common.Protocol.Wire;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Tests;
 
-/// <summary>The table window controls' behaviour: clicks reach the right table methods, seats, chat commands, the save / cancel request flow and the table dialogs.</summary>
+/// <summary>The table window's buttons, seats, chat and settings, on the real server.</summary>
 [Collection("windows")]
 public class TableBehaviourTests
 {
-    private static FakeGamesTable NewTable(RoomTestHost host, Dictionary<string, string>? props = null)
-    {
-        var background = new RgbColor(0x679566);
-        FakeGamesTable.SeatPlace[] seats = [new(169, 69, background), new(449, 69, background)];
-        var table = new FakeGamesTable(host.Applet, 1, props ?? GalleryTableTests.Props("table"), (603, 359, new RgbColor(0x143113)), (90, 68), seats);
-        host.Paint(table.Listener<TableTitle>()!.Frame!);
-        Assert.Equal(["ApplyTableColorSelection 0"], table.Calls);
-        table.Sent.Clear();
-        table.Calls.Clear();
+    private static readonly TableOptions Rated = new() { Rated = true };
 
-        return table;
+    private static void Do(YahooComponent component, object? argument = null) => component.DoEvent(new ActionEvent(component, argument));
+
+    /// <summary>Whose information has opened.</summary>
+    private static string Information(SimulatedRoom room)
+    {
+        InformationFrame? shown = null;
+        room.RunUntil(() => (shown = room.Windows.VisibleFrames.OfType<InformationFrame>().FirstOrDefault()) is not null, "the information");
+
+        return shown!.IdName;
     }
 
-    private static void Action(YahooComponent component, object? argument = null) => component.DoEvent(new ActionEvent(component, argument));
+    private static string LastLine(PoolTableWindow window) => window.Container!.ChatList.Items[^1].Cells[0];
 
-    private static IEnumerable<YahooComponent> Descendants(YahooComponent component)
+    [Fact]
+    public void ASitButtonSeatsWhoeverPressesIt()
     {
-        yield return component;
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, room.Enter("alice"));
+        var alice = table.WindowOf("alice");
+        var bob = table.Come("bob");
+        Assert.True(alice.Sits[0]!.SitButton.IsEnabled && alice.Sits[1]!.SitButton.IsEnabled);
 
-        if (component is YahooControl control)
-        {
-            foreach (var child in control.Children.ToList())
-            {
-                foreach (var descendant in Descendants(child))
-                {
-                    yield return descendant;
-                }
-            }
-        }
-    }
+        Pointer.Click(alice.Sits[1]!.SitButton);
+        room.RunUntil(() => bob.Client.Seats[1] is not null, "alice sits");
 
-    private static YahooButton Button(YahooComponent root, string caption) =>
-        Descendants(root).OfType<YahooButton>().First(button => Descendants(button).OfType<YahooLabel>().Any(label => label.Caption == caption));
+        Assert.Equal(1, alice.MySitIndex);
+        Assert.Equal(1, bob.Sits[1]!.SitCard.Card);
+        Assert.Equal("alice", bob.Sits[1]!.NameLabel.GetLine(0));
 
-    private static T? Dialog<T>(FakeGamesTable table) where T : YahooComponent => table.Container.Children.OfType<T>().LastOrDefault();
-
-    private static void Click(FakeGamesTable table, YahooComponent component, ModifierKeys modifiers = ModifierKeys.None)
-    {
-        var container = table.Listener<TableTitle>()!.Frame!.Container!;
-        var x = component.GetWorldLeft(container) + component.Width / 2;
-        var y = component.GetWorldTop(container) + component.Height / 2;
-        container.DispatchEvent(new MouseEvent(container, 100000, MouseEventKind.Down, x, y, modifiers));
-        container.DispatchEvent(new MouseEvent(container, 100100, MouseEventKind.Up, x, y, modifiers));
+        // One seat each.
+        Assert.False(alice.Sits[0]!.SitButton.IsEnabled);
+        Assert.True(bob.Sits[0]!.SitButton.IsEnabled);
     }
 
     [Fact]
-    public void SitButtonsAskToSitInTheirSeat()
+    public void ANameOpensItsInformationAndMyOwnPictureChangesWithAClick()
     {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        Click(table, table.Sits[1]!.SitButton);
-        Click(table, table.Sits[0]!.SitButton);
-        Assert.Equal(["T 1", "T 0"], table.Sent);
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        var alice = table.WindowOf("alice");
+        var bob = table.WindowOf("bob");
+
+        Pointer.Click(alice.Sits[1]!.NameLabel);
+        Assert.Equal("bob", Information(room));
+
+        int[] before = [.. alice.Client.SeatAvatars];
+        Pointer.Click(alice.Sits[1]!.Image);
+        Pointer.Click(alice.Sits[0]!.Image);
+        Pointer.Click(alice.Sits[0]!.Image);
+        room.RunUntil(() => bob.Client.SeatAvatars[0] != before[0], "bob sees alice's picture", 20_000);
+        Assert.Equal([before[0] + 2, before[1]], bob.Client.SeatAvatars.Select(avatar => (int)avatar));
+
+        Pointer.Click(alice.Sits[0]!.Image, ModifierKeys.Meta);
+        room.RunUntil(() => bob.Client.SeatAvatars[0] == before[0] + 1, "the one before it", 20_000);
     }
 
     [Fact]
-    public void SeatNameAndAvatarClicks()
+    public void TheChatBoxSendsWhatIsTypedAndIsEmptiedAgain()
     {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        table.DoSit(0, 2, host.Applet.Ids["me"]);
-        host.Paint(table.Listener<TableTitle>()!.Frame!);
-
-        var seat = table.Sits[0]!;
-        Assert.Equal(1, seat.SitCard.Card);
-        Assert.Equal("me", seat.NameLabel.GetLine(0));
-
-        Click(table, seat.NameLabel);
-        Click(table, seat.Image);
-        Click(table, seat.Image, ModifierKeys.Meta);
-        Assert.Equal(["HandleInformation 0", "ChangeAvatar 0 False", "ChangeAvatar 0 True"], table.Calls);
-        // Our own seat: the other seat's Sit button is disabled.
-        Assert.False(table.Sits[1]!.SitButton.IsEnabled);
-    }
-
-    [Fact]
-    public void ChatBoxSendsTextAndCommands()
-    {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        var chat = table.Container.ChatTextBox!;
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        var chat = table.WindowOf("alice").Container!.ChatTextBox!;
 
         chat.SetText("hello");
-        Action(chat, "hello #1 ## #");
+        Do(chat, "hello #1 ## #");
         Assert.Equal("", chat.GetText());
+        room.RunFor(150);
 
-        Action(chat, "/auto");
-        Action(chat, "/boot all");
-        table.MySitIndex = 0;
-        Action(chat, "/force forfeit now");
+        Assert.Equal("alice: hello ?1 # ?", LastLine(table.WindowOf("alice")));
+        Assert.Equal("alice: hello ?1 # ?", LastLine(table.WindowOf("bob")));
+    }
 
-        Assert.Equal(["C hello ?1 # ?", "A", "{ 1"], table.Sent);
-        Assert.Equal(["BootAll"], table.Calls);
+    [Fact]
+    public void TheHostBootsWhoeverSitsHereFromTheChatBox()
+    {
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        table.Come("carol");
+
+        // Only the host may.
+        Do(table.WindowOf("bob").Container!.ChatTextBox!, "/boot all");
+        room.RunFor(300);
+        Assert.Equal(3, table.State.There.Length);
+
+        Do(table.WindowOf("alice").Container!.ChatTextBox!, "/boot all");
+        room.RunUntil(() => table.Find("bob") is null, "bob is gone");
+        room.RunFor(300);
+        Assert.Equal(["alice", "carol"], table.Windows.Select(window => window.MyId));
     }
 
     [Fact]
@@ -118,204 +115,135 @@ public class TableBehaviourTests
     }
 
     [Fact]
-    public void HubButtonsGoToTheTable()
+    public void TheHostsButtonsInviteBootAndSetWhoMayCome()
     {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        Action(table.StartGameButton);
-        Action(table.InviteButton);
-        Action(table.BootButton);
-        table.ChangePrivacyComboBox.Select(2);
-        Action(table.ChangePrivacyComboBox);
-        Assert.Equal(["B", "% 2"], table.Sent);
-        Assert.Equal(["Hub Invite", "Hub Boot"], table.Calls);
-        // Stand Up while seated before the first game finished: SaveCancel stops it with the quit confirmation.
-        table.DoSit(0, 2, host.Applet.Ids["me"]);
-        Action(table.StandButton);
-        Assert.DoesNotContain("D", table.Sent);
-        Assert.NotNull(Dialog<AbortGameDialog>(table));
-        table.FinishedGameCount = 1;
-        Action(table.StandButton);
-        Assert.Contains("D", table.Sent);
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        var alice = table.WindowOf("alice");
+        var bob = table.WindowOf("bob");
+        Assert.False(bob.InviteButton.IsEnabled || bob.BootButton.IsEnabled || !bob.ChangePrivacyComboBox.Disabled);
+
+        Pointer.Click(alice.InviteButton);
+        Assert.True(alice.Applet.InviteFrame.IsVisible);
+        alice.Applet.InviteFrame.SetVisible(false);
+        Pointer.Click(alice.BootButton);
+        Assert.Single(room.Windows.VisibleFrames.OfType<IdFrame>());
+
+        alice.ChangePrivacyComboBox.Select((int)TablePrivacy.Private);
+        Do(alice.ChangePrivacyComboBox);
+        room.RunUntil(() => bob.State.Privacy == TablePrivacy.Private, "bob sees it");
+        Assert.Equal((int)TablePrivacy.Private, bob.ChangePrivacyComboBox.ItemIndex);
+    }
+
+    /// <summary>Whoever is at the table already may stay when it is made private, and the host is told that.</summary>
+    [Fact]
+    public void TheHostIsToldWhatAPrivateTableDoes()
+    {
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        var alice = table.WindowOf("alice");
+        table.Come("carol");
+
+        alice.ChangePrivacyComboBox.Select((int)TablePrivacy.Private);
+        Do(alice.ChangePrivacyComboBox);
+        room.RunFor(300);
+
+        Assert.Contains("Whoever is here already may stay.", LastLine(alice));
+        Assert.NotNull(table.Find("carol"));
     }
 
     [Fact]
-    public void ResignAsksFirst()
+    public void ResigningIsAskedOnce()
     {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        table.DoSit(0, 2, host.Applet.Ids["me"]);
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        var alice = table.WindowOf("alice");
+        Assert.False(alice.ResignButton.IsEnabled);
+        table.Start();
+        Assert.True(alice.ResignButton.IsEnabled);
 
-        Action(table.ResignButton);
-        var dialog = table.ResignDialog!;
-        Action(table.ResignButton); // only one question at a time
-        Assert.Single(table.Container.Children.OfType<YesNoDialog>());
+        Pointer.Click(alice.ResignButton);
+        var question = Assert.IsType<ResignDialog>(alice.ResignDialog);
+        Do(alice.ResignButton);
+        Assert.Same(question, Assert.Single(alice.Container!.Children.OfType<YesNoDialog>()));
 
-        Action(Button(dialog, host.Applet.LookupString(TextId.Yes)));
-        Assert.Null(table.ResignDialog);
-        Assert.Equal(["{ 0"], table.Sent);
-        Assert.Empty(table.Container.Children.OfType<YesNoDialog>());
+        Pointer.Click(Pointer.Button(question, alice.LookupString(TextId.No)));
+        Assert.Null(alice.ResignDialog);
+        Assert.Empty(alice.Container.Children.OfType<YesNoDialog>());
+        room.RunFor(300);
+        Assert.True(alice.Client.IsRunning);
+
+        Pointer.Click(alice.ResignButton);
+        Pointer.Click(Pointer.Button(alice.ResignDialog!, alice.LookupString(TextId.Yes)));
+        room.RunUntil(() => table.Windows.All(window => !window.Client.IsRunning), "the game is over");
+        Assert.Equal((0, 1), (room.Database.Accounts["alice"].Wins, room.Database.Accounts["alice"].Losses));
+        Assert.Equal((1, 0), (room.Database.Accounts["bob"].Wins, room.Database.Accounts["bob"].Losses));
+        Assert.False(alice.ResignButton.IsEnabled);
     }
 
     [Fact]
     public void SoundAndPlayerListAndPoolPanels()
     {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        var window = table.WindowOf("alice");
+        var container = window.Container!;
 
-        table.SoundCheckBox.SetChecked(true);
-        Action(table.SoundCheckBox);
-        Assert.Equal("1", host.Applet.GetIdProperty("games_common_sound"));
+        window.SoundCheckBox.SetChecked(false);
+        Do(window.SoundCheckBox);
+        Assert.Equal("0", window.Applet.GetIdProperty("games_common_sound"));
+        window.SoundCheckBox.SetChecked(true);
+        Do(window.SoundCheckBox);
+        Assert.Equal("1", window.Applet.GetIdProperty("games_common_sound"));
 
-        var item = table.Container.IdList.Add("cue_ball_kate", host.Applet.Ids["cue_ball_kate"]);
-        table.Container.IdList.CanvasMouseDown(new MouseEvent(null, 0, MouseEventKind.Down, 0, 0), 5, 2);
-        Action(table.Container.IdList);
-        Assert.Contains("Information cue_ball_kate", table.Calls);
-        _ = item;
+        Pointer.Lay(container);
+        container.IdList.CanvasMouseDown(new MouseEvent(null, 0, MouseEventKind.Down, 0, 0), 5, 2);
+        Do(container.IdList);
+        Assert.Equal(container.IdList.Items[0].Cells[0], Information(room));
 
-        table.Calls.Clear();
-        table.GhostStyleComboBox.Select(1);
-        Action(table.GhostStyleComboBox);
-        table.TableColorComboBox.Select(4);
-        Action(table.TableColorComboBox);
-        Assert.Equal(["ApplyGhostStyleSelection 1", "ApplyTableColorSelection 4"], table.Calls);
         // Adjust toggles the cue popup; a click elsewhere in the content hides it.
-        Assert.Same(table.CueControlEditor, table.CueControlPanel);
-        Action(table.CueControlsButton);
-        Assert.True(table.IsCueControlPanelVisible);
-        table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
-        Assert.False(table.IsCueControlPanelVisible);
+        Do(window.CueControlsButton);
+        Assert.True(window.IsCueControlPanelVisible);
+        container.DoEvent(new MouseEvent(container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
+        Assert.False(window.IsCueControlPanelVisible);
+
         // "Custom" shows the colour popup, which a click elsewhere hides.
-        table.TableColorComboBox.Select(FakeGamesTable.TableColorNames.Length - 1);
-        Action(table.TableColorComboBox);
-        Assert.True(table.IsCustomTableColorPanelVisible);
-        table.Container.DoEvent(new MouseEvent(table.Container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
-        Assert.False(table.IsCustomTableColorPanelVisible);
-    }
-
-    [Fact]
-    public void CancelRequestFlow()
-    {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        var saveCancel = table.Listener<SaveCancel>()!;
-        // Watching: logged, no question.
-        Assert.True(saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 1 })));
-        Assert.Null(saveCancel.AcceptAndSaveDialog);
-        Assert.False(saveCancel.HandleParseData((byte)'c', new JavaDataReader(new byte[] { 1 })));
-        table.DoSit(0, 2, host.Applet.Ids["me"]);
-        table.DoSit(1, 5, host.Applet.Ids["Sharpshooter"]);
-        // Our own request: no question.
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 0, 0 }));
-        Assert.Null(saveCancel.AcceptOnlyDialog);
-
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 1 }));
-        var save = saveCancel.AcceptAndSaveDialog!;
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 1 }));
-        Assert.Same(save, saveCancel.AcceptAndSaveDialog);
-        Action(Button(save, host.Applet.LookupString(TextId.Yes)));
-        Assert.Null(saveCancel.AcceptAndSaveDialog);
-
-        saveCancel.HandleParseData((byte)'=', new JavaDataReader(new byte[] { 1, 0 }));
-        Action(Button(saveCancel.AcceptOnlyDialog!, host.Applet.LookupString(TextId.No)));
-        Assert.Null(saveCancel.AcceptOnlyDialog);
-
-        Assert.Equal(["X 1 1", "X 0 0"], table.Sent);
-        Assert.Empty(table.Container.Children.OfType<YesNoDialog>());
-    }
-
-    [Fact]
-    public void AbortDialogButtons()
-    {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        table.DoSit(0, 2, host.Applet.Ids["me"]);
-        // Quit (the frame's default action) while seated: the quit confirmation instead of leaving.
-        Action(table.QuitButton);
-        var dialog = Dialog<AbortGameDialog>(table)!;
-        Assert.False(table.Left);
-        Assert.Null(dialog.QuitAndSaveButton);
-        Action(dialog.QuitAndCancelButton);
-        Assert.Equal(["! 0"], table.Sent);
-        Assert.Null(Dialog<AbortGameDialog>(table));
-
-        table.Saveable = true;
-        dialog = new AbortGameDialog(table);
-        Action(dialog.QuitAndSaveButton!);
-        dialog = new AbortGameDialog(table);
-        Action(dialog.NeverMindButton);
-        dialog = new AbortGameDialog(table);
-        Action(dialog.QuitAndForfeitButton);
-
-        Assert.Equal(["! 0", "! 1", "{ 0"], table.Sent);
-        Assert.True(table.Left);
-        Assert.Null(Dialog<AbortGameDialog>(table));
-    }
-
-    [Fact]
-    public void ForceForfeitWhenTheOpponentLeavesOnTheirTurn()
-    {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        var saveCancel = table.Listener<SaveCancel>()!;
-        table.DoSit(0, 2, host.Applet.Ids["me"]);
-        table.DoSit(1, 5, host.Applet.Ids["Sharpshooter"]);
-
-        table.Game.Running = true;
-        table.Game.CurrentTurn = 1;
-        saveCancel.HandleStand(1);
-
-        var dialog = Dialog<ForceForfeitDialog>(table)!;
-        Assert.Equal(1, dialog.CurrentTurn);
-        Assert.Contains(host.Applet.LookupString(TextId.Opponent), dialog.WaitForLabel.Caption);
-
-        Action(dialog.ForceForfeitButton);
-        Assert.Equal(["{ 1"], table.Sent);
-        Assert.Null(Dialog<ForceForfeitDialog>(table));
-        // While the clock runs: just a message.
-        table.Ticking = true;
-        saveCancel.HandleStand(1);
-        Assert.NotNull(Dialog<OkDialog>(table));
-        Assert.Null(Dialog<ForceForfeitDialog>(table));
-        // The clock of the player whose turn it is ran out.
-        saveCancel.HandleTick(0);
-        dialog = Dialog<ForceForfeitDialog>(table)!;
-        Action(dialog.CancelButton);
-        saveCancel.HandleTick(0);
-        Action(Dialog<ForceForfeitDialog>(table)!.WaitButton);
-        Assert.Equal(["{ 1", "X 1 0"], table.Sent);
-        // "ff": forfeits can't be forced.
-        using var host2 = GalleryTableTests.NewHost(false);
-        var secondTable = NewTable(host2, new() { ["eightBallGame"] = "", ["rd"] = "", ["ff"] = "" });
-        secondTable.DoSit(0, 2, host2.Applet.Ids["me"]);
-        secondTable.Game.Running = true;
-        secondTable.Game.CurrentTurn = 1;
-        secondTable.Listener<SaveCancel>()!.HandleTick(0);
-        Assert.Null(Dialog<ForceForfeitDialog>(secondTable));
+        window.TableColorComboBox.Select(window.TableColorComboBox.ItemCount - 1);
+        Do(window.TableColorComboBox);
+        Assert.True(window.IsCustomTableColorPanelVisible);
+        container.DoEvent(new MouseEvent(container.StatusLabel, 0, MouseEventKind.Down, 5, 5));
+        Assert.False(window.IsCustomTableColorPanelVisible);
     }
 
     [Fact]
     public void FrameTitleFocusAndSize()
     {
-        using var host = GalleryTableTests.NewHost(false);
-        var table = NewTable(host);
-        var frame = table.Listener<TableTitle>()!.Frame!;
+        using var room = new SimulatedRoom();
+        var table = new SimulatedTable(room, Rated, "alice", "bob");
+        var window = table.WindowOf("alice");
+        var bob = table.WindowOf("bob");
+        var frame = ((TableTitle)window.Shell).Frame!;
 
         Assert.Equal((693, 533), frame.Size);
-        Assert.Contains(frame, host.Windows.VisibleFrames);
+        Assert.Contains(frame, room.Windows.VisibleFrames);
+        Assert.Equal("Game: Yahoo Pool - Room: Beginner Lounge - Table: 1 - Host: alice", frame.Title);
 
-        table.DoChangeHost("cue_ball_kate");
-        Assert.Equal("Game: Yahoo Pool - Room: Beginner Lounge - Table: 1 - Host: cue_ball_kate", frame.Title);
-
+        // Whose window is in front is seen in the colour of their name.
         frame.HandleEvent(new FocusEvent(frame, gained: false));
+        room.RunFor(300);
+        Assert.False(bob.Client.Focused[0]);
+        var away = bob.Sits[0]!.NameLabel.GetForeColor();
         frame.HandleEvent(new FocusEvent(frame, gained: true));
-        Assert.Equal(["1", "0"], table.Sent);
-        // Watching: Quit leaves; closing the table closes the window.
-        Action(table.QuitButton);
-        Assert.True(table.Left);
-        Assert.DoesNotContain(frame, host.Windows.VisibleFrames);
-        table.Listener<TableTitle>()!.HandleClose();
-        Assert.True(frame.IsDisposed);
+        room.RunFor(300);
+        Assert.True(bob.Client.Focused[0]);
+        Assert.NotEqual(away, bob.Sits[0]!.NameLabel.GetForeColor());
+
+        // Between two games Quit leaves, which closes the window.
+        Pointer.Click(window.QuitButton);
+        Assert.DoesNotContain(frame, room.Windows.VisibleFrames);
+        room.RunUntil(() => frame.IsDisposed, "the window is gone");
+        Assert.True(window.IsClosed);
+        Assert.Null(bob.Client.Seats[0]);
     }
 
     [Fact]

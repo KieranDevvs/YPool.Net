@@ -96,7 +96,7 @@ The legacy Java was decompiled (Jad), so many names are meaningless (`_cls159`, 
 | `server.yutils.YahooTable` | `Rooms.Table` |
 | `server.po.YahooPoolTable` | `Rooms.PoolTable` |
 | `server.yutils.YahooProfileId` / `server.po.YahooPoolProfileId` | `Rooms.PlayerProfile` |
-| `server.yutils.IgnoredEntry` | `Rooms.BanEntry` |
+| `server.yutils.IgnoredEntry` | `YPool.Data.BanSnapshot` |
 | `server.yutils.FloodRecord` | `Rooms.FloodRecord` |
 | `server.po.Cue` / `English` | `Rooms.CueState` / `EnglishState` |
 | `common.yutils.GameHistory` (server use) | `Rooms.GameHistory` |

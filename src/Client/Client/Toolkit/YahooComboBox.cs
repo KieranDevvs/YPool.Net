@@ -220,6 +220,17 @@ public class YahooComboBox : YahooControl
         }
     }
 
+    /// <summary>The player picks item <paramref name="index"/>, without opening the list.</summary>
+    public void Pick(int index)
+    {
+        if (!Disabled && index >= 0 && index < Items.Count)
+        {
+            PickedIndex = index;
+            Select(index);
+            DoEvent(new ActionEvent(this, Items[index]));
+        }
+    }
+
     public override int GetPreferredWidth()
     {
         var maxWidth = 0;

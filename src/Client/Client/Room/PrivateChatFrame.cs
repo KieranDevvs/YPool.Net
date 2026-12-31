@@ -18,7 +18,7 @@ public class PrivateChatFrame : YahooFrame
     private readonly string _fromIdName;
 
     public PrivateChatFrame(RoomApplet applet, string fromIdName, bool instantMessagesFromFriendsOnly)
-        : base($"{applet.LookupString(TextId.PrivateChatFrom)}{fromIdName}{applet.LookupString(TextId.PrivateChatStarted)}{FormatTimestamp(DateTimeOffset.Now)}", applet.Processor)
+        : base(applet.UiText("chat_from", "From: {0} started {1}", fromIdName, FormatTimestamp(DateTimeOffset.Now)), applet.Processor)
     {
         MessageTextBox = new YahooTextBox(applet.TimerHandler, 320);
         IgnoreButton = new YahooButton(applet.LookupString(TextId.PrivateChatIgnore));
@@ -83,6 +83,12 @@ public class PrivateChatFrame : YahooFrame
         }
         else if (e.Target == SendButton || e.Target == MessageTextBox)
         {
+            // It stays there to be sent once we are back in the room.
+            if (!_applet.IsConnected)
+            {
+                return true;
+            }
+
             var message = MessageTextBox.GetText();
             _applet.PrivateChat(_fromIdName, message);
             AppendMessage(_applet.MyId ?? "null", message);

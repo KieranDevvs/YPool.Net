@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
+using YPool.Server.Https;
 
 namespace YPool.Server;
 
@@ -25,6 +26,7 @@ public sealed class Program
             // Find appsettings.json next to the executable, whatever the working directory.
             ContentRootPath = AppContext.BaseDirectory,
         });
+        builder.AddHttpsAddress();
         builder.Services.AddYPoolServer(builder.Configuration);
 
         var application = builder.Build();

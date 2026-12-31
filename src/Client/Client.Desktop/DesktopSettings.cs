@@ -14,6 +14,9 @@ internal sealed class DesktopSettings
 
     private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "YPool", "settings.json");
 
+    /// <summary>The servers remembered by their fingerprint (<c>--fingerprint remember</c>).</summary>
+    internal static string KnownServersPath => Path.Combine(Path.GetDirectoryName(FilePath)!, "known-servers.txt");
+
     public static DesktopSettings Load()
     {
         try

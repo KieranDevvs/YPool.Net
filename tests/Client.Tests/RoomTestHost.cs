@@ -12,6 +12,9 @@ internal sealed class RoomTestHost : IDisposable
 {
     private static readonly HttpClient Http = new();
 
+    /// <summary>The time of the last tick, in milliseconds. It never goes back: what was to be painted by then would wait.</summary>
+    private long _time;
+
     /// <param name="parameters">Applet parameters added to (or replacing) the defaults (a room on 127.0.0.1).</param>
     /// <param name="create">Makes the applet (default: a plain <see cref="RoomApplet"/>), e.g. a subclass that records calls.</param>
     public RoomTestHost(Dictionary<string, string>? parameters = null, Func<Dictionary<string, string>, HttpClient, RoomApplet>? create = null)
@@ -26,6 +29,10 @@ internal sealed class RoomTestHost : IDisposable
             ["yport"] = "beginner_lounge",
             ["label"] = "Beginner Lounge",
             ["page_title"] = "Yahoo Pool",
+
+            // The original's page had help, and the buttons for it.
+            ["intl_host"] = "help.example",
+            ["help_url"] = "help.html",
         };
 
         foreach (var (key, value) in parameters ?? [])
@@ -47,7 +54,8 @@ internal sealed class RoomTestHost : IDisposable
     {
         for (long elapsed = 0; elapsed < milliseconds; elapsed += 15)
         {
-            Applet.Tick(Environment.TickCount64 + elapsed);
+            _time = Math.Max(_time + 15, Environment.TickCount64);
+            Applet.Tick(_time);
         }
 
         using var image = frame.Surface.Paint()!;

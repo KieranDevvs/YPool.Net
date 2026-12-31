@@ -13,7 +13,6 @@
     <Project Path="src/Data.Sqlite/YPool.Data.Sqlite.csproj" />
     <Project Path="src/Data.SqlServer/YPool.Data.SqlServer.csproj" />
     <Project Path="src/Server/YPool.Server.csproj" />
-    <Project Path="src/SourceGenerators/YPool.SourceGenerators.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/CodeStyle/YPool.CodeStyle.Analyzers/YPool.CodeStyle.Analyzers.csproj" />
@@ -22,6 +21,7 @@
     <Project Path="tools/YPool.FontAtlas/YPool.FontAtlas.csproj" />
     <Project Path="tools/YPool.PhysicsBench/YPool.PhysicsBench.csproj" />
     <Project Path="tools/YPool.PhysicsFuzz/YPool.PhysicsFuzz.csproj" />
+    <Project Path="tools/YPool.ProofTranslator/YPool.ProofTranslator.csproj" />
     <Project Path="tools/YPool.ProtocolBench/YPool.ProtocolBench.csproj" />
     <Project Path="tools/YPool.ShotTool/YPool.ShotTool.csproj" />
   </Folder>
@@ -30,6 +30,7 @@
     <Project Path="tests/Client.Tests/YPool.Client.Tests.csproj" />
     <Project Path="tests/Common.Tests/YPool.Common.Tests.csproj" />
     <Project Path="tests/Data.Tests/YPool.Data.Tests.csproj" />
+    <Project Path="tests/Original/YPool.Original.csproj" />
     <Project Path="tests/Server.Tests/YPool.Server.Tests.csproj" />
   </Folder>
 </Solution>

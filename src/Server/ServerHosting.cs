@@ -3,13 +3,17 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using YPool.Common.Protocol;
 using YPool.Data;
 using YPool.Server.Http;
+using YPool.Server.Https;
+using YPool.Server.Net;
 using YPool.Server.Persistence;
 using YPool.Server.Rooms;
 using YPool.Server.Upnp;
@@ -46,12 +50,23 @@ public static class ServerHosting
         services.AddSingleton<IPoolPersistence>(serviceProvider => serviceProvider.GetRequiredService<StorePersistence>());
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<StorePersistence>());
         services.AddSingleton<GameServerService>();
+        services.AddSingleton<AccountGuard>();
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<GameServerService>());
+
+        // The web side's connections have a limit too. (The game port has a Kestrel of its own.)
+        services.AddOptions<KestrelServerOptions>().Configure<IOptions<ServerOptions>, TimeProvider, ILoggerFactory>((kestrel, server, clock, loggers) =>
+        {
+            var gate = new ConnectionGate("web", server.Value.MaxConnections * ServerOptions.WebConnections,
+                server.Value.MaxConnectionsPerAddress * ServerOptions.WebConnections, clock, loggers.CreateLogger<ConnectionGate>());
+            kestrel.ConfigureEndpointDefaults(listen => listen.Use(gate.Guard));
+        });
 
         // Port forwarding on the router (off unless Upnp:Enabled): once everything is listening.
         services.ConfigureFrom<UpnpOptions>(configuration.GetSection(UpnpOptions.Section), UpnpOptions.Bind);
         services.AddSingleton<UpnpPortForwarding>();
         services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<UpnpPortForwarding>());
+
+        services.AddYPoolHttps(configuration);
 
         return services;
     }
@@ -65,16 +80,19 @@ public static class ServerHosting
     /// </summary>
     public static WebApplication MapYPoolEndpoints(this WebApplication application)
     {
+        application.UseYPoolHttps();
         application.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
         application.UseCors();
         var webClient = application.UseWebClient();
         var webClientStatus = webClient is null ? "not installed" : $"{webClient}/";
 
-        application.MapGet(webClient == "" ? "/status" : "/", (GameServerService game, IOptions<ServerOptions> options, UpnpPortForwarding forwarding) => Results.Text(
+        application.MapGet(webClient == "" ? "/status" : "/", (GameServerService game, IOptions<ServerOptions> options, UpnpPortForwarding forwarding,
+            ServerCertificates certificates) => Results.Text(
             $"YPool server is running.\n"
             + $"Game protocol: TCP port {(game.BoundPort != 0 ? game.BoundPort : options.Value.Port)}{(game.UsesTls ? " (TLS)" : "")}, and WebSocket /{GameRoutes.Socket}.\n"
-            + $"Account endpoints: /{AccountRoutes.Login}, /{AccountRoutes.Register}, /{AccountRoutes.ChangePassword}\n"
+            + $"Account endpoints: /{AccountRoutes.Login}, /{AccountRoutes.Register}, /{AccountRoutes.ChangePassword}, /{AccountRoutes.ResetPassword}\n"
             + $"Web client: {webClientStatus}\n"
+            + $"HTTPS: {certificates.Status}\n"
             + $"Port forwarding (UPnP): {forwarding.Status ?? "off"}\n"));
         application.MapAccountEndpoints();
         application.MapGameSocket();

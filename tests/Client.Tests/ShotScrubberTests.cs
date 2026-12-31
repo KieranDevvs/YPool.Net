@@ -32,7 +32,7 @@ public class ShotScrubberTests
     }
 
     /// <summary>The viewer's balls (raw positions and pocket), as the replay's frames record them.</summary>
-    private static int[] Balls(PoolGame game)
+    private static int[] Balls(ShownGame game)
     {
         var balls = new int[game.Balls.Length * 3];
 

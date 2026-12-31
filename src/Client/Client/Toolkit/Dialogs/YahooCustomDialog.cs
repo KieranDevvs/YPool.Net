@@ -23,7 +23,14 @@ public class YahooCustomDialog : YahooControl
         Owner = owner;
     }
 
-    public virtual void Close() => Owner.Remove(this);
+    /// <summary>Takes the dialog away (nothing if it has gone already).</summary>
+    public virtual void Close()
+    {
+        if (Owner.Children.Contains(this))
+        {
+            Owner.Remove(this);
+        }
+    }
 
     public override void Layout()
     {
@@ -38,6 +45,20 @@ public class YahooCustomDialog : YahooControl
             {
                 SetBounds(x, y, Width, Height);
             }
+        }
+    }
+
+    /// <summary>It is there for the page to show, which it does in its own way.</summary>
+    private static bool IsOnPhone => YahooFrame.WindowSystem is { HasPhoneScreen: true };
+
+    /// <summary>What isn't seen isn't hit either.</summary>
+    public override bool Contains(int x, int y) => !IsOnPhone && base.Contains(x, y);
+
+    protected internal override void PaintOverlays(YahooGraphics graphics, int left, int top, int right, int bottom)
+    {
+        if (!IsOnPhone)
+        {
+            base.PaintOverlays(graphics, left, top, right, bottom);
         }
     }
 

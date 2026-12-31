@@ -93,6 +93,21 @@ export function reload() {
   location.reload();
 }
 
+// In a rated game the browser asks before the page goes, in its own words. Only then: a page that listens for this may
+// not be kept for the back button.
+function askFirst(event) {
+  event.preventDefault();
+  event.returnValue = true; // older browsers
+}
+
+export function askBeforeLeaving(on) {
+  if (on) {
+    addEventListener('beforeunload', askFirst);
+  } else {
+    removeEventListener('beforeunload', askFirst);
+  }
+}
+
 // ---- small touch screens ----
 
 // The page fills the screen at every tap that finds it not filling it, while this is on (browsers only allow it in
@@ -112,10 +127,28 @@ export function isFullscreen() {
   return document.fullscreenElement != null;
 }
 
+// A table is wider than it's tall: the screen turns sideways for it, where the browser allows that (only in full screen).
+let sideways = false;
+
+async function turnScreen() {
+  if (sideways) {
+    await screen.orientation?.lock?.('landscape');
+  } else {
+    screen.orientation?.unlock?.();
+  }
+}
+
+export function setSideways(on) {
+  sideways = on;
+
+  if (document.fullscreenElement) {
+    turnScreen().catch(() => {});
+  }
+}
+
 function requestFullscreen() {
   return document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-    // A table is wider than it's tall: turn the screen sideways where the browser allows it.
-    .then(() => screen.orientation?.lock?.('landscape'))
+    .then(turnScreen)
     .catch(() => {});
 }
 
@@ -144,8 +177,9 @@ export function leaveFullscreen() {
   }
 }
 
-document.addEventListener('pointerup', () => {
-  if (wantFullscreen && !document.fullscreenElement) {
+document.addEventListener('pointerup', event => {
+  // Not with a text box: the keyboard it brings up would go away again.
+  if (wantFullscreen && !document.fullscreenElement && !event.target.closest?.('input, select, label')) {
     requestFullscreen();
   }
 }, { capture: true });

@@ -135,8 +135,8 @@ public class LiveRoomTests(ITestOutputHelper output)
         Wait(1500);
         Click(484, 483);
         Wait(4000);
-        var window = host.Applet.Tables.OfType<RoomTable>().Select(roomTable => roomTable.YahooTable).OfType<PoolTableWindow>().Single();
-        var frame = window.Listeners.OfType<TableTitle>().Single().Frame!;
+        var window = host.Applet.Tables.OfType<RoomTable>().Select(roomTable => roomTable.Window).OfType<PoolTableWindow>().Single();
+        var frame = ((TableTitle)window.Shell).Frame!;
         output.WriteLine($"title: {frame.Title}");
         using var table = host.Paint(frame);
         var path = Path.Combine(EnvironmentVariable("YPOOL_LIVE_OUT") ?? Path.GetTempPath(), "live_table.png");

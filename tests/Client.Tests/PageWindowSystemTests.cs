@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -150,6 +151,90 @@ public sealed class PageWindowSystemTests : IDisposable
         Assert.Equal(new Size(1402, 1024), _windows.View.Extent);
     }
 
+    /// <summary>The page is smaller than the room, as in a small browser window: a click must hit what it was aimed at.</summary>
+    [AvaloniaFact]
+    public void AClickDoesNotScrollThePage()
+    {
+        var target = new ClickTarget(1400, 1000);
+        var room = new TestFrame("Room");
+        room.Container!.Add(target, 1, 1, 0, 0);
+        room.SetLocation(0, 0);
+        room.Show();
+        _page.Show();
+        Settle();
+
+        ClickAt(100, 200);
+        Assert.Equal(default, _windows.View.Offset);
+
+        // Nor does a click on a window behind another one, wherever the page is scrolled to.
+        var other = Frame("Other", 300, 200);
+        other.Show();
+        Settle();
+        _windows.View.Offset = new Vector(0, 7);
+        Settle();
+        ClickAt(100, 200);
+
+        Assert.Equal(new Vector(0, 7), _windows.View.Offset);
+        Assert.Same(room, _windows.Windows[0].Frame);
+
+        // Pressed and let go at the same place, under a 1-pixel border and a 22-pixel title bar.
+        Assert.Equal([(99, 177), (99, 177), (99, 184), (99, 184)], target.Hits);
+    }
+
+    [AvaloniaFact]
+    public void ThePageScrollsToAWindowTheGameBringsUp()
+    {
+        var room = Frame("Room", 1400, 1000);
+        room.SetLocation(0, 0);
+        room.Show();
+        _page.Show();
+        Settle();
+        var far = Frame("Far", 300, 200);
+        far.SetLocation(1500, 1100);
+        far.Show();
+        Settle();
+
+        AssertInView(WindowOf(far));
+
+        // Brought up again after the page was scrolled away from it and another window used.
+        _windows.View.Offset = default;
+        Settle();
+        ClickAt(100, 200);
+        far.ToFront();
+        Settle();
+
+        AssertInView(WindowOf(far));
+    }
+
+    /// <summary>A window bigger than the page: its title bar shows, to drag or close it by.</summary>
+    [AvaloniaFact]
+    public void ABigWindowOpensWithItsTitleBarInView()
+    {
+        _page.Show();
+        Settle();
+        Frame("First", 300, 200).Show();
+        var big = Frame("Big", 1400, 1000);
+        big.Show();
+        Settle();
+
+        Assert.Equal(WindowOf(big).Chrome.Bounds.Position, new Point(_windows.View.Offset.X, _windows.View.Offset.Y));
+    }
+
+    private void ClickAt(double x, double y)
+    {
+        _page.MouseDown(new Point(x, y), MouseButton.Left);
+        Settle();
+        _page.MouseUp(new Point(x, y), MouseButton.Left);
+        Settle();
+    }
+
+    private void AssertInView(PageWindow window)
+    {
+        var view = new Rect(new Point(_windows.View.Offset.X, _windows.View.Offset.Y), _windows.View.Viewport);
+
+        Assert.True(view.Contains(window.Chrome.Bounds), $"{window.Chrome.Bounds} is not in {view}");
+    }
+
     [AvaloniaFact]
     public void FramesPlaceThemselvesWhereTheyAsk()
     {
@@ -162,6 +247,26 @@ public sealed class PageWindowSystemTests : IDisposable
 
         Assert.Equal(new Point(40, 30), WindowOf(frame).Chrome.Bounds.Position);
         Assert.Equal("Table 3", WindowOf(frame).Title);
+    }
+
+    /// <summary>Notes where the mouse is pressed and let go on it.</summary>
+    private sealed class ClickTarget(int width, int height) : YahooComponent(width, height)
+    {
+        public List<(int X, int Y)> Hits { get; } = [];
+
+        public override bool OnMouseDown(MouseEvent e)
+        {
+            Hits.Add((e.X, e.Y));
+
+            return true;
+        }
+
+        public override bool OnMouseUp(MouseEvent e)
+        {
+            Hits.Add((e.X, e.Y));
+
+            return true;
+        }
     }
 
     /// <summary>A frame that counts its close requests and then closes (close request → dispose).</summary>

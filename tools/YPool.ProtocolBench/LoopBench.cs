@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using YPool.Client.Core.Room;
+using YPool.Common.Pool.Kernel;
 using YPool.Server.Rooms;
 
 namespace YPool.ProtocolBench;
@@ -13,8 +14,7 @@ namespace YPool.ProtocolBench;
 /// The game loop's work alone, on one thread with nothing else running: real clients (which encode what they send)
 /// wired straight to the server's sessions, with the server's messages delivered back only while setting up. What is
 /// timed is everything the server does with a client's bytes (decoding, the game logic, building and queuing what it
-/// sends, to links that copy it as a connection would), so it compares protocols on the server's CPU alone. It only
-/// uses APIs both the legacy and the new code have (build with LEGACY_PROTOCOL for the legacy links).
+/// sends, to links that copy it as a connection would): the server's CPU alone.
 /// </summary>
 internal static class LoopBench
 {
@@ -43,13 +43,7 @@ internal static class LoopBench
 
         public long Bytes { get; private set; }
 
-#if LEGACY_PROTOCOL
-        public void Send(ReadOnlyMemory<byte> message) => Copy(message.Span);
-#else
-        public void Send(ReadOnlySpan<byte> message) => Copy(message);
-#endif
-
-        private void Copy(ReadOnlySpan<byte> message)
+        public void Send(ReadOnlySpan<byte> message)
         {
             if (_length + message.Length > _buffer.Length)
             {
@@ -177,7 +171,7 @@ internal static class LoopBench
         for (var i = 0; i < tables * perTable; i++)
         {
             var client = new Client();
-            client.Room = new RoomClient("bench", GameCredentials.For($"p{i:D4}", "t"), client.Outbox.Enqueue, new ClientOptions { AimUpdateSeconds = 0, NextRandom = _ => 0 });
+            client.Room = new RoomClient("bench", GameCredentials.For($"p{i:D4}", "t"), client.Outbox.Enqueue, new ClientOptions { AimUpdateSeconds = 0 });
             client.Link = new Link(client);
             client.Session = lobby.OpenSession("bench", _ => client.Link)!;
             clients.Add(client);
@@ -218,7 +212,6 @@ internal static class LoopBench
         for (var table = 0; table < tables; table++)
         {
             At(table, 0).StartGame();
-            At(table, 1).StartGame();
         }
 
         Pump(time: false);
@@ -247,8 +240,8 @@ internal static class LoopBench
         {
             foreach (var shooter in shooters)
             {
-                shooter.SetCue(new YPool.Client.Core.Room.CueState { TipX = round << 16, TipY = 200 << 16, OffsetX = -(30 << 16), OffsetY = 5 << 16, Power = round % 120 });
-                shooter.SetEnglish(new YPool.Client.Core.Room.EnglishState { X = (round % 7) << 14, Y = -(round % 5) << 14 });
+                // The cue and the spin mark, as the shooter's hand moves them.
+                shooter.SetCue(shooter.Cue with { Cue = new Vec(-(150 << 16), round), Pull = round % 120 << 16, Mark = new Vec(round % 7, -(round % 5)) });
             }
 
             if (round % 10 == 0)
@@ -268,6 +261,10 @@ internal static class LoopBench
     private sealed class ManualClock : TimeProvider
     {
         public long Now { get; set; }
+
+        public override long TimestampFrequency => 1000;
+
+        public override long GetTimestamp() => Now;
 
         public override DateTimeOffset GetUtcNow() => new DateTimeOffset(2026, 11, 6, 12, 0, 0, TimeSpan.Zero).AddMilliseconds(Now);
     }

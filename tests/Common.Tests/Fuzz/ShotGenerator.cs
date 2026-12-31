@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using YPool.Common.Pool;
+using YPool.Common.Numerics;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Common.Tests.Fuzz;
 
@@ -14,13 +15,11 @@ public static class ShotGenerator
     /// <summary>A ball's width: centres closer than this overlap.</summary>
     private const double Width = 20;
 
-    private static readonly TableGeometry Geometry = new PoolContext(() => 0.0).Geometry;
-
-    // Where ball centres may be (the play area for balls), in pixels.
-    internal static readonly double Left = Geometry.PlayAreaBalls.Left.ToDouble();
-    internal static readonly double Top = Geometry.PlayAreaBalls.Top.ToDouble();
-    internal static readonly double Right = Left + Geometry.PlayAreaBalls.Width.ToDouble() - 1.0 / 65536;
-    internal static readonly double Bottom = Top + Geometry.PlayAreaBalls.Height.ToDouble() - 1.0 / 65536;
+    // Where a ball's centre may be put.
+    internal const double Left = 45;
+    internal const double Top = 45;
+    internal const double Right = 503 - 1.0 / 65536;
+    internal const double Bottom = 253 - 1.0 / 65536;
 
     /// <summary>How often each kind of table comes up (out of the total; real games' shots only when there are some).</summary>
     private static readonly (FuzzScenario Scenario, int Weight)[] Weights =
@@ -206,11 +205,11 @@ public static class ShotGenerator
     {
         for (var attempt = 0; attempt < count * 10 && count > 0; attempt++)
         {
-            var pocket = Geometry.Pockets[random.Next(Geometry.Pockets.Length)];
+            var pocket = Pockets.Centre(random.Next(Pockets.Count));
             var angle = random.NextDouble() * Math.PI * 2;
             var distance = 10 + random.NextDouble() * 40;
 
-            if (TryPlace(placed, pocket.X.ToDouble() + Math.Cos(angle) * distance, pocket.Y.ToDouble() + Math.Sin(angle) * distance))
+            if (TryPlace(placed, pocket.X / 65536.0 + Math.Cos(angle) * distance, pocket.Y / 65536.0 + Math.Sin(angle) * distance))
             {
                 count--;
             }
@@ -265,15 +264,15 @@ public static class ShotGenerator
     /// The cue tip and spin: at an object ball (straight, cut, or only just catching it), at a pocket, along a
     /// cushion, or anywhere; soft, medium or as hard as a break.
     /// </summary>
-    private static (YIPoint Tip, YIPoint English) Aim(Random random, FuzzScenario scenario, List<(double X, double Y)> placed)
+    private static (Vec Tip, Vec English) Aim(Random random, FuzzScenario scenario, List<(double X, double Y)> placed)
     {
         var (cueX, cueY) = placed[0];
         double angle;
 
         if (scenario == FuzzScenario.Pockets && random.Next(2) == 0)
         {
-            var pocket = Geometry.Pockets[random.Next(Geometry.Pockets.Length)];
-            angle = Math.Atan2(pocket.Y.ToDouble() - cueY, pocket.X.ToDouble() - cueX) + (random.NextDouble() - 0.5) * 0.1;
+            var pocket = Pockets.Centre(random.Next(Pockets.Count));
+            angle = Math.Atan2(pocket.Y / 65536.0 - cueY, pocket.X / 65536.0 - cueX) + (random.NextDouble() - 0.5) * 0.1;
         }
         else if (scenario == FuzzScenario.Cushions && random.Next(3) == 0)
         {
@@ -300,14 +299,13 @@ public static class ShotGenerator
         }
 
         // How far the cue tip is pulled back past the ball: the shot's power. A player's cue pulls back 120 at most,
-        // but the recorded games' breaks went to 172 (baselines/fuzz/real-shots.txt), and the opening break's boost
-        // sends the rack's balls off up to a quarter faster again: so one hard shot in four goes up to 215 (41
-        // pixels a tick, about what a boosted break makes).
+        // but a break's is made 1.4 times as long (from the ball's centre), and goes to 172 (as in baselines/fuzz/real-shots.txt):
+        // so does one hard shot in four.
         var power = random.Next(10) switch
         {
             < 2 => 1 + random.NextDouble() * 10,
             < 7 => 10 + random.NextDouble() * 70,
-            _ => random.Next(4) == 0 ? 120 + random.NextDouble() * 95 : 80 + random.NextDouble() * 40,
+            _ => random.Next(4) == 0 ? 120 + random.NextDouble() * 52 : 80 + random.NextDouble() * 40,
         };
 
         if (scenario == FuzzScenario.Rack || scenario == FuzzScenario.Pockets)
@@ -316,17 +314,20 @@ public static class ShotGenerator
         }
 
         var reach = 10 + power;
-        var tip = YIPoint.FromFloats((float)(cueX - Math.Cos(angle) * reach), (float)(cueY - Math.Sin(angle) * reach));
-        var english = new YIPoint();
+        var tip = Point(cueX - Math.Cos(angle) * reach, cueY - Math.Sin(angle) * reach);
+        var english = default(Vec);
 
         if (random.Next(2) == 0)
         {
             var spinAngle = random.NextDouble() * Math.PI * 2;
             // As far off centre as the English control lets a player put the tip (13 of its 23 pixels, halved).
             var spinReach = random.NextDouble() * 6.5;
-            english = YIPoint.FromFloats((float)(Math.Cos(spinAngle) * spinReach), (float)(Math.Sin(spinAngle) * spinReach));
+            english = Point(Math.Cos(spinAngle) * spinReach, Math.Sin(spinAngle) * spinReach);
         }
 
         return (tip, english);
     }
+
+    /// <summary>A place on the table, or on a ball, from pixels.</summary>
+    internal static Vec Point(double x, double y) => new(Fixed.FromFloat((float)x).Raw, Fixed.FromFloat((float)y).Raw);
 }

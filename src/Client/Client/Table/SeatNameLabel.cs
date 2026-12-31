@@ -1,3 +1,4 @@
+using System;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
@@ -73,6 +74,9 @@ public class SeatNameLabel : YahooComponent
 
         return true;
     }
+
+    public override string? WholeTextAt(int x, int y) =>
+        IsInside(x, y) && _lines[Math.Min(y / _fontMetrics!.Height, _lineCount - 1)] is var text && _fontMetrics.StringWidth(text) > Width ? text : null;
 
     public override int GetPreferredHeight() => _lineCount * _fontMetrics!.Height;
 

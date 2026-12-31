@@ -8,23 +8,17 @@ using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
-using YPool.Common.Games;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
-using YPool.Common.Protocol.Wire;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Table;
 
 /// <summary>
-/// The table window: the UI side of the generic table, the games table and the pool table. The protocol, the game,
-/// the engine, the shot clock, the avatar debounce and the aim throttle live in <see cref="PoolTableClient"/>; this
-/// class runs the original client's UI logic as handlers of its events (one per action, message handler or pool
-/// callback of the original) and sends through it.
+/// The table window. What happens at the table is <see cref="PoolTableClient"/>'s part; this shows it, and passes on what the player asks.
+/// Almost all it shows and offers it works out afresh from the table as the last news had it (<see cref="Refresh"/>), so that it is the
+/// same whenever the player came, and only what the server would do is offered (<see cref="MayAsk"/>).
 /// </summary>
-/// <remarks>
-/// Where the original parsed a message itself, the client parses it and raises the matching event; the handler here
-/// does what the original method did after reading its arguments.
-/// </remarks>
 public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHandler, ITimerHandler,
     ISelectTypeDialogOwner
 {
@@ -33,38 +27,39 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>The cloth colours of <see cref="TableColorNames"/>; the last, Custom, is null.</summary>
     public static readonly RgbColor?[] TableColorValues = TablePreferences.ColorValues;
 
+    /// <summary>How often what is offered is worked out again without news, in milliseconds: some of it begins or ends as time goes by.</summary>
+    private const long RefreshTime = 100;
 
     private readonly PoolTableClient _client;
     private readonly List<Action> _unsubscribe = [];
 
     // ---- the table ----
-    private Id?[]? _sitId;
-    private int[]? _avatars;
-    private int _mySitIndex = -1;
-    private readonly List<IYahooTableListener> _sitParsers = new(1);
-
-    // The listeners as an array, replaced (not changed) when one is added: notifications iterate it instead of
-    // copying the list each time (several times per 15 ms tick). A listener added during a notification isn't
-    // notified until the next one, as with the copy.
-    private IYahooTableListener[] _sitParserSnapshot = [];
-
+    private readonly ITableShell _shell;
+    private readonly EndingQuestions _questions;
     private readonly YVector _rollVector = new();
+
+    /// <summary>The seats as they are shown.</summary>
+    private readonly ShownSeat?[] _shownSeats;
+
+    /// <summary>The player in each seat, or whoever sat there last.</summary>
+    private readonly string[] _names;
 
     // ---- the games table ----
     private PoolControlContainer? _tableControlContainer;
     private StatusBubble? _statusBubble;
-    private string?[] _secondLines = [];
-    private string[] _statusText = [];
-    private string[] _statusHint = [];
-    private bool[] _statusLocked = [];
-    private int _freeSeats;
     private string _waitingText = "";
-    private bool _isHost;
-    private bool[] _sitBegin = [];
+    private bool _isBubbleShown;
+    private bool _isEndAloneOffered;
+    private TablePrivacy? _privacy;
+    private long _refreshTime;
+
+    /// <summary>We pressed Start and the server hasn't answered yet.</summary>
+    private bool _startPressed;
     private bool _ready;
     private bool _exitAfterAdvertisement;
     private YahooComponent? _endMessage;
     private bool _endAdvertisementPending;
+    private GameOverDialog? _gameOverDialog;
 
     // ---- the pool table ----
     private PoolArea _poolArea = null!;
@@ -72,16 +67,18 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     private TimerEntry? _poolAimerTimer;
     private TimerEntry? _thisTimer;
     private long _cueTime;
-    private bool _firstTurnHint = true;
-    private bool _placeHintPending;
-    private bool _chooseHintPending;
-    private bool _pullHintPending = true;
-    private bool _aimHintShown;
+
+    /// <summary>What we are told to do in our turn.</summary>
+    private string _hint = "";
+    private bool _isFirstHint = true;
+
+    /// <summary>Who struck last in this game, if their turn didn't run out after that; otherwise -1.</summary>
+    private int _lastShooter = -1;
+    private SelectTypeDialog? _groupQuestion;
+
+    /// <summary>The turn we have chosen a group in.</summary>
+    private int _chosenIn;
     private readonly PoolSoundMixer _sounds = new();
-    private bool _clockCaptionDone;
-    private bool _pendingCueSnapshotRestore;
-    private bool _pendingEnglishSnapshotRestore;
-    private bool _preserveCueSnapshotOnRestore;
     private TablePreferences _preferences = null!;
 
     public PoolTableWindow(RoomApplet applet, RoomTable table, PoolTableClient client)
@@ -89,25 +86,28 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         Applet = applet;
         Table = table;
         _client = client;
-        client.LeaveOnCancel = false;
-        // The pool table's part: the SaveCancel listener comes first.
-        SaveCancel = new SaveCancel(this);
-        AddSitParser(SaveCancel);
-        // The generic table's set-up.
         var seats = SeatCount;
+        _shownSeats = new ShownSeat?[seats];
+        _names = new string[seats];
+        Array.Fill(_names, "");
         Sits = new SitContainer?[seats];
-        _sitId = new Id?[seats];
-        _avatars = new int[seats];
+        _questions = new EndingQuestions(this);
+        _shell = applet.NoPopupTables ? new TableTitle(this) : new TableControler(this);
         CreateControls();
         Advertisement = _tableControlContainer!.Advertisement;
         Subscribe();
+        _shell.HandleCreateFrame();
+        Refresh();
 
-        // oA: the listeners show the window.
-        foreach (var listener in _sitParserSnapshot)
+        // The window itself has no room for what the host wrote.
+        if (table.Info.Description.Length > 0)
         {
-            listener.HandleCreateFrame();
+            LogMessage($"{applet.LookupString(TextId.TableOptionsPrefix)}{table.OptionsText}", RgbColor.Blue);
         }
     }
+
+    /// <summary>What is shown of a seat.</summary>
+    private sealed record ShownSeat(string Text, bool IsTaken, int Avatar);
 
     /// <summary>Plugs table windows into a room.</summary>
     public static void Register(RoomApplet applet) => applet.TableWindowFactory = (roomApplet, roomTable, tableClient) => new PoolTableWindow(roomApplet, roomTable, tableClient);
@@ -118,7 +118,14 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public PoolTableClient Client => _client;
 
-    public SaveCancel SaveCancel { get; }
+    /// <summary>The page shows what is round the game, with buttons for what the texts would have the player click.</summary>
+    private static bool IsOnPhone => YahooFrame.WindowSystem is { HasPhoneScreen: true };
+
+    /// <summary>The questions about ending a game before its time.</summary>
+    public EndingQuestions Questions => _questions;
+
+    /// <summary>What the table's content is shown in.</summary>
+    public ITableShell Shell => _shell;
 
     /// <summary>The advertisement panel over the game area.</summary>
     public Advertisement Advertisement { get; }
@@ -130,11 +137,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public PoolControlContainer? Container => _tableControlContainer;
 
-    public IReadOnlyList<IYahooTableListener> Listeners => _sitParsers;
+    public bool IsClosed { get; private set; }
 
-    public bool IsClosed => _sitId is null;
-
-    private PoolGame Pool => _client.Pool;
+    private ShownGame Pool => _client.Pool;
 
     // ======================= setup =======================
 
@@ -160,33 +165,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _preferences.Load();
 
         // The games table's part.
-        if (Applet.NoPopupTables)
-        {
-            AddSitParser(new TableTitle(this));
-        }
-        else
-        {
-            AddSitParser(new TableControler(this));
-        }
-
-        foreach (var listener in _sitParserSnapshot)
-        {
-            listener.Initialize();
-        }
-
         _tableControlContainer = new PoolControlContainer(this);
-        var seatCount = SeatCount;
-        _freeSeats = seatCount;
-        _secondLines = new string?[seatCount];
-        _statusText = new string[seatCount + 1];
-        _statusHint = new string[seatCount + 1];
-        _statusLocked = new bool[seatCount + 1];
-        _sitBegin = new bool[seatCount];
-
-        for (var j = 0; j < seatCount + 1; j++)
-        {
-            _statusText[j] = _statusHint[j] = "";
-        }
 
         // adv_interval (E / F): only feeds the ad fetch, which is not ported.
         ResignButton = new YahooButton("Resign");
@@ -201,9 +180,14 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         ChangePrivacyComboBox.SetEnabled(false);
         SoundCheckBox = new YahooCheckBox(Applet.LookupString(TextId.Sound), null, Applet.SoundEnabled());
-        HelpButton = new YahooButton(Applet.LookupString(TextId.Help));
+
+        if (Applet.GetParameter("intl_host") is not null)
+        {
+            HelpButton = new YahooButton(Applet.LookupString(TextId.Help));
+        }
+
         StartGameButton = new YahooButton(Applet.LookupString(TextId.StartGame));
-        AutoButton = new YahooButton(Applet.LookupString(TextId.PlayRobot));
+        EndAloneButton = new YahooButton(Applet.LookupString(State.Settings.Forfeits ? TextId.ForceForfeit : TextId.CancelGame));
         StandButton = new YahooButton(Applet.NoPopupTables ? Applet.LookupString(TextId.StandUp) : Applet.LookupString(TextId.Swap));
         BootButton = new YahooButton(Applet.LookupString(TextId.Boot));
         QuitButton = new YahooButton(Applet.LookupString(TextId.Quit));
@@ -217,7 +201,6 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         StandButton.SetEnabled(false);
         InviteButton.SetEnabled(false);
         StartGameButton.SetEnabled(false);
-        AutoButton.SetEnabled(false);
         BootButton.SetEnabled(false);
         TableSideTabColorBackground = Applet.GetYahooColor("yahoo.games.table_side_tabcolor_bg", RoomApplet.TableHeaderColor.Rgb);
         TableSideTabColorForeground = Applet.GetYahooColor("yahoo.games.table_side_tabcolor_fg", 0xffffff);
@@ -239,12 +222,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             _poolArea.English.SetVisible(true);
         }
 
-        var name = Pool.Rules switch
-        {
-            EightBallSetup => TextId.EightBallTitle,
-            NineBallSetup => TextId.NineBallTitle,
-            _ => TextId.TrainingTitle,
-        };
+        var name = Pool.Training ? TextId.TrainingTitle : Pool.IsNineBall ? TextId.NineBallTitle : TextId.EightBallTitle;
         Objects.Add(new YahooLabel(Applet.LookupString(name)));
 
         // The games table's part.
@@ -279,15 +257,11 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             }
         }
 
-        _waitingText = $"{Applet.LookupString(TextId.WaitingForOpponent)}{(SeatCount <= 2 ? "." : Applet.LookupString(TextId.PluralEnding))}"
-            + $"{(IsRobot ? Applet.LookupString(TextId.PressPlayRobot) : "")}";
-        UpdateTableStatus();
-        UpdateWaitingStatus();
+        _waitingText = $"{Applet.LookupString(TextId.WaitingForOpponent)}.";
         // q = Mp() = the game area: the status bubble lives in it while no game runs.
         _statusBubble = new StatusBubble(false);
         _statusBubble.SetBackColor(RgbColor.White);
         _statusBubble.SetForeColor(RgbColor.Black);
-        GameArea.Add(_statusBubble, 0, 0, true);
 
         // Back in the pool table's part.
         _poolArea.SetBackColor();
@@ -295,18 +269,11 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         // The engine's 15 ms timer is the client's (it runs the game); the aimer's and this window's are here.
         _poolAimerTimer = Applet.TimerHandler.Add(_poolAimer!, 200);
         _thisTimer = Applet.TimerHandler.Add(this, 15);
-        // The numeric self-test ('ﾟ') is sent by the client when it is created.
     }
 
     private void Subscribe()
     {
         var client = _client;
-
-        void On<T>(Action<T> handler, Action<Action<T>> add, Action<Action<T>> remove)
-        {
-            add(handler);
-            _unsubscribe.Add(() => remove(handler));
-        }
 
         Action<Player, string> chat = (player, text) => ActionChat(player, text);
         client.Chat += chat;
@@ -315,77 +282,45 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         Action<int, int, Player?> sat = DoSit;
         client.Sat += sat;
         _unsubscribe.Add(() => client.Sat -= sat);
-        On<int>(DoStand, handler => client.Stood += handler, handler => client.Stood -= handler);
-
-        Action<int, int> avatar = DoChangeAvatar;
+        On<int>(ShowSeat, handler => client.Stood += handler, handler => client.Stood -= handler);
+        Action<int, int> avatar = (seat, _) => ShowSeat(seat);
         client.SeatAvatarChanged += avatar;
         _unsubscribe.Add(() => client.SeatAvatarChanged -= avatar);
         Action<int, bool> focus = DoFocus;
         client.FocusChanged += focus;
         _unsubscribe.Add(() => client.FocusChanged -= focus);
-
-
         On<string>(DoChangeHost, handler => client.HostChanged += handler, handler => client.HostChanged -= handler);
         On<string>(message => LogMessage(message, RgbColor.Blue), handler => client.TableMessage += handler, handler => client.TableMessage -= handler);
-
-        On<IWireSerializable?>(HandleStop, handler => client.Stopped += handler, handler => client.Stopped -= handler);
-        On<bool>(HandleUpdateStatus, handler => client.StatusUpdated += handler, handler => client.StatusUpdated -= handler);
         On<int>(HandleStartTick, handler => client.ClockStarted += handler, handler => client.ClockStarted -= handler);
         On<int>(HandleClockTick, handler => client.ClockTick += handler, handler => client.ClockTick -= handler);
+        On<int>(_ => LogMessage(Applet.LookupString(TextId.CancelRequested), RgbColor.Blue), handler => client.CancelRequested += handler, handler => client.CancelRequested -= handler);
+        On<string>(OnCancelRefused, handler => client.CancelRefused += handler, handler => client.CancelRefused -= handler);
+        On(Refresh, handler => client.SitBeginChanged += handler, handler => client.SitBeginChanged -= handler);
 
-        Action<int, bool> cancelRequest = (seat, save) => SaveCancel.HandleCancelRequest(seat, save);
-        client.CancelRequestReceived += cancelRequest;
-        _unsubscribe.Add(() => client.CancelRequestReceived -= cancelRequest);
-        Action<bool, string> cancelled = OnGameCancelled;
-        client.GameCancelled += cancelled;
-        _unsubscribe.Add(() => client.GameCancelled -= cancelled);
+        Action<TableCommandKind, Refusal, string> refused = OnRefused;
+        client.Refused += refused;
+        _unsubscribe.Add(() => client.Refused -= refused);
+        On(() => _poolArea.Player.Do(InputKind.Answer), handler => client.StrikeRefused += handler, handler => client.StrikeRefused -= handler);
 
-        Action sitBegin = OnSitBegin;
-        client.SitBeginChanged += sitBegin;
-        _unsubscribe.Add(() => client.SitBeginChanged -= sitBegin);
-        Action started = HandleStart;
-        client.Started += started;
-        _unsubscribe.Add(() => client.Started -= started);
-        Action updated = DoUpdate;
-        client.StateUpdated += updated;
-        _unsubscribe.Add(() => client.StateUpdated -= updated);
-
-        // The pool game's callbacks (the pool table).
-        Action<int, BallPositionKind, Fixed, Fixed, YIVector?, Vel?> setPosition = HandleSetPosition;
+        // The game.
+        Action<int, BallPositionKind, Fixed, Fixed, Vec, int> setPosition = HandleSetPosition;
         client.BallSetPosition += setPosition;
         _unsubscribe.Add(() => client.BallSetPosition -= setPosition);
         On<CollisionKind>(HandleCollision, handler => client.Collision += handler, handler => client.Collision -= handler);
-
-        Action iterate = HandleIterate;
-        client.Iterated += iterate;
-        _unsubscribe.Add(() => client.Iterated -= iterate);
-
-        On<int>(HandleUpdateCue, handler => client.CueChanged += handler, handler => client.CueChanged -= handler);
-        On<int>(HandleUpdateEnglish, handler => client.EnglishChanged += handler, handler => client.EnglishChanged -= handler);
-
-        On<int>(OnChooseGroup, handler => client.ChooseGroup += handler, handler => client.ChooseGroup -= handler);
-        On<BallGroup>(groups => _poolArea.ShowGroups(groups), handler => client.GroupsAssigned += handler, handler => client.GroupsAssigned -= handler);
-        On<int>(pocket => _poolArea.SelectSlot(pocket), handler => client.PocketCalled += handler, handler => client.PocketCalled -= handler);
-        On<PoolBall>(ball => _poolArea.BallPlaced(ball), handler => client.BallPlaced += handler, handler => client.BallPlaced -= handler);
-
-        On<ByteArrayData>(OnGameOver, handler => client.GameOver += handler, handler => client.GameOver -= handler);
+        On(() => _poolAimer?.RequestUpdate(), handler => client.Iterated += handler, handler => client.Iterated -= handler);
+        On(() => _poolArea.ShowControls(), handler => client.CueChanged += handler, handler => client.CueChanged -= handler);
+        On<PoolBall>(OnBallPlaced, handler => client.BallPlaced += handler, handler => client.BallPlaced -= handler);
+        On<int>(OnGameOver, handler => client.GameOver += handler, handler => client.GameOver -= handler);
+        On(OnGameCancelled, handler => client.GameCancelled += handler, handler => client.GameCancelled -= handler);
         On<int>(OnStrike, handler => client.ShotStarted += handler, handler => client.ShotStarted -= handler);
-        Action<int, bool> turn = OnTurnChanged;
+        Action<int, bool> turn = (seat, _) => OnTurnChanged(seat);
         client.TurnChanged += turn;
         _unsubscribe.Add(() => client.TurnChanged -= turn);
-
-        Action loaded = () => _poolArea.InitializeBalls();
-        client.StateLoaded += loaded;
-        _unsubscribe.Add(() => client.StateLoaded -= loaded);
-        Action gameStarted = OnGameStarted;
-        client.GameStarted += gameStarted;
-        _unsubscribe.Add(() => client.GameStarted -= gameStarted);
-        Action reset = () => _poolArea.ActivateBalls();
-        client.TableReset += reset;
-        _unsubscribe.Add(() => client.TableReset -= reset);
-        Action timeElapsed = OnTurnTimeElapsed;
-        client.TurnTimeElapsed += timeElapsed;
-        _unsubscribe.Add(() => client.TurnTimeElapsed -= timeElapsed);
+        On(() => _poolArea.InitializeBalls(), handler => client.StateLoaded += handler, handler => client.StateLoaded -= handler);
+        On(OnGameStarted, handler => client.GameStarted += handler, handler => client.GameStarted -= handler);
+        On(() => _poolArea.ShowBalls(), handler => client.TableReset += handler, handler => client.TableReset -= handler);
+        On(OnTurnTimeElapsed, handler => client.TurnTimeElapsed += handler, handler => client.TurnTimeElapsed -= handler);
+        On(OnUpdated, handler => client.Updated += handler, handler => client.Updated -= handler);
 
         // Display frames and the smooth-motion setting (not in the original).
         Action<double> frame = OnFrame;
@@ -396,100 +331,170 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         _unsubscribe.Add(() => ClientSettings.SmoothMotionChanged -= smooth);
     }
 
-    // ======================= the table =======================
-
-    public void AddSitParser(IYahooTableListener listener)
+    private void On(Action handler, Action<Action> add, Action<Action> remove)
     {
-        _sitParsers.Add(listener);
-        _sitParserSnapshot = [.. _sitParsers];
+        add(handler);
+        _unsubscribe.Add(() => remove(handler));
     }
 
-    /// <summary>The pool table doesn't rotate seats: the screen position is the seat.</summary>
-    private static int GetRealSitIndex(int seat) => seat;
+    private void On<T>(Action<T> handler, Action<Action<T>> add, Action<Action<T>> remove)
+    {
+        add(handler);
+        _unsubscribe.Add(() => remove(handler));
+    }
+
+    // ======================= the table =======================
 
     public void ChangeAvatar(int index, bool previous)
     {
-        if (_mySitIndex >= 0 && GetRealSitIndex(_mySitIndex) == index && Sits[index] is { } seat)
+        if (MySitIndex >= 0 && MySitIndex == index)
         {
             // The client keeps the avatar counter and sends the change after the 533 ticks.
             _client.CycleAvatar(previous);
-            seat.Image.SetImage(Applet.Avatars.Image[_client.SeatAvatars[_mySitIndex]]);
+            ShowSeat(index);
         }
     }
 
-    private void DoChangeAvatar(int seat, int avatar)
-    {
-        if (_avatars is null || seat < 0 || seat >= _avatars.Length)
-        {
-            return;
-        }
-
-        _avatars[seat] = avatar;
-        Sits[GetRealSitIndex(seat)]?.Image.SetImage(Applet.Avatars.Image[avatar]);
-    }
-
-    private void DoFocus(int seat, bool flag) => Sits[GetRealSitIndex(seat)]?.NameLabel.SetForeColor(flag ? RgbColor.LightGray : RgbColor.Black);
+    private void DoFocus(int seat, bool flag) => Sits[seat]?.NameLabel.SetForeColor(flag ? RgbColor.LightGray : RgbColor.Black);
 
     private void DoSit(int seat, int avatar, Player? player)
     {
-        if (_sitId is null)
+        ShowSeat(seat);
+
+        // Whoever sits down in their own turn goes on with it.
+        if (seat == MySitIndex && Pool.Running && IsMyTurn())
         {
-            return;
+            BeginMyTurn();
         }
-
-        // The original looked the player up in the room; one the room doesn't know would have thrown.
-        var id = player is null ? null : Applet.GetId(player.Name);
-
-        if (id is null)
-        {
-            return;
-        }
-
-        _sitId[seat] = id;
-        DoChangeAvatar(seat, avatar);
-
-        // game.setSitState: the client already did.
-        if (id.Name == MyId)
-        {
-            _mySitIndex = seat;
-            DeactivateControls(seat);
-        }
-
-        HandleSeatTaken(seat);
     }
 
-    private void DoStand(int seat)
+    /// <summary>News of the table has been shown by the client: the window follows.</summary>
+    private void OnUpdated()
     {
-        if (_sitId is null)
+        if (IsClosed)
         {
             return;
         }
 
-        _sitId[seat] = null;
-
-        if (seat == _mySitIndex)
+        if (_privacy != State.Privacy)
         {
-            _mySitIndex = -1;
-            ActivateControls(seat);
+            var isChange = _privacy is not null;
+            _privacy = State.Privacy;
+            ShowPrivacy(isChange);
         }
 
-        SetSit1(seat);
+        _poolArea.Follow();
+        Refresh();
     }
 
-    private void DoUpdate()
+    /// <summary>
+    /// Shows and offers all that goes by the table as it stands: who sits where, what the buttons may do, the status line, and the questions.
+    /// </summary>
+    private void Refresh()
     {
-        if (Pool.Running && Pool.Phase == GamePhase.Aiming)
+        if (IsClosed)
         {
-            _pendingCueSnapshotRestore = true;
-            _pendingEnglishSnapshotRestore = true;
+            return;
+        }
+
+        _refreshTime = ClientTime.NowMilliseconds;
+
+        for (var seat = 0; seat < SeatCount; seat++)
+        {
+            ShowSeat(seat);
+        }
+
+        // Our own press is answered once it is shown, or once no game can start here.
+        _startPressed &= MySitIndex >= 0 && !_client.SitBegin[MySitIndex] && _client.IsReadyToStart;
+        ShowOffers();
+        ShowBubble();
+        ShowStatus();
+        _questions.Follow();
+        FollowGroupQuestion();
+    }
+
+    private void ShowOffers()
+    {
+        IGamesTable table = this;
+        table.Offer(ResignButton, TableCommandKind.Resign);
+        table.Offer(StandButton, TableCommandKind.Stand);
+        table.Offer(InviteButton, TableCommandKind.Invite);
+        table.Offer(BootButton, TableCommandKind.Boot);
+        SetEnabled(StartGameButton, MayAsk(TableCommandKind.Start) && Advertisement.Countdown <= 0);
+
+        for (var seat = 0; seat < SeatCount; seat++)
+        {
+            if (Sits[seat] is { } sit)
+            {
+                SetEnabled(sit.SitButton, MayAsk(TableCommandKind.Sit, seat));
+            }
+        }
+
+        if (ChangePrivacyComboBox.Disabled == MayAsk(TableCommandKind.SetPrivacy))
+        {
+            ChangePrivacyComboBox.SetEnabled(ChangePrivacyComboBox.Disabled);
+        }
+
+        if (Pool.Training)
+        {
+            _poolArea.OfferReset(MayAsk(TableCommandKind.Rerack));
+        }
+
+        ShowEndAloneButton(MayAsk(TableCommandKind.CancelAlone));
+    }
+
+    private static void SetEnabled(YahooButton button, bool isEnabled)
+    {
+        if (button.IsEnabled != isEnabled)
+        {
+            button.SetEnabled(isEnabled);
+        }
+    }
+
+    /// <summary>The button is in the column of buttons only while it can be used.</summary>
+    private void ShowEndAloneButton(bool isOffered)
+    {
+        if (isOffered == _isEndAloneOffered)
+        {
+            return;
+        }
+
+        _isEndAloneOffered = isOffered;
+        var controls = _tableControlContainer!.ExtraControls;
+
+        if (!isOffered)
+        {
+            controls.Remove(EndAloneButton);
+        }
+        else if (Applet.NoPopupTables)
+        {
+            controls.Add(EndAloneButton, 10, 2, 2, 1, 1, 0, YahooObjects.Count, 1, 0, 1, 0);
         }
         else
         {
-            _pendingCueSnapshotRestore = false;
-            _pendingEnglishSnapshotRestore = false;
+            controls.Add(EndAloneButton, 10, 2, 2, 1, 1, YahooObjects.Count, 0, 1, 2, 1, 2);
         }
 
-        _preserveCueSnapshotOnRestore = false;
+        controls.InvalidateLayout();
+        controls.RequestUpdate();
+    }
+
+    public TableState State => _client.State;
+
+    public bool MayAsk(TableCommandKind kind, int choice = 0) => _client.MayAsk(kind, choice);
+
+    public bool AsksFirst(TableCommandKind kind) => _client.AsksFirst(kind);
+
+    public string TitleOf(string title)
+    {
+        if ((_shell as TableTitle)?.Frame is not { IsFocusAlone: true })
+        {
+            return title;
+        }
+
+        var number = $"{Applet.LookupString(TextId.TableColumn)} {Number}";
+
+        return title.Length == 0 ? number : $"{number}: {title}";
     }
 
     public int SeatCount => Table.SeatCount;
@@ -504,9 +509,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void HandleInformation(int index)
     {
-        if (_sitId?[index] is { } id)
+        if (_client.Seats[index] is { } player)
         {
-            Information(id.Name);
+            Information(player.Name);
         }
     }
 
@@ -518,98 +523,14 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public Id? GetId(string name) => Applet.GetId(name);
 
-    public int MySitIndex => _mySitIndex;
+    public int MySitIndex => _client.MySeat;
 
-    public Game GetGame() => Pool;
-
-    public IReadOnlyDictionary<string, string> Properties => Table.Properties;
-
-    public bool IsTicking => _client.ClockRunning;
-
-    public int FinishedGameCount => _client.FinishedGameCount;
-
-    public bool IsSmallWindows() => Applet.IsSmallWindows();
-
-    private void HandleStart()
-    {
-        if (IsClosed)
-        {
-            return;
-        }
-
-        foreach (var listener in _sitParserSnapshot)
-        {
-            listener.HandleStart();
-        }
-
-        // The games table's part.
-        GameArea.Remove(_statusBubble!);
-        UpdateTableStatus();
-
-        if (MySitIndex != -1)
-        {
-            ResignButton.SetEnabled(true);
-        }
-
-        // The pool table's part.
-        _poolArea.ActivateBalls();
-        _poolArea.ShowCue();
-
-        if (IsMyTurn())
-        {
-            RestoreMyTurnViewWithBeep();
-
-            if (_firstTurnHint)
-            {
-                ShowSeatHint(MySitIndex, Applet.LookupString(TextId.DragCueWithLeftButton));
-                _firstTurnHint = false;
-            }
-        }
-        else
-        {
-            Id();
-        }
-
-        _poolArea.SwapArrow(Pool.Turn);
-        _poolArea.ShowGroups(Pool.Group0);
-        int target;
-
-        if ((target = Pool.Rules.GetTargetBall()) != -1)
-        {
-            _poolArea.ShowGroups(BallGroup.None);
-            _poolArea.ShowTargetBall(Pool.Turn, target);
-        }
-    }
+    /// <summary>Small windows leave the spin ball out of the game, where it can't be reached if the screen shows that alone.</summary>
+    public bool IsSmallWindows() => Applet.IsSmallWindows() && YahooFrame.WindowSystem is not { ShowsGamesAlone: true };
 
     /// <summary>The client runs the clock; the label shows the new time.</summary>
-    private void HandleStartTick(int milliseconds)
-    {
-        if (_clockCaptionDone)
-        {
-            // OnTurnChanged already set the label.
-            _clockCaptionDone = false;
-            return;
-        }
-
-        // Kept from the original: a time in seconds, formatted as if it were milliseconds.
-        _poolArea.TimeLabel.SetCaption(Formater.FormatTimer(milliseconds / 1000));
-    }
-
-    private void HandleStop(IWireSerializable? data)
-    {
-        if (IsClosed)
-        {
-            return;
-        }
-
-        foreach (var listener in _sitParserSnapshot)
-        {
-            listener.HandleStop(data);
-        }
-
-        GameArea.Add(_statusBubble!, 0, 0, true);
-        UpdateTableStatus();
-    }
+    /// <remarks>Kept from the original: a time in seconds, formatted as if it were milliseconds. The next tick puts it right.</remarks>
+    private void HandleStartTick(int milliseconds) => _poolArea.TimeLabel.SetCaption(Formater.FormatTimer(milliseconds / 1000));
 
     /// <summary>The shot clock ticked.</summary>
     private void HandleClockTick(int milliseconds)
@@ -619,13 +540,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        foreach (var listener in _sitParserSnapshot)
-        {
-            listener.HandleTick(milliseconds);
-        }
-
-        // The 'ﾑ' at 0 is sent by the client.
-        if (milliseconds >= 0 && Pool.Phase == GamePhase.Aiming && Pool.UseInitialTimePerMove())
+        if (HaveInitialTimePerMove())
         {
             _poolArea.TimeLabel.SetCaption(Formater.FormatTimer(milliseconds + 999));
         }
@@ -633,57 +548,52 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void LogMessage(string text, RgbColor? color) => _tableControlContainer?.ChatList.Append(text, color);
 
-    public void Send(char command) => _client.SendCommand(command);
+    public void SendChat(string text) => _client.SendChat(text);
 
-    public void Send(char command, byte arg) => _client.SendCommand(command, arg);
+    public void SetFocus(bool focused) => _client.SetFocus(focused);
 
-    public void Send(char command, byte arg0, byte arg1) => _client.SendCommand(command, arg0, arg1);
-
-    public void Send(char command, string arg) => _client.SendCommand(command, arg);
-
-    private void SetSit(int seatIndex)
+    /// <summary>Who sits there, or in a rated game whom the seat is kept for while they are away.</summary>
+    private void ShowSeat(int seat)
     {
-        if (_sitId is null || Sits[GetRealSitIndex(seatIndex)] is not { } seat)
+        if (IsClosed || Sits[seat] is not { } sit)
         {
             return;
         }
 
-        if (_sitId[seatIndex] is not { } id)
+        var player = _client.Seats[seat];
+        var owner = _client.Room.NameOf(TableRules.SeatAt(State, seat).Owner);
+        var name = player?.Name ?? owner;
+        var caption = Applet.GetId(name)?.Caption ?? name;
+
+        if (name.Length > 0)
         {
-            seat.NameLabel.SetBackColor(BackColor);
-            seat.SetText("");
-            seat.Image.SetImage(null);
-        }
-        else
-        {
-            seat.NameLabel.SetBackColor(null);
-            seat.SetText(id.Caption);
-            DoChangeAvatar(seatIndex, _avatars![seatIndex]);
+            _names[seat] = caption;
         }
 
-        var free = _sitId[seatIndex] is null;
-        seat.SitCard.ShowCard(!free && (!IsRobotName(_sitId[seatIndex]!.Name) || MySitIndex != -1) ? 1 : 0);
+        var isKept = player is null && State.Settings.Rated;
+        var shown = new ShownSeat(player is not null || isKept ? caption : "", player is not null, _client.SeatAvatars[seat]);
 
-        if (!free && IsRobotName(_sitId[seatIndex]!.Name))
+        if (shown == _shownSeats[seat])
         {
-            seat.Image.SetImage(Applet.CygaA);
+            return;
         }
+
+        _shownSeats[seat] = shown;
+        sit.NameLabel.SetBackColor(shown.IsTaken ? null : BackColor);
+        sit.SetText(shown.Text);
+        sit.Image.SetImage(shown.IsTaken ? Applet.Avatars.Image[shown.Avatar] : null);
+        sit.SitCard.ShowCard(shown.IsTaken ? 1 : 0);
     }
 
-    /// <summary>Robot players' names start with '~'.</summary>
-    private static bool IsRobotName(string name) => name.Length > 0 && name[0] == '~';
+    public string NameInSeat(int seat) => _names[seat];
 
     /// <summary>The seat panel (asked for by the pool area).</summary>
     public YahooComponent GetSitContainer(int seat)
     {
-        var color = GetSeatColor(seat);
-        var color1 = color.Equals(RgbColor.Black) ? RgbColor.Red : color.Brighter().Brighter();
-        color = color.Darker();
+        var color = RgbColor.Black.Darker();
 
-        return Sits[seat] = new SitContainer(color, color1, 1, 80, this, seat, true);
+        return Sits[seat] = new SitContainer(color, RgbColor.Red, 1, 80, this, seat, true);
     }
-
-    private RgbColor GetSeatColor(int seat) => Pool.HasPartner ? seat % 2 != 0 ? RgbColor.Blue.Darker() : RgbColor.Red.Darker() : RgbColor.Black;
 
     // ======================= the games table =======================
 
@@ -693,9 +603,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public YahooCheckBox SoundCheckBox { get; private set; } = null!;
 
-    public YahooButton HelpButton { get; private set; } = null!;
-
-    public YahooButton AutoButton { get; private set; } = null!;
+    public YahooButton? HelpButton { get; private set; }
 
     public YahooButton StartGameButton { get; private set; } = null!;
 
@@ -711,6 +619,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     public YahooButton? OptionsButton { get; private set; }
 
     public YahooButton ResignButton { get; private set; } = null!;
+
+    public YahooButton EndAloneButton { get; private set; } = null!;
 
     public List<YahooComponent> YahooObjects { get; } = [];
 
@@ -728,17 +638,116 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public YesNoDialog? ResignDialog { get; set; }
 
-    public bool IsHost => _isHost;
+    public bool IsHost => _client.IsHost;
 
-    /// <summary>
-    /// Shows the status line for our seat (with the original's quirk: the lock checked is always the watchers',
-    /// <c>_statusLocked[seatCount]</c>, whatever the seat).
-    /// </summary>
+    /// <summary>The line under the table, and in the bubble over it between two games.</summary>
     private void ShowStatus()
     {
-        var seatCount = _sitId!.Length;
-        var statusIndex = _mySitIndex == -1 ? seatCount : _mySitIndex;
-        SetStatusLine(_statusText[statusIndex] != "" && !_statusLocked[seatCount] ? _statusText[statusIndex] : _statusHint[statusIndex]);
+        var text = StatusText();
+        _statusBubble!.SetText(text);
+        _tableControlContainer!.StatusLabel.SetCaption(text);
+    }
+
+    private string StatusText() => Pool.Running ? GameStatus() : IsStarting() ? Applet.UiText("starting_game", "Starting game...") : WaitingStatus();
+
+    /// <summary>
+    /// The last press is in, or the game has started and waits for the tables to confirm it: the server settles what is random about the
+    /// game, and tells every table, before it begins.
+    /// </summary>
+    private bool IsStarting()
+    {
+        if (TableRules.IsRunning(State))
+        {
+            return true;
+        }
+
+        var pressed = 0;
+
+        for (var seat = 0; seat < SeatCount; seat++)
+        {
+            pressed += PressedStart(seat) ? 1 : 0;
+        }
+
+        return pressed == SeatCount || (pressed > 0 && !State.Settings.Rated);
+    }
+
+    private bool PressedStart(int seat) => _client.SitBegin[seat] || (_startPressed && seat == MySitIndex);
+
+    /// <summary>No game is on: what it waits for.</summary>
+    private string WaitingStatus()
+    {
+        if (MySitIndex < 0)
+        {
+            return MaySit() && !IsOnPhone ? Applet.LookupString(TextId.ClickSitToJoin) : PressedStart(0) ? IsReady(0) : SeatCount > 1 && PressedStart(1) ? IsReady(1) : "";
+        }
+
+        if (!_client.IsReadyToStart)
+        {
+            return _waitingText;
+        }
+
+        var click = IsOnPhone ? "" : Applet.LookupString(TextId.ClickStartGameToBegin);
+
+        return PressedStart(MySitIndex) ? Applet.LookupString(TextId.WaitingForOpponentToStart)
+            : SeatCount > 1 && PressedStart(PoolRules.OtherSeat(MySitIndex)) ? $"{IsReady(PoolRules.OtherSeat(MySitIndex))} {click}"
+            : click;
+    }
+
+    private string IsReady(int seat) => Applet.UiText("ready_to_start", "{0} is ready to start.", NameInSeat(seat));
+
+    private bool MaySit() => MayAsk(TableCommandKind.Sit, 0) || (SeatCount > 1 && MayAsk(TableCommandKind.Sit, 1));
+
+    /// <summary>A game is on: what it waits for, and in our own turn what to do.</summary>
+    private string GameStatus()
+    {
+        if (State.Seat0.Request != 0 || State.Seat1.Request != 0)
+        {
+            return Applet.LookupString(TextId.CancelRequested).TrimStart('*', ' ');
+        }
+
+        for (var seat = 0; seat < SeatCount; seat++)
+        {
+            if (_client.MayEndAlone(seat))
+            {
+                return Applet.UiText("may_end_alone", "{0} may end the game now.", NameInSeat(seat));
+            }
+        }
+
+        var turn = Pool.Turn;
+
+        if (Pool.Phase == RulesPhase.ChoosingGroup)
+        {
+            return IsMyTurn() ? Applet.LookupString(TextId.WhichBallType) : Applet.UiText("is_choosing_group", "{0} is choosing solids or stripes.", NameInSeat(turn));
+        }
+
+        if (IsMyTurn())
+        {
+            return _hint;
+        }
+
+        return Pool.IsAiming && Pool.BallInHand && !Pool.Training ? Applet.UiText("has_ball_in_hand", "{0} has ball in hand.", NameInSeat(turn))
+            : MySitIndex < 0 && MaySit() && !IsOnPhone ? Applet.LookupString(TextId.ClickSitToJoin)
+            : "";
+    }
+
+    /// <summary>The bubble lies over the table while no game is on.</summary>
+    private void ShowBubble()
+    {
+        if (IsOnPhone || _isBubbleShown != Pool.Running)
+        {
+            return;
+        }
+
+        _isBubbleShown = !Pool.Running;
+
+        if (_isBubbleShown)
+        {
+            GameArea.Add(_statusBubble!, 0, 0, true);
+        }
+        else
+        {
+            GameArea.Remove(_statusBubble!);
+        }
     }
 
     /// <summary>A player's chat line (the client already dropped ignored players).</summary>
@@ -752,49 +761,6 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         LogMessage($"{id.Caption}: {message}", null);
     }
 
-    /// <summary>We stood up.</summary>
-    private void ActivateControls(int seat)
-    {
-        ResignButton.SetEnabled(false);
-        AutoButton.SetEnabled(false);
-        UpdateSitButtons();
-        RefreshSeats();
-        ShowStatus();
-        StandButton.SetEnabled(false);
-
-        // refreshGame: the client's game already has the seats.
-        if (Pool.Training)
-        {
-            _poolArea.HideResetButton();
-        }
-
-        if (Pool.Running)
-        {
-            _poolArea.HideCue();
-            _poolArea.Deactivate();
-        }
-    }
-
-    /// <summary>We sat down.</summary>
-    private void DeactivateControls(int seat)
-    {
-        AutoButton.SetEnabled(true);
-        StandButton.SetEnabled(true);
-        UpdateBootButton();
-        UpdateSitButtons();
-        RefreshSeats();
-
-        if (Pool.Training)
-        {
-            _poolArea.ShowResetButton();
-        }
-
-        if (Pool.Running && IsMyTurn())
-        {
-            RestoreMyTurnViewWithBeep();
-        }
-    }
-
     /// <summary>A player joined the table.</summary>
     public void AddId(Id id)
     {
@@ -804,7 +770,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         container.IdList.Add(id.Caption, id);
-        LogMessage($"*** {id.Caption}{Applet.LookupString(TextId.HasJoinedTheTable)}", RgbColor.Blue);
+        LogMessage($"*** {Applet.UiText("joined_table", "{0} has joined the table.", id.Caption)}", RgbColor.Blue);
 
         if (id.Name == Applet.MyId)
         {
@@ -815,11 +781,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             Beep();
         }
 
-        foreach (var listener in _sitParserSnapshot)
-        {
-            (listener as IYahooGamesTableListener)?.HandleAddId(id);
-        }
-
+        _shell.HandleAddId(id);
         AddToList(id);
         OnPublicFlagsChanged(id, 0, id.PublicFlags);
     }
@@ -859,21 +821,19 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void BootAll()
     {
-        if (!_isHost)
+        if (!IsHost)
         {
             return;
         }
 
-        foreach (var id in Table.Sit)
+        foreach (var player in _client.Seats)
         {
-            if (id is not null && id.Name != Applet.MyId)
+            if (player is not null && player.Name != MyId)
             {
-                Applet.Boot(Table.Number, id.Name);
+                _client.Boot(player.Name);
             }
         }
     }
-
-    public bool CanSave() => false;
 
     public void CloseWindow()
     {
@@ -903,10 +863,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         _unsubscribe.Clear();
 
-        foreach (var listener in _sitParserSnapshot)
-        {
-            listener.HandleClose();
-        }
+        IsClosed = true;
+        _shell.HandleClose();
 
         if (_tableControlContainer is not null)
         {
@@ -920,8 +878,6 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
 
         Sits = [];
-        _sitId = null;
-        _avatars = null;
     }
 
     private void DoChangeHost(string name)
@@ -931,51 +887,35 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        foreach (var listener in _sitParserSnapshot)
-        {
-            (listener as IYahooGamesTableListener)?.HandleUpdateTitle(name);
-        }
+        _shell.HandleUpdateTitle(name);
 
-        _isHost = name == MyId;
-
-        if (_isHost)
+        if (IsHost)
         {
             LogMessage(Applet.LookupString(TextId.YouAreHost), RgbColor.Blue);
         }
-
-        ChangePrivacyComboBox.SetEnabled(_isHost);
-        InviteButton.SetEnabled(_isHost);
-        UpdateBootButton();
-        UpdateWaitingStatus();
-        UpdateSitButtons();
     }
 
-
-    /// <summary>Refreshes every seat.</summary>
-    private void RefreshSeats()
+    /// <summary>
+    /// Whether we may leave the room at once. If that would leave a rated game of ours, we are asked first, and <paramref name="leave"/> is
+    /// done only if we forfeit it.
+    /// </summary>
+    public bool MayLeaveRoom(Action leave)
     {
-        for (var i = 0; i < SeatCount; i++)
+        if (_questions.MayGo(TableCommandKind.LeaveRoom, leave))
         {
-            SetSit(i);
-
-            if (Sits[i] is { } seat && Pool.HasPartner)
-            {
-                seat.NameLabel.SetForeColor(GetSeatColor(i));
-            }
+            return true;
         }
+
+        (_shell as TableTitle)?.Frame?.ToFront();
+
+        return false;
     }
+
+    public bool AsksBeforeLeavingRoom => _questions.Asks(TableCommandKind.LeaveRoom);
 
     public void Exit()
     {
-        var ok = true;
-
-        foreach (var listener in _sitParserSnapshot)
-        {
-            if (listener is IYahooGamesTableListener gamesListener && !gamesListener.CanExit())
-            {
-                ok = false;
-            }
-        }
+        var ok = _questions.MayGo(TableCommandKind.Leave, Hide);
 
         if (Advertisement.Countdown > 0)
         {
@@ -991,24 +931,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
     public void Hide()
     {
-        foreach (var listener in _sitParserSnapshot)
-        {
-            (listener as IYahooGamesTableListener)?.HandleHide();
-        }
-
+        _shell.HandleHide();
         Applet.LeaveTable(Table.Number);
     }
-
-    /// <summary>Start Game is enabled once everyone may start.</summary>
-    private void UpdateStartButton()
-    {
-        StartGameButton.SetEnabled(_client.Room.NowMilliseconds >= Time && Pool.AllSeatsStarted() && MySitIndex >= 0
-            && Advertisement.Countdown <= 0);
-    }
-
-    private void UpdateBootButton() => BootButton.SetEnabled(_isHost && !(Pool.Running && Game.IsRated(Properties)));
-
-    private long Time => _client.Info.StartTimeMilliseconds;
 
     /// <summary>A player left the table.</summary>
     public void RemoveId(Id id)
@@ -1023,7 +948,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             container.IdList.Remove(item);
         }
 
-        LogMessage($"*** {id.Caption}{Applet.LookupString(TextId.HasLeftTheTable)}", RgbColor.Blue);
+        LogMessage($"*** {Applet.UiText("left_table", "{0} has left the table.", id.Caption)}", RgbColor.Blue);
 
         if (id.Name != Applet.MyId)
         {
@@ -1031,182 +956,67 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
     }
 
-    /// <summary>"waiting for players" while seats are free and we may sit.</summary>
-    private void UpdateWaitingStatus()
+    /// <summary>Who may watch and sit, as the table now has it. The host is told what a change does.</summary>
+    private void ShowPrivacy(bool isChange)
     {
-        var flag = _freeSeats > 0 && (ChangePrivacyComboBox.ItemIndex == 0 || Table.Invited || _isHost);
-        SetSeatStatus(-1, flag ? Applet.LookupString(TextId.ClickSitToJoin) : "", false, false);
-    }
+        var privacy = State.Privacy;
 
-    /// <summary>The status line for the table's state.</summary>
-    private void UpdateTableStatus()
-    {
-        if (Pool.Running)
+        if ((int)privacy < ChangePrivacyComboBox.ItemCount && ChangePrivacyComboBox.ItemIndex != (int)privacy)
         {
-            SetSeatStatus(-2, "", false, false);
+            ChangePrivacyComboBox.Select((int)privacy);
         }
-        else if (Time >= 0 && FinishedGameCount == 0)
-        {
-            var left = Time - _client.Room.NowMilliseconds;
 
-            if (left < 0)
+        if (isChange && IsHost)
+        {
+            LogMessage(privacy switch
             {
-                left = 0;
-            }
-
-            SetSeatStatus(-2, $"{Applet.LookupString(TextId.TimeToGameStart)}{Formater.FormatTimer(left + 999)}", false, false);
-        }
-        else if (!Pool.AllSeatsStarted())
-        {
-            SetSeatStatus(-2, _waitingText, false, false);
-        }
-        else
-        {
-            for (var i = 0; i < SeatCount; i++)
-            {
-                SetSeatStatus(i, _sitBegin[i] ? Applet.LookupString(TextId.WaitingForOpponentToStart) : Applet.LookupString(TextId.ClickStartGameToBegin), false, false);
-            }
+                TablePrivacy.Public => Applet.LookupString(TextId.AnyoneMayJoin),
+                TablePrivacy.Protected => Applet.LookupString(TextId.OnlyInvitedMayPlay),
+                _ => Applet.UiText("table_is_private", "*** Only people you have invited may come to your table now. Whoever is here already may stay."),
+            }, RgbColor.Blue);
         }
     }
 
-    /// <summary>A hint for one seat (-3: all, and the watchers).</summary>
-    public void ShowSeatHint(int seat, string text) => SetSeatStatus(seat, text, true, false);
-
-    private void SetSeatStatus(int seat, string text, bool hint, bool lockIt)
+    /// <summary>The server refused what we asked.</summary>
+    private void OnRefused(TableCommandKind kind, Refusal why, string name)
     {
-        if (_sitId is null)
+        switch (kind)
         {
-            return;
+            case TableCommandKind.PlaceBall:
+                _poolArea.Player.Do(InputKind.Answer);
+                break;
+            case TableCommandKind.ChooseGroup:
+                _chosenIn = 0;
+                break;
+            case TableCommandKind.Start:
+                _startPressed = false;
+                break;
+            case TableCommandKind.SetPrivacy:
+                ShowPrivacy(isChange: false);
+                break;
         }
 
-        var texts = hint ? _statusHint : _statusText;
-        var seatCount = _sitId.Length;
-
-        if (seat is -1 or -3)
+        if (RefusalTexts.Of(Applet, Number, why, name) is { } text && !Screens.IsMove(kind))
         {
-            texts[seatCount] = text;
-
-            if (lockIt)
-            {
-                _statusLocked[seatCount] = text != "";
-            }
+            LogMessage($"*** {text}", RgbColor.Blue);
+            ShowAlert(text);
         }
 
-        if (seat is -2 or -3)
-        {
-            for (var j = 0; j < seatCount; j++)
-            {
-                SetSeatStatus(j, text, hint, lockIt);
-            }
-        }
-
-        if (seat >= 0)
-        {
-            texts[seat] = text;
-
-            if (lockIt)
-            {
-                _statusLocked[seat] = text != "";
-            }
-        }
-
-        ShowStatus();
+        Refresh();
     }
 
-    public void NotifyChangePrivacy(int privacy)
+    private void OnCancelRefused(string name)
     {
-        if (IsClosed)
-        {
-            return;
-        }
-
-        if (privacy < ChangePrivacyComboBox.ItemCount)
-        {
-            ChangePrivacyComboBox.Select(privacy);
-        }
-
-        if (_isHost)
-        {
-            if (privacy == 0)
-            {
-                LogMessage(Applet.LookupString(TextId.AnyoneMayJoin), RgbColor.Blue);
-            }
-            else if (privacy == 1)
-            {
-                LogMessage(Applet.LookupString(TextId.OnlyInvitedMayPlay), RgbColor.Blue);
-            }
-            else if (privacy == 2)
-            {
-                LogMessage(Applet.LookupString(TextId.OnlyInvitedMayPlayOrWatch), RgbColor.Blue);
-            }
-        }
-
-        UpdateWaitingStatus();
-        UpdateSitButtons();
+        var text = Applet.UiText("wont_cancel", "{0} won't cancel the game.", Applet.GetId(name)?.Caption ?? name);
+        LogMessage($"*** {text}", RgbColor.Blue);
+        ShowAlert(text);
     }
 
-    public void NotifyChangeProperties(IReadOnlyDictionary<string, string> properties)
-    {
-        foreach (var listener in _sitParserSnapshot)
-        {
-            listener.HandleSetProperties(properties);
-        }
-    }
-
-    public void NotifyInvited()
-    {
-        if (IsClosed)
-        {
-            return;
-        }
-
-        UpdateWaitingStatus();
-        UpdateSitButtons();
-    }
-
-    /// <summary>Sets the status line (and the bubble while no game runs).</summary>
-    private void SetStatusLine(string text)
-    {
-        if (_statusBubble is not null && !Pool.Running)
-        {
-            _statusBubble.SetText(text);
-        }
-
-        _tableControlContainer?.StatusLabel.SetCaption(text);
-    }
-
-    /// <summary>Who pressed Start.</summary>
-    private void OnSitBegin()
-    {
-        if (IsClosed)
-        {
-            return;
-        }
-
-        Array.Copy(_client.SitBegin, _sitBegin, Math.Min(_sitBegin.Length, _client.SitBegin.Length));
-        UpdateTableStatus();
-    }
-
-    /// <summary>A cancel went through.</summary>
-    private void OnGameCancelled(bool saved, string name)
-    {
-        if (IsClosed)
-        {
-            return;
-        }
-
-        if (name.Length > 0)
-        {
-            LogMessage($"{Applet.LookupString(TextId.GameEndedPrefix)}{(saved ? Applet.LookupString(TextId.GameSaved) : Applet.LookupString(TextId.GameCanceled))}", RgbColor.Blue);
-        }
-
-        if (name == MyId)
-        {
-            Exit();
-        }
-    }
+    private void ShowAlert(string text) => _ = new OkDialog(_tableControlContainer!, text, Applet, TitleOf(Applet.LookupString(TextId.AlertDialogTitle)));
 
     public YahooControl GetTableControlContainer() => _tableControlContainer!;
+
+    public YahooControl Front => _tableControlContainer!;
 
     public int GetChatRows() => IsSmallWindows() ? 3 : 4;
 
@@ -1215,8 +1025,6 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     public RgbColor WhiteColor => RgbColor.White;
 
     public RgbColor BlackColor => RgbColor.Black;
-
-    public bool IsRobot => false;
 
     public bool ShowsStartButton() => true;
 
@@ -1247,7 +1055,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (_tableControlContainer is { } container && message is not null)
         {
-            _ = new GameOverDialog(container, Applet, message, null, null);
+            _gameOverDialog?.Close();
+            _gameOverDialog = new GameOverDialog(container, Applet, message, null, null, TitleOf(Applet.LookupString(TextId.GameOverTitle)));
         }
     }
 
@@ -1257,7 +1066,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         {
             if (e.Target == ChangePrivacyComboBox)
             {
-                Send('%', (byte)ChangePrivacyComboBox.ItemIndex);
+                _client.SetPrivacy((TablePrivacy)ChangePrivacyComboBox.ItemIndex);
                 return;
             }
 
@@ -1267,20 +1076,19 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
                 return;
             }
 
-            if (e.Target == HelpButton)
+            if (e.Target == HelpButton && HelpButton is not null)
             {
-                var host = Applet.GetParameter("intl_host") ?? "saddam.virtuaserver.com.br";
-                var page = Applet.GetParameter("page_id") ?? "undefined";
-                ClientPlatform.OpenUrl?.Invoke(Applet.IsKids()
-                    ? "http://saddam.virtuaserver.com.br/help/us/yahooligans/games/"
-                    : $"http://{host}/games/helphub.html?page={page}");
+                ClientPlatform.OpenUrl?.Invoke($"http://{Applet.GetParameter("intl_host")}/games/helphub.html?page={Applet.GetParameter("page_id") ?? "undefined"}");
 
                 return;
             }
 
             if (e.Target == StartGameButton)
             {
-                Send('B');
+                _client.StartGame();
+                _startPressed = true;
+                ShowStatus();
+
                 return;
             }
 
@@ -1292,7 +1100,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
             if (e.Target == InviteButton)
             {
-                Applet.InviteFrame.Open(Table.Number);
+                Applet.OpenInviteFrame(Table);
                 return;
             }
 
@@ -1302,18 +1110,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
                 return;
             }
 
-            if (e.Target == AutoButton)
+            if (e.Target == EndAloneButton)
             {
-                Send('A');
-                return;
-            }
-        }
-
-        foreach (var listener in _sitParserSnapshot)
-        {
-            if (listener.HandleEvent(e))
-            {
-                return;
+                _questions.OfferToEndAlone();
             }
         }
     }
@@ -1332,19 +1131,9 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             }
         }
 
-        foreach (var listener in _sitParserSnapshot)
+        if (ClientTime.NowMilliseconds - _refreshTime >= RefreshTime)
         {
-            listener.HandleIterate();
-        }
-
-        if (IsClosed)
-        {
-            return;
-        }
-
-        if (Time > 0 && !Pool.Running)
-        {
-            UpdateTableStatus();
+            Refresh();
         }
 
         if (_endAdvertisementPending)
@@ -1353,76 +1142,23 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         }
     }
 
-    public void Resign() => Send('{', (byte)MySitIndex);
+    public void Resign() => _client.Resign();
 
-    public void Resign(int seat) => Send('{', (byte)seat);
+    public void RequestCancel(bool toLeave) => _client.RequestCancel(toLeave);
 
-    /// <summary>Someone sat down.</summary>
-    private void HandleSeatTaken(int seat)
-    {
-        SetSit(seat);
-        UpdateSitButton(seat);
-        SetSit(seat);
-        _freeSeats--;
-        UpdateTableStatus();
+    public void AnswerCancel(bool accept) => _client.AnswerCancel(accept);
 
-        if (_freeSeats == 0)
-        {
-            UpdateWaitingStatus();
-            AutoButton.SetEnabled(false);
-        }
+    public void EndAlone(bool forfeit) => _client.EndAlone(forfeit);
 
-        ShowStatus();
-        UpdateStartButton();
-    }
-
-    /// <summary>Someone stood up.</summary>
-    private void SetSit1(int index)
-    {
-        SetSit(index);
-
-        if (_mySitIndex != -1)
-        {
-            AutoButton.SetEnabled(true);
-        }
-
-        foreach (var listener in _sitParserSnapshot)
-        {
-            (listener as IYahooGamesTableListener)?.HandleStand(index);
-        }
-
-        if (IsClosed)
-        {
-            return;
-        }
-
-        UpdateSitButton(index);
-        SetSit(index);
-        _freeSeats++;
-        UpdateWaitingStatus();
-        UpdateStartButton();
-        UpdateTableStatus();
-    }
-
-    public void Sit(int seat) => Send('T', (byte)seat);
+    public void Sit(int seat) => _client.Sit(seat);
 
     public bool SoundEnabled() => SoundCheckBox is not null && SoundCheckBox.IsChecked;
 
     public void Stand()
     {
-        var ok = true;
-
-        foreach (var listener in _sitParserSnapshot)
+        if (_questions.MayGo(TableCommandKind.Stand, Hide))
         {
-            if (listener is IYahooGamesTableListener gamesListener && !gamesListener.CanStand())
-            {
-                ok = false;
-            }
-        }
-
-        if (ok)
-        {
-            Send('D');
+            _client.Stand();
         }
     }
 
@@ -1435,38 +1171,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             Exit();
         }
 
-        UpdateStartButton();
-    }
-
-    private void UpdateSitButton(int seat)
-    {
-        if (Sits[GetRealSitIndex(seat)] is not { } sit)
-        {
-            return;
-        }
-
-        sit.SitButton.SetEnabled((ChangePrivacyComboBox.ItemIndex == 0 || Table.Invited || _isHost) && _mySitIndex == -1
-            && (_sitId![seat] is null || IsRobotName(_sitId[seat]!.Name)));
-    }
-
-    private void UpdateSitButtons()
-    {
-        for (var i = 0; i < SeatCount; i++)
-        {
-            UpdateSitButton(i);
-        }
-    }
-
-    private void HandleUpdateStatus(bool allSeatsStarted)
-    {
-        if (IsClosed)
-        {
-            return;
-        }
-
-        UpdateTableStatus();
-        UpdateStartButton();
-        UpdateBootButton();
+        Refresh();
     }
 
     // ---- IYesNoHandler (the games table's forfeit question) ----
@@ -1507,100 +1212,45 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>The shooter ran out of time.</summary>
     private void OnTurnTimeElapsed()
     {
-        ShowSeatHint(-3, "");
-        _poolAimer?.HideArrow();
+        _lastShooter = -1;
         _poolArea.TimeLabel.SetCaption(Formater.FormatTimer(0));
-        _poolArea.HideCue();
-        _poolArea.Deactivate();
-        _poolAimer?.RequestUpdate();
-        _poolArea.ReleasePowerBar();
-        _poolAimer?.RequestUpdate();
     }
 
-    public bool CueActive() => _poolArea?.CueSprite is { } cue && cue.IsAiming;
-
-    public void ShowMessage(string s) => ShowSeatHint(MySitIndex, s);
-
-    public bool PullHintPending
+    public void ShowMessage(string message)
     {
-        get => _pullHintPending;
-        set => _pullHintPending = value;
+        _hint = message;
+        ShowStatus();
     }
 
-    public List<PoolBall> GetBallInPlayArea() => Pool.GetBallsInPlayArea();
+    public bool PullHintPending { get; set; } = true;
 
-    public YRectangle? BounceArea => Pool.Context.Geometry.OutOfBounceArea;
+    public ShownGame GetPool() => Pool;
 
-    public YIPoint? CenterPoint => Pool.Context.Geometry.CenterPoint;
+    public bool ShowsBalls => Screens.ShowsBalls(State);
 
-    public FixedRectangle? InArea => Pool.Context.Geometry.InArea;
+    public Lineup Lineup => _client.Lineup;
 
-    public Fixed LinearFriction => Pool.Context.Geometry.LinearFriction;
+    public CueView WatchedCue => _client.Cue;
 
-    public Obstacle[]? Obstacles => Pool.Context.Geometry.Obstacles;
+    public void TellCue(CueView cue) => _client.SetCue(cue);
 
-    public FixedRectangle? PlayArea => Pool.Context.Geometry.PlayAreaBalls;
-
-    public YRectangle? PocketArea => Pool.Context.Geometry.OutOfPocketArea;
-
-    public PoolGame GetPool() => Pool;
-
-
-    public Fixed RotationFriction => Pool.Context.Geometry.RotationFriction;
-
-    public Fixed SideRotationFriction => Pool.Context.Geometry.SideRotationFriction;
-
-    public int SitCount => !Pool.Training ? 2 : 1;
-
-    public Pocket[]? Slots => Pool.Context.Geometry.Pockets;
+    public int SitCount => SeatCount;
 
     /// <summary>Counts the collision for this tick's sound.</summary>
     private void HandleCollision(CollisionKind kind) => _sounds.Count(kind);
 
     void IPoolAreaHandler.HandleCollision(CollisionKind kind) => HandleCollision(kind);
 
-    private void HandleIterate() => _poolAimer?.RequestUpdate();
-
-    private void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
+    private void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, Vec roll, int spin)
     {
         // Reused (this runs for every moving ball on every engine step): the sprite copies what it needs.
-        var rollVector = _rollVector;
-
-        if (roll is not null)
-        {
-            rollVector.SetCoordinates(roll.X.ToFloat(), roll.Y.ToFloat());
-        }
-        else
-        {
-            rollVector.SetCoordinates(0.0F, 0.0F);
-        }
-
-        _poolArea.SetBallPosition(index, kind, x, y, rollVector, spin);
-
-        if (index < _poolArea.BallSprites.Length)
-        {
-            _poolArea.BallSprites[index].TrackStep(_client.EngineStep, kind != BallPositionKind.Moved);
-        }
-    }
-
-    /// <summary>The table's title listener, if it has one (a loop: this runs on every display frame until found).</summary>
-    private TableTitle? FindTitle()
-    {
-        foreach (var listener in _sitParserSnapshot)
-        {
-            if (listener is TableTitle title)
-            {
-                return title;
-            }
-        }
-
-        return null;
+        _rollVector.SetCoordinates(Fixed.FromRaw(roll.X).ToFloat(), Fixed.FromRaw(roll.Y).ToFloat());
+        _poolArea.SetBallPosition(index, kind, _rollVector, Fixed.FromRaw(spin));
     }
 
     /// <summary>
-    /// A display frame (not in the original): with smooth motion on, the balls the latest engine step moved are drawn
-    /// between their last two positions, by how far the clock is into the next step. Turned off, balls drawn
-    /// between steps go back to their engine positions.
+    /// A display frame (not in the original): with smooth motion on, the balls that the latest engine step moved are drawn
+    /// on their way there, by how far the clock is into the next step (<see cref="PoolEngine.Drawn"/>).
     /// </summary>
     private void OnFrame(double nowMilliseconds)
     {
@@ -1609,23 +1259,24 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
             return;
         }
 
-        float alpha = 1;
+        var part = BallView.Whole;
 
         if (ClientSettings.SmoothMotion)
         {
-            alpha = (float)Math.Clamp((nowMilliseconds - _client.LastEngineStepMilliseconds) / PoolTableClient.EngineStepMilliseconds, 0, 1);
+            var gone = (nowMilliseconds - _client.LastEngineStepMilliseconds) / PoolTableClient.EngineStepMilliseconds;
+            part = (int)Math.Clamp(gone * BallView.Whole, 0, BallView.Whole);
         }
 
-        _poolArea.SmoothBalls(_client.EngineStep, alpha);
+        _poolArea.ShowBalls(part);
         // The surface the diagnostics watch (cheap: the frame is looked up once).
-        _probeSurface ??= FindTitle()?.Frame?.Surface;
+        _probeSurface ??= (_shell as TableTitle)?.Frame?.Surface;
 
         // While balls move (and a little after), the table is drawn on every display frame.
         if (_probeSurface is not null)
         {
             foreach (var sprite in _poolArea.BallSprites)
             {
-                if (sprite.MovedInStep(_client.EngineStep) > 0)
+                if (_poolArea.MovedInTick(sprite.Index) > 0)
                 {
                     FrameClock.KeepRendering(_probeSurface, nowMilliseconds + 250);
                     break;
@@ -1650,7 +1301,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     {
         var step = _client.EngineStep;
 
-        if (_probeBall is not null && _probeBall.MovedInStep(step) > 0)
+        if (_probeBall is not null && _poolArea.MovedInTick(_probeBall.Index) > 0)
         {
             _probeLastMove = step;
         }
@@ -1662,7 +1313,7 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
             foreach (var sprite in _poolArea.BallSprites)
             {
-                var moved = sprite.MovedInStep(step);
+                var moved = _poolArea.MovedInTick(sprite.Index);
 
                 if (moved > best)
                 {
@@ -1695,28 +1346,8 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
 
         if (now - _cueTime >= 10)
         {
-            _poolArea.CueSprite.Animate(time);
+            _poolArea.Tick();
             _cueTime = now;
-        }
-
-        // Our aim goes to the client, which relays it to the watchers at most every `update` seconds.
-        if (IsMyTurn() && Pool.Phase == GamePhase.Aiming)
-        {
-            var cue = _poolArea.CueSprite;
-
-            if (cue.IsChanged)
-            {
-                _client.SetCue(CueState.FromFloats(cue.Tip.X, cue.Tip.Y, cue.Cue.X, cue.Cue.Y, Math.Min(cue.PullPower, 120)));
-                cue.SetChanged(false);
-            }
-
-            var english = _poolArea.English;
-
-            if (english.IsChanged)
-            {
-                _client.SetEnglish(EnglishState.FromFloats(english.Tip.X, english.Tip.Y));
-                english.SetChanged(false);
-            }
         }
 
         // One sound for this tick's collisions.
@@ -1728,212 +1359,68 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
         ProcessMessages();
     }
 
-    /// <summary>The shooter's cue arrived (the client read it into <c>RemoteCue</c>).</summary>
-    private void HandleUpdateCue(int turn)
-    {
-        var sprite = _poolArea.CueSprite;
-        var remote = _client.RemoteCue;
-        sprite.RemoteTip.SetCoordinates(Fixed.FromRaw(remote.TipX).ToFloat(), Fixed.FromRaw(remote.TipY).ToFloat());
-        sprite.RemoteCue.SetCoordinates(Fixed.FromRaw(remote.OffsetX).ToFloat(), Fixed.FromRaw(remote.OffsetY).ToFloat());
-        sprite.RemotePower = remote.Power;
-
-        if (!Pool.Running || Pool.Phase != GamePhase.Aiming || Pool.Turn != turn)
-        {
-            _pendingCueSnapshotRestore = false;
-            _preserveCueSnapshotOnRestore = false;
-
-            return;
-        }
-
-        if (_pendingCueSnapshotRestore)
-        {
-            sprite.SetVisible(true);
-            sprite.ApplyRemoteState();
-            sprite.SetChanged(false);
-            _poolArea.PullCue(sprite.PullPower);
-            _pendingCueSnapshotRestore = false;
-            _preserveCueSnapshotOnRestore = true;
-
-            return;
-        }
-
-        if (MySitIndex == turn)
-        {
-            _preserveCueSnapshotOnRestore = false;
-            return;
-        }
-
-        sprite.SetVisible(true);
-        sprite.Update();
-        sprite.SetChanged(false);
-        _poolArea.PullCue(sprite.PullPower);
-    }
-
-    private void HandleUpdateEnglish(int turn)
-    {
-        var english = _poolArea.English;
-        english.Remote.X = Fixed.FromRaw(_client.RemoteEnglish.X).ToFloat();
-        english.Remote.Y = Fixed.FromRaw(_client.RemoteEnglish.Y).ToFloat();
-
-        if (!Pool.Running || Pool.Phase != GamePhase.Aiming || Pool.Turn != turn)
-        {
-            _pendingEnglishSnapshotRestore = false;
-            return;
-        }
-
-        if (_pendingEnglishSnapshotRestore)
-        {
-            english.Update();
-            english.SetChanged(false);
-            _pendingEnglishSnapshotRestore = false;
-
-            return;
-        }
-
-        if (MySitIndex != turn)
-        {
-            english.Update();
-            english.SetChanged(false);
-        }
-    }
-
-    public bool HaveInitialTimePerMove() => Pool.InitialTimePerMove > 0;
+    public bool HaveInitialTimePerMove() => State.Settings.Timer > 0;
 
     /// <summary>Shows the hint for our turn.</summary>
     public void ShowTurnHint()
     {
-        if (_placeHintPending)
+        if (_isFirstHint && IsOnPhone)
         {
-            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.ClickBallToStrike));
-            _placeHintPending = false;
+            _isFirstHint = false;
+            ShowMessage(Applet.UiText("touch_hint", "Slide a finger round the cue ball to aim. Pull the power bar down and let go to shoot."));
 
             return;
         }
 
-        if (_firstTurnHint)
-        {
-            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.DragCueWithLeftButton));
-            _firstTurnHint = false;
-
-            return;
-        }
-
-        if (_chooseHintPending)
-        {
-            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.ChooseBallType));
-            _chooseHintPending = false;
-
-            return;
-        }
-
-        if (Pool.GetInitialAimState())
-        {
-            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.MayMoveCueBall));
-            return;
-        }
-
-        if (_aimHintShown)
-        {
-            ShowSeatHint(MySitIndex, Applet.LookupString(TextId.ShootAgain));
-            return;
-        }
-
-        ShowSeatHint(MySitIndex, Applet.LookupString(TextId.Shoot));
-        _aimHintShown = true;
+        var hint = _isFirstHint ? TextId.DragCueWithLeftButton
+            : Pool.BallInHand ? TextId.MayMoveCueBall
+            : _lastShooter == MySitIndex ? TextId.ShootAgain
+            : TextId.Shoot;
+        _isFirstHint = false;
+        ShowMessage(Applet.LookupString(hint));
     }
 
-    /// <summary>It isn't our turn: deactivates the pool area and hides the cue unless someone is aiming.</summary>
-    private void Id()
+    public bool IsMyTurn() => _client.IsMyTurn;
+
+    private void BeginMyTurn()
     {
-        _poolArea.Deactivate();
-
-        if (!Pool.Running || Pool.Phase != GamePhase.Aiming)
-        {
-            _poolArea.HideCue();
-        }
-
-        _aimHintShown = false;
-    }
-
-    public bool IsMyTurn()
-    {
-        var seat = MySitIndex;
-        return seat >= 0 && Pool.IsSameTurn(seat);
-    }
-
-    private void RestoreMyTurnViewWithBeep() => RestoreMyTurnView(true);
-
-    private void RestoreMyTurnView(bool playBeep)
-    {
-        _poolArea.SelectCueBall();
-
-        if (Pool.Running)
-        {
-            var preserveCue = _preserveCueSnapshotOnRestore;
-            _poolArea.Activate();
-
-            if (preserveCue)
-            {
-                _poolArea.CueSprite.SetVisible(true);
-                _poolArea.CueSprite.ApplyRemoteState();
-                _poolArea.CueSprite.SetChanged(false);
-            }
-            else
-            {
-                _poolArea.ShowCue();
-                var target = Pool.Rules.GetTargetBall();
-
-                if (target != -1)
-                {
-                    _poolArea.CueSprite.AimTowards(Pool.GetBall(target).ToFloatPoint());
-                }
-            }
-
-            _poolArea.CueSprite.SetChanged(false);
-            _poolArea.English.SetChanged(false);
-        }
-
         ShowTurnHint();
-
-        if (playBeep)
-        {
-            Beep();
-        }
+        Beep();
     }
 
-    /// <summary>A seat must choose solids or stripes.</summary>
-    private void OnChooseGroup(int seat)
+    /// <summary>The question which group is ours is open while the game waits for our answer, whenever we came.</summary>
+    private void FollowGroupQuestion()
     {
-        if (MySitIndex == seat)
+        var isAsked = _chosenIn != State.Turn && MayAsk(TableCommandKind.ChooseGroup, (int)BallGroup.Solids);
+
+        if (!isAsked)
         {
-            _poolArea.HideCue();
-            _ = new SelectTypeDialog(this, _poolArea.GetContainer()!);
+            _groupQuestion?.Close();
+            _groupQuestion = null;
         }
-        else
+        else if (_groupQuestion is null && _poolArea.GetContainer() is { } container)
         {
-            ShowSeatHint(MySitIndex, $"{GetSitIdCaption(seat)}{Applet.LookupString(TextId.IsChoosingBallType)}");
+            _groupQuestion = new SelectTypeDialog(this, container);
         }
     }
-
-    public string GetSitIdCaption(int seat) => _sitId?[seat] is { } id ? id.Caption : "????";
 
     public string LookupString(TextId id) => Applet.LookupString(id);
 
-    /// <summary>The game is over (an automatic table restarts in the client).</summary>
-    private void OnGameOver(ByteArrayData result)
+    /// <summary>The game was won.</summary>
+    private void OnGameOver(int seat) => ShowQuickMessage(Applet.WinsTheGame(NameInSeat(seat)));
+
+    /// <summary>The game has ended without a winner. A practice game always does.</summary>
+    private void OnGameCancelled()
     {
-        var winnerName = "YOU";
-        _poolArea.HideCue();
-
-        if (!Pool.Training)
+        if (Pool.Training)
         {
-            winnerName = result.ByteAt(0) != (int)SeatResult.Won ? GetSitIdCaption(1) : GetSitIdCaption(0);
+            ShowQuickMessage(Applet.LookupString(TextId.GameOverTitle));
+            return;
         }
 
-        if (!Pool.Automatic)
-        {
-            ShowQuickMessage($"{winnerName}{Applet.LookupString(TextId.WinsTheGame)}");
-        }
+        var text = Applet.UiText("game_canceled", "Game canceled.");
+        LogMessage($"*** {text}", RgbColor.Blue);
+        ShowQuickMessage(text);
     }
 
     /// <summary>The training table's Reset button.</summary>
@@ -1963,138 +1450,48 @@ public sealed class PoolTableWindow : IRoomTableWindow, IGamesTable, IPoolAreaHa
     /// <summary>A new game started.</summary>
     private void OnGameStarted()
     {
-        _poolArea.ActivateBalls();
-        _poolArea.ShowCue();
-        _poolArea.Activate();
-        _poolArea.SwapArrow(Pool.Turn);
-        _poolArea.ShowGroups(Pool.Group0);
-
-        if (Pool.Rules.IsNineBall)
-        {
-            _poolArea.ShowNumbers();
-        }
-
-        int target;
-
-        if ((target = Pool.Rules.GetTargetBall()) != -1)
-        {
-            _poolArea.ShowGroups(BallGroup.None);
-            _poolArea.ShowTargetBall(Pool.Turn, target);
-        }
-
-        if (!Pool.Training)
-        {
-            if (IsMyTurn())
-            {
-                RestoreMyTurnViewWithBeep();
-
-                if (_firstTurnHint)
-                {
-                    ShowSeatHint(MySitIndex, Applet.LookupString(TextId.DragCueWithLeftButton));
-                    _firstTurnHint = false;
-                }
-            }
-            else
-            {
-                Id();
-            }
-        }
+        _gameOverDialog?.Close();
+        _gameOverDialog = null;
+        _lastShooter = -1;
+        _poolArea.ShowBalls();
     }
 
     public IStringLookup GetApplet() => Applet;
 
-    /// <summary>Chooses our ball group (the client swaps it for seat 1).</summary>
-    public void SelectMyGroup(BallGroup group) => _client.ChooseMyGroup(group);
-
-    /// <summary>Call a pocket.</summary>
-    public void SetSlot(int slot) => _client.CallPocket(slot);
-
-    /// <summary>Shoot as aimed (the client applies the contact snap and the break adjustments).</summary>
-    public void Strike()
+    /// <summary>Chooses our ball group.</summary>
+    public void SelectMyGroup(BallGroup group)
     {
-        if (!IsMyTurn() || !Pool.Running || Pool.Phase != GamePhase.Aiming)
-        {
-            return;
-        }
-
-        var cue = _poolArea.CueSprite;
-
-        if (cue.GetSelectedBall() is not { } selected || _poolAimer is null)
-        {
-            return;
-        }
-
-        var cueTip = cue.GetPosition(true).Copy();
-        var englishOffset = _poolArea.English.GetPosition().Copy();
-        var firstContact = _poolAimer.GetFirstContact();
-        var hintBall = _poolAimer.GetIndex();
-        _client.Strike(new ShotRequest(selected.Index, cueTip, englishOffset, firstContact, hintBall, cue.PullPower));
+        _chosenIn = State.Turn;
+        _groupQuestion = null;
+        _client.ChooseMyGroup(group);
     }
 
-    /// <summary>Ball in hand moved.</summary>
-    public void UpdatePlacedBall(int index, Fixed x, Fixed y) => _client.PlaceBall(index, x.Raw, y.Raw);
+    public void CallPocket(int pocket) => _client.CallPocket(pocket);
+
+    public bool Strike(int ball, Vec tip, Vec spin) => _client.Strike(ball, tip, spin);
+
+    public bool PlaceBall(int ball, Vec place) => _client.PlaceBall(ball, place.X, place.Y);
+
+    /// <summary>A ball was put somewhere, by us or by the other player.</summary>
+    private void OnBallPlaced(PoolBall ball) => _poolArea.Player.Do(InputKind.Answer);
 
     /// <summary>A strike started.</summary>
     private void OnStrike(int turn)
     {
-        _poolArea.HideCue();
-        _poolAimer?.HideArrow();
-        _poolArea.CueSprite.PullPower = 0;
-        _poolArea.ReleasePowerBar();
+        _lastShooter = turn;
         _poolArea.HideNumbers();
+        _poolArea.ShowGame();
+        _poolArea.ShowControls();
     }
 
-    /// <summary>It's <paramref name="turn"/>'s shot (the client restarts the clock right after).</summary>
-    private void OnTurnChanged(int turn, bool ballInHand)
+    /// <summary>It's <paramref name="turn"/>'s shot.</summary>
+    private void OnTurnChanged(int turn)
     {
-        _poolArea.SwapArrow(turn);
+        _hint = "";
 
-        if (Pool.Rules.IsNineBall)
+        if (turn == MySitIndex)
         {
-            _poolArea.ShowNumbers();
-        }
-
-        int target;
-
-        if ((target = Pool.Rules.GetTargetBall()) != -1)
-        {
-            _poolArea.ShowGroups(BallGroup.None);
-            _poolArea.ShowTargetBall(turn, target);
-        }
-
-        ShowSeatHint(-3, "");
-
-        if (Pool.GetInitialAimState())
-        {
-            ShowSeatHint(-3, $"{GetSitIdCaption(turn)}{Applet.LookupString(TextId.HasBallInHand)}");
-        }
-
-        if (IsMyTurn())
-        {
-            RestoreMyTurnViewWithBeep();
-        }
-        else
-        {
-            Id();
-        }
-
-        if (!Pool.Training)
-        {
-            var seconds = Pool.InitialTimePerMove;
-
-            if (seconds > 0)
-            {
-                if (Pool.GetInitialAimState())
-                {
-                    seconds = 180;
-                }
-
-                // Kept from the original: seconds formatted as if they were milliseconds ("0:00").
-                _poolArea.TimeLabel.SetCaption(Formater.FormatTimer(seconds));
-            }
-
-            // The client's handleStartTick follows (with 3 minutes when there's no timer, and no label change).
-            _clockCaptionDone = true;
+            BeginMyTurn();
         }
     }
 }

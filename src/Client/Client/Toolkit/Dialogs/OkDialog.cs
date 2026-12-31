@@ -8,8 +8,12 @@ public class OkDialog : YahooDialog
 {
     private readonly YahooButton _ok;
 
-    public OkDialog(YahooControl owner, string message, IStringLookup strings)
-        : base(owner, strings.LookupString(TextId.AlertDialogTitle))
+    /// <param name="owner">What it is shown over.</param>
+    /// <param name="message">What it says.</param>
+    /// <param name="strings">The texts.</param>
+    /// <param name="title">Its title, if not "Alert".</param>
+    public OkDialog(YahooControl owner, string message, IStringLookup strings, string? title = null)
+        : base(owner, title ?? strings.LookupString(TextId.AlertDialogTitle))
     {
         Add(new YahooLabel(message), 1, 1, 0, 0);
         Add(_ok = new YahooButton(strings.LookupString(TextId.AlertDialogOk)), 1, 1, 0, 1);

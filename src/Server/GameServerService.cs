@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.IO.Pipelines;
 using System.Net;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using YPool.Common.Protocol;
+using YPool.Server.Https;
 using YPool.Server.Net;
 using YPool.Server.Persistence;
 using YPool.Server.Rooms;
@@ -29,7 +31,8 @@ public sealed class GameServerService(
     IPoolPersistence database,
     IOptions<ServerOptions> options,
     TimeProvider clock,
-    ILoggerFactory loggers) : IHostedService, IDisposable
+    ILoggerFactory loggers,
+    ServerCertificates? certificates = null) : IHostedService, IDisposable
 {
     /// <summary>
     /// How much a connection's transport reads ahead of the parser: more than a frame may hold, so a frame at the
@@ -37,11 +40,21 @@ public sealed class GameServerService(
     /// </summary>
     private const long ReadAhead = 2L * GameProtocol.MaxClientFrameLength;
 
+    /// <summary>How long each step of saying goodbye may take when the server stops.</summary>
+    private static readonly TimeSpan FarewellPatience = TimeSpan.FromSeconds(3);
+
     private readonly ILogger _log = loggers.CreateLogger<GameServerService>();
     private GameLoop? _loop;
     private Lobby? _lobby;
+    private ConnectionGate? _gate;
     private KestrelServer? _kestrel;
+    private readonly ConcurrentDictionary<GameConnection, Task> _connections = [];
     private readonly CancellationTokenSource _stopping = new();
+    private readonly Lock _stopLock = new();
+    private Task? _stopped;
+
+    /// <summary>How long clients are waited for.</summary>
+    public ConnectionLimits Limits { get; init; } = new();
 
     /// <summary>The port actually listened on (useful when configured as 0).</summary>
     public int BoundPort { get; private set; }
@@ -61,17 +74,20 @@ public sealed class GameServerService(
         var rooms = await database.LoadRoomsAsync();
         _lobby.LoadRooms(rooms);
         _loop.Start(_lobby.Tick);
+        var gate = _gate = new ConnectionGate("game", serverOptions.MaxConnections, serverOptions.MaxConnectionsPerAddress, clock, _log);
 
         ListenOptions? endpoint = null;
-        var certificate = LoadCertificate(serverOptions);
-        UsesTls = certificate is not null;
+        // The certificate's chain is built once rather than at every handshake.
+        var isLookedAfter = certificates is { IsOn: true };
+        var certificate = isLookedAfter ? null : LoadCertificate(serverOptions);
+        var fixedContext = certificate is null ? null : SslStreamCertificateContext.Create(certificate, null);
+        UsesTls = isLookedAfter || fixedContext is not null;
         var kestrelOptions = new KestrelServerOptions();
         kestrelOptions.Listen(IPAddress.Parse(serverOptions.BindAddress), serverOptions.Port, listen =>
         {
             endpoint = listen;
-            // The certificate's chain, built once rather than at every handshake.
-            var context = certificate is null ? null : SslStreamCertificateContext.Create(certificate, null);
-            listen.Run(context is null ? RunTcpConnectionAsync : connection => RunTlsConnectionAsync(connection, context));
+            listen.Use(gate.Guard);
+            listen.Run(!UsesTls ? RunTcpConnectionAsync : connection => RunTlsConnectionAsync(connection, fixedContext ?? certificates!.Current));
         });
         var socketOptions = new SocketTransportOptions
         {
@@ -135,7 +151,22 @@ public sealed class GameServerService(
         var remote = RemoteOf(connection);
         _log.LogDebug("Connection from {Remote}", remote);
 
-        await new GameConnection(connection.Transport, () => connection.Abort(), remote, _lobby!, _loop!, _log).RunAsync(_stopping.Token);
+        await RunAsync(new GameConnection(connection.Transport, () => connection.Abort(), remote, _lobby!, _loop!, _log) { Limits = Limits }, _stopping.Token);
+    }
+
+    private async Task RunAsync(GameConnection connection, CancellationToken cancellationToken)
+    {
+        var run = connection.RunAsync(cancellationToken);
+        _connections[connection] = run;
+
+        try
+        {
+            await run;
+        }
+        finally
+        {
+            _connections.TryRemove(connection, out _);
+        }
     }
 
     /// <summary>One connection to the game port, inside TLS.</summary>
@@ -147,7 +178,7 @@ public sealed class GameServerService(
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token);
-            timeout.CancelAfter(GameConnection.HandshakeTimeout);
+            timeout.CancelAfter(Limits.Handshake);
             await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
             {
                 ServerCertificateContext = certificate,
@@ -163,10 +194,19 @@ public sealed class GameServerService(
         }
 
         _log.LogDebug("TLS connection from {Remote} ({Protocol})", remote, tls.SslProtocol);
-        await new GameConnection(new StreamTransport(tls), () => connection.Abort(), remote, _lobby!, _loop!, _log).RunAsync(_stopping.Token);
+        await RunAsync(new GameConnection(new StreamTransport(tls), () => connection.Abort(), remote, _lobby!, _loop!, _log) { Limits = Limits }, _stopping.Token);
     }
 
     private static string RemoteOf(ConnectionContext connection) => (connection.RemoteEndPoint as IPEndPoint)?.Address.ToString() ?? "0.0.0.0";
+
+    /// <summary>A game connection that doesn't come through the game port (the browser client's WebSocket): its place, or null if there is none.</summary>
+    /// <param name="address">The client's address.</param>
+    public IDisposable? Enter(IPAddress? address) => (_gate ?? throw new InvalidOperationException("The game server hasn't started.")).Enter(address);
+
+    /// <summary>The player has another password: their screens that came in with an earlier sign-in go out of the rooms.</summary>
+    /// <param name="name">The account.</param>
+    /// <param name="sessionToken">The sign-in that stays.</param>
+    public void SignOutOthers(string name, string sessionToken) => _loop?.Post(() => _lobby?.SignOutOthers(name, sessionToken));
 
     /// <summary>
     /// Runs one game connection over <paramref name="transport"/> until it closes or the server stops: the same
@@ -184,14 +224,41 @@ public sealed class GameServerService(
         }
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
-        var connection = new GameConnection(transport, abort, remoteAddress, _lobby, _loop, _log);
+        var connection = new GameConnection(transport, abort, remoteAddress, _lobby, _loop, _log) { Limits = Limits };
         _log.LogDebug("WebSocket connection from {Remote}", remoteAddress);
 
-        await connection.RunAsync(linked.Token);
+        await RunAsync(connection, linked.Token);
     }
 
-    public async Task StopAsync(CancellationToken cancellationToken)
+    /// <summary>Stops the server. Asked twice (by the application, and by whoever hosts it), it stops once, and both wait for that.</summary>
+    public Task StopAsync(CancellationToken cancellationToken)
     {
+        lock (_stopLock)
+        {
+            return _stopped ??= StopOnceAsync(cancellationToken);
+        }
+    }
+
+    private async Task StopOnceAsync(CancellationToken cancellationToken)
+    {
+        if (_loop is not null && _lobby is not null)
+        {
+            // Everyone is told, and that gets a moment to go out, before the connections are cut. Whoever comes in after that
+            // hasn't been told to go, and isn't waited for.
+            var leaving = new ConcurrentBag<Task>();
+            await Patiently(_loop.InvokeAsync(() =>
+            {
+                _lobby.Close();
+
+                foreach (var (connection, run) in _connections)
+                {
+                    connection.Finish();
+                    leaving.Add(run);
+                }
+            }));
+            await Patiently(Task.WhenAll(leaving));
+        }
+
         await _stopping.CancelAsync();
 
         if (_kestrel is not null)
@@ -202,13 +269,15 @@ public sealed class GameServerService(
 
         if (_loop is not null && _lobby is not null)
         {
-            await _loop.InvokeAsync(_lobby.Close)
-                .WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None)
-                .ContinueWith(_ => { }, TaskScheduler.Default);
-
+            // Whoever has come in since, and what the connections' ends have left to do.
+            await Patiently(_loop.InvokeAsync(_lobby.Close));
             _loop.Stop();
         }
     }
+
+    /// <summary>Waits for it, but not for long, and whatever becomes of it.</summary>
+    private static async Task Patiently(Task task) =>
+        await task.WaitAsync(FarewellPatience, CancellationToken.None).ContinueWith(_ => { }, TaskScheduler.Default);
 
     public void Dispose()
     {

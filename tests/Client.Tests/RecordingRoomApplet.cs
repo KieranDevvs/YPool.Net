@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Net.Http;
 using YPool.Client.Room;
 
@@ -9,13 +9,23 @@ internal sealed class RecordingRoomApplet(IReadOnlyDictionary<string, string> pa
 {
     public List<string> Calls { get; } = [];
 
+    /// <summary>The numbers of the tables that we may watch at.</summary>
+    public HashSet<int> Watchable { get; } = [];
+
+    /// <summary>There is no server, but its windows are used as if there were.</summary>
+    public override bool IsConnected => true;
+
+    public override bool MayWatch(RoomTable table) => Watchable.Contains(table.Number);
+
+    public override void AcceptInvite(int table) => Calls.Add($"AcceptInvite {table}");
+
     public override void Ban(string name, int time, string reason) => Calls.Add($"Ban {name} {time} {reason}");
 
     public override void ChangeAvatar(int avatar) => Calls.Add($"ChangeAvatar {avatar}");
 
     public override void DeclineAllInvites(bool decline) => Calls.Add($"DeclineAllInvites {decline}");
 
-    public override void DeclineInvite(string name, string reason) => Calls.Add($"DeclineInvite {name} {reason}");
+    public override void DeclineInvite(int table, string reason) => Calls.Add($"DeclineInvite {table} {reason}");
 
     public override void Ignore(string name) => Calls.Add($"Ignore {name}");
 

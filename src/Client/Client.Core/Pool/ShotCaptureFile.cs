@@ -8,20 +8,27 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Core.Room;
 
 /// <summary>
 /// Reads and writes recorded shots as a JSON file (<c>"format": "ypool-shots"</c>). Each shot has a readable part,
-/// with the shot in plain units, both outcomes and where they differ, and what a replay found, plus the exact
-/// state before the shot (<c>stateBefore</c>, every non-zero value by name), from which the shot can be restored
-/// and replayed bit for bit. Positions are pixels on the table; the raw 16.16 fixed-point values are kept as well.
+/// with the shot in plain units, how it ended here and at the server and where they differ, and what a replay found, plus the
+/// exact table before the shot (<c>before</c>), from which it can be replayed bit for bit. Positions are pixels on the table;
+/// the raw 16.16 fixed-point values are kept as well.
 /// </summary>
 public static class ShotCaptureFile
 {
     public const string Format = "ypool-shots";
 
-    public const int Version = 1;
+    /// <summary>
+    /// 3: the table before the shot is as the proved code has it (<see cref="ShotTable"/>), and the server's result is where the
+    /// balls are once the shot has been judged. (Up to version 2: <see cref="FormerShot"/>.)
+    /// 2: a strike is as it was aimed, from the ball's centre. (In version 1 the cue tip was a place on the table, pulled back
+    /// further on a break if it got the extra power.)
+    /// </summary>
+    public const int Version = 3;
 
     /// <summary>A file name for an export made now.</summary>
     public static string SuggestedName(DateTime now, long? shot = null) => shot is { } shotNumber
@@ -52,9 +59,9 @@ public static class ShotCaptureFile
             writer.WriteString("exportedUtc", nowUtc.ToString("o", CultureInfo.InvariantCulture));
             writer.WriteString("about",
                 "YPool shot recorder export. Positions are table pixels (x across, y down); raw values are 16.16 fixed point "
-                + "(65536 = 1 px). 'local' is this client's own simulation, 'server' the server's authoritative result, "
-                + "'replay' the shot played again from 'stateBefore', the exact state before the strike (values not "
-                + "listed are zero). Suspicious events are balls moved without their velocity carrying them there.");
+                + "(65536 = 1 px). 'local' is this client's own simulation, 'server' where the server then had the balls, with "
+                + "those that the rules put back ('putBack') on their spots, 'replay' the shot played again from 'before', the "
+                + "exact table before the strike. Suspicious events are balls moved without their velocity carrying them there.");
 
             writer.WriteNumber("count", captures.Count);
             writer.WriteStartArray("shots");
@@ -79,8 +86,6 @@ public static class ShotCaptureFile
 
     private static void WriteShot(Utf8JsonWriter writer, ShotCapture capture, bool includeFrames)
     {
-        var before = capture.RestoreBefore();
-        var ball = before.GetBall(capture.Strike.Index);
         var replay = capture.Replay(recordFrames: includeFrames);
 
         writer.WriteStartObject();
@@ -88,15 +93,6 @@ public static class ShotCaptureFile
         writer.WriteString("timeUtc", capture.TimeUtc.ToString("o", CultureInfo.InvariantCulture));
         writer.WriteNumber("table", capture.Table);
         writer.WriteString("game", capture.GameType);
-        writer.WriteNumber("seats", capture.Seats);
-        writer.WriteStartObject("properties");
-
-        foreach (var pair in capture.Properties.OrderBy(entry => entry.Key, StringComparer.Ordinal))
-        {
-            writer.WriteString(pair.Key, pair.Value);
-        }
-
-        writer.WriteEndObject();
 
         if (capture.Shooter is null)
         {
@@ -113,35 +109,15 @@ public static class ShotCaptureFile
         writer.WriteStartObject("strike");
         writer.WriteNumber("turn", capture.Strike.Turn);
         writer.WriteNumber("ball", capture.Strike.Index);
-        writer.WriteNumber("angleDegrees", Math.Round(capture.Strike.AngleDegrees(ball), 4));
-        writer.WriteNumber("power", Math.Round(capture.Strike.Power(ball), 4));
-        Point(writer, "cueTip", capture.Strike.CueTip);
-        Point(writer, "english", capture.Strike.EnglishOffset);
-        Point(writer, "firstContactHint", capture.Strike.FirstContact);
-        writer.WriteNumber("hintBall", capture.Strike.HintBall);
+        writer.WriteNumber("angleDegrees", Math.Round(capture.Strike.AngleDegrees(), 4));
+        writer.WriteNumber("power", Math.Round(capture.Strike.Power(), 4));
+        Point(writer, "tipFromBall", capture.Strike.Tip);
+        Point(writer, "spin", capture.Strike.Offset);
+        writer.WriteNumber("hintBall", capture.Strike.Hint);
         writer.WriteEndObject();
 
-        if (capture.Requested is { } request)
-        {
-            writer.WriteStartObject("requested");
-            writer.WriteString("note", "the shot as aimed, before the client's break adjustments; power is the cue pull");
-            writer.WriteNumber("power", request.Power);
-            Point(writer, "cueTip", request.CueTip);
-            Point(writer, "english", request.EnglishOffset);
-            Point(writer, "firstContactHint", request.FirstContact);
-            writer.WriteNumber("hintBall", request.HintBall);
-            writer.WriteEndObject();
-        }
-
-        writer.WriteString("rulesBefore", capture.RulesBefore);
-        writer.WriteStartArray("ballsBefore");
-
-        foreach (var startBall in before.Balls)
-        {
-            writer.WriteStringValue(new BallPosition(startBall.Index, startBall.X, startBall.Y, startBall.PocketIndex).ToString());
-        }
-
-        writer.WriteEndArray();
+        writer.WriteString("rulesBefore", ShotReplay.Describe(capture.Before.Rules));
+        Lines(writer, "ballsBefore", [.. BallPosition.AllOf(capture.RestoreBefore()).Select(position => position.ToString())]);
 
         writer.WriteBoolean("interrupted", capture.Interrupted);
         writer.WriteBoolean("serverBeforeLocalStop", capture.ServerBeforeLocalStop);
@@ -152,7 +128,19 @@ public static class ShotCaptureFile
         }
 
         Outcome(writer, "local", capture.Local);
-        Outcome(writer, "server", capture.Server);
+        Numbers(writer, "putBack", Enumerable.Range(0, Table.Count).Where(ball => BallSet.Has(capture.PutBack, ball)));
+
+        if (capture.Server is { } server)
+        {
+            writer.WriteStartObject("server");
+            Places(writer, server);
+            writer.WriteEndObject();
+        }
+        else
+        {
+            writer.WriteNull("server");
+        }
+
         Lines(writer, "serverDifferences", capture.ServerDifferences);
         Lines(writer, "movedSinceLastResult", capture.MovedSinceLastResult);
 
@@ -166,9 +154,9 @@ public static class ShotCaptureFile
         writer.WriteBoolean("stopped", replay.Stopped);
         writer.WriteNumber("ticks", replay.Ticks);
 
-        if (replay.Rules is not null)
+        if (replay.RulesAfter is { } rulesAfter)
         {
-            writer.WriteString("rules", replay.Rules);
+            writer.WriteString("rules", ShotReplay.Describe(rulesAfter));
         }
 
         if (replay.Outcome is not null && capture.Local is not null)
@@ -178,7 +166,7 @@ public static class ShotCaptureFile
 
         if (replay.Outcome is not null && capture.Server is not null)
         {
-            Lines(writer, "differencesFromServer", replay.Outcome.Differences(capture.Server));
+            Lines(writer, "differencesFromServer", capture.DifferencesFromServer(replay.Outcome, replay.PutBack));
         }
 
         Outcome(writer, "outcome", replay.Outcome);
@@ -209,27 +197,80 @@ public static class ShotCaptureFile
 
         writer.WriteEndObject();
 
-        writer.WriteStartObject("stateBefore");
-
-        foreach (var stateValue in PoolSnapshot.Describe(before))
-        {
-            if (stateValue.Value != 0)
-            {
-                writer.WriteNumber(stateValue.Key, stateValue.Value);
-            }
-        }
-
+        writer.WriteStartObject("before");
+        WriteTable(writer, capture.Before);
         writer.WriteEndObject();
         writer.WriteEndObject();
     }
 
-    private static void Point(Utf8JsonWriter writer, string name, YIPoint point)
+    private static void WriteTable(Utf8JsonWriter writer, ShotTable table)
+    {
+        var (settings, rules, balls, rail) = table;
+        writer.WriteBoolean("nineBall", settings.Kind == GameKind.NineBall);
+        writer.WriteBoolean("training", settings.Training);
+        writer.WriteBoolean("rated", settings.Rated);
+        writer.WriteNumber("timer", settings.Timer);
+        writer.WriteBoolean("forfeits", settings.Forfeits);
+        writer.WriteNumber("turn", rules.Turn);
+        writer.WriteNumber("group0", (int)rules.Group0);
+        writer.WriteBoolean("ballInHand", rules.BallInHand);
+        writer.WriteNumber("calledPocket", rules.CalledPocket);
+        Numbers(writer, "fouls", [rules.Fouls0, rules.Fouls1]);
+        writer.WriteNumber("breakPower", balls.Deal.Power);
+        writer.WriteStartArray("balls");
+
+        for (var ball = 0; ball < Table.Count; ball++)
+        {
+            Numbers(writer, null, [balls.Balls[ball].Place.X, balls.Balls[ball].Place.Y, balls.Balls[ball].Pocket]);
+        }
+
+        writer.WriteEndArray();
+        writer.WriteStartArray("racked");
+
+        for (var ball = 0; ball < Table.Count; ball++)
+        {
+            Numbers(writer, null, [balls.Racked[ball].Place.X, balls.Racked[ball].Place.Y, balls.Racked[ball].Pocket]);
+        }
+
+        writer.WriteEndArray();
+        writer.WriteStartArray("rail");
+
+        for (var number = 0; number < rail.Out; number++)
+        {
+            Numbers(writer, null, [rail.Line[number].Ball, rail.Line[number].X]);
+        }
+
+        writer.WriteEndArray();
+        Numbers(writer, "railWaiting", Enumerable.Range(0, rail.Waiting).Select(number => table.Rail.Queue[number]));
+        writer.WriteNumber("railTicks", rail.Ticks);
+    }
+
+    private static void Numbers(Utf8JsonWriter writer, string? name, IEnumerable<int> numbers)
+    {
+        if (name is null)
+        {
+            writer.WriteStartArray();
+        }
+        else
+        {
+            writer.WriteStartArray(name);
+        }
+
+        foreach (var number in numbers)
+        {
+            writer.WriteNumberValue(number);
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void Point(Utf8JsonWriter writer, string name, Vec point)
     {
         writer.WriteStartObject(name);
-        writer.WriteNumber("x", Math.Round(point.X.ToDouble(), 4));
-        writer.WriteNumber("y", Math.Round(point.Y.ToDouble(), 4));
-        writer.WriteNumber("rawX", point.X.Raw);
-        writer.WriteNumber("rawY", point.Y.Raw);
+        writer.WriteNumber("x", Math.Round(Fixed.FromRaw(point.X).ToDouble(), 4));
+        writer.WriteNumber("y", Math.Round(Fixed.FromRaw(point.Y).ToDouble(), 4));
+        writer.WriteNumber("rawX", point.X);
+        writer.WriteNumber("rawY", point.Y);
         writer.WriteEndObject();
     }
 
@@ -244,36 +285,22 @@ public static class ShotCaptureFile
         writer.WriteStartObject(name);
         writer.WriteNumber("firstBallHit", outcome.FirstCollidedBall);
         writer.WriteBoolean("cushionHit", outcome.SideCollided);
-        writer.WriteStartArray("pocketed");
+        Numbers(writer, "pocketed", outcome.Pocketed);
+        Places(writer, outcome.Balls);
+        writer.WriteEndObject();
+    }
 
-        foreach (var pocketedBall in outcome.Pocketed)
-        {
-            writer.WriteNumberValue(pocketedBall);
-        }
-
-        writer.WriteEndArray();
-        writer.WriteStartArray("balls");
-
-        foreach (var position in outcome.Balls)
-        {
-            writer.WriteStringValue(position.ToString());
-        }
-
-        writer.WriteEndArray();
+    private static void Places(Utf8JsonWriter writer, IReadOnlyList<BallPosition> places)
+    {
+        Lines(writer, "balls", [.. places.Select(place => place.ToString())]);
         writer.WriteStartArray("raw");
 
-        foreach (var rawPosition in outcome.Balls)
+        foreach (var place in places)
         {
-            writer.WriteStartArray();
-            writer.WriteNumberValue(rawPosition.Index);
-            writer.WriteNumberValue(rawPosition.X.Raw);
-            writer.WriteNumberValue(rawPosition.Y.Raw);
-            writer.WriteNumberValue(rawPosition.Slot);
-            writer.WriteEndArray();
+            Numbers(writer, null, [place.Index, place.X.Raw, place.Y.Raw, place.Slot]);
         }
 
         writer.WriteEndArray();
-        writer.WriteEndObject();
     }
 
     private static void Lines(Utf8JsonWriter writer, string name, IReadOnlyList<string> lines)
@@ -291,6 +318,18 @@ public static class ShotCaptureFile
     /// <summary>Reads a file written by <see cref="Write"/>.</summary>
     /// <exception cref="InvalidDataException">The file isn't a shot recorder export, or a shot can't be restored.</exception>
     public static List<ShotCapture> Read(ReadOnlySpan<byte> data)
+    {
+        try
+        {
+            return ReadFile(data);
+        }
+        catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            throw new InvalidDataException($"The file is damaged: {exception.Message}", exception);
+        }
+    }
+
+    private static List<ShotCapture> ReadFile(ReadOnlySpan<byte> data)
     {
         JsonDocument document;
 
@@ -312,7 +351,9 @@ public static class ShotCaptureFile
                 throw new InvalidDataException("Not a YPool shot recorder file.");
             }
 
-            if (root.GetProperty("version").GetInt32() > Version)
+            var version = root.GetProperty("version").GetInt32();
+
+            if (version > Version)
             {
                 throw new InvalidDataException("This file was written by a newer YPool.");
             }
@@ -321,44 +362,27 @@ public static class ShotCaptureFile
 
             foreach (var shot in root.GetProperty("shots").EnumerateArray())
             {
-                result.Add(ReadShot(shot));
+                result.Add(ReadShot(shot, version));
             }
 
             return result;
         }
     }
 
-    private static ShotCapture ReadShot(JsonElement shot)
+    private static ShotCapture ReadShot(JsonElement shot, int version)
     {
         var number = shot.GetProperty("number").GetInt64();
 
         try
         {
-            var properties = new Dictionary<string, string>();
-
-            foreach (var property in shot.GetProperty("properties").EnumerateObject())
-            {
-                properties[property.Name] = property.Value.GetString() ?? "";
-            }
-
-            var seats = shot.GetProperty("seats").GetInt32();
-            var strikeElement = shot.GetProperty("strike");
-            var strike = new StrikeInfo(strikeElement.GetProperty("turn").GetInt32(), strikeElement.GetProperty("ball").GetInt32(), RawPoint(strikeElement.GetProperty("cueTip")),
-                RawPoint(strikeElement.GetProperty("english")), RawPoint(strikeElement.GetProperty("firstContactHint")), strikeElement.GetProperty("hintBall").GetInt32());
-            var values = new Dictionary<string, long>();
-
-            foreach (var stateProperty in shot.GetProperty("stateBefore").EnumerateObject())
-            {
-                values[stateProperty.Name] = stateProperty.Value.GetInt64();
-            }
-
-            var scratch = new PoolGame(new PoolContext(() => 0.0));
-            scratch.Initialize(properties, new NullPoolHandler(), seats);
-            scratch.Setup();
-            var before = PoolSnapshot.FromNamed(scratch, values, missingAsZero: true);
-            var capture = new ShotCapture(number, DateTime.Parse(shot.GetProperty("timeUtc").GetString()!, CultureInfo.InvariantCulture,
-                    DateTimeStyles.RoundtripKind), shot.GetProperty("table").GetInt32(), properties, seats, strike, before,
-                shot.GetProperty("rulesBefore").GetString() ?? "")
+            var before = version < 3 ? ReadFormer(shot) : ReadTable(shot.GetProperty("before"));
+            var strike = version == 1 ? ReadFirstStrike(shot, new ShownGame(before, new NullEngineHandler())) : ReadStrike(shot.GetProperty("strike"));
+            var capture = new ShotCapture(
+                number,
+                DateTime.Parse(shot.GetProperty("timeUtc").GetString()!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                shot.GetProperty("table").GetInt32(),
+                before,
+                strike)
             {
                 Shooter = shot.GetProperty("shooter").ValueKind == JsonValueKind.String ? shot.GetProperty("shooter").GetString() : null,
                 Mine = shot.GetProperty("mine").GetBoolean(),
@@ -367,27 +391,107 @@ public static class ShotCaptureFile
                 ServerBeforeLocalStop = shot.GetProperty("serverBeforeLocalStop").GetBoolean(),
                 LocalTicks = shot.TryGetProperty("localTicks", out var localTicks) ? localTicks.GetInt32() : null,
                 Local = ReadOutcome(shot.GetProperty("local")),
-                Server = ReadOutcome(shot.GetProperty("server")),
+                PutBack = shot.TryGetProperty("putBack", out var putBack)
+                    ? putBack.EnumerateArray().Aggregate(BallSet.None, (balls, ball) => BallSet.Either(balls, BallSet.Only(ball.GetInt32()))) : BallSet.None,
+                Server = shot.GetProperty("server") is { ValueKind: not JsonValueKind.Null } server ? ReadPlaces(server) : null,
                 RulesAfter = shot.TryGetProperty("rulesAfter", out var rulesAfter) ? rulesAfter.GetString() : null,
                 MovedSinceLastResult = shot.TryGetProperty("movedSinceLastResult", out var moved)
                     ? moved.EnumerateArray().Select(movedBall => movedBall.GetString() ?? "").ToList() : [],
             };
 
-            if (shot.TryGetProperty("requested", out var requested))
-            {
-                capture.Requested = new ShotRequest(strike.Index, RawPoint(requested.GetProperty("cueTip")), RawPoint(requested.GetProperty("english")),
-                    RawPoint(requested.GetProperty("firstContactHint")), requested.GetProperty("hintBall").GetInt32(), requested.GetProperty("power").GetInt32());
-            }
-
             return capture;
         }
-        catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException or InvalidDataException)
+        catch (Exception exception) when (exception is KeyNotFoundException or InvalidOperationException or FormatException or InvalidDataException or IndexOutOfRangeException)
         {
             throw new InvalidDataException($"Shot {number} can't be read: {exception.Message}", exception);
         }
     }
 
-    private static YIPoint RawPoint(JsonElement point) => new(Fixed.FromRaw(point.GetProperty("rawX").GetInt32()), Fixed.FromRaw(point.GetProperty("rawY").GetInt32()));
+    private static ShotTable ReadFormer(JsonElement shot) => new FormerShot(
+        shot.GetProperty("properties").EnumerateObject().ToDictionary(property => property.Name, property => property.Value.GetString() ?? ""),
+        shot.GetProperty("stateBefore").EnumerateObject().ToDictionary(value => value.Name, value => value.Value.GetInt64())).Read();
+
+    private static ShotTable ReadTable(JsonElement table)
+    {
+        var settings = new TableSettings(
+            table.GetProperty("nineBall").GetBoolean() ? GameKind.NineBall : GameKind.EightBall,
+            table.GetProperty("training").GetBoolean(),
+            table.GetProperty("rated").GetBoolean(),
+            table.GetProperty("timer").GetInt32(),
+            table.GetProperty("forfeits").GetBoolean());
+        var balls = ReadBalls(table.GetProperty("balls"));
+        var fouls = table.GetProperty("fouls");
+        var rules = PoolRules.Start(settings.Kind, settings.Training, 0) with
+        {
+            Phase = RulesPhase.Aiming,
+            Turn = table.GetProperty("turn").GetInt32(),
+            Group0 = (BallGroup)table.GetProperty("group0").GetInt32(),
+            BallInHand = table.GetProperty("ballInHand").GetBoolean(),
+            CalledPocket = table.GetProperty("calledPocket").GetInt32(),
+            Fouls0 = fouls[0].GetInt32(),
+            Fouls1 = fouls[1].GetInt32(),
+            OnTable = Enumerable.Range(0, Table.Count).Where(ball => Table.IsInPlay(balls[ball])).Aggregate(BallSet.None, (set, ball) => BallSet.Either(set, BallSet.Only(ball))),
+        };
+        var deal = new Deal(default, default, default, table.GetProperty("breakPower").GetInt32());
+        var stroke = new Stroke(new Boost(false, false, Fix.One), Reports.Nothing(), PoolRules.CueBall, 0);
+
+        return new ShotTable(settings, rules, new TableBalls(balls, ReadBalls(table.GetProperty("racked")), deal, stroke), ReadRail(table));
+    }
+
+    private static Balls ReadBalls(JsonElement places)
+    {
+        var balls = default(Balls);
+
+        for (var ball = 0; ball < Table.Count; ball++)
+        {
+            var pocket = places[ball][2].GetInt32();
+
+            if (pocket is < Table.InPlay or > Table.Absent)
+            {
+                throw new InvalidDataException($"There is no pocket {pocket}.");
+            }
+
+            balls[ball] = WholeShot.Resting(new Vec(places[ball][0].GetInt32(), places[ball][1].GetInt32())) with { Pocket = pocket };
+        }
+
+        return balls;
+    }
+
+    private static RailState ReadRail(JsonElement table)
+    {
+        var line = default(RailLine);
+        var queue = default(RailQueue);
+        var count = 0;
+        var waiting = 0;
+
+        foreach (var ball in table.GetProperty("rail").EnumerateArray())
+        {
+            line[count++] = new RailBall(ball[0].GetInt32(), ball[1].GetInt32());
+        }
+
+        foreach (var ball in table.GetProperty("railWaiting").EnumerateArray())
+        {
+            queue[waiting++] = ball.GetInt32();
+        }
+
+        return new RailState(line, count, queue, waiting, table.GetProperty("railTicks").GetInt32());
+    }
+
+    private static StrikeInfo ReadStrike(JsonElement strike) =>
+        new(strike.GetProperty("turn").GetInt32(), strike.GetProperty("ball").GetInt32(), RawPoint(strike.GetProperty("tipFromBall")),
+            RawPoint(strike.GetProperty("spin")), strike.GetProperty("hintBall").GetInt32());
+
+    /// <summary>A version 1 strike (<see cref="FormerStrike"/>), from the shot as it was aimed if that was recorded too.</summary>
+    private static StrikeInfo ReadFirstStrike(JsonElement shot, ShownGame before)
+    {
+        var strike = shot.GetProperty("strike");
+        var aimed = shot.TryGetProperty("requested", out var requested);
+
+        return FormerStrike.Read(before, strike.GetProperty("turn").GetInt32(), strike.GetProperty("ball").GetInt32(),
+            RawPoint((aimed ? requested : strike).GetProperty("cueTip")), RawPoint(strike.GetProperty("english")), strike.GetProperty("hintBall").GetInt32(), aimed);
+    }
+
+    private static Vec RawPoint(JsonElement point) => new(point.GetProperty("rawX").GetInt32(), point.GetProperty("rawY").GetInt32());
 
     private static ShotOutcome? ReadOutcome(JsonElement outcome)
     {
@@ -396,20 +500,17 @@ public static class ShotCaptureFile
             return null;
         }
 
-        var balls = outcome.GetProperty("raw").EnumerateArray()
-            .Select(rawBall => new BallPosition(rawBall[0].GetInt32(), Fixed.FromRaw(rawBall[1].GetInt32()), Fixed.FromRaw(rawBall[2].GetInt32()), rawBall[3].GetInt32()))
-            .ToArray();
         var pocketed = outcome.GetProperty("pocketed").EnumerateArray().Select(pocketedBall => pocketedBall.GetInt32()).ToArray();
-        var first = outcome.GetProperty("firstBallHit").GetInt32();
 
-        return new ShotOutcome(first >= 0, outcome.GetProperty("cushionHit").GetBoolean(), first, pocketed, balls);
+        return new ShotOutcome(outcome.GetProperty("cushionHit").GetBoolean(), outcome.GetProperty("firstBallHit").GetInt32(), pocketed, ReadPlaces(outcome));
     }
+
+    private static BallPosition[] ReadPlaces(JsonElement places) =>
+        [.. places.GetProperty("raw").EnumerateArray().Select(place => new BallPosition(place[0].GetInt32(), Fixed.FromRaw(place[1].GetInt32()), Fixed.FromRaw(place[2].GetInt32()), place[3].GetInt32()))];
 
     /// <summary>A plain-text summary of one shot (what the recorder window shows).</summary>
     public static string Describe(ShotCapture capture, ShotReplay? replay = null)
     {
-        var before = capture.RestoreBefore();
-        var ball = before.GetBall(capture.Strike.Index);
         var builder = new StringBuilder();
 
         builder.Append(CultureInfo.InvariantCulture, $"Shot {capture.Number}, table {capture.Table} ({capture.GameType}), {capture.TimeUtc.ToLocalTime():HH:mm:ss}: ");
@@ -417,13 +518,13 @@ public static class ShotCaptureFile
         builder.AppendLine();
 
         builder.Append(CultureInfo.InvariantCulture,
-            $"Ball {capture.Strike.Index}, angle {capture.Strike.AngleDegrees(ball):0.0}°, power {capture.Strike.Power(ball):0.0}, ");
+            $"Ball {capture.Strike.Index}, angle {capture.Strike.AngleDegrees():0.0}°, power {capture.Strike.Power():0.0}, ");
         builder.Append(CultureInfo.InvariantCulture,
-            $"English ({capture.Strike.EnglishOffset.X.ToDouble():0.0}, {capture.Strike.EnglishOffset.Y.ToDouble():0.0})");
+            $"English ({Fixed.FromRaw(capture.Strike.Offset.X).ToDouble():0.0}, {Fixed.FromRaw(capture.Strike.Offset.Y).ToDouble():0.0})");
 
-        if (capture.Strike.FirstContact.X != Fixed.Zero)
+        if (capture.Strike.Hint >= 0)
         {
-            builder.Append(CultureInfo.InvariantCulture, $", aiming at ball {capture.Strike.HintBall}");
+            builder.Append(CultureInfo.InvariantCulture, $", aiming at ball {capture.Strike.Hint}");
         }
 
         builder.AppendLine();

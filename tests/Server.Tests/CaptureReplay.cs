@@ -8,8 +8,9 @@ using YPool.Server.Rooms;
 namespace YPool.Server.Tests;
 
 /// <summary>
-/// Drives a <see cref="Lobby"/> with the client half of a capture, on virtual time: the 15 ms physics tick and the
-/// clock advance to each recorded client frame's timestamp before it is delivered.
+/// Drives a <see cref="Lobby"/> with what the clients of a capture sent about the room, on virtual time: the 15 ms tick and the
+/// clock advance to each recorded client frame's timestamp before it is delivered. What they did at the tables is for
+/// <see cref="RecordedGame"/>.
 /// </summary>
 internal sealed class CaptureReplay
 {
@@ -26,9 +27,6 @@ internal sealed class CaptureReplay
         Scheduler = new ManualScheduler();
         Lobby = new Lobby(Scheduler, database, Clock, new ServerOptions(), NullLogger<Lobby>.Instance);
         Lobby.LoadRooms(database.RoomRows);
-
-        // The sessions were recorded on the physics of the time: the server's results are what that did.
-        Lobby.ConfigurePhysics = RecordedPhysics.October2026Sessions;
     }
 
     public FakePersistence Database { get; }
@@ -124,8 +122,8 @@ internal sealed class CaptureReplay
         Scheduler.RunPending();
     }
 
-    /// <summary>Replays every client frame of <paramref name="frames"/> in capture-time order, then lets the table settle.</summary>
-    public void Run(IEnumerable<CapturedFrame> frames, long settleMilliseconds = 10_000)
+    /// <summary>Replays every client frame of <paramref name="frames"/>, in capture-time order, then lets the room settle.</summary>
+    public void Run(IReadOnlyList<CapturedFrame> frames, long settleMilliseconds = 10_000)
     {
         long last = 0;
 

@@ -53,6 +53,24 @@ internal sealed class FakeRouter : IAsyncDisposable
     /// <summary>Ports another computer already has (error 718).</summary>
     public HashSet<int> TakenPorts { get; } = [];
 
+    /// <summary>Refuse to add what is there already, even from the same computer (error 718).</summary>
+    public bool TakesEachOnlyOnce { get; set; }
+
+    /// <summary>Hang up on whoever asks for this port.</summary>
+    public int? PortItHangsUpOn { get; set; }
+
+    /// <summary>It is starting again, or unplugged: it hears nothing, and hangs up on whoever has reached it.</summary>
+    public bool IsDown { get; set; }
+
+    /// <summary>The address that something else on the network answers every search with.</summary>
+    public string? OddAnswer { get; set; }
+
+    /// <summary>Where the description says that the service is.</summary>
+    public string ControlAddress { get; set; } = "/ctl/IPConn";
+
+    /// <summary>What it says the description is.</summary>
+    public string ContentType { get; set; } = "text/xml";
+
     public string ExternalAddress { get; set; } = "203.0.113.7";
 
     public int AddCount(int port) => Calls.Count(call => call.Action == "AddPortMapping" && call.Arguments["NewExternalPort"] == $"{port}");
@@ -63,6 +81,7 @@ internal sealed class FakeRouter : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         _web = builder.Build();
+        _web.Use(HangUpWhenDownAsync);
         _web.MapGet("/rootDesc.xml", () => Results.Text($"""
             <?xml version="1.0"?>
             <root xmlns="urn:schemas-upnp-org:device-1-0">
@@ -75,14 +94,14 @@ internal sealed class FakeRouter : IAsyncDisposable
                     <serviceList>
                       <service>
                         <serviceType>{ServiceType}</serviceType>
-                        <controlURL>/ctl/IPConn</controlURL>
+                        <controlURL>{ControlAddress}</controlURL>
                       </service>
                     </serviceList>
                   </device></deviceList>
                 </device></deviceList>
               </device>
             </root>
-            """, "text/xml"));
+            """, ContentType));
         _web.MapPost("/ctl/IPConn", (Func<HttpContext, Task<IResult>>)ControlAsync);
         await _web.StartAsync();
 
@@ -97,6 +116,18 @@ internal sealed class FakeRouter : IAsyncDisposable
         _ssdp.Dispose();
         await _answering.ContinueWith(_ => { }, TaskScheduler.Default);
         await _web.DisposeAsync();
+    }
+
+    private Task HangUpWhenDownAsync(HttpContext http, RequestDelegate next)
+    {
+        if (IsDown)
+        {
+            http.Abort();
+
+            return Task.CompletedTask;
+        }
+
+        return next(http);
     }
 
     private async Task AnswerSearchesAsync(Uri location)
@@ -117,7 +148,12 @@ internal sealed class FakeRouter : IAsyncDisposable
             var text = Encoding.ASCII.GetString(search.Buffer);
             Searches.Enqueue(text);
 
-            if (text.Contains($"ST: {ServiceType}", StringComparison.Ordinal))
+            if (OddAnswer is { } odd)
+            {
+                await _ssdp.SendAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nLOCATION: {odd}\r\n\r\n"), search.RemoteEndPoint);
+            }
+
+            if (!IsDown && text.Contains($"ST: {ServiceType}", StringComparison.Ordinal))
             {
                 var answer = $"HTTP/1.1 200 OK\r\nCACHE-CONTROL: max-age=120\r\nST: {ServiceType}\r\nUSN: uuid:fake::{ServiceType}\r\nLOCATION: {location}\r\n\r\n";
                 await _ssdp.SendAsync(Encoding.ASCII.GetBytes(answer), search.RemoteEndPoint);
@@ -144,7 +180,14 @@ internal sealed class FakeRouter : IAsyncDisposable
                 var port = int.Parse(arguments["NewExternalPort"]);
                 var lease = int.Parse(arguments["NewLeaseDuration"]);
 
-                if (TakenPorts.Contains(port))
+                if (port == PortItHangsUpOn)
+                {
+                    http.Abort();
+
+                    return Results.Empty;
+                }
+
+                if (TakenPorts.Contains(port) || (TakesEachOnlyOnce && Mappings.ContainsKey(port)))
                 {
                     return Fault(UpnpException.ConflictInMappingEntry, "ConflictInMappingEntry");
                 }
@@ -161,6 +204,13 @@ internal sealed class FakeRouter : IAsyncDisposable
                 return Mappings.TryRemove(int.Parse(arguments["NewExternalPort"]), out _)
                     ? Reply("DeletePortMapping", "")
                     : Fault(UpnpException.NoSuchEntryInArray, "NoSuchEntryInArray");
+            case "GetSpecificPortMappingEntry":
+                var asked = int.Parse(arguments["NewExternalPort"]);
+                var holder = TakenPorts.Contains(asked) ? "192.168.1.77" : Mappings.TryGetValue(asked, out var mapping) ? mapping.Client : null;
+
+                return holder is null
+                    ? Fault(UpnpException.NoSuchEntryInArray, "NoSuchEntryInArray")
+                    : Reply("GetSpecificPortMappingEntry", $"<NewInternalClient>{holder}</NewInternalClient>");
             case "GetExternalIPAddress":
                 return Reply("GetExternalIPAddress", $"<NewExternalIPAddress>{ExternalAddress}</NewExternalIPAddress>");
             default:

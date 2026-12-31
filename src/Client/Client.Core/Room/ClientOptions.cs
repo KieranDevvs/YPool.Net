@@ -1,4 +1,3 @@
-using System;
 using YPool.Client.Core.Transport;
 
 namespace YPool.Client.Core.Room;
@@ -26,12 +25,12 @@ public sealed class ClientOptions
     /// <summary>The localised strings for messages the client composes itself (null = built-in English).</summary>
     public Text.ClientStrings? Strings { get; set; }
 
-    /// <summary>Random numbers for the opening-break power jitter.</summary>
-    public Func<int, int> NextRandom { get; init; } = Random.Shared.Next;
-
     /// <summary>How the client reaches the game server: TCP (the desktop), or a WebSocket (the browser).</summary>
     public ITransportFactory Transports { get; set; } = new TcpTransportFactory();
 
     /// <summary>Records every shot at every table (null: no recording). Kept across reconnections.</summary>
     public ShotRecorder? ShotRecorder { get; set; }
+
+    /// <summary>The results of games shown so far. Kept across reconnections.</summary>
+    public HeardResults Results { get; } = new();
 }

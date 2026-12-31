@@ -10,6 +10,9 @@ namespace YPool.Client.Tests;
 /// <summary>A toolkit container on a canvas surface with no window: for building scenes, sending events and painting.</summary>
 internal sealed class Headless : EventOwner, IDisposable
 {
+    /// <summary>The time of the last tick, in milliseconds. It never goes back: what was to be painted by then would wait.</summary>
+    private long _time;
+
     public Headless(RenderSettings? settings = null)
     {
         Processor = new Processor();
@@ -44,12 +47,18 @@ internal sealed class Headless : EventOwner, IDisposable
         return this;
     }
 
+    /// <summary>The mouse: its left button, or the right one with <see cref="ModifierKeys.Meta"/>.</summary>
     public void Send(MouseEventKind kind, int x, int y, ModifierKeys modifiers = ModifierKeys.None) =>
-        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y, modifiers));
+        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y, modifiers) { Hand = modifiers.HasFlag(ModifierKeys.Meta) ? 2 : 0 });
 
     /// <summary>A finger on a touch screen.</summary>
-    public void Touch(MouseEventKind kind, int x, int y, int clickCount = 1) =>
-        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y) { IsTouch = true, ClickCount = clickCount });
+    /// <param name="kind">What it does.</param>
+    /// <param name="x">Where it is.</param>
+    /// <param name="y">The same, downwards.</param>
+    /// <param name="clickCount">2 for the second tap of a double tap.</param>
+    /// <param name="finger">Which finger: 0 for the first.</param>
+    public void Touch(MouseEventKind kind, int x, int y, int clickCount = 1, int finger = 0) =>
+        Container.DispatchEvent(new MouseEvent(Container, Environment.TickCount64, kind, x, y) { IsTouch = true, ClickCount = clickCount, Hand = 16 + finger });
 
     public void Send(KeyEventKind kind, KeyCode key, ModifierKeys modifiers = ModifierKeys.None) =>
         Container.DispatchEvent(new KeyEvent(Container, Environment.TickCount64, kind, key, modifiers));
@@ -62,7 +71,8 @@ internal sealed class Headless : EventOwner, IDisposable
     {
         for (long elapsed = 0; elapsed < milliseconds; elapsed += 15)
         {
-            Processor.Tick(Environment.TickCount64 + elapsed);
+            _time = Math.Max(_time + 15, Environment.TickCount64);
+            Processor.Tick(_time);
         }
 
         using var image = Surface.Paint()!;

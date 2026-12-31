@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Pipelines;
 using System.Linq;
@@ -32,6 +33,7 @@ public sealed class GameConnection : IGameWork, IGameFlush
     private readonly IGameScheduler _loop;
     private readonly ILogger _log;
     private readonly Dictionary<int, ClientSession> _ports = []; // game loop only
+    private readonly FloodRecord _opened = FloodRecord.Rooms(); // game loop only
 
     // Outgoing frames: written under the lock into _outgoing; the write loop swaps it with _sending.
     private readonly Lock _outgoingLock = new();
@@ -44,6 +46,9 @@ public sealed class GameConnection : IGameWork, IGameFlush
     private bool _flushRequested; // game loop only
     private readonly CancellationTokenSource _cancellation = new();
     private int _closed;
+    private volatile bool _isWriting; // set once: the handshake is done
+    private volatile bool _isFinishing; // set once
+    private long _heard; // when the client last sent anything (Stopwatch)
 
     /// <param name="transport">The connection's bytes.</param>
     /// <param name="abort">Closes the connection at once, discarding what hasn't been sent (after a write that stalled).</param>
@@ -63,11 +68,7 @@ public sealed class GameConnection : IGameWork, IGameFlush
 
     public string RemoteAddress { get; }
 
-    /// <summary>How long a client has to send its hello before the connection is dropped.</summary>
-    public static TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(15);
-
-    /// <summary>How long a write may stall (a client that stopped reading) before the connection is dropped.</summary>
-    public static TimeSpan WriteTimeout { get; set; } = TimeSpan.FromSeconds(30);
+    public ConnectionLimits Limits { get; init; } = new();
 
     /// <summary>Runs the connection until either side closes it.</summary>
     public async Task RunAsync(CancellationToken stopping)
@@ -75,6 +76,7 @@ public sealed class GameConnection : IGameWork, IGameFlush
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(stopping, _cancellation.Token);
         var cancellationToken = linked.Token;
         Task? writer = null;
+        Task? watch = null;
 
         try
         {
@@ -83,7 +85,9 @@ public sealed class GameConnection : IGameWork, IGameFlush
                 return;
             }
 
+            _isWriting = true;
             writer = WriteLoopAsync(cancellationToken);
+            watch = WatchAsync(cancellationToken);
             await ReadLoopAsync(cancellationToken);
         }
         catch (Exception disconnection) when (disconnection is IOException or SocketException or WebSocketException or OperationCanceledException
@@ -99,16 +103,13 @@ public sealed class GameConnection : IGameWork, IGameFlush
         {
             Shutdown();
 
-            if (writer is not null)
+            try
             {
-                try
-                {
-                    await writer;
-                }
-                catch (Exception)
-                {
-                    // Already disconnected.
-                }
+                await Task.WhenAll(writer ?? Task.CompletedTask, watch ?? Task.CompletedTask);
+            }
+            catch (Exception)
+            {
+                // Already disconnected.
             }
 
             await _transport.Input.CompleteAsync();
@@ -123,7 +124,7 @@ public sealed class GameConnection : IGameWork, IGameFlush
     private async Task<bool> HandshakeAsync(CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(HandshakeTimeout);
+        timeout.CancelAfter(Limits.Handshake);
         ReadResult result;
 
         try
@@ -167,6 +168,27 @@ public sealed class GameConnection : IGameWork, IGameFlush
         return true;
     }
 
+    /// <summary>Says every so often that the line is alive, and cuts it once the client hasn't answered for too long.</summary>
+    private async Task WatchAsync(CancellationToken cancellationToken)
+    {
+        Volatile.Write(ref _heard, Stopwatch.GetTimestamp());
+        using var timer = new PeriodicTimer(Limits.Silence / 4);
+
+        while (await timer.WaitForNextTickAsync(cancellationToken))
+        {
+            if (Stopwatch.GetElapsedTime(Volatile.Read(ref _heard)) > Limits.Silence)
+            {
+                _log.LogInformation("{Remote} has gone quiet", RemoteAddress);
+                _abort();
+                Shutdown();
+
+                return;
+            }
+
+            EnqueueControl(ControlMessage.Alive());
+        }
+    }
+
     private async Task ReadLoopAsync(CancellationToken cancellationToken)
     {
         var input = _transport.Input;
@@ -174,6 +196,7 @@ public sealed class GameConnection : IGameWork, IGameFlush
         while (true)
         {
             var result = await input.ReadAsync(cancellationToken);
+            Volatile.Write(ref _heard, Stopwatch.GetTimestamp());
             var reader = new SequenceReader<byte>(result.Buffer);
 
             while (FrameCodec.TryRead(ref reader, GameProtocol.MaxClientFrameLength, out var channel, out var payload))
@@ -212,6 +235,9 @@ public sealed class GameConnection : IGameWork, IGameFlush
                     var port = control.Port;
                     _loop.Post(() => Close(port));
                     break;
+                case ControlMessageId.Alive:
+                    break;
+
                 default:
                     throw new InvalidDataException($"Unexpected control message from client: {control}");
             }
@@ -281,6 +307,17 @@ public sealed class GameConnection : IGameWork, IGameFlush
             return;
         }
 
+        // Whoever opens a room can have a sign-in looked up in the database, and an error written in the log, before we know who they are.
+        _opened.Log(_lobby.ElapsedMilliseconds);
+
+        if (_opened.IsFlood)
+        {
+            _log.LogInformation("{Remote} opens rooms without end", RemoteAddress);
+            Shutdown();
+
+            return;
+        }
+
         var room = _lobby.FindRoom(yport);
 
         if (room is null || _ports.ContainsKey(room.Index))
@@ -346,6 +383,11 @@ public sealed class GameConnection : IGameWork, IGameFlush
 
                 lock (_outgoingLock)
                 {
+                    if (_outgoing.Length == 0 && _isFinishing)
+                    {
+                        return;
+                    }
+
                     if (_outgoing.Length == 0)
                     {
                         continue;
@@ -357,7 +399,7 @@ public sealed class GameConnection : IGameWork, IGameFlush
                     _sending = batch;
                 }
 
-                stall.CancelAfter(WriteTimeout);
+                stall.CancelAfter(Limits.Write);
                 FlushResult flushed;
 
                 try
@@ -378,6 +420,11 @@ public sealed class GameConnection : IGameWork, IGameFlush
                 {
                     // The client is gone.
                     return;
+                }
+
+                if (_isFinishing)
+                {
+                    _outgoingSignal.Set();
                 }
             }
         }
@@ -415,6 +462,18 @@ public sealed class GameConnection : IGameWork, IGameFlush
     {
         _flushRequested = false;
         _outgoingSignal.Set();
+    }
+
+    /// <summary>Ends the connection once what has been said so far is on its way (from any thread).</summary>
+    public void Finish()
+    {
+        _isFinishing = true;
+        _outgoingSignal.Set();
+
+        if (!_isWriting)
+        {
+            Shutdown();
+        }
     }
 
     /// <summary>Closes the socket (from any thread); open room channels are closed on the game loop.</summary>

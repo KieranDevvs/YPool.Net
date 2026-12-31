@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ypool-server",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/Server", "-c", "Release", "--no-build", "--", "--Upnp:Enabled", "false"],
+      "port": 5080
+    }
+  ]
+}

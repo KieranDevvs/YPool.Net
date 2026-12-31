@@ -70,7 +70,7 @@ foreach (var shot in shots.Where(capture => only is null || capture.Number == on
 
     if (replay.Outcome is not null && shot.Server is not null)
     {
-        problems.AddRange(replay.Outcome.Differences(shot.Server).Select(difference => $"replay vs server: {difference}"));
+        problems.AddRange(shot.DifferencesFromServer(replay.Outcome, replay.PutBack).Select(difference => $"replay vs server: {difference}"));
     }
 
     problems.AddRange(replay.Suspicious.Select(replayEvent => $"suspicious: {replayEvent}"));
@@ -85,7 +85,7 @@ foreach (var shot in shots.Where(capture => only is null || capture.Number == on
 
     if (only is not null)
     {
-        Console.WriteLine($"  replay: {replay.Ticks} steps; rules after: {replay.Rules}");
+        Console.WriteLine($"  replay: {replay.Ticks} steps; rules after: {(replay.RulesAfter is { } rules ? ShotReplay.Describe(rules) : "not judged")}");
 
         foreach (var replayEvent in replay.Events)
         {

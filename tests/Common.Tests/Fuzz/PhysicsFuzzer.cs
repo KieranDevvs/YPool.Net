@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -88,10 +88,10 @@ public static class PhysicsFuzzer
 
                     var diagnose = options.DiagnoseEvery > 0 && number % options.DiagnoseEvery == 0;
 
-                    var played = batch.Play(shot, diagnose);
+                    batch.Play(shot, diagnose);
                     mine.PlayTime += Stopwatch.GetTimestamp() - playStart;
 
-                    if (played && options.DeterminismEvery > 0 && number % options.DeterminismEvery == 0)
+                    if (options.DeterminismEvery > 0 && number % options.DeterminismEvery == 0)
                     {
                         CheckDeterminism(batch, again, mine);
                     }
@@ -203,12 +203,7 @@ public static class PhysicsFuzzer
     public static bool Breaks(FuzzShot shot, FuzzViolationKind kind, ShotBatch batch, FuzzLimits limits)
     {
         batch.Clear();
-
-        if (!batch.Play(shot))
-        {
-            return false;
-        }
-
+        batch.Play(shot);
         var findings = new FuzzFindings();
         ShotChecks.Check(batch, limits, findings);
 

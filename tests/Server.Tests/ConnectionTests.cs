@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
 using YPool.Common.Protocol;
+using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 using YPool.Server.Net;
 using YPool.Server.Rooms;
@@ -19,7 +20,6 @@ namespace YPool.Server.Tests;
 /// How a connection reads, writes and ends, byte for byte over loopback TCP: the handshake, how frames split across
 /// reads are put together, the frame size limit, what ends a connection, and dropping a client that stopped reading.
 /// </summary>
-[Collection(nameof(WriteTimeoutCollection))]
 public sealed class ConnectionTests : IAsyncLifetime
 {
     private const int FrameLimit = GameProtocol.MaxClientFrameLength;
@@ -29,11 +29,20 @@ public sealed class ConnectionTests : IAsyncLifetime
     private readonly FakePersistence _database = new();
     private GameServerService _server = null!;
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => ServeAsync(new ConnectionLimits());
+
+    private async Task ServeAsync(ConnectionLimits limits)
     {
         var options = Options.Create(new ServerOptions { Port = 0, BindAddress = "127.0.0.1" });
-        _server = new GameServerService(_database, options, TimeProvider.System, NullLoggerFactory.Instance);
+        _server = new GameServerService(_database, options, TimeProvider.System, NullLoggerFactory.Instance) { Limits = limits };
         await _server.StartAsync(CancellationToken.None);
+    }
+
+    /// <summary>The server starts again, and waits for clients as long as this.</summary>
+    private async Task ServeAgainAsync(ConnectionLimits limits)
+    {
+        await _server.StopAsync(CancellationToken.None);
+        await ServeAsync(limits);
     }
 
     public async Task DisposeAsync() => await _server.StopAsync(CancellationToken.None);
@@ -110,21 +119,43 @@ public sealed class ConnectionTests : IAsyncLifetime
     [Fact]
     public async Task ASilentClientIsDropped()
     {
-        var timeout = GameConnection.HandshakeTimeout;
-        GameConnection.HandshakeTimeout = TimeSpan.FromMilliseconds(300);
+        await ServeAgainAsync(new ConnectionLimits { Handshake = TimeSpan.FromMilliseconds(300) });
+        await using var client = new ProtocolClient();
+        await client.ConnectRawAsync(_server.BoundPort);
+        // Most of a hello, never finished.
+        await client.SendAsync("YPN"u8.ToArray());
 
-        try
+        Assert.True(await client.ClosedAsync(Patience));
+    }
+
+    /// <summary>A phone out of reach, a cable pulled: nothing says that the line is dead, it only goes quiet.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALineThatHasGoneQuietIsCut(bool answers)
+    {
+        var limits = new ConnectionLimits { Silence = TimeSpan.FromMilliseconds(600) };
+        await ServeAgainAsync(limits);
+        _database.Add("alice");
+        await using var client = new ProtocolClient();
+        await client.ConnectAsync(_server.BoundPort);
+        await client.OpenAsync("beginner_lounge");
+        await client.DataAsync(33, TcpServerTests.Login("alice"));
+        await client.NextAsync(frame => !frame.IsControl && TestClient.Is(frame.Payload, ServerMessageId.RoomSnapshot));
+        var since = Stopwatch.StartNew();
+
+        if (!answers)
         {
-            await using var client = new ProtocolClient();
-            await client.ConnectRawAsync(_server.BoundPort);
-            // Most of a hello, never finished.
-            await client.SendAsync("YPN"u8.ToArray());
-
             Assert.True(await client.ClosedAsync(Patience));
+            Assert.Contains(client.Unread, frame => frame.IsControl && frame.Control == ControlMessage.Alive());
+
+            return;
         }
-        finally
+
+        while (since.Elapsed < limits.Silence * 4)
         {
-            GameConnection.HandshakeTimeout = timeout;
+            await client.NextAsync(frame => frame.IsControl && frame.Control == ControlMessage.Alive());
+            await client.SendAsync(ProtocolClient.Control(ControlMessage.Alive()));
         }
     }
 
@@ -317,44 +348,48 @@ public sealed class ConnectionTests : IAsyncLifetime
     [Fact]
     public async Task AClientThatStopsReadingIsDropped()
     {
-        var timeout = GameConnection.WriteTimeout;
-        GameConnection.WriteTimeout = TimeSpan.FromSeconds(1);
+        var limits = new ConnectionLimits { Write = TimeSpan.FromSeconds(1) };
+        await ServeAgainAsync(limits);
+        _database.Add("alice");
+        await using var client = await ConnectAsync();
+        await client.SendAsync(Open("beginner_lounge"));
+        await client.DataAsync(33, TcpServerTests.Login("alice"));
+
+        // Each preference comes back as an echo: far more than the socket buffers hold (under the flood limit).
+        var value = new string('v', 60_000);
+        var preference = ProtocolClient.Frame(GameProtocol.ChannelOf(33), new YPool.Common.Protocol.Messages.ClientMessage.SetPreference("pool_table_color", value).ToArray());
+        var burst = Enumerable.Repeat(preference, 10).SelectMany(frame => frame).ToArray();
+        using var sending = new CancellationTokenSource(Patience);
 
         try
         {
-            _database.Add("alice");
-            await using var client = await ConnectAsync();
-            await client.SendAsync(Open("beginner_lounge"));
-            await client.DataAsync(33, TcpServerTests.Login("alice"));
-
-            // Each preference comes back as an echo: far more than the socket buffers hold (under the flood limit).
-            var value = new string('v', 60_000);
-            var preference = ProtocolClient.Frame(GameProtocol.ChannelOf(33), new YPool.Common.Protocol.Messages.ClientMessage.SetPreference("pool_table_color", value).ToArray());
-            var burst = Enumerable.Repeat(preference, 10).SelectMany(frame => frame).ToArray();
-            using var sending = new CancellationTokenSource(Patience);
-
-            try
+            for (var i = 0; i < 28; i++)
             {
-                for (var i = 0; i < 28; i++)
+                await client.SendAsync(burst, sending.Token);
+
+                // Windows can take one write whole, however long it is, but not a second one after it. So the answers go out in two at least.
+                while (i == 13 && _database.Writes.Count < 140)
                 {
-                    await client.SendAsync(burst, sending.Token);
+                    await Task.Delay(20, sending.Token);
                 }
             }
-            catch (IOException)
-            {
-                // Dropped while sending.
-            }
-
-            // Not reading for a while: the server's writes stall, and it gives up on the client.
-            await Task.Delay(GameConnection.WriteTimeout * 3);
-
-            Assert.True(await client.ClosedAsync(Patience), "the server kept a client that stopped reading");
-            Assert.True(client.Unread.Count < 250, "the server sent everything");
         }
-        finally
+        catch (IOException)
         {
-            GameConnection.WriteTimeout = timeout;
+            // Dropped while sending.
         }
+
+        // Nothing is read: the server's writes stall, and it gives up on the client, which leaves the room.
+        var start = Stopwatch.GetTimestamp();
+
+        while (!_database.Writes.Contains("occupancy beginner_lounge 0") && Stopwatch.GetElapsedTime(start) < Patience)
+        {
+            await Task.Delay(50);
+        }
+
+        Assert.Contains("occupancy beginner_lounge 0", _database.Writes);
+        Assert.True(await client.ClosedAsync(Patience), "the server kept a client that stopped reading");
+        Assert.True(client.Unread.Count < 250, "the server sent everything");
     }
 
     private static async Task<int> ReadToEndAsync(Stream stream)

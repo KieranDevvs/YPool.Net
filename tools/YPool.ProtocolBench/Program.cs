@@ -8,9 +8,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using YPool.Client.Core;
 using YPool.Client.Core.Room;
+using YPool.Common.Pool.Kernel;
 using YPool.ProtocolBench;
 using YPool.Server;
 using YPool.Server.Rooms;
+using RoomState = YPool.Client.Core.Room.RoomState;
 
 // The game protocol end to end: the real server on a loopback port, the real client library, one room full of
 // tables. Reports, for each phase, the time the server's game loop was busy (the one thread all game state runs on,
@@ -43,7 +45,7 @@ var roomChats = args.Length > 3 ? int.Parse(args[3], CultureInfo.InvariantCultur
 var perTable = 2 + watchers;
 var clientCount = tables * perTable;
 
-var server = new GameServerService(new BenchPersistence(), Options.Create(new ServerOptions { Port = 0, BindAddress = "127.0.0.1" }), TimeProvider.System,
+var server = new GameServerService(new BenchPersistence(), Options.Create(new ServerOptions { Port = 0, BindAddress = "127.0.0.1", MaxConnections = 0 }), TimeProvider.System,
     NullLoggerFactory.Instance);
 await server.StartAsync(CancellationToken.None);
 server.Loop!.MeasureBusyTime = true;
@@ -91,7 +93,7 @@ var warmup = Start("warm-up");
 for (var i = 0; i < 8; i++)
 {
     clients.Add(await GameClient.ConnectAsync(transports, "127.0.0.1", server.BoundPort, "bench", GameCredentials.For($"warm{i}", "t"),
-        new ClientOptions { AimUpdateSeconds = 0, NextRandom = _ => 0 }));
+        new ClientOptions { AimUpdateSeconds = 0 }));
 }
 
 PumpUntil("warm-up", () => clients.All(client => client.Room.State == RoomState.InRoom));
@@ -113,7 +115,7 @@ warmup.Stop();
 // 1. Everyone enters the room: each newcomer is told about everyone already there, and everyone about them.
 var join = Start("enter room");
 var connecting = Enumerable.Range(0, clientCount).Select(number => GameClient.ConnectAsync(transports, "127.0.0.1", server.BoundPort, "bench",
-    GameCredentials.For($"p{number:D4}", "t"), new ClientOptions { AimUpdateSeconds = 0, NextRandom = _ => 0 })).ToList();
+    GameCredentials.For($"p{number:D4}", "t"), new ClientOptions { AimUpdateSeconds = 0 })).ToList();
 
 foreach (var task in connecting)
 {
@@ -153,12 +155,11 @@ PoolTableClient At(int table, int seat) => clients[table * perTable + seat].Room
 
 PumpUntil("sitting", () => Enumerable.Range(0, tables).All(table =>
     Enumerable.Range(0, perTable).All(member => clients[table * perTable + member].Room.Tables[hostTables[table]!.Number]?.Client is { } client
-        && client.Seats.All(seat => seat is not null) && (member > 1 || client.CanStart))));
+        && client.Seats.All(seat => seat is not null) && (member > 1 || client.IsReadyToStart))));
 
 for (var table = 0; table < tables; table++)
 {
     At(table, 0).StartGame();
-    At(table, 1).StartGame();
 }
 
 PumpUntil("starting", () => Enumerable.Range(0, tables).All(table => Enumerable.Range(0, perTable).All(member => At(table, member).IsRunning)));
@@ -200,8 +201,8 @@ for (var round = 1; round <= aims; round++)
 {
     foreach (var shooter in shooters)
     {
-        shooter.SetCue(new YPool.Client.Core.Room.CueState { TipX = round << 16, TipY = 200 << 16, OffsetX = -(30 << 16), OffsetY = 5 << 16, Power = round % 120 });
-        shooter.SetEnglish(new YPool.Client.Core.Room.EnglishState { X = (round % 7) << 14, Y = -(round % 5) << 14 });
+        // The cue and the spin mark, as the shooter's hand moves them.
+        shooter.SetCue(shooter.Cue with { Cue = new Vec(-(150 << 16), round), Pull = round % 120 << 16, Mark = new Vec(round % 7, -(round % 5)) });
     }
 
     if (round % 10 == 0)
@@ -223,7 +224,7 @@ for (var round = 1; round <= aims; round++)
 var expectedTableChats = aims / 10 * tables * perTable;
 var expectedRoomChats = Math.Min(roomChats, aims) * clientCount;
 PumpUntil("playing", () => tableChats == expectedTableChats && roomChatsSeen == expectedRoomChats
-    && Enumerable.Range(0, tables).All(table => Enumerable.Range(0, perTable).All(member => At(table, member) == shooters[table] || At(table, member).RemoteCue.TipX == aims << 16)));
+    && Enumerable.Range(0, tables).All(table => Enumerable.Range(0, perTable).All(member => At(table, member) == shooters[table] || At(table, member).Cue.Cue.Y == aims)));
 measurements.Add(play.Stop());
 
 foreach (var client in clients)

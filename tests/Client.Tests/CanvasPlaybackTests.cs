@@ -17,7 +17,7 @@ public class CanvasPlaybackTests
     private static (Headless Headless, PoolTestTable Table) Table(float scale)
     {
         var headless = new Headless(Toolkit.CanvasSurface.DefaultSettings with { Scale = scale });
-        var table = new PoolTestTable(PoolTestTable.Props());
+        var table = new PoolTestTable(PoolTestTable.EightBall);
         headless.Container.Add(table.Area, 1, 1, 0, 0);
         headless.Container.Attach();
         var (width, height) = headless.Container.GetPreferredSize();
@@ -54,7 +54,7 @@ public class CanvasPlaybackTests
             using var screen = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
             var aimerX = paintedTable.Area.PoolAimer.GetWorldLeft(painted.Container);
             var aimerY = paintedTable.Area.PoolAimer.GetWorldTop(painted.Container);
-            var ball = paintedTable.Pool.GetBall(0);
+            var ball = paintedTable.Pool.Balls[0];
             var start = Math.Atan2(paintedTable.Area.CueSprite.Cue.Y, paintedTable.Area.CueSprite.Cue.X) - Math.PI / 2;
 
             (int, int) Round(double angle) => (aimerX + (int)(ball.FloatX + Math.Cos(angle) * 90), aimerY + (int)(ball.FloatY + Math.Sin(angle) * 90));
@@ -116,7 +116,7 @@ public class CanvasPlaybackTests
             using var screen = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
             var aimerX = paintedTable.Area.PoolAimer.GetWorldLeft(painted.Container);
             var aimerY = paintedTable.Area.PoolAimer.GetWorldTop(painted.Container);
-            var ball = paintedTable.Pool.GetBall(0);
+            var ball = paintedTable.Pool.Balls[0];
 
             foreach (var headless in new[] { painted, recorded })
             {

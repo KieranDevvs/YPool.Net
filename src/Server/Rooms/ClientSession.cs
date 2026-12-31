@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using YPool.Common.Protocol.Messages;
+using YPool.Data;
 
 namespace YPool.Server.Rooms;
 
 /// <summary>
-/// One client in one room — login details, the tables they're at,
-/// friends/ignore lists, flood records, and the link messages are sent on. Game-loop only.
+/// One client in one room — login details, friends/ignore lists, flood records, and the link messages are sent on. Game-loop only.
 /// </summary>
 public sealed class ClientSession
 {
@@ -20,7 +20,7 @@ public sealed class ClientSession
         Room = room;
         Link = link;
         Ip = link.RemoteAddress;
-        LastRequestTime = lobby.NowMilliseconds;
+        LastRequestTime = lobby.ElapsedMilliseconds;
     }
 
     public IClientLink Link { get; }
@@ -44,17 +44,30 @@ public sealed class ClientSession
 
     public string? Cookie { get; internal set; }
 
+    /// <summary>The sign-in the player came in with, for as long as they are in the room.</summary>
+    internal string? SessionToken { get; set; }
+
+    /// <summary>The number of the player's login to this room: a later one has a higher number.</summary>
+    internal long LoginNumber { get; set; }
+
+    /// <summary>The player whose profile is on its way from the database for this login, or null.</summary>
+    internal string? Awaited { get; set; }
+
+    /// <summary>That profile has changed since: it has to be fetched again.</summary>
+    internal bool IsAwaitedOld { get; set; }
+
+    /// <summary>The number the player's client has drawn for itself, or 0.</summary>
+    internal long Screen { get; set; }
+
     public string? Agent { get; internal set; }
 
     public string? InternationalCode { get; internal set; }
 
     public long LastRequestTime { get; set; }
 
-    public List<Table> Tables { get; } = [];
-
     public List<string> Friends { get; } = [];
 
-    public List<string> IgnoredNames { get; } = [];
+    public HashSet<string> IgnoredNames { get; } = [];
 
     public bool InstantMessagesFromFriendsOnly { get; set; }
 
@@ -76,30 +89,27 @@ public sealed class ClientSession
     /// <summary>The rating shown to others: provisional until 20 games.</summary>
     public int Rating => Profile is { Total: >= 20 } profile ? profile.Rating : Ratings.Provisional;
 
-    /// <summary>The real rating, even while provisional (used to compute new ratings).</summary>
-    public int RealRating => Profile?.Rating ?? Ratings.Provisional;
+    public BanSnapshot? Ban => Profile?.GetBan();
 
-    public BanEntry? Ban => Profile?.GetBan();
+    /// <summary>The most names a player can ignore: past that, only their own screen does it for them.</summary>
+    public const int MostIgnored = 1000;
 
-    // Flood records (the original's limits: chat 60 in 3 s, bursts 150 in 2 s, id properties 300 in 3 s).
-    public FloodRecord ChatFlood { get; } = FloodRecord.Chat();
-    public FloodRecord PrivateChatFlood { get; } = FloodRecord.Chat();
-    public FloodRecord PingFlood { get; } = FloodRecord.Burst();
-    public FloodRecord PongFlood { get; } = FloodRecord.Burst();
-    public FloodRecord JoinTableFlood { get; } = FloodRecord.Chat();
-    public FloodRecord SitFlood { get; } = FloodRecord.Burst();
-    public FloodRecord ChangeTablePrivacyFlood { get; } = FloodRecord.Burst();
-    public FloodRecord DeclineInviteFlood { get; } = FloodRecord.Burst();
-    public FloodRecord InviteFlood { get; } = FloodRecord.Burst();
-    public FloodRecord SetAvatarFlood { get; } = FloodRecord.Burst();
-    public FloodRecord ChangeIdPropertyFlood { get; } = FloodRecord.IdProperty();
-    public FloodRecord CancelRequestFlood { get; } = FloodRecord.Burst();
-    public FloodRecord CancelResponseFlood { get; } = FloodRecord.Burst();
-    public FloodRecord TableChatFlood { get; } = FloodRecord.Chat();
-    public FloodRecord FocusFlood { get; } = FloodRecord.Burst();
-    public FloodRecord StartFlood { get; } = FloodRecord.Burst();
+    /// <summary>What the player may still ask for, whichever of their sessions asks. Only once they have signed in.</summary>
+    internal RequestLimits Limits => Profile!.Limits;
 
     public bool IsIgnored(string name) => IgnoredNames.Contains(name);
+
+    /// <summary>
+    /// Ignores a player, if there is room for them. The client sends its whole list each time it comes in, so this is no flood however
+    /// long the list is.
+    /// </summary>
+    internal void Ignore(string name)
+    {
+        if (IgnoredNames.Count < MostIgnored && AccountService.IsValidName(name))
+        {
+            IgnoredNames.Add(name);
+        }
+    }
 
     public bool IsFriend(string name) => Friends.Contains(name);
 
@@ -168,7 +178,7 @@ public sealed class ClientSession
         {
             // The original caught every error from a command and closed the connection.
             _lobby.LogCommandError(this, exception);
-            Close();
+            ShowOut(RoomExit.CutOff);
         }
     }
 
@@ -189,7 +199,7 @@ public sealed class ClientSession
         }
 
         _lobby.LogCommandError(this, error);
-        Close();
+        ShowOut(RoomExit.CutOff);
     }
 
     /// <summary>Called when a pending login completes: replays input that arrived meanwhile.</summary>
@@ -208,6 +218,19 @@ public sealed class ClientSession
                 Reject(input.Error!);
             }
         }
+    }
+
+    /// <summary>Tells the player why they are out of the room, or aren't let in, and closes.</summary>
+    /// <param name="why">Why.</param>
+    /// <param name="text">What there is to say about it.</param>
+    internal void ShowOut(RoomExit why, string text = "")
+    {
+        using (var message = ServerMessage.Create(ServerMessageId.ShownOut).Byte((byte)why).Text(text))
+        {
+            Send(message);
+        }
+
+        Close();
     }
 
     /// <summary>
@@ -229,58 +252,35 @@ public sealed class ClientSession
 
         if (Profile is not null)
         {
+            // However long they were here, they can come back without the password.
+            _lobby.KeepSignedIn(this);
             _lobby.ReleaseProfile(this, Profile);
             Profile = null;
         }
 
-        Tables.Clear();
         Friends.Clear();
         IgnoredNames.Clear();
         _pendingInput.Clear();
         State = 0;
     }
 
-    public void NotifyBan(DateTime date, int minutes, string reason, string admin) => Profile?.NotifyBan(date, minutes, reason, admin);
-
-    public void NotifyMute(DateTime date, int minutes, string reason, string admin) => Profile?.NotifyMute(date, minutes, reason, admin);
-
     // ---- YahooProfileIdListener ----
 
-    internal void OnBanned(int minutes, string reason)
+    internal void OnBanned(BanSnapshot ban)
     {
-        Room?.Alert(this, $"You are banned from the room {DescribeDuration(minutes)} ({reason})");
-        Close();
+        if (Room is not null)
+        {
+            ShowOut(RoomExit.Banned, $"You are banned from the room {DescribeDuration(ban)} ({ban.Reason})");
+        }
     }
 
-    internal void OnMuted(int minutes, string reason) =>
-        Room?.BlueMessage(this, $"Your chat are blocked {DescribeDuration(minutes)} ({reason})");
+    internal void OnMuted(BanSnapshot mute) =>
+        Room?.BlueMessage(this, $"Your chat are blocked {DescribeDuration(mute)} ({mute.Reason})");
 
     internal void OnAvatarChanged(byte avatar)
     {
-        var room = Room;
-
-        if (room is null)
-        {
-            return;
-        }
-
-        var name = Name!;
-
-        using (var message = Room.AvatarMessage(avatar, name))
-        {
-            room.Broadcast(message);
-        }
-
-
-        foreach (var table in Tables.ToArray())
-        {
-            var seat = table.SeatOf(this);
-
-            if (seat >= 0)
-            {
-                table.DoChangeAvatar(seat, avatar);
-            }
-        }
+        using var message = Room.AvatarMessage(avatar, Name!);
+        Room?.Broadcast(message);
     }
 
     internal void OnFlagsChanged(long flags) => Room?.ChangeFlags(this, flags);
@@ -301,8 +301,8 @@ public sealed class ClientSession
     }
 
     // As in the original: "forever" or " for n minute(s)", giving a double space before "for".
-    private static string DescribeDuration(int minutes) =>
-        minutes == -1 ? "forever" : $" for {minutes} minute{(minutes == 1 ? "" : "s")}";
+    private static string DescribeDuration(BanSnapshot ban) =>
+        ban.IsForGood ? "forever" : $" for {ban.Minutes} minute{(ban.Minutes == 1 ? "" : "s")}";
 
     public override string ToString() => Name ?? "(not logged in)";
 }

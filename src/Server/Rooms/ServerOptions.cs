@@ -31,6 +31,26 @@ public sealed class ServerOptions
     /// </summary>
     public string RequiredClientHash { get; set; } = "";
 
+    /// <summary>How many game connections may be open at once. 0: no limit. The web port takes <see cref="WebConnections"/> times as many.</summary>
+    public int MaxConnections { get; set; } = 1000;
+
+    /// <summary>
+    /// How many of them from one address, and how many new ones from it within a minute. 0: no limit. Everybody behind one router, such as
+    /// a school, has the same address, and so has everybody who comes through a proxy.
+    /// </summary>
+    public int MaxConnectionsPerAddress { get; set; } = 200;
+
+    /// <summary>
+    /// How many wrong passwords may come from one address in an hour, for whatever accounts. 0: no limit. (Ten for one account, then one every
+    /// three minutes, is the limit whatever this says.)
+    /// </summary>
+    public int MaxWrongPasswordsPerAddress { get; set; } = 100;
+
+    /// <summary>How many new accounts one address may make in an hour. 0: no limit.</summary>
+    public int MaxNewAccountsPerAddress { get; set; } = 30;
+
+    /// <summary>A browser opens several connections to the web port to load the game, and keeps them for a while.</summary>
+    internal const int WebConnections = 5;
 
     /// <summary>When no certificate of its own is set, the game port uses the web side's default certificate.</summary>
     internal static void UseWebCertificate(ServerOptions options, IConfiguration configuration)
@@ -57,6 +77,9 @@ public sealed class ServerOptions
         options.CertificateKeyPath = SettingsBinding.Text(section, nameof(CertificateKeyPath), options.CertificateKeyPath);
         options.CertificatePassword = SettingsBinding.Text(section, nameof(CertificatePassword), options.CertificatePassword);
         options.RequiredClientHash = SettingsBinding.Text(section, nameof(RequiredClientHash), options.RequiredClientHash);
-
+        options.MaxConnections = SettingsBinding.Integer(section, nameof(MaxConnections), options.MaxConnections);
+        options.MaxConnectionsPerAddress = SettingsBinding.Integer(section, nameof(MaxConnectionsPerAddress), options.MaxConnectionsPerAddress);
+        options.MaxWrongPasswordsPerAddress = SettingsBinding.Integer(section, nameof(MaxWrongPasswordsPerAddress), options.MaxWrongPasswordsPerAddress);
+        options.MaxNewAccountsPerAddress = SettingsBinding.Integer(section, nameof(MaxNewAccountsPerAddress), options.MaxNewAccountsPerAddress);
     }
 }

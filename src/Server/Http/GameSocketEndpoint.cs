@@ -36,6 +36,13 @@ public static class GameSocketEndpoint
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
 
+        using var place = game.Enter(http.Connection.RemoteIpAddress);
+
+        if (place is null)
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
         using var socket = await http.WebSockets.AcceptWebSocketAsync();
         await using var stream = WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: false);
         var remote = http.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";

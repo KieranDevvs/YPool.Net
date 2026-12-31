@@ -64,267 +64,489 @@
 270 bob FlagsChanged 0
 360 alice TableAdded T1
 360 alice JoinedTable T1
-360 alice T1 SeatsChanged
 360 alice TableChanged T1
 360 alice PlayerJoinedTable @alice T1
+   ~ 16 frequent events, hash 4562b6e6
+360 alice T1 StateLoaded
 360 alice T1 Log "You are now the host of this table." true
 360 alice T1 HostChanged "alice"
-360 alice T1 StateLoaded
-360 alice T1 StatusUpdated false
+360 alice T1 StatusUpdated
 360 alice T1 StateUpdated
+360 alice TableChanged T1
+360 alice T1 CueChanged
 360 bob TableAdded T1
 360 bob TableChanged T1
 360 bob PlayerJoinedTable @alice T1
+360 bob TableChanged T1
 ## alice sits
 450 alice TableChanged T1
 450 alice SeatChanged T1 0 "alice"
-450 alice T1 StatusUpdated false
 450 alice T1 SeatsChanged
 450 alice T1 Sat 0 1 @alice
+450 alice T1 StatusUpdated
+450 alice TableChanged T1
 450 bob TableChanged T1
 450 bob SeatChanged T1 0 "alice"
+450 bob TableChanged T1
 ## bob joins and sits
 750 alice T1 Log "bob joined the table." true
 750 alice TableChanged T1
 750 alice PlayerJoinedTable @bob T1
 750 alice TableChanged T1
+750 alice TableChanged T1
 750 alice SeatChanged T1 1 "bob"
-750 alice T1 StatusUpdated true
 750 alice T1 SeatsChanged
 750 alice T1 Sat 1 1 @bob
+750 alice T1 StatusUpdated
+750 alice TableChanged T1
 750 bob JoinedTable T1
-750 bob T1 SeatsChanged
 750 bob TableChanged T1
 750 bob PlayerJoinedTable @bob T1
-750 bob T1 StatusUpdated false
+   ~ 16 frequent events, hash 296f28a6
+750 bob T1 StateLoaded
 750 bob T1 SeatsChanged
 750 bob T1 Sat 0 1 @alice
+750 bob T1 StatusUpdated
 750 bob T1 HostChanged "alice"
-750 bob T1 StateLoaded
-750 bob T1 StatusUpdated false
+750 bob T1 StatusUpdated
 750 bob T1 StateUpdated
 750 bob TableChanged T1
+750 bob T1 CueChanged
+750 bob TableChanged T1
 750 bob SeatChanged T1 1 "bob"
-750 bob T1 StatusUpdated true
 750 bob T1 SeatsChanged
 750 bob T1 Sat 1 1 @bob
+750 bob T1 StatusUpdated
+750 bob TableChanged T1
 ## both start
 1050 alice T1 SitBeginChanged
+1050 alice TableChanged T1
 1050 alice T1 SitBeginChanged
-1050 alice T1 Started
-   ~ 64 frequent events, hash 0137ac27
-1050 alice T1 GameStarted
-1050 alice T1 TurnChanged 1 true
-1050 alice T1 ClockStarted 180000
-1050 alice T1 StatusUpdated false
-1050 alice T1 Begun
-1050 alice T1 SitBeginChanged
+1050 alice TableChanged T1
 1050 bob T1 SitBeginChanged
+1050 bob TableChanged T1
 1050 bob T1 SitBeginChanged
-1050 bob T1 Started
-   ~ 64 frequent events, hash 2f43c8df
-1050 bob T1 GameStarted
-1050 bob T1 TurnChanged 1 true
-1050 bob T1 ClockStarted 180000
-1050 bob T1 StatusUpdated false
-1050 bob T1 Begun
-1050 bob T1 SitBeginChanged
-   ~ 30 frequent events, hash 4ab478d2
-## bob aims
-   ~ 76 frequent events, hash 6259927d
-1845 alice T1 CueChanged 1
-1845 alice T1 EnglishChanged 1
-1845 bob T1 CueChanged 1
-1845 bob T1 EnglishChanged 1
-   ~ 84 frequent events, hash f7375d47
-## bob shoots
-2460 bob T1 ShotStarted 1
-   ~ 26 frequent events, hash 64714b38
-2550 alice T1 ShotStarted 1
-   ~ 1450 frequent events, hash 1e1530db
-4680 bob T1 BallsStopped result(collided True, side False, first 1, pocketed [], area [0,24445012,9750307,-1,1,25849046,9678198,-1,2,27136046,10575098,-1,3,27136308,8954736,-1,4,28354736,8189216,-1,5,28353569,11342398,-1,6,28246016,9764864,-1,7,29491200,8978432,-1,8,29491200,10551296,-1,9,29596172,7476308,-1,10,29632873,12072480,-1,11,30736384,8257536,-1,12,30736384,11272192,-1,13,30736384,6750208,-1,14,31265114,13117275,-1,15,30736384,9764864,-1])
-   ~ 85 frequent events, hash 662b8d9b
-4755 alice T1 TurnChanged 0 false
-4755 alice T1 ClockStarted 30000
-   ~ 64 frequent events, hash cc82aa3d
-4755 bob T1 TurnChanged 0 false
-4755 bob T1 ClockStarted 30000
-   ~ 30 frequent events, hash 6cb51c36
+1050 bob TableChanged T1
+1140 alice TableChanged T1
+   ~ 16 frequent events, hash 2c43fcf4
+1140 alice T1 Started
+1140 alice T1 GameStarted
+1140 alice T1 TurnChanged 0 true
+1140 alice T1 ClockStarted 179000
+1140 alice T1 StatusUpdated
+1140 alice TableChanged T1
+1140 bob TableChanged T1
+   ~ 16 frequent events, hash 8e37a7b0
+1140 bob T1 Started
+1140 bob T1 GameStarted
+1140 bob T1 TurnChanged 0 true
+1140 bob T1 ClockStarted 179000
+1140 bob T1 StatusUpdated
+1140 bob TableChanged T1
+   ~ 18 frequent events, hash 3e605e2c
 ## alice aims
-   ~ 116 frequent events, hash 2dc01801
-5850 alice T1 CueChanged 0
-5850 alice T1 EnglishChanged 0
-5850 bob T1 CueChanged 0
-5850 bob T1 EnglishChanged 0
-   ~ 44 frequent events, hash 28593335
+   ~ 24 frequent events, hash 183d8399
+1455 bob T1 CueChanged
+   ~ 136 frequent events, hash d9c14a73
 ## alice shoots
-6165 alice T1 ShotStarted 0
-   ~ 205 frequent events, hash eff0b5f7
-6255 bob T1 ShotStarted 0
-   ~ 3195 frequent events, hash a8385c2c
-8220 alice T1 BallsStopped result(collided True, side True, first 1, pocketed [], area [0,24284178,6120734,-1,1,24355902,12001543,-1,2,27127995,10831430,-1,3,27228236,8859875,-1,4,28411685,8046505,-1,5,28483230,11442431,-1,6,28246016,9764864,-1,7,29491200,8978432,-1,8,29491200,10551296,-1,9,29660684,7509773,-1,10,29772553,13162005,-1,11,30755181,8270702,-1,12,31292071,10992475,-1,13,26482066,4668719,-1,14,31812058,14553801,-1,15,30715217,9655300,-1])
-   ~ 97 frequent events, hash 39e3e99c
-8295 alice T1 TurnChanged 1 false
-8295 alice T1 ClockStarted 30000
-   ~ 64 frequent events, hash aa74833b
-8295 bob T1 TurnChanged 1 false
-8295 bob T1 ClockStarted 30000
-   ~ 30 frequent events, hash 7f52300a
+2460 alice T1 ShotStarted 0
+   ~ 21 frequent events, hash 53a81171
+2550 alice TableChanged T1
+2550 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash b619e610
+2550 bob TableChanged T1
+   ~ 2164 frequent events, hash f4256dfd
+4800 alice T1 BallsStopped
+   ~ 26 frequent events, hash 2ebb113a
+4875 alice T1 TurnChanged 1 false
+4875 alice T1 ClockStarted 29000
+4875 alice TableChanged T1
+4875 bob TableChanged T1
+   ~ 3 frequent events, hash 1735569f
+4875 bob T1 BallsStopped
+   ~ 16 frequent events, hash a729b936
+4875 bob T1 TurnChanged 1 false
+4875 bob T1 ClockStarted 29000
+   ~ 29 frequent events, hash ebacc971
 ## bob aims
-   ~ 116 frequent events, hash df692a69
-9390 alice T1 CueChanged 1
-9390 alice T1 EnglishChanged 1
-9390 bob T1 CueChanged 1
-9390 bob T1 EnglishChanged 1
-   ~ 44 frequent events, hash 73064a19
+   ~ 116 frequent events, hash 32e5d8e1
+5970 alice T1 CueChanged
+   ~ 44 frequent events, hash 6e3c544d
 ## bob shoots
-9705 bob T1 ShotStarted 1
-   ~ 190 frequent events, hash 862221ec
-9795 alice T1 ShotStarted 1
-   ~ 7742 frequent events, hash f0af6a4f
-12960 bob T1 BallsStopped result(collided True, side True, first 3, pocketed [9], area [0,31900952,6261251,-1,1,24355902,12001543,-1,2,25762648,16215321,-1,3,4299867,14663484,-1,4,23718753,9021531,-1,5,28669029,12336796,-1,6,26922243,11537241,-1,7,28926727,10215104,-1,8,31020409,13016164,-1,9,30801920,20774912,2,10,28104693,15617787,-1,11,31188659,8867808,-1,12,32612692,13495128,-1,13,26482066,4668719,-1,14,31509280,15549481,-1,15,31889915,11133036,-1])
-   ~ 85 frequent events, hash 94fc62ee
-13035 alice T1 GroupsAssigned Solids
-13035 alice T1 TurnChanged 1 false
-13035 alice T1 ClockStarted 30000
-   ~ 64 frequent events, hash a4e424c5
-13035 bob T1 GroupsAssigned Solids
-13035 bob T1 TurnChanged 1 false
-13035 bob T1 ClockStarted 30000
-   ~ 30 frequent events, hash c8a0db52
-## bob aims
-   ~ 116 frequent events, hash b9b0a80b
-14130 alice T1 CueChanged 1
-14130 alice T1 EnglishChanged 1
-14130 bob T1 CueChanged 1
-14130 bob T1 EnglishChanged 1
-   ~ 44 frequent events, hash 312be24f
-## bob shoots
-14445 bob T1 ShotStarted 1
-   ~ 35 frequent events, hash 6d4d0e53
-14535 alice T1 ShotStarted 1
-   ~ 2931 frequent events, hash 01fcba20
-16890 bob T1 BallsStopped result(collided True, side True, first 11, pocketed [], area [0,31534172,7603460,-1,1,24355902,12001543,-1,2,25762648,16215321,-1,3,4299867,14663484,-1,4,23718753,9021531,-1,5,18513147,14694856,-1,6,26129798,10318799,-1,7,28926727,10215104,-1,8,29741328,15293409,-1,9,30801920,20774912,2,10,27947359,16525677,-1,11,27742986,14234788,-1,12,32440888,13654326,-1,13,26482066,4668719,-1,14,31509280,15549481,-1,15,31689833,12466135,-1])
-   ~ 85 frequent events, hash f89bb899
-16965 alice T1 TurnChanged 0 true
-16965 alice T1 ClockStarted 180000
-   ~ 64 frequent events, hash 50c31bbd
-16965 bob T1 TurnChanged 0 true
-16965 bob T1 ClockStarted 180000
-   ~ 30 frequent events, hash 273fbc4c
+6285 bob T1 ShotStarted 1
+   ~ 33 frequent events, hash 6690b1ce
+6375 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash acbc4fe0
+6375 alice TableChanged T1
+6375 bob TableChanged T1
+   ~ 2017 frequent events, hash 8b391845
+8400 bob T1 BallsStopped
+   ~ 11 frequent events, hash 64631277
+8475 alice TableChanged T1
+   ~ 16 frequent events, hash 882d5724
+8475 bob T1 TurnChanged 0 false
+8475 bob T1 ClockStarted 29000
+8475 bob TableChanged T1
+   ~ 2 frequent events, hash 4c9b4ab4
+8475 alice T1 BallsStopped
+   ~ 16 frequent events, hash c3474142
+8475 alice T1 TurnChanged 0 false
+8475 alice T1 ClockStarted 29000
+   ~ 30 frequent events, hash 22fa7e02
 ## alice aims
-   ~ 116 frequent events, hash 4b2c5289
-18060 alice T1 CueChanged 0
-18060 alice T1 EnglishChanged 0
-18060 bob T1 CueChanged 0
-18060 bob T1 EnglishChanged 0
-   ~ 44 frequent events, hash 3fbafcf5
+   ~ 116 frequent events, hash e7fe44e5
+9570 bob T1 CueChanged
+   ~ 44 frequent events, hash a35ef2c1
 ## alice shoots
-18375 alice T1 ShotStarted 0
-   ~ 42 frequent events, hash 0a73f7e4
-18465 bob T1 ShotStarted 0
-   ~ 4076 frequent events, hash a1d2b482
-20430 alice T1 BallsStopped result(collided True, side True, first 15, pocketed [12], area [0,30441099,8183357,-1,1,23404122,10991850,-1,2,24989727,16476886,-1,3,4299867,14663484,-1,4,23718753,9021531,-1,5,18513147,14694856,-1,6,25427168,9809421,-1,7,28926727,10215104,-1,8,28030678,15371850,-1,9,30801920,20774912,2,10,25439381,14503193,-1,11,25031466,13165875,-1,12,29491200,20774912,3,13,26482066,4668719,-1,14,29101966,14261664,-1,15,27261113,10991177,-1])
-   ~ 89 frequent events, hash bd5188ba
-20505 alice T1 TurnChanged 1 true
-20505 alice T1 ClockStarted 180000
-   ~ 64 frequent events, hash f9b5656d
-20505 bob T1 TurnChanged 1 true
-20505 bob T1 ClockStarted 180000
-   ~ 30 frequent events, hash a87fa3c4
+9885 alice T1 ShotStarted 0
+   ~ 31 frequent events, hash c384f4bd
+9975 alice TableChanged T1
+9975 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash 3cc175e2
+9975 bob TableChanged T1
+   ~ 2166 frequent events, hash db289172
+14025 alice T1 BallsStopped
+   ~ 26 frequent events, hash fd49d877
+14100 alice T1 TurnChanged 1 false
+14100 alice T1 ClockStarted 29000
+14100 alice TableChanged T1
+14100 bob TableChanged T1
+   ~ 3 frequent events, hash cae759ec
+14100 bob T1 BallsStopped
+   ~ 16 frequent events, hash fcdca00b
+14100 bob T1 TurnChanged 1 false
+14100 bob T1 ClockStarted 29000
+   ~ 29 frequent events, hash fa9c3ac5
 ## bob aims
-   ~ 116 frequent events, hash eccd0d09
-21600 alice T1 CueChanged 1
-21600 alice T1 EnglishChanged 1
-21600 bob T1 CueChanged 1
-21600 bob T1 EnglishChanged 1
-   ~ 44 frequent events, hash 94547c41
+   ~ 116 frequent events, hash d1c87d13
+15195 alice T1 CueChanged
+   ~ 44 frequent events, hash a92f045d
 ## bob shoots
-21915 bob T1 ShotStarted 1
-   ~ 26 frequent events, hash f5f186ac
-22005 alice T1 ShotStarted 1
-   ~ 2076 frequent events, hash 5616b774
-24885 bob T1 BallsStopped result(collided True, side True, first 6, pocketed [5], area [0,25696900,7676390,-1,1,17413484,12718479,-1,2,24989727,16476886,-1,3,4299867,14663484,-1,4,23718753,9021531,-1,5,28180480,20774912,4,6,24536723,10332154,-1,7,28926727,10215104,-1,8,28030678,15371850,-1,9,30801920,20774912,2,10,25439381,14503193,-1,11,25031466,13165875,-1,12,29491200,20774912,3,13,26482066,4668719,-1,14,29101966,14261664,-1,15,27261113,10991177,-1])
-   ~ 85 frequent events, hash afc90bce
-24960 alice T1 TurnChanged 0 true
-24960 alice T1 ClockStarted 180000
-   ~ 64 frequent events, hash 6ae24381
-24960 bob T1 TurnChanged 0 true
-24960 bob T1 ClockStarted 180000
-   ~ 30 frequent events, hash cd78ef1c
+15510 bob T1 ShotStarted 1
+   ~ 21 frequent events, hash f85853a0
+15600 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash 02f12859
+15600 alice TableChanged T1
+15600 bob TableChanged T1
+   ~ 966 frequent events, hash 629c1abb
+18075 bob T1 BallsStopped
+   ~ 8 frequent events, hash b00cce85
+18150 alice TableChanged T1
+   ~ 16 frequent events, hash 4f74204b
+18150 bob T1 TurnChanged 0 false
+18150 bob T1 ClockStarted 29000
+18150 bob TableChanged T1
+   ~ 2 frequent events, hash 54876c03
+18150 alice T1 BallsStopped
+   ~ 16 frequent events, hash fa508347
+18150 alice T1 TurnChanged 0 false
+18150 alice T1 ClockStarted 29000
+   ~ 30 frequent events, hash 5aac17aa
 ## alice aims
-   ~ 116 frequent events, hash a773fb65
-26055 alice T1 CueChanged 0
-26055 alice T1 EnglishChanged 0
-26055 bob T1 CueChanged 0
-26055 bob T1 EnglishChanged 0
-   ~ 44 frequent events, hash 5d83b2e9
+   ~ 116 frequent events, hash 5a165427
+19245 bob T1 CueChanged
+   ~ 44 frequent events, hash 85ad6737
 ## alice shoots
-26370 alice T1 ShotStarted 0
-   ~ 33 frequent events, hash 85a1c302
-26460 bob T1 ShotStarted 0
-   ~ 4359 frequent events, hash 31683911
-28875 alice T1 BallsStopped result(collided True, side True, first 15, pocketed [], area [0,21174364,13009767,-1,1,17413484,12718479,-1,2,19486314,16545859,-1,3,4299867,14663484,-1,4,23430800,8244350,-1,5,28180480,20774912,4,6,22114533,10511357,-1,7,28926727,10215104,-1,8,26923465,16001436,-1,9,30801920,20774912,2,10,25465670,14964912,-1,11,22673673,14117240,-1,12,29491200,20774912,3,13,26482066,4668719,-1,14,29905881,7559777,-1,15,27012134,11899299,-1])
-   ~ 95 frequent events, hash 77f3287b
-28950 alice T1 TurnChanged 1 true
-28950 alice T1 ClockStarted 180000
-   ~ 64 frequent events, hash a5dedcb3
-28950 bob T1 TurnChanged 1 true
-28950 bob T1 ClockStarted 180000
-   ~ 30 frequent events, hash 44f513e0
+19560 alice T1 ShotStarted 0
+   ~ 26 frequent events, hash e71ceac9
+19650 alice TableChanged T1
+19650 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash 2a5a9633
+19650 bob TableChanged T1
+   ~ 1407 frequent events, hash ff036d44
+23310 alice T1 BallsStopped
+   ~ 26 frequent events, hash 03252c7c
+23385 alice T1 TurnChanged 1 false
+23385 alice T1 ClockStarted 29000
+23385 alice TableChanged T1
+23385 bob TableChanged T1
+   ~ 3 frequent events, hash 56a663d2
+23385 bob T1 BallsStopped
+   ~ 16 frequent events, hash 47c2016e
+23385 bob T1 TurnChanged 1 false
+23385 bob T1 ClockStarted 29000
+   ~ 29 frequent events, hash 144b0be4
 ## bob aims
-   ~ 116 frequent events, hash dfb79b41
-30045 alice T1 CueChanged 1
-30045 alice T1 EnglishChanged 1
-30045 bob T1 CueChanged 1
-30045 bob T1 EnglishChanged 1
-   ~ 44 frequent events, hash 2c60f851
+   ~ 116 frequent events, hash 6bacb933
+24480 alice T1 CueChanged
+   ~ 44 frequent events, hash cda444a3
 ## bob shoots
-30360 bob T1 ShotStarted 1
-   ~ 48 frequent events, hash 5a5bf0a5
-30450 alice T1 ShotStarted 1
-   ~ 4188 frequent events, hash f602a9ab
-34110 bob T1 BallsStopped result(collided True, side True, first 6, pocketed [6], area [0,27314863,14536300,-1,1,8840484,11804134,-1,2,19554357,16569250,-1,3,4299867,14663484,-1,4,17600277,16984552,-1,5,28180480,20774912,4,6,26869760,20774912,1,7,27129334,7914923,-1,8,26923465,16001436,-1,9,30801920,20774912,2,10,25465670,14964912,-1,11,22673673,14117240,-1,12,29491200,20774912,3,13,26482066,4668719,-1,14,29905881,7559777,-1,15,29350046,11460427,-1])
-   ~ 21 frequent events, hash f0aa7130
-34185 alice T1 Log "*** alice has old rating 1200 and now have the new rating 1220 (+20)" true
-34185 alice T1 TableMessage "*** alice has old rating 1200 and now have the new rating 1220 (+20)"
-34185 alice T1 Log "*** bob has old rating 1200 and now have the new rating 1180 (-20)" true
-34185 alice T1 TableMessage "*** bob has old rating 1200 and now have the new rating 1180 (-20)"
-   ~ 64 frequent events, hash e0a41879
-34185 alice T1 GameOver bytes[1,2]
-34185 alice T1 Stopped bytes[1,2]
-34185 alice T1 StatusUpdated true
-34185 bob T1 Log "*** alice has old rating 1200 and now have the new rating 1220 (+20)" true
-34185 bob T1 TableMessage "*** alice has old rating 1200 and now have the new rating 1220 (+20)"
-34185 bob T1 Log "*** bob has old rating 1200 and now have the new rating 1180 (-20)" true
-34185 bob T1 TableMessage "*** bob has old rating 1200 and now have the new rating 1180 (-20)"
-   ~ 64 frequent events, hash 671a4c91
-34185 bob T1 GameOver bytes[1,2]
-34185 bob T1 Stopped bytes[1,2]
-34185 bob T1 StatusUpdated true
+24795 bob T1 ShotStarted 1
+   ~ 21 frequent events, hash b3afa768
+24885 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash 6b1df8f0
+24885 alice TableChanged T1
+24885 bob TableChanged T1
+   ~ 940 frequent events, hash 6afb3c65
+27405 bob T1 BallsStopped
+   ~ 8 frequent events, hash fc6c206c
+27480 alice TableChanged T1
+   ~ 16 frequent events, hash 42ce156d
+27480 bob T1 TurnChanged 0 false
+27480 bob T1 ClockStarted 29000
+27480 bob TableChanged T1
+   ~ 2 frequent events, hash 0bb0c3f2
+27480 alice T1 BallsStopped
+   ~ 16 frequent events, hash 8c9d5d73
+27480 alice T1 TurnChanged 0 false
+27480 alice T1 ClockStarted 29000
+   ~ 30 frequent events, hash ae8731ce
+## alice aims
+   ~ 116 frequent events, hash 2e84b833
+28575 bob T1 CueChanged
+   ~ 44 frequent events, hash eee9a887
+## alice shoots
+28890 alice T1 ShotStarted 0
+   ~ 21 frequent events, hash 18221ac2
+28980 alice TableChanged T1
+28980 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash 3f777e8f
+28980 bob TableChanged T1
+   ~ 1152 frequent events, hash f141f7bb
+32265 alice T1 BallsStopped
+   ~ 26 frequent events, hash d43ca5f1
+32340 alice T1 TurnChanged 1 false
+32340 alice T1 ClockStarted 29000
+32340 alice TableChanged T1
+32340 bob TableChanged T1
+   ~ 3 frequent events, hash 83fa1907
+32340 bob T1 BallsStopped
+   ~ 16 frequent events, hash 54f8bfd1
+32340 bob T1 TurnChanged 1 false
+32340 bob T1 ClockStarted 29000
+   ~ 29 frequent events, hash c10df57f
+## bob aims
+   ~ 116 frequent events, hash 90a239e9
+33435 alice T1 CueChanged
+   ~ 44 frequent events, hash 00876b47
+## bob shoots
+33750 bob T1 ShotStarted 1
+   ~ 21 frequent events, hash fb2ac4ad
+33840 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash 6557d2cf
+33840 alice TableChanged T1
+33840 bob TableChanged T1
+   ~ 2288 frequent events, hash 9a7f96c7
+36540 bob T1 BallsStopped
+   ~ 8 frequent events, hash d3bff7ec
+36615 alice TableChanged T1
+   ~ 16 frequent events, hash 3b0660a3
+36615 bob T1 TurnChanged 0 false
+36615 bob T1 ClockStarted 29000
+36615 bob TableChanged T1
+   ~ 2 frequent events, hash a32ad280
+36615 alice T1 BallsStopped
+   ~ 16 frequent events, hash 8e3adc17
+36615 alice T1 TurnChanged 0 false
+36615 alice T1 ClockStarted 29000
+   ~ 30 frequent events, hash ad0bc332
+## alice aims
+   ~ 116 frequent events, hash 8f64d9fd
+37710 bob T1 CueChanged
+   ~ 44 frequent events, hash 27ed1207
+## alice shoots
+38025 alice T1 ShotStarted 0
+   ~ 21 frequent events, hash c22cb0ac
+38115 alice TableChanged T1
+38115 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash 423b5abe
+38115 bob TableChanged T1
+   ~ 1344 frequent events, hash 6aeeac04
+40815 alice T1 BallsStopped
+   ~ 26 frequent events, hash 931134be
+40890 alice T1 TurnChanged 1 false
+40890 alice T1 ClockStarted 29000
+40890 alice TableChanged T1
+40890 bob TableChanged T1
+   ~ 3 frequent events, hash 9148ee0d
+40890 bob T1 BallsStopped
+   ~ 16 frequent events, hash 77be3036
+40890 bob T1 TurnChanged 1 false
+40890 bob T1 ClockStarted 29000
+   ~ 29 frequent events, hash 49c60e80
+## bob aims
+   ~ 116 frequent events, hash a488d5d5
+41985 alice T1 CueChanged
+   ~ 44 frequent events, hash b644ed37
+## bob shoots
+42300 bob T1 ShotStarted 1
+   ~ 26 frequent events, hash d57334ac
+42390 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash c1215b43
+42390 alice TableChanged T1
+42390 bob TableChanged T1
+   ~ 2273 frequent events, hash cd3ed066
+45660 bob T1 BallsStopped
+   ~ 8 frequent events, hash c653d987
+45735 alice TableChanged T1
+   ~ 16 frequent events, hash 0117caed
+45735 bob T1 TurnChanged 0 false
+45735 bob T1 ClockStarted 29000
+45735 bob TableChanged T1
+   ~ 2 frequent events, hash 7c07ac6c
+45735 alice T1 BallsStopped
+   ~ 16 frequent events, hash 2b14cd0b
+45735 alice T1 TurnChanged 0 false
+45735 alice T1 ClockStarted 29000
+   ~ 30 frequent events, hash 7eb22d56
+## alice aims
+   ~ 116 frequent events, hash a3a78c19
+46830 bob T1 CueChanged
+   ~ 44 frequent events, hash e9de2b97
+## alice shoots
+47145 alice T1 ShotStarted 0
+   ~ 27 frequent events, hash 225d8899
+47235 alice TableChanged T1
+47235 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash b5f84097
+47235 bob TableChanged T1
+   ~ 1050 frequent events, hash c0d114e1
+49200 alice T1 BallsStopped
+   ~ 26 frequent events, hash dc5023fa
+49275 alice T1 TurnChanged 1 false
+49275 alice T1 ClockStarted 29000
+49275 alice TableChanged T1
+49275 bob TableChanged T1
+   ~ 3 frequent events, hash bffd948b
+49275 bob T1 BallsStopped
+   ~ 16 frequent events, hash 4f6037af
+49275 bob T1 TurnChanged 1 false
+49275 bob T1 ClockStarted 29000
+   ~ 29 frequent events, hash 2970e324
+## bob aims
+   ~ 116 frequent events, hash 85816047
+50370 alice T1 CueChanged
+   ~ 44 frequent events, hash 2ca45d9f
+## bob shoots
+50685 bob T1 ShotStarted 1
+   ~ 21 frequent events, hash b98da688
+50775 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash 6aea36cb
+50775 alice TableChanged T1
+50775 bob TableChanged T1
+   ~ 1609 frequent events, hash a4ed6b0c
+54765 bob T1 BallsStopped
+   ~ 11 frequent events, hash cf2b0904
+54840 alice TableChanged T1
+   ~ 16 frequent events, hash 6293a14c
+54840 bob T1 TurnChanged 0 false
+54840 bob T1 ClockStarted 29000
+54840 bob TableChanged T1
+   ~ 2 frequent events, hash f28d08ad
+54840 alice T1 BallsStopped
+   ~ 16 frequent events, hash 17f87804
+54840 alice T1 TurnChanged 0 false
+54840 alice T1 ClockStarted 29000
+   ~ 30 frequent events, hash a50dcb38
+## alice aims
+   ~ 116 frequent events, hash b493a52b
+55935 bob T1 CueChanged
+   ~ 44 frequent events, hash 805129e1
+## alice shoots
+56250 alice T1 ShotStarted 0
+   ~ 25 frequent events, hash ec5b7d64
+56340 alice TableChanged T1
+56340 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash 8394a9e2
+56340 bob TableChanged T1
+   ~ 1854 frequent events, hash 12a3100a
+59400 alice T1 BallsStopped
+   ~ 26 frequent events, hash 9583f824
+59475 alice T1 TurnChanged 1 false
+59475 alice T1 ClockStarted 29000
+59475 alice TableChanged T1
+59475 bob TableChanged T1
+   ~ 3 frequent events, hash f57f1345
+59475 bob T1 BallsStopped
+   ~ 16 frequent events, hash 5c777e9a
+59475 bob T1 TurnChanged 1 false
+59475 bob T1 ClockStarted 29000
+   ~ 29 frequent events, hash f006817d
+## bob aims
+   ~ 116 frequent events, hash d74be0ef
+60570 alice T1 CueChanged
+   ~ 44 frequent events, hash f878366b
+## bob shoots
+60885 bob T1 ShotStarted 1
+   ~ 25 frequent events, hash 816ed258
+60975 alice T1 ShotStarted 1
+   ~ 1 frequent events, hash 8f8dd438
+60975 alice TableChanged T1
+60975 bob TableChanged T1
+   ~ 1544 frequent events, hash 3feedc6c
+63765 bob T1 BallsStopped
+   ~ 8 frequent events, hash 1d60bd95
+63840 alice TableChanged T1
+   ~ 16 frequent events, hash 59372be3
+63840 bob T1 TurnChanged 0 false
+63840 bob T1 ClockStarted 29000
+63840 bob TableChanged T1
+   ~ 2 frequent events, hash 6c662d56
+63840 alice T1 BallsStopped
+   ~ 16 frequent events, hash 7fb2cacf
+63840 alice T1 TurnChanged 0 false
+63840 alice T1 ClockStarted 29000
+   ~ 30 frequent events, hash acb33d30
+## alice aims
+   ~ 116 frequent events, hash a84a945f
+64935 bob T1 CueChanged
+   ~ 44 frequent events, hash 48b436a5
+## alice shoots
+65250 alice T1 ShotStarted 0
+   ~ 21 frequent events, hash 3e4c9f20
+65340 alice TableChanged T1
+65340 bob T1 ShotStarted 0
+   ~ 1 frequent events, hash 6d4734a4
+65340 bob TableChanged T1
+   ~ 1866 frequent events, hash 162fc354
+68595 alice T1 BallsStopped
+   ~ 26 frequent events, hash 2e22a360
+68670 alice T1 GameOver 1
+68670 alice T1 Stopped
+68670 alice T1 StatusUpdated
+68670 alice TableChanged T1
+68670 alice GameEnded game(T1, "alice" against "bob", winner "bob", rated true)
+68670 alice T1 Log "*** alice has old rating 1200 and now have the new rating 1180 (-20)" true
+68670 alice T1 TableMessage "*** alice has old rating 1200 and now have the new rating 1180 (-20)"
+68670 alice T1 Log "*** bob has old rating 1200 and now have the new rating 1220 (+20)" true
+68670 alice T1 TableMessage "*** bob has old rating 1200 and now have the new rating 1220 (+20)"
+68670 bob TableChanged T1
+68670 bob GameEnded game(T1, "alice" against "bob", winner "bob", rated true)
+68670 bob T1 Log "*** alice has old rating 1200 and now have the new rating 1180 (-20)" true
+68670 bob T1 TableMessage "*** alice has old rating 1200 and now have the new rating 1180 (-20)"
+68670 bob T1 Log "*** bob has old rating 1200 and now have the new rating 1220 (+20)" true
+68670 bob T1 TableMessage "*** bob has old rating 1200 and now have the new rating 1220 (+20)"
+   ~ 2 frequent events, hash 9290fe4a
+68670 bob T1 BallsStopped
+   ~ 16 frequent events, hash 41a2f630
+68670 bob T1 GameOver 1
+68670 bob T1 Stopped
+68670 bob T1 StatusUpdated
 ## final state
 alice: state InRoom me "alice" flags 0 friendsOnly False
   player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables [1]
   player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables [1]
   friends [] ignored []
   preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
-  table 1 props {"rd"="", "timer"="30", "eightBallGame"=""} seats [@alice, @bob] watchers [@alice, @bob] privacy 0 invited False start -1
-    client seat 0 host "alice" isHost True privacy 0 seats [@alice, @bob] avatars [1, 1] begin [false, false] focused [false, false] games 2
-    cue (17339356,19036476,-5307702,8341048,109) english (0,0) clock True awaiting False
-    pool 0000000110f1e74c5100000001000000010000000100000007000004000000080001ffffffff0000001000000000009a00000094000001a0caaf00ddce6cff000a000000000001000000000000000101890000009500000086e52400b41de6ff000a0000000000100000040000000002019c000000a00000012a603500fcd3a2ff000a0000000000200000080000000003019c0000008a000000419c5b00dfbf3cff000a000000000008000004000000000401af0000007e0000010c8f15010329e8ff000a000000000004000008000000000501af000000ac000001ae0000013d000004000a000000000040000004000000000601af000000950000019a0000013d000001000a000000000002000000000000000701c2000000890000019df5f60078c5abff000a000000000020000004000000000801c2000000a10000019ad1c900f4299cff000a000000000080000004000000000901c200000073000001d60000013d000002000a000000000010000008000000000a01c2000000b700000184934600e458b0ff000a000000000008000008000000000b01d50000007e00000159f90900d76978ff000a000000000004000004000000000c01d5000000ac000001c20000013d000003000a000000000100000008000000000d01d50000006700000194159200473d2fff000a000000000100000004000000000e01d5000000c3000001c853d900735a61ff000a000000000080000008000000000f01d500000095000001bfd89e00aedf4bff000a00000000004000000800
+  table 1 EightBall training False rated True timer 30 forfeits True description "" seats [@alice, @bob] watchers [@alice, @bob] privacy Public invited True
+    client seat 0 host "alice" isHost True seats [@alice, @bob] avatars [1, 1] begin [false, false] focused [false, false] games 1
+    game 1 turn 16 cue CueView { Shot = 16, Ball = 0, Cue = Vec { X = 6258553, Y = -7580716 }, Pull = 0, Mark = Vec { X = 0, Y = 0 } } clock False
+    rules RulesState { Kind = EightBall, Training = False, Phase = Over, Turn = 0, Group0 = None, BallInHand = False, CalledPocket = -1, Fouls0 = 0, Fouls1 = 0, OnTable = 65471, Break = False, FoulBeforeChoice = False, Winner = 1 }
+    balls 0:11616451,3825468,-1 1:27437911,7724402,-1 2:6543468,5747728,-1 3:24922347,4112861,-1 4:18693144,15880278,-1 5:32285400,8969768,-1 6:33751040,17367040,3 7:19127358,13898663,-1 8:21721394,6235502,-1 9:31771994,7694903,-1 10:29695281,6154285,-1 11:26544473,2965920,-1 12:31597539,15235930,-1 13:29706743,11177735,-1 14:32650202,3744522,-1 15:32932053,12417930,-1
 bob: state InRoom me "bob" flags 0 friendsOnly False
   player "alice" caption "alice" rating -32768 avatar 1 flags 0 tables [1]
   player "bob" caption "bob" rating -32768 avatar 1 flags 0 tables [1]
   friends [] ignored []
   preferences ["games_common_automove=1", "games_common_hidestar=0", "games_common_profanity=1", "games_common_smallwindows=0", "games_common_sound=1", "pool_cue_delay=500", "pool_cue_max=8", "pool_cue_ramp=900", "pool_cue_tap=8", "pool_table_color=Classic", "prowler_g=2"]
-  table 1 props {"rd"="", "timer"="30", "eightBallGame"=""} seats [@alice, @bob] watchers [@alice, @bob] privacy 0 invited False start -1
-    client seat 1 host "alice" isHost False privacy 0 seats [@alice, @bob] avatars [1, 1] begin [false, false] focused [false, false] games 2
-    cue (17339356,19036476,-5307702,8341048,109) english (0,0) clock True awaiting False
-    pool 0000000110f1e74c5100000001000000010000000100000007000004000000080001ffffffff0000001000000000009a00000094000001a0caaf00ddce6cff000a000000000001000000000000000101890000009500000086e52400b41de6ff000a0000000000100000040000000002019c000000a00000012a603500fcd3a2ff000a0000000000200000080000000003019c0000008a000000419c5b00dfbf3cff000a000000000008000004000000000401af0000007e0000010c8f15010329e8ff000a000000000004000008000000000501af000000ac000001ae0000013d000004000a000000000040000004000000000601af000000950000019a0000013d000001000a000000000002000000000000000701c2000000890000019df5f60078c5abff000a000000000020000004000000000801c2000000a10000019ad1c900f4299cff000a000000000080000004000000000901c200000073000001d60000013d000002000a000000000010000008000000000a01c2000000b700000184934600e458b0ff000a000000000008000008000000000b01d50000007e00000159f90900d76978ff000a000000000004000004000000000c01d5000000ac000001c20000013d000003000a000000000100000008000000000d01d50000006700000194159200473d2fff000a000000000100000004000000000e01d5000000c3000001c853d900735a61ff000a000000000080000008000000000f01d500000095000001bfd89e00aedf4bff000a00000000004000000800
+  table 1 EightBall training False rated True timer 30 forfeits True description "" seats [@alice, @bob] watchers [@alice, @bob] privacy Public invited True
+    client seat 1 host "alice" isHost False seats [@alice, @bob] avatars [1, 1] begin [false, false] focused [false, false] games 1
+    game 1 turn 16 cue CueView { Shot = 16, Ball = 0, Cue = Vec { X = 6258553, Y = -7580716 }, Pull = 5767168, Mark = Vec { X = 4, Y = 0 } } clock False
+    rules RulesState { Kind = EightBall, Training = False, Phase = Over, Turn = 0, Group0 = None, BallInHand = False, CalledPocket = -1, Fouls0 = 0, Fouls1 = 0, OnTable = 65471, Break = False, FoulBeforeChoice = False, Winner = 1 }
+    balls 0:11616451,3825468,-1 1:27437911,7724402,-1 2:6543468,5747728,-1 3:24922347,4112861,-1 4:18693144,15880278,-1 5:32285400,8969768,-1 6:33751040,17367040,3 7:19127358,13898663,-1 8:21721394,6235502,-1 9:31771994,7694903,-1 10:29695281,6154285,-1 11:26544473,2965920,-1 12:31597539,15235930,-1 13:29706743,11177735,-1 14:32650202,3744522,-1 15:32932053,12417930,-1
 database:
   "occupancy beginner_lounge 1"
   "occupancy beginner_lounge 2"
-  "result alice Win 1220"
-  "result bob Loss 1180"
+  "result alice Loss -20"
+  "result bob Win +20"
   "game"
-  game flags 1 players 00020005616c6963650003626f62 old 0002000004b0000004b0 new 0002000004c40000049c result 0000000100000002
+  game flags 1 players 00020005616c6963650003626f62 old 0002000004b0000004b0 new 00020000049c000004c4 result 0000000200000001

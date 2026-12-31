@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Avalonia;
@@ -8,6 +9,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using Avalonia.Themes.Simple;
 using YPool.Client.Core.Room;
+using YPool.Client.Core.Transport;
 using YPool.Client.Hosting;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
@@ -91,14 +93,15 @@ file sealed class App : Application
 {
     public static string[] Args { get; set; } = [];
 
-    private static readonly HttpClient Http = new();
+    private static HttpClient Http { get; set; } = new();
 
     public override void Initialize() => Styles.Add(new SimpleTheme());
 
     /// <summary>
     /// Applet parameters: defaults, then <c>YPOOL_&lt;NAME&gt;</c> environment variables, then <c>--name value</c>
     /// arguments (e.g. <c>--host games.example.com --port 11998 --tls true --web https://games.example.com/ --intl_code de</c>; <c>tls</c> when the game
-    /// server has a certificate).
+    /// server has a certificate). <c>--server https://games.example.com/</c> stands for the host, the web address and whether there is encryption, and
+    /// <c>--fingerprint</c> is for a server with a certificate of its own making (<see cref="CertificatePin"/>).
     /// </summary>
     private static Dictionary<string, string> Parameters()
     {
@@ -130,6 +133,13 @@ file sealed class App : Application
             {
                 parameters[Args[i][2..]] = Args[++i];
             }
+        }
+
+        if (parameters.TryGetValue("server", out var server) && Uri.TryCreate(server, UriKind.Absolute, out var address))
+        {
+            parameters["host"] = address.IdnHost;
+            parameters["web_base"] = address.AbsoluteUri;
+            parameters.TryAdd("tls", address.Scheme == Uri.UriSchemeHttps ? "true" : "false");
         }
 
         if (parameters.TryGetValue("web", out var web))
@@ -259,7 +269,7 @@ file sealed class App : Application
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
             var options = new ClientOptions();
-            // Every shot at our tables, for the table window's Options (about 5 KB a shot; 1,000 kept).
+            // Every shot at our tables, for the table window's Options (about 3.5 KB a shot; 1,000 kept).
             var shots = new ShotRecorder
             {
                 Enabled = settings.ShotRecording,
@@ -274,14 +284,36 @@ file sealed class App : Application
             options.ShotRecorder = shots;
             ClientPlatform.SaveFile = (name, data) => SaveFileAsync(recorderWindow ?? roomWindow, name, data);
             ClientPlatform.OpenFile = () => HostServices.OpenShotFileAsync(recorderWindow ?? roomWindow);
-            var applet = new RoomApplet(Parameters(), Http, options);
+            var parameters = Parameters();
+
+            if (parameters.TryGetValue("fingerprint", out var fingerprint))
+            {
+                if (string.Equals(fingerprint, KnownServers.Remember, StringComparison.OrdinalIgnoreCase))
+                {
+                    var servers = new KnownServers(DesktopSettings.KnownServersPath, Console.Error.WriteLine);
+                    Http = new HttpClient(servers.Handler(new Uri(parameters["web_base"])));
+                    options.Transports = new TcpTransportFactory
+                    {
+                        UseTls = true, CertificateValidation = servers.At(parameters["host"], int.Parse(parameters["port"], CultureInfo.InvariantCulture)),
+                    };
+                }
+                else
+                {
+                    var accept = CertificatePin.Accept(fingerprint);
+                    Http = new HttpClient(new SocketsHttpHandler { SslOptions = { RemoteCertificateValidationCallback = accept } });
+                    options.Transports = new TcpTransportFactory { UseTls = true, CertificateValidation = accept };
+                }
+            }
+
+            var applet = new RoomApplet(parameters, Http, options);
             applet.Processor.Error += exception => Console.Error.WriteLine(exception);
             YPool.Client.Table.PoolTableWindow.Register(applet);
             ClientClock.Register(applet.Tick);
             // Closing the room (its window's X, or Exit Games) ends the program, as leaving the applet's page did.
-            ClientPlatform.Exit = () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            ClientPlatform.Exit = () => Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
             {
                 applet.Close();
+                await Task.WhenAny(applet.Left, Task.Delay(TimeSpan.FromSeconds(3)));
                 desktop.Shutdown();
             });
             applet.Start();

@@ -5,7 +5,7 @@ using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Tests;
 
@@ -148,16 +148,6 @@ public class PoolEditorBehaviourTests
             editor.SetValues(0, 999, -5, 99999);
             Assert.Equal((1, 140, 0, 5000), (editor.TapUnits, editor.MaxUnits, editor.AccelerationDelayMilliseconds, editor.AccelerationRampMilliseconds));
         }
-    }
-
-    [Fact]
-    public void CueSpriteDirectionControlIsClamped()
-    {
-        var table = new PoolTestTable(PoolTestTable.Props());
-        table.Area.CueSprite.SetDirectionControl(0, 0, -1, 1);
-        Assert.Equal((1, 1, 0L, 100L), table.Area.CueSprite.DirectionControl);
-        table.Area.CueSprite.SetDirectionControl(50, 200, 9999, 9999);
-        Assert.Equal((40, 140, 3000L, 5000L), table.Area.CueSprite.DirectionControl);
     }
 
     [Fact]

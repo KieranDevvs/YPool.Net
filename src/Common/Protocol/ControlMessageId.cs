@@ -17,4 +17,10 @@ public enum ControlMessageId : byte
 
     /// <summary>Client: goodbye; the server closes the connection [<c>'X'</c>].</summary>
     Exit = 5,
+
+    /// <summary>
+    /// Either side: the line is alive. The server says so every <see cref="GameProtocol.SignOfLife"/>, and the client answers. A side
+    /// that hears nothing for much longer takes the line for dead.
+    /// </summary>
+    Alive = 6,
 }

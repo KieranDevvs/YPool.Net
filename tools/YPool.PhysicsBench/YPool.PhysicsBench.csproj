@@ -14,6 +14,7 @@
   <ItemGroup>
     <!-- The workload the server physics tests pin by digest, so what is timed is what is checked. -->
     <Compile Include="..\..\tests\Common.Tests\ServerShotWorkload.cs" Link="ServerShotWorkload.cs" />
+    <Compile Include="..\..\tests\Common.Tests\PlayedGame.cs" Link="PlayedGame.cs" />
   </ItemGroup>
 
 </Project>

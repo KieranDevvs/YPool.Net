@@ -31,32 +31,9 @@ public class CushionTeleportTests
         // Kept on the table by the cushion it rolled along (a hit for being on its line: row 59), or put back on it:
         // either way touching the ball that knocked it there, never through it.
         Assert.Empty(replay.Suspicious);
-        Assert.DoesNotContain(replay.Events, replayEvent => replayEvent.What == "out-of-bounds fix");
         Assert.True(Closest(replay, 4, 9) >= 19.9, $"balls 4 and 9 came {Closest(replay, 4, 9):F2} px apart");
         Assert.True(LongestStep(replay, 4) < 3, $"ball 4 moved {LongestStep(replay, 4):F2} px in a tick");
         Assert.True(replay.Stopped);
-    }
-
-    [Fact]
-    public void TheOriginalPushedItThroughTheOtherBall()
-    {
-        var capture = Shot();
-        var game = capture.RestoreBefore();
-        RecordedPhysics.BeforeFuzzing(game.Context);
-        var strike = capture.Strike;
-        Assert.True(game.DoStrike(strike.Turn, strike.Index, strike.CueTip.NewCopy(), strike.EnglishOffset.NewCopy(),
-            strike.FirstContact.NewCopy(), strike.HintBall));
-        game.Engine.Active = true;
-        var longest = 0.0;
-
-        for (var tick = 0; tick < 100; tick++)
-        {
-            var (x, y) = (game.Balls[4].X.Raw, game.Balls[4].Y.Raw);
-            game.Engine.HandleTimer(15);
-            longest = Math.Max(longest, Distance(x, y, game.Balls[4].X.Raw, game.Balls[4].Y.Raw));
-        }
-
-        Assert.InRange(longest, 39, 41);
     }
 
     /// <summary>The closest the two balls' centres came while both were on the table (pixels).</summary>

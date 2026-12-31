@@ -40,8 +40,6 @@ public class Id
     /// <summary>The tables the player is at (<see cref="YPool.Client.Room.RoomTable"/> objects, kept untyped).</summary>
     public readonly List<object> Tables = [];
 
-    public bool HasSentInvitation;
-
     /// <summary>Index into the avatar images.</summary>
     public int Avatar;
 

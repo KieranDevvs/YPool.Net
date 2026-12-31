@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using SkiaSharp;
 using Xunit;
+using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Room;
@@ -62,12 +63,25 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
     private static Id Player(string name, string text) => new(name, name) { RatingText = text };
 
+    /// <summary>minnesota_fats is in the room, at a table that we may watch at.</summary>
+    private static Id PlayerAtATable(RoomApplet applet)
+    {
+        applet.DoIdEnter(Other, Other);
+        var id = applet.GetId(Other)!;
+        id.RatingText = "2210";
+        applet.DoNewTable(new TableInfo(7, 1, new TableOptions().ToSettings(), ""));
+        id.Tables.Add(applet.Tables[7]!);
+        ((RecordingRoomApplet)applet).Watchable.Add(7);
+
+        return id;
+    }
+
     /// <summary>
     /// The information frame for minnesota_fats after a ping answer (delays fixed, as in the recorded scene).
     /// </summary>
     private static InformationFrame Information(RoomApplet applet)
     {
-        var id = Player(Other, "2210");
+        var id = PlayerAtATable(applet);
         applet.DoInformation(id, Profile, Idle);
         var frame = applet.InformationTable[id.Name];
         applet.SendPing(frame);
@@ -94,7 +108,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
     private static InvitedFrame Invited(RoomTestHost host)
     {
         var applet = host.Applet;
-        applet.DoNewTable(7, new Dictionary<string, string> { ["rd"] = "" }, -1);
+        applet.DoNewTable(new TableInfo(7, 1, new TableOptions().ToSettings(), ""));
         applet.ActionInvite(7, Player(Other, "2210"));
 
         return host.Windows.VisibleFrames.OfType<InvitedFrame>().Single();
@@ -235,6 +249,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         using var host = StartHost();
         var applet = Recorder(host);
         var id = Player(Other, "2210");
+        applet.Ids[Other] = id;
         applet.DoInformation(id, Profile, Idle);
         var frame = applet.InformationTable[Other];
         Assert.Contains(frame, host.Windows.VisibleFrames);
@@ -337,7 +352,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
 
         try
         {
-            applet.DoInformation(Player(Other, ""), Profile, Idle);
+            applet.DoInformation(PlayerAtATable(applet), Profile, Idle);
             var frame = applet.InformationTable[Other];
 
             using (host.Paint(frame))
@@ -371,6 +386,25 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         {
             ClientPlatform.OpenUrl = null;
         }
+    }
+
+    [Fact]
+    public void APlayerWhoIsAtNoTableWeMayComeToCannotBeWatched()
+    {
+        using var host = StartHost();
+        var applet = Recorder(host);
+        applet.DoInformation(Player(Other, ""), Profile, Idle);
+        Assert.False(applet.InformationTable[Other].WatchButton!.IsEnabled);
+        applet.CloseInformationFrame(Other);
+
+        applet.DoInformation(PlayerAtATable(applet), Profile, Idle);
+        Assert.True(applet.InformationTable[Other].WatchButton!.IsEnabled);
+        applet.CloseInformationFrame(Other);
+
+        // The table has become private.
+        applet.Watchable.Clear();
+        applet.DoInformation(applet.GetId(Other)!, Profile, Idle);
+        Assert.False(applet.InformationTable[Other].WatchButton!.IsEnabled);
     }
 
     [Fact]
@@ -501,14 +535,13 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         var applet = Recorder(host);
         var frame = Invited(host);
         Assert.Equal("Invited", frame.Title);
-        Assert.True(applet.Tables[7]!.Invited);
 
         using (host.Paint(frame))
         {
         }
 
         Click(frame, frame.AcceptButton);
-        Assert.Equal(["JoinTable 7"], applet.Calls);
+        Assert.Equal(["AcceptInvite 7"], applet.Calls);
         Assert.True(frame.IsDisposed);
     }
 
@@ -528,7 +561,7 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         Assert.True(applet.DeclineAllInvitesCheckBox.IsChecked);
         frame.ReasonTextBox.SetText(" busy ");
         frame.OnCloseRequested();
-        Assert.Equal("DeclineInvite minnesota_fats busy", applet.Calls[^1]);
+        Assert.Equal("DeclineInvite 7 busy", applet.Calls[^1]);
         Assert.True(frame.IsDisposed);
 
         // The Decline button (the default action), without a reason.
@@ -538,9 +571,8 @@ public class GalleryDialogsTests(ITestOutputHelper output)
         {
         }
 
-        var buttons = (YahooControl)frame.AcceptButton.Parent!;
-        Click(frame, buttons.Children.Single(child => child is YahooButton && child != frame.AcceptButton));
-        Assert.Equal("DeclineInvite minnesota_fats None", applet.Calls[^1]);
+        Click(frame, frame.DeclineButton);
+        Assert.Equal("DeclineInvite 7 None", applet.Calls[^1]);
         Assert.True(frame.IsDisposed);
     }
 

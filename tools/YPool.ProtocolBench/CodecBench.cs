@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Protocol.Messages;
 using YPool.Server.Rooms;
 
@@ -11,15 +12,17 @@ internal static class CodecBench
 {
     public static void Run(int iterations)
     {
-        var cue = new ClientMessage.Cue(3, 412 << 16, 200 << 16, -(30 << 16), 5 << 16, 77).ToArray();
+        var view = new CueView(77, 0, new Vec(-(150 << 16), 5 << 16), 30 << 16, new Vec(3, -4));
+        var cue = new ClientMessage.Cue(3, view).ToArray();
         var chat = new ClientMessage.TableChat(3, "round 120 at table 47").ToArray();
         long checksum = 0;
 
-        Time("decode cue", iterations, () => checksum += ((ClientMessage.Cue)ClientMessage.Read(cue)).TipX);
+        Time("decode cue", iterations, () => checksum += ((ClientMessage.Cue)ClientMessage.Read(cue)).View.Pull);
         Time("decode chat", iterations, () => checksum += ((ClientMessage.TableChat)ClientMessage.Read(chat)).Text.Length);
         Time("build cue relay", iterations, () =>
         {
-            using var message = ServerMessage.Create(ServerMessageId.Cue, 3).Byte(1).Int(412 << 16).Int(200 << 16).Int(-(30 << 16)).Int(5 << 16).Int(77);
+            using var message = ServerMessage.Create(ServerMessageId.Cue, 3);
+            TableWire.WriteCue(message.Writer, view);
             checksum += message.Span.Length;
         });
         Time("build chat relay", iterations, () =>

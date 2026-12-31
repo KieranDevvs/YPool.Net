@@ -8,6 +8,9 @@ internal static partial class BrowserInterop
 {
     public const string Module = "ypool";
 
+    /// <summary>The phone's screens (<c>wwwroot/phone.js</c>).</summary>
+    public const string Phone = "phone";
+
     [JSImport("globalThis.location.href")]
     public static partial string PageAddress();
 
@@ -38,6 +41,10 @@ internal static partial class BrowserInterop
     [JSImport("reload", Module)]
     public static partial void Reload();
 
+    /// <summary>The browser asks before the page is closed or loaded again, while this is on.</summary>
+    [JSImport("askBeforeLeaving", Module)]
+    public static partial void AskBeforeLeaving(bool on);
+
     /// <summary>The page is on a touch screen (a phone or a tablet): the windows fill the screen.</summary>
     [JSImport("isTouchScreen", Module)]
     public static partial bool IsTouchScreen();
@@ -46,19 +53,12 @@ internal static partial class BrowserInterop
     [JSImport("canFullscreen", Module)]
     public static partial bool CanFullscreen();
 
-    [JSImport("isFullscreen", Module)]
-    public static partial bool IsFullscreen();
-
     /// <summary>
     /// Fills the screen now when answering a tap (browsers only allow it then), or else at the next tap; and again at
-    /// the next tap whenever it's lost, until <see cref="LeaveFullscreen"/>.
+    /// the next tap whenever it's lost, until the player leaves it by the menu.
     /// </summary>
     [JSImport("enterFullscreen", Module)]
     public static partial void EnterFullscreen();
-
-    /// <summary>Stops filling the screen, and asking to.</summary>
-    [JSImport("leaveFullscreen", Module)]
-    public static partial void LeaveFullscreen();
 
     /// <summary>Brings up the on-screen keyboard, typing into the page's own text input (see <see cref="PageKeyboard"/>).</summary>
     [JSImport("showKeyboard", Module)]
@@ -72,4 +72,18 @@ internal static partial class BrowserInterop
 
     [JSImport("hideKeyboard", Module)]
     public static partial void HideKeyboard();
+
+    /// <summary>Puts the phone's screens on the page. What the player does there comes back as what, to what, and a value.</summary>
+    [JSImport("startPhone", Phone)]
+    public static partial void StartPhone(string words, string pictures, [JSMarshalAs<JSType.Function<JSType.String, JSType.String, JSType.String>>] Action<string, string, string> act);
+
+    /// <summary>A font file for the phone's screens.</summary>
+    [JSImport("loadFont", Phone)]
+    public static partial void LoadFont(string weight, byte[] file);
+
+    [JSImport("showPhone", Phone)]
+    public static partial void ShowPhone(string state);
+
+    [JSImport("showCue", Phone)]
+    public static partial void ShowCue(int pull, int markX, int markY);
 }

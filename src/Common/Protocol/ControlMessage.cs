@@ -20,6 +20,8 @@ public readonly record struct ControlMessage(ControlMessageId Id, string? Text, 
 
     public static ControlMessage Exit() => new(ControlMessageId.Exit, null, -1);
 
+    public static ControlMessage Alive() => new(ControlMessageId.Alive, null, -1);
+
     /// <summary>Writes this message as a frame on the control channel.</summary>
     public void WriteFrame(WireWriter output)
     {
@@ -58,6 +60,7 @@ public readonly record struct ControlMessage(ControlMessageId Id, string? Text, 
                 ControlMessageId.Opened => Opened(input.ReadString(), input.ReadCount(int.MaxValue - 1)),
                 ControlMessageId.Close => Close(input.ReadCount(int.MaxValue - 1)),
                 ControlMessageId.Exit => Exit(),
+                ControlMessageId.Alive => Alive(),
                 _ => throw new FormatException($"unknown control message {(byte)id}"),
             };
             input.EnsureFinished();
@@ -76,6 +79,7 @@ public readonly record struct ControlMessage(ControlMessageId Id, string? Text, 
         ControlMessageId.Open => $"open '{Text}'",
         ControlMessageId.Failed => $"failed '{Text}'",
         ControlMessageId.Close => $"close port {Port}",
+        ControlMessageId.Alive => "alive",
         _ => "exit",
     };
 }

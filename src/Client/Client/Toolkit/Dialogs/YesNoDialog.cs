@@ -13,25 +13,28 @@ public class YesNoDialog : YahooDialog
     /// <summary>The caller's data.</summary>
     public object? Tag { get; }
 
-    public YesNoDialog(string yes, string no, YahooControl owner, string question, IYesNoHandler handler, object? tag)
-        : base(owner)
+    /// <summary>The row of buttons.</summary>
+    protected YahooControl Buttons { get; }
+
+    public YesNoDialog(string yes, string no, YahooControl owner, string question, IYesNoHandler handler, object? tag, string title = "")
+        : base(owner, title)
     {
         _handler = handler;
         Tag = tag;
 
         Add(new YahooLabel(question), 10, 2, 0, 1, 1, 0, 0, 16, 0, 0, 0);
-        var buttons = new YahooControl(1);
-        Add(buttons, 10, 0, 0, 1, 1, 0, 1, 0, 0, 16, 0);
+        Buttons = new YahooControl(1);
+        Add(Buttons, 10, 0, 0, 1, 1, 0, 1, 0, 0, 16, 0);
         _yes = new YahooButton(yes);
-        buttons.Add(_yes, 0, 0, 2);
+        Buttons.Add(_yes, 0, 0, 2);
         _no = new YahooButton(no);
-        buttons.Add(_no, 1, 0, 2);
+        Buttons.Add(_no, 1, 0, 2);
 
         Show();
     }
 
-    public YesNoDialog(IStringLookup strings, YahooControl owner, string question, IYesNoHandler handler, object? tag = null)
-        : this(strings.LookupString(TextId.Yes), strings.LookupString(TextId.No), owner, question, handler, tag)
+    public YesNoDialog(IStringLookup strings, YahooControl owner, string question, IYesNoHandler handler, object? tag = null, string title = "")
+        : this(strings.LookupString(TextId.Yes), strings.LookupString(TextId.No), owner, question, handler, tag, title)
     {
     }
 

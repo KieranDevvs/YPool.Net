@@ -32,6 +32,8 @@ public sealed class ServerOptionsBindingTests
         var upnp = Options<UpnpOptions>(services);
 
         Assert.Equal((11998, "0.0.0.0", "", "", "", ""), (server.Port, server.BindAddress, server.RequiredClientHash, server.CertificatePath, server.CertificateKeyPath, server.CertificatePassword));
+        Assert.Equal((1000, 200), (server.MaxConnections, server.MaxConnectionsPerAddress));
+        Assert.Equal((100, 30), (server.MaxWrongPasswordsPerAddress, server.MaxNewAccountsPerAddress));
         Assert.Equal((true, "/play", "webclient"), (webClient.Enabled, webClient.Path, webClient.Folder));
         Assert.Null(webClient.AllowedOrigins);
         Assert.Equal((false, true, 60, 3, "239.255.255.250:1900", "", "YPool"),
@@ -46,6 +48,10 @@ public sealed class ServerOptionsBindingTests
             ["Server:Port"] = "12000",
             ["Server:BindAddress"] = "127.0.0.1",
             ["Server:RequiredClientHash"] = "abc",
+            ["Server:MaxConnections"] = "50",
+            ["Server:MaxConnectionsPerAddress"] = "0",
+            ["Server:MaxWrongPasswordsPerAddress"] = "7",
+            ["Server:MaxNewAccountsPerAddress"] = "8",
             ["Server:CertificatePath"] = "game.pem",
             ["Server:CertificateKeyPath"] = "game.key",
             ["Server:CertificatePassword"] = "secret",
@@ -69,6 +75,8 @@ public sealed class ServerOptionsBindingTests
         // Relative certificate paths come out resolved (from the content root, here the working directory).
         Assert.Equal((12000, "127.0.0.1", "abc", System.IO.Path.GetFullPath("game.pem"), System.IO.Path.GetFullPath("game.key"), "secret"),
             (server.Port, server.BindAddress, server.RequiredClientHash, server.CertificatePath, server.CertificateKeyPath, server.CertificatePassword));
+        Assert.Equal((50, 0), (server.MaxConnections, server.MaxConnectionsPerAddress));
+        Assert.Equal((7, 8), (server.MaxWrongPasswordsPerAddress, server.MaxNewAccountsPerAddress));
         Assert.Equal((false, "/", "site"), (webClient.Enabled, webClient.Path, webClient.Folder));
         Assert.Equal(["https://a.example", "https://b.example"], webClient.AllowedOrigins!);
         Assert.Equal((true, false, 5, 1, "10.0.0.1:1900", "http://10.0.0.1/desc.xml", "Pool"),

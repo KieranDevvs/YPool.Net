@@ -34,8 +34,5 @@ public sealed class Player
     /// <summary>The tables this player is at (watching or seated).</summary>
     public List<TableInfo> Tables { get; } = [];
 
-    /// <summary>We sent this player an invitation (so a decline is reported).</summary>
-    public bool HasSentInvitation { get; internal set; }
-
     public override string ToString() => Name;
 }

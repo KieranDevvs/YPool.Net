@@ -15,7 +15,11 @@ public sealed class YPoolDbContext(DbContextOptions<YPoolDbContext> options) : D
 {
     public DbSet<Account> Accounts => Set<Account>();
 
+    public DbSet<SignIn> SignIns => Set<SignIn>();
+
     public DbSet<PoolProfile> PoolProfiles => Set<PoolProfile>();
+
+    public DbSet<RoomLogin> RoomLogins => Set<RoomLogin>();
 
     public DbSet<PoolBan> PoolBans => Set<PoolBan>();
 
@@ -32,6 +36,7 @@ public sealed class YPoolDbContext(DbContextOptions<YPoolDbContext> options) : D
             entity.Property(account => account.Name).HasMaxLength(Account.NameMaxLength);
             entity.Property(account => account.CreatedAt).HasDefaultValueSql(NowSql);
             entity.Property(account => account.PasswordHash).HasMaxLength(255);
+            entity.Property(account => account.RecoveryHash).HasMaxLength(64);
             entity.Property(account => account.SessionToken).HasMaxLength(72);
             entity.Property(account => account.Ip).HasMaxLength(45).HasDefaultValue("0.0.0.0");
             entity.Property(account => account.PoolTableColor).HasMaxLength(16);
@@ -47,6 +52,25 @@ public sealed class YPoolDbContext(DbContextOptions<YPoolDbContext> options) : D
             entity.Property(profile => profile.Rating).HasDefaultValue(PoolProfile.InitialRating);
             entity.Property(profile => profile.Ip).HasMaxLength(45).HasDefaultValue("0.0.0.0");
             entity.HasIndex(profile => new { profile.Ip, profile.Name });
+        });
+
+        model.Entity<SignIn>(entity =>
+        {
+            entity.ToTable("sign_ins");
+            entity.HasKey(signIn => signIn.Token);
+            entity.Property(signIn => signIn.Token).HasMaxLength(72);
+            entity.Property(signIn => signIn.Name).HasMaxLength(Account.NameMaxLength);
+            entity.HasIndex(signIn => signIn.Name);
+            entity.HasOne(signIn => signIn.Account).WithMany().HasForeignKey(signIn => signIn.Name).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<RoomLogin>(entity =>
+        {
+            entity.ToTable("pool_room_logins");
+            entity.HasKey(login => new { login.Name, login.Room });
+            entity.Property(login => login.Name).HasMaxLength(Account.NameMaxLength);
+            entity.Property(login => login.Room).HasMaxLength(64);
+            entity.HasOne(login => login.Account).WithMany().HasForeignKey(login => login.Name).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<PoolBan>(entity =>

@@ -7,9 +7,9 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Text;
 using YPool.Client.Core.Room;
-using YPool.Common.Games;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Core.Tests.Scenarios;
 
@@ -26,11 +26,13 @@ internal sealed class EventTranscript
     private static readonly HashSet<string> Frequent = new(StringComparer.Ordinal)
     {
         nameof(PoolTableClient.Iterated),
-        nameof(PoolTableClient.BallMoved),
         nameof(PoolTableClient.BallSetPosition),
         nameof(PoolTableClient.Collision),
         nameof(PoolTableClient.ClockTick),
     };
+
+    /// <summary>Says only that there may be something new to draw: whatever it is, the other events and the state tell.</summary>
+    private const string Redraw = nameof(PoolTableClient.Updated);
 
     private readonly StringBuilder _text = new();
     private readonly Func<long> _now;
@@ -50,12 +52,7 @@ internal sealed class EventTranscript
     public void Attach(string who, RoomClient room)
     {
         Subscribe(room, who);
-        room.JoinedTable += table =>
-        {
-            // The transcripts were recorded on the physics before fuzzing: the clients' shots play as they did then.
-            Server.Tests.RecordedPhysics.BeforeFuzzing(table.Pool.Context);
-            Subscribe(table, $"{who} T{table.Number}");
-        };
+        room.JoinedTable += table => Subscribe(table, $"{who} T{table.Number}");
     }
 
     public void Note(string text)
@@ -72,7 +69,7 @@ internal sealed class EventTranscript
 
     private void Subscribe(object source, string who)
     {
-        foreach (var info in source.GetType().GetEvents(BindingFlags.Public | BindingFlags.Instance).OrderBy(eventInfo => eventInfo.Name, StringComparer.Ordinal))
+        foreach (var info in source.GetType().GetEvents(BindingFlags.Public | BindingFlags.Instance).Where(eventInfo => eventInfo.Name != Redraw).OrderBy(eventInfo => eventInfo.Name, StringComparer.Ordinal))
         {
             var handlerType = info.EventHandlerType!;
             var parameters = handlerType.GetMethod("Invoke")!.GetParameters().Select(parameter => Expression.Parameter(parameter.ParameterType, parameter.Name)).ToArray();
@@ -132,23 +129,14 @@ internal sealed class EventTranscript
         Player player => $"@{player.Name}",
         TableInfo table => $"T{table.Number}",
         PoolTableClient table => $"T{table.Number}",
-        PoolBall ball => FormattableString.Invariant($"ball{ball.Index}({ball.X.Raw},{ball.Y.Raw},slot {ball.Slot})"),
-        Vel velocity => FormattableString.Invariant($"vel({velocity.X.Raw},{velocity.Y.Raw})"),
-        YIVector vector => FormattableString.Invariant($"v({vector.X.Raw},{vector.Y.Raw})"),
-        YIPoint point => FormattableString.Invariant($"p({point.X.Raw},{point.Y.Raw})"),
-        ShotResult result => FormatShotResult(result),
-        ByteArrayData bytes => $"bytes[{string.Join(",", Enumerable.Range(0, bytes.Length).Select(index => bytes.ByteAt(index).ToString(CultureInfo.InvariantCulture)))}]",
+        GameNews news => FormattableString.Invariant($"game(T{news.Table}, {Quote(news.Player0)} against {Quote(news.Player1)}, winner {Format(news.WinnerName)}, rated {Format(news.Rated)})"),
+        PoolBall ball => FormattableString.Invariant($"ball{ball.Index}({ball.X.Raw},{ball.Y.Raw},slot {ball.PocketIndex})"),
+        Vec vector => FormattableString.Invariant($"v({vector.X},{vector.Y})"),
         IConvertible convertible => convertible.ToString(CultureInfo.InvariantCulture),
         IDictionary<string, string> map => $"{{{string.Join(", ", map.Select(pair => $"{Quote(pair.Key)}={Quote(pair.Value)}"))}}}",
         IEnumerable items => $"[{string.Join(", ", items.Cast<object?>().Select(Format))}]",
         _ => $"<{value.GetType().Name}>",
     };
-
-    public static string FormatShotResult(ShotResult result) =>
-        FormattableString.Invariant($"result(collided {result.TurnCollided}, side {result.SideCollided}, first {result.FirstCollidedBall}, pocketed [{string.Join(",", Numbers(result.TurnPocketed))}], area [{string.Join(",", Numbers(result.TurnInArea))}])");
-
-    private static IEnumerable<string> Numbers(IntBuffer buffer) =>
-        Enumerable.Range(0, buffer.Count).Select(index => buffer[index].ToString(CultureInfo.InvariantCulture));
 
     /// <summary>A string with everything outside printable ASCII escaped, so any change to the text shows.</summary>
     public static string Quote(string text)

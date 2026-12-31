@@ -22,6 +22,15 @@ public static class ClientPlatform
     /// </summary>
     public static Action? Exit { get; set; }
 
+    /// <summary>Loads the page again, and with it the newest client. Unset: there is no page.</summary>
+    public static Action? Reload { get; set; }
+
+    /// <summary>
+    /// Whether the player is to be asked before the page is closed or loaded again: that would leave a rated game of theirs. Called when it
+    /// changes. Unset: there is no page.
+    /// </summary>
+    public static Action<bool>? AskBeforeLeaving { get; set; }
+
     /// <summary>
     /// Starts loading an image and calls the callback with it once loaded (at once, if
     /// the platform has it already; never, if it fails). Unset: images never load.

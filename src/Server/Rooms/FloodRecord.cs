@@ -6,7 +6,7 @@ namespace YPool.Server.Rooms;
 /// </summary>
 public sealed class FloodRecord(int count, long intervalMilliseconds)
 {
-    // Created on the first request: a session has 16 records (about 17 KB), and most are never used.
+    // Created on the first request: a player has 20 records (about 20 KB), and most are never used.
     private long[]? _times;
     private int _position;
     private bool _wrapped;
@@ -16,6 +16,12 @@ public sealed class FloodRecord(int count, long intervalMilliseconds)
     public static FloodRecord Burst() => new(150, 2000);
 
     public static FloodRecord IdProperty() => new(300, 3000);
+
+    /// <summary>For the rooms a connection opens: each can have a sign-in looked up in the database.</summary>
+    public static FloodRecord Rooms() => new(60, 60_000);
+
+    /// <summary>For what is written in the log.</summary>
+    public static FloodRecord ErrorReports() => new(10, RequestLimits.Memory);
 
     /// <summary>Records a request at <paramref name="nowMilliseconds"/> and returns it.</summary>
     public long Log(long nowMilliseconds)

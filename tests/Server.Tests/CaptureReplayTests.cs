@@ -4,13 +4,14 @@ using System.Linq;
 using System.Text;
 using Xunit;
 using Xunit.Abstractions;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Server.Tests;
 
 /// <summary>
-/// Replays the client side of the reference session recorded from the original (two players, an 8-ball game) into
-/// the C# server and compares what it sends each client with what the original server sent, message by message.
+/// Replays sessions recorded from the original: what the clients sent about the room into the C# server, whose answers are compared
+/// with the original's, message by message; and what they did at the tables by the proved rules.
 /// </summary>
 public class CaptureReplayTests(ITestOutputHelper output)
 {
@@ -78,7 +79,7 @@ public class CaptureReplayTests(ITestOutputHelper output)
             var expected = frames
                 .Where(frame => frame.Connection == connection && frame.Direction == FrameDirection.ServerToClient && frame.Frame.Kind == LegacyFrameKind.Data)
                 .SelectMany(frame => legacy.Legacy(frame.Frame.Payload)).ToList();
-            var actual = replay.Sent[connection].SelectMany(message => current.Current(message)).ToList();
+            var actual = replay.Sent[connection].SelectMany(message => current.Current(message)).Select(AsTheOriginalSaidIt).ToList();
             report.AppendLine($"connection {connection}: expected {expected.Count} messages, got {actual.Count}");
             var (differences, text) = Compare(expected, actual);
             mismatches += differences;
@@ -88,6 +89,29 @@ public class CaptureReplayTests(ITestOutputHelper output)
         output.WriteLine(report.ToString());
         output.WriteLine(string.Join("\n", replay.Transport));
         Assert.True(mismatches == 0, report.ToString());
+    }
+
+    /// <summary>The original told a player why they were out with an alert; the server now also gives the reason as such.</summary>
+    private static string AsTheOriginalSaidIt(string line) =>
+        line.StartsWith("shown-out ", StringComparison.Ordinal) ? $"alert {line.Split(' ', 3)[2]}" : line;
+
+    /// <summary>
+    /// Every move the players made then is one the proved rules allow, each in its turn, and every game ends with the same winner.
+    /// </summary>
+    [Theory]
+    [InlineData(Capture.ReferenceSession, 1)]
+    [InlineData("csharp_session_20261025_113444", 0)]
+    [InlineData("csharp_session_20261025_114339", 2)]
+    public void TheRulesScoreTheRecordedGamesAsTheyWere(string session, int ratedGames)
+    {
+        var game = new RecordedGame();
+        game.Play(Capture.Load(session));
+        output.WriteLine(string.Join("\n", game.Taken.Select(taken => $"{taken.Key} {taken.Value}")));
+        output.WriteLine(string.Join("\n", game.Refused));
+        Assert.Empty(game.Refused);
+        Assert.Equal(game.RecordedResults, game.Results);
+        Assert.Equal(ratedGames, game.Results.Count);
+        Assert.True(game.Taken[TableCommandKind.Strike] > 5, "hardly a shot was struck");
     }
 
     /// <summary>

@@ -1,11 +1,13 @@
-using System;
-using System.Collections.Generic;
+﻿using System;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
+using YPool.Common.Pool.Kernel;
+using YPool.Common.Protocol;
 using YPool.Common.Protocol.Messages;
-using YPool.Common.Protocol.Wire;
 using YPool.Data;
 using YPool.Server.Rooms;
 
@@ -17,7 +19,7 @@ public class LobbyTests
     private readonly FakePersistence _database = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 10, 25, 12, 0, 0, TimeSpan.Zero));
     private readonly ManualScheduler _scheduler = new();
-    private readonly Lobby _lobby;
+    private Lobby _lobby;
 
     public LobbyTests()
     {
@@ -65,8 +67,8 @@ public class LobbyTests
     {
         var client = Connect();
         client.Drain();
-        client.Send(new ClientMessage.Login(cookieOverride ?? $"id={name}", token, "agent", "us"));
-        Assert.Equal([alert], client.Alerts());
+        client.Send(new ClientMessage.Login(cookieOverride ?? $"id={name}", token, "agent", "us", 0, 0));
+        Assert.Equal((RoomExit.SignInAgain, alert), client.ShownOut());
         Assert.True(client.Session.IsClosed);
         Assert.True(client.Link.Closed);
     }
@@ -78,7 +80,10 @@ public class LobbyTests
         lobby.LoadRooms(_database.RoomRows);
         var bad = new TestClient(lobby, _scheduler);
         bad.Login("alice", agent: "Java|rph-client-hash=ffff");
+        Assert.Equal(RoomExit.OtherVersion, bad.ShownOut()?.Why);
         Assert.True(bad.Session.IsClosed);
+        // It never came in, so it hasn't taken anybody's place.
+        Assert.Empty(_database.RoomLogins);
         var good = new TestClient(lobby, _scheduler);
         good.Login("bob", agent: "Java|rph-client-hash=abc123");
         Assert.Equal(1, good.Session.State);
@@ -125,7 +130,7 @@ public class LobbyTests
         first.Drain();
         second.Drain();
         second.Login("alice");
-        Assert.Equal(["A new connection has established with your login on the room"], first.Alerts());
+        Assert.Equal((RoomExit.OtherScreen, "A new connection has established with your login on the room"), first.ShownOut());
         Assert.True(first.Session.IsClosed);
         Assert.Contains("Your previous connection has been closed", second.Alerts());
         Assert.Same(second.Session, _lobby.FindRoom("beginner_lounge")!.GetId("alice"));
@@ -150,7 +155,8 @@ public class LobbyTests
         var client = Connect();
         client.Drain();
         client.Login("alice");
-        var alert = Assert.Single(client.Alerts());
+        var (why, alert) = client.ShownOut()!.Value;
+        Assert.Equal(RoomExit.Banned, why);
         Assert.StartsWith("Your are banned from the game until ", alert);
         Assert.EndsWith(".\r\nReason: cheating", alert);
         Assert.True(client.Session.IsClosed);
@@ -198,6 +204,65 @@ public class LobbyTests
         Assert.Empty(bob.Drain());
     }
 
+    /// <summary>The computer's clock is set back: messages from before then don't count as sent just now.</summary>
+    /// <summary>A rated game that a player has left can end just as they come back in: they come back to the rating it gave them.</summary>
+    [Fact]
+    public void AGameThatEndsDuringASignInCountsInIt()
+    {
+        // Not a newcomer, whose rating isn't shown yet.
+        _database.Accounts["alice"].Wins = 30;
+        var answer = new TaskCompletionSource();
+        _database.HoldUp = answer.Task;
+        var alice = new TestClient(_lobby, _scheduler, "beginner_lounge");
+        alice.Login("alice");
+        _database.HoldUp = null;
+        _lobby.RecordGame(new RatedGame(GameKind.EightBall, _clock.GetUtcNow(), "alice", "bob", 0), _ => { });
+        _scheduler.RunPending();
+        var rating = _database.Accounts["alice"].Rating;
+        Assert.True(rating > PoolProfile.InitialRating);
+
+        answer.SetResult();
+        SpinWait.SpinUntil(
+            () =>
+            {
+                _scheduler.RunPending();
+
+                return _lobby.FindRoom("beginner_lounge")!.GetId("alice") is not null;
+            },
+            10_000);
+        Assert.Equal(rating, alice.Session.Rating);
+    }
+
+    [Fact]
+    public void SettingTheClockBackIsNoFlood()
+    {
+        var clock = new SettableClock();
+        _lobby = new Lobby(_scheduler, _database, clock, new ServerOptions(), NullLogger<Lobby>.Instance);
+        _lobby.LoadRooms(_database.RoomRows);
+        var alice = Connect("alice");
+
+        for (var i = 0; i < 100; i++)
+        {
+            alice.Send(new ClientMessage.Chat("hello"));
+            clock.Pass(TimeSpan.FromSeconds(1));
+        }
+
+        clock.Set(TimeSpan.FromMinutes(-10));
+        alice.Send(new ClientMessage.Chat("hello"));
+        Assert.DoesNotContain(_database.Writes, entry => entry.StartsWith("ban", StringComparison.Ordinal));
+
+        // Nor has anybody been idle for less than no time.
+        var bob = Connect("bob");
+        clock.Pass(TimeSpan.FromSeconds(5));
+        clock.Set(TimeSpan.FromMinutes(-10));
+        bob.Drain();
+        bob.Send(new ClientMessage.Information("alice"));
+        var reader = TestClient.Reader(Assert.Single(bob.Drain(), message => TestClient.Is(message, ServerMessageId.Information)));
+        reader.ReadString();
+        reader.ReadString();
+        Assert.Equal(5_000, reader.ReadInt());
+    }
+
     [Fact]
     public void OnlyAdminsCanBan()
     {
@@ -243,7 +308,7 @@ public class LobbyTests
     public void InputWhileTheLoginIsCheckedWaitsForIt()
     {
         var client = Connect();
-        client.Session.Receive(new ClientMessage.Login("id=alice", "token", "agent", "us").ToArray());
+        client.Session.Receive(new ClientMessage.Login("id=alice", "token", "agent", "us", 0, 0).ToArray());
         // The database answers on the next RunPending: chat and a malformed message arrive first.
         client.Session.Receive(new ClientMessage.Chat("early").ToArray());
         client.Session.Receive(new byte[] { 0x7a });
@@ -267,6 +332,20 @@ public class LobbyTests
         Assert.Contains("moreflags alice 1", _database.Writes);
     }
 
+    /// <summary>A picture that there isn't would upset every screen that heard of it, also when it was let through long ago.</summary>
+    [Fact]
+    public void OnlyPicturesThereAreCanBeChosen()
+    {
+        _database.Accounts["bob"].Avatar = GameProtocol.Avatars;
+        var alice = Connect("alice");
+        Assert.Equal(0, Connect("bob").Session.Avatar);
+        alice.Send(new ClientMessage.SetAvatar(GameProtocol.Avatars - 1));
+        Assert.Equal(GameProtocol.Avatars - 1, alice.Session.Avatar);
+        alice.Send(new ClientMessage.SetAvatar(GameProtocol.Avatars));
+        Assert.True(alice.Session.IsClosed);
+        Assert.Equal([$"avatar alice {GameProtocol.Avatars - 1}"], _database.Writes.Where(write => write.StartsWith("avatar", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void InformationRepliesWithStats()
     {
@@ -281,18 +360,31 @@ public class LobbyTests
         Assert.Equal("Rating: 1200\r\n\r\nWins: 3\r\nLosses: 2\r\nAborted Games: 0\r\nTotal: 5\r\n\r\nStreak: 0", reader.ReadString());
     }
 
+    private Room Lounge => _lobby.FindRoom("beginner_lounge")!;
+
+    private static TableSettings Rated => new(GameKind.EightBall, false, true, 0, true);
+
+    /// <summary>Alice and Bob play at table 1, and Carol watches: a game of 8-ball has started, and both tables have confirmed it.</summary>
     private (TestClient Alice, TestClient Bob, TestClient Carol) EightBallTable(bool rated = true)
     {
         var alice = Connect("alice");
         var bob = Connect("bob");
         var carol = Connect("carol");
-        alice.Send(new ClientMessage.NewTable(rated ? [KeyValuePair.Create("rd", ""), KeyValuePair.Create("eightBallGame", "")] : [KeyValuePair.Create("eightBallGame", "")]));
-        bob.Send(new ClientMessage.JoinTable(1));
-        carol.Send(new ClientMessage.JoinTable(1));
-        alice.Send(new ClientMessage.Sit(1, 0));
-        bob.Send(new ClientMessage.Sit(1, 1));
-        alice.Send(new ClientMessage.StartGame(1));
-        bob.Send(new ClientMessage.StartGame(1));
+        alice.Send(new ClientMessage.NewTable(Rated with { Rated = rated }, ""));
+        bob.Ask(1, TableCommandKind.Come);
+        carol.Ask(1, TableCommandKind.Come);
+        alice.Sit(1, 0);
+        bob.Sit(1, 1);
+        alice.Start(1);
+
+        if (rated)
+        {
+            bob.Start(1);
+        }
+
+        alice.Ask(1, TableCommandKind.Confirm);
+        bob.Ask(1, TableCommandKind.Confirm);
+        Assert.Equal(RulesPhase.Aiming, Lounge.Tables.StateOf(1).Game.Phase);
 
         return (alice, bob, carol);
     }
@@ -301,73 +393,54 @@ public class LobbyTests
     public void RatedGameUpdatesRatingsAndRecordsTheGame()
     {
         var (alice, bob, _) = EightBallTable();
-        var table = (PoolTable)_lobby.FindRoom("beginner_lounge")!.Tables[1];
-        Assert.True(table.Pool!.Running);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        bob.Ask(1, TableCommandKind.Resign);
+        Assert.False(TableRules.IsRunning(Lounge.Tables.StateOf(1)));
 
-        bob.Send(new ClientMessage.Resign(1, 1)); // bob resigns
-        Assert.False(table.Pool.Running);
-
-        Assert.Contains("result alice Win 1220", _database.Writes);
-        Assert.Contains("result bob Loss 1180", _database.Writes);
+        Assert.Contains("result alice Win +20", _database.Writes);
+        Assert.Contains("result bob Loss -20", _database.Writes);
+        Assert.Equal((1220, 1180), (_database.Accounts["alice"].Rating, _database.Accounts["bob"].Rating));
 
         var game = Assert.Single(_database.Games);
         Assert.Equal(1, game.Flags);
         Assert.Equal(new byte[] { 0, 0, 0, 1, 0, 0, 0, 2 }, game.Result);
-        _ = alice;
+        Assert.Equal(new DateTime(2026, 10, 25, 12, 0, 0, DateTimeKind.Utc), game.PlayedAt);
+        Assert.Contains("table 1 log \"alice has old rating 1200 and now have the new rating 1220 (+20)\"", alice.DrainLines());
     }
 
     [Fact]
     public void UnratedGameRecordsNothing()
     {
         var (_, bob, _) = EightBallTable(rated: false);
-        bob.Send(new ClientMessage.Resign(1, 1));
+        bob.Ask(1, TableCommandKind.Resign);
+        Assert.False(TableRules.IsRunning(Lounge.Tables.StateOf(1)));
         Assert.DoesNotContain(_database.Writes, entry => entry.StartsWith("result", StringComparison.Ordinal));
         Assert.Empty(_database.Games);
     }
 
     [Fact]
-    public void OnlyTheShooterCanMoveTheCueBallInHand()
-    {
-        var (alice, bob, carol) = EightBallTable();
-        var table = (PoolTable)_lobby.FindRoom("beginner_lounge")!.Tables[1];
-        var shooter = table.Pool!.Turn;
-        var notShooter = shooter == 0 ? bob : alice;
-
-        foreach (var client in new[] { alice, bob, carol })
-        {
-            client.Drain();
-        }
-
-        void Move(TestClient client) => client.Send(new ClientMessage.PlaceBall(1, 0, 100 << 16, 150 << 16));
-
-        Move(carol);
-        Move(notShooter);
-        Assert.DoesNotContain(carol.Drain(), message => TestClient.IsTable(message, 1, ServerMessageId.BallPlaced));
-        Move(shooter == 0 ? alice : bob);
-        Assert.Contains(carol.Drain(), message => TestClient.IsTable(message, 1, ServerMessageId.BallPlaced));
-    }
-
-    [Fact]
-    public void SittingOnANonexistentSeatIsIgnored()
+    public void SittingOnANonexistentSeatIsRefused()
     {
         var (_, _, carol) = EightBallTable();
-        carol.Send(new ClientMessage.Sit(1, 2));
+        carol.Drain();
+        carol.Sit(1, 2);
         Assert.False(carol.Session.IsClosed);
+        Assert.Contains("table 1 refused Sit NoSuchSeat \"\"", carol.DrainLines());
     }
 
     [Fact]
     public void LeavingTheLastSeatReleasesTheTable()
     {
         var (alice, bob, carol) = EightBallTable(rated: false);
-        var room = _lobby.FindRoom("beginner_lounge")!;
 
         foreach (var client in new[] { alice, bob, carol })
         {
-            client.Send(new ClientMessage.LeaveTable(1));
+            client.Ask(1, TableCommandKind.Leave);
         }
 
-        Assert.True(room.Tables[1].IsFree);
-        Assert.Equal(0, _lobby.TickingCount);
+        Assert.Equal(0, Lounge.Tables.Count);
+        Assert.Null(Lounge.Tables[1]);
+        Assert.Empty(alice.Tables);
     }
 
     [Fact]
@@ -376,40 +449,22 @@ public class LobbyTests
         var (alice, bob, _) = EightBallTable(rated: false);
         bob.Drain();
         alice.Session.Close();
-        var seen = bob.Drain();
-        Assert.Contains(seen, message => TestClient.IsTable(message, 1, ServerMessageId.Stood));
-        Assert.Contains(seen, message => TestClient.Is(message, ServerMessageId.PlayerLeft));
-        Assert.Contains(seen, message => TestClient.IsTable(message, 1, ServerMessageId.Host));
+        var lines = bob.DrainLines();
+        Assert.StartsWith("table 1 Public host bob there [bob,carol] seats [/alice", lines[0]);
+        Assert.Equal("left \"alice\"", lines[^1]);
     }
 
-    [Theory]
-    [InlineData("ff,rd,timer,eightBallGame", "rd,ff,timer,eightBallGame")]
-    [InlineData("rd,eightBallGame", "rd,eightBallGame")]
-    [InlineData("rd,ff,nineBallGame,timer,pl,training", "training,timer,rd,pl,nineBallGame,ff")]
-    [InlineData("training", "training")]
-    [InlineData("a,b,c,d,e,f,g,h,i,j,k,l,m,n", "n,m,l,k,j,i,h,g,f,e,d,c,b,a")]
-    [InlineData("rd,eightBallGame,ff,pl,timer,INIT_TIME_PER_MOVE,x1,x2", "eightBallGame,x2,rd,x1,pl,timer,INIT_TIME_PER_MOVE,ff")]
-    public void TablePropertiesKeepWirePropertyOrder(string sent, string javaOrder)
+    [Fact]
+    public void ATableThatIsntOfferedIsRefused()
     {
-        // Expected orders were recorded from the original's hash table (created with capacity n, then each key put in).
-        var keys = sent.Split(',');
-        var table = WirePropertyOrder.Create(keys.Select(key => KeyValuePair.Create(key, "v")), keys.Length);
-        Assert.Equal(javaOrder, string.Join(",", table.Keys));
-
         var alice = Connect("alice");
         alice.Drain();
-        alice.Send(new ClientMessage.NewTable(keys.Select(key => KeyValuePair.Create(key, "")).ToList()));
-        var reader = TestClient.TableReader(alice.Drain().First(message => TestClient.Is(message, ServerMessageId.TableOpened)));
-        var count = reader.ReadCount(100);
-        var written = new List<string>();
-
-        for (var i = 0; i < count; i++)
-        {
-            written.Add(reader.ReadString());
-            reader.ReadString();
-        }
-
-        Assert.Equal(javaOrder, string.Join(",", written));
+        alice.Send(new ClientMessage.NewTable(Rated with { Timer = 100 }, ""));
+        alice.Send(new ClientMessage.NewTable(Rated with { Training = true }, ""));
+        alice.Send(new ClientMessage.NewTable(Rated, new string('x', 256)));
+        Assert.Equal(Enumerable.Repeat("There are no tables like that here", 3), alice.Alerts());
+        Assert.Equal(0, Lounge.Tables.Count);
+        Assert.False(alice.Session.IsClosed);
     }
 
     [Theory]

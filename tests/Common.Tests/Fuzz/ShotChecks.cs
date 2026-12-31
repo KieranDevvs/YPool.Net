@@ -17,15 +17,14 @@ public static class ShotChecks
 {
     private const float Scale = 1f / 65536;
 
-    private static readonly TableGeometry Geometry = new PoolContext(() => 0.0).Geometry;
     private static readonly Vector256<int> LaneNumbers = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7);
     private static readonly Vector256<int> OnTable = Vector256.Create(-1);
 
     // Where a ball on the table may be (inside the cushions; a pocket's mouth is checked on its own).
-    private static readonly int InLeft = Geometry.InArea.Left.Raw;
-    private static readonly int InTop = Geometry.InArea.Top.Raw;
-    private static readonly int InRight = (Geometry.InArea.Left + Geometry.InArea.Width).Raw;
-    private static readonly int InBottom = (Geometry.InArea.Top + Geometry.InArea.Height).Raw;
+    internal const int InLeft = 44 << 16;
+    internal const int InTop = 44 << 16;
+    internal const int InRight = 504 << 16;
+    internal const int InBottom = 254 << 16;
 
     /// <summary>
     /// Checks every shot in <paramref name="batch"/>, adding what's found to <paramref name="findings"/>, and offering

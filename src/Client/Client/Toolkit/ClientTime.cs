@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 
 namespace YPool.Client.Toolkit;
@@ -10,9 +11,19 @@ public static class ClientTime
 {
     private static readonly long Start = Stopwatch.GetTimestamp();
 
+    [ThreadStatic]
+    private static Func<double>? _simulated;
+
+    /// <summary>Another clock for the calling thread to go by: a hook for tests. Null: the computer's.</summary>
+    internal static Func<double>? Simulated
+    {
+        get => _simulated;
+        set => _simulated = value;
+    }
+
     /// <summary>Milliseconds since the client started.</summary>
-    public static long NowMilliseconds => (long)Stopwatch.GetElapsedTime(Start).TotalMilliseconds;
+    public static long NowMilliseconds => (long)NowMillisecondsExact;
 
     /// <summary>Milliseconds since the client started, with the fraction (for motion smoothing).</summary>
-    public static double NowMillisecondsExact => Stopwatch.GetElapsedTime(Start).TotalMilliseconds;
+    public static double NowMillisecondsExact => _simulated?.Invoke() ?? Stopwatch.GetElapsedTime(Start).TotalMilliseconds;
 }
