@@ -1,8 +1,5 @@
-using System.Collections.Generic;
 using System.Text;
 using YPool.Client.Toolkit;
-using YPool.Client.Toolkit.Input;
-using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Table;
 
@@ -11,7 +8,7 @@ namespace YPool.Client.Table;
 /// (<see cref="YahooTableFrame"/>: the window content with the <see cref="TableBanner"/> over its top)
 /// and keeps its title ("Game: … - Room: … - Table: n - Host: …") up to date.
 /// </summary>
-public class TableTitle : IYahooGamesTableListener
+public class TableTitle : ITableShell
 {
     private IGamesTable? _table;
 
@@ -49,35 +46,12 @@ public class TableTitle : IYahooGamesTableListener
     public void HandleCreateFrame()
     {
         _frame = new YahooTableFrame(_table!);
-        _frame.Container!.Add(_table!.GetTableControlContainer(), 1, 1, 0, 0, true);
-        _frame.Container.Add(new TableBanner(_table.GetTableControlContainer(), TableBanner.Image.Height), 0, 0, true);
+        var content = _table!.GetTableControlContainer();
+        _frame.Container!.Add(content, 1, 1, 0, 0, true);
+        content.Add(new TableBanner(content, TableBanner.Image.Height), 0, 0, true);
         _frame.SetDefaultAction(_table.DefaultButton);
         _frame.Pack();
         _frame.SetVisible(true);
-    }
-
-    public bool HandleEvent(UiEvent e) => false;
-
-    public void HandleIterate()
-    {
-    }
-
-    public bool HandleParseData(byte code, JavaDataReader input) => false;
-
-    public void HandleSetProperties(IReadOnlyDictionary<string, string> properties)
-    {
-    }
-
-    public void HandleStand(int index)
-    {
-    }
-
-    public void HandleStart()
-    {
-    }
-
-    public void HandleStop(IWireSerializable? data)
-    {
     }
 
     public void HandleUpdateTitle(string text)
@@ -87,16 +61,7 @@ public class TableTitle : IYahooGamesTableListener
             return;
         }
 
-        var id = _table.GetId(text)!;
-        SetTitle(id.Caption);
-    }
-
-    public void Initialize()
-    {
-    }
-
-    public void HandleTick(int remainingMs)
-    {
+        SetTitle(_table.GetId(text)?.Caption ?? text);
     }
 
     /// <summary>The window title, with the host's caption if given.</summary>
@@ -129,8 +94,4 @@ public class TableTitle : IYahooGamesTableListener
             _frame.Title = title.ToString();
         }
     }
-
-    public bool CanExit() => true;
-
-    public bool CanStand() => true;
 }

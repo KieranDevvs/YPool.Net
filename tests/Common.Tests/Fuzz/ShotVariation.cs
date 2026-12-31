@@ -1,5 +1,4 @@
 using System;
-using YPool.Common.Pool;
 
 namespace YPool.Common.Tests.Fuzz;
 
@@ -34,8 +33,8 @@ public static class ShotVariation
                 X = shot.X,
                 Y = shot.Y,
                 Off = shot.Off,
-                CueTip = shot.CueTip.NewCopy(),
-                English = shot.English.NewCopy(),
+                CueTip = shot.CueTip,
+                English = shot.English,
                 From = from,
             };
         }
@@ -45,10 +44,10 @@ public static class ShotVariation
         var off = shot.Off;
         var cueX = x[0] / 65536.0;
         var cueY = y[0] / 65536.0;
-        var tipX = shot.CueTip.X.ToDouble();
-        var tipY = shot.CueTip.Y.ToDouble();
-        var englishX = shot.English.X.ToDouble();
-        var englishY = shot.English.Y.ToDouble();
+        var tipX = shot.CueTip.X / 65536.0;
+        var tipY = shot.CueTip.Y / 65536.0;
+        var englishX = shot.English.X / 65536.0;
+        var englishY = shot.English.Y / 65536.0;
         var changes = 1 + random.Next(3);
 
         for (var change = 0; change < changes; change++)
@@ -135,8 +134,8 @@ public static class ShotVariation
             X = x,
             Y = y,
             Off = off,
-            CueTip = YIPoint.FromFloats((float)tipX, (float)tipY),
-            English = YIPoint.FromFloats((float)englishX, (float)englishY),
+            CueTip = ShotGenerator.Point(tipX, tipY),
+            English = ShotGenerator.Point(englishX, englishY),
             From = from,
         };
     }

@@ -1,216 +1,345 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Xunit;
 using YPool.Client.Core.Room;
-using YPool.Common.Numerics;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Protocol.Messages;
-using YPool.Common.Protocol.Wire;
+using YPool.Server.Tests;
 
 namespace YPool.Client.Core.Tests;
 
-/// <summary>Two C# clients playing on the real C# server, in-process on a simulated clock.</summary>
+/// <summary>
+/// The C# client against the C# server: two real <see cref="RoomClient"/>s play on a real <see cref="Server.Rooms.Lobby"/>,
+/// with physics on all three sides.
+/// </summary>
 public class EndToEndTests
 {
     private readonly InProcessServer _server = new();
 
-    private sealed record Game(
-        InProcessServer.Connection Alice, PoolTableClient AliceTable,
-        InProcessServer.Connection Bob, PoolTableClient BobTable)
+    private PlayedTable StartGame(TableOptions options)
     {
-        public int Number => AliceTable.Number;
+        var played = new PlayedTable(_server, options, recording: false, "alice", "bob");
+        played.Start();
 
-        public (InProcessServer.Connection Connection, PoolTableClient Table) Shooter =>
-            AliceTable.IsMyTurn ? (Alice, AliceTable) : (Bob, BobTable);
-
-        public (InProcessServer.Connection Connection, PoolTableClient Table) Other =>
-            AliceTable.IsMyTurn ? (Bob, BobTable) : (Alice, AliceTable);
-    }
-
-    private Game StartGame(TableOptions options)
-    {
-        var alice = _server.Connect("alice");
-        var bob = _server.Connect("bob");
-        PoolTableClient? aliceTable = null;
-        PoolTableClient? bobTable = null;
-        alice.Room.JoinedTable += tableClient => aliceTable = tableClient;
-        bob.Room.JoinedTable += tableClient => bobTable = tableClient;
-
-        alice.Room.CreateTable(options);
-        _server.RunUntil(() => aliceTable is not null, 2_000);
-        aliceTable!.Sit(0);
-        _server.RunUntil(() => aliceTable.MySeat == 0, 2_000);
-        Assert.NotNull(bob.Room.Tables[aliceTable.Number]);
-        bob.Room.JoinAndSit(aliceTable.Number, 1);
-        _server.RunUntil(() => bobTable?.MySeat == 1 && aliceTable.Seats[1] is not null, 2_000);
-
-        _server.RunUntil(() => aliceTable.CanStart && bobTable!.CanStart, 10_000);
-        aliceTable.StartGame();
-        bobTable!.StartGame();
-        _server.RunUntil(() => aliceTable.IsRunning && bobTable.IsRunning, 2_000);
-        Assert.True(aliceTable.IsMyTurn ^ bobTable.IsMyTurn);
-
-        return new Game(alice, aliceTable, bob, bobTable);
-    }
-
-    /// <summary>A firm shot of the cue ball straight at the 1 ball.</summary>
-    private static ShotRequest ShotAtOneBall(PoolTableClient table, int power = 80)
-    {
-        var cue = table.Pool.GetBall(0);
-        var target = table.Pool.Balls.First(ball => ball.Index != 0 && !ball.InSlot);
-        var deltaX = target.X.Raw - (long)cue.X.Raw;
-        var deltaY = target.Y.Raw - (long)cue.Y.Raw;
-        var length = Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
-        var pull = Fixed.FromInt(power).Raw / length;
-        var cueTip = new YIPoint(Fixed.FromRaw((int)(cue.X.Raw - deltaX * pull)), Fixed.FromRaw((int)(cue.Y.Raw - deltaY * pull)));
-
-        return new ShotRequest(0, cueTip, new YIPoint(), new YIPoint(), -1, power);
-    }
-
-    private static ShotResult ReadResult(WireReader input)
-    {
-        var result = new ShotResult();
-        result.Read(input);
-
-        return result;
-    }
-
-    private static string Hex(ShotResult result)
-    {
-        var writer = new JavaDataWriter();
-        result.Write(writer);
-
-        return Convert.ToHexStringLower(writer.WrittenSpan);
+        return played;
     }
 
     [Fact]
-    public void TheShootersSimulationMatchesTheServerAndBothTablesEndUpTheSame()
+    public void AGameStartsOnceBothTablesHaveConfirmedIt()
     {
-        var game = StartGame(new TableOptions { Rated = true });
-        var (shooter, table) = game.Shooter;
-        var (other, otherTable) = game.Other;
+        var played = new PlayedTable(_server, new TableOptions(), recording: false, "alice", "bob");
+        var (alice, bob) = (played.Guests[0], played.Guests[1]);
+        Assert.All(played.Screens, table => Assert.True(table.IsReadyToStart));
+        alice.Table.StartGame();
+        _server.RunUntil(() => bob.Table.SitBegin[0], 2_000);
+        Assert.Equal(RulesPhase.Over, played.State.Game.Phase);
+        bob.Table.StartGame();
+        _server.RunUntil(() => alice.Table.State.Game.Phase == RulesPhase.Confirming, 2_000);
+        Assert.False(alice.Table.IsRunning);
+        _server.RunUntil(() => played.Screens.All(table => table.IsRunning), 2_000);
+
+        Assert.Single(alice.Connection.Commands<ClientMessage.Ask>(), sent => sent.Message.Kind == TableCommandKind.Confirm);
+        Assert.Single(bob.Connection.Commands<ClientMessage.Ask>(), sent => sent.Message.Kind == TableCommandKind.Confirm);
+        Assert.True(alice.Table.IsMyTurn ^ bob.Table.IsMyTurn);
+        Assert.All(played.Screens, table => Assert.Equal(played.Places(), PlayedTable.Places(table)));
+    }
+
+    [Fact]
+    public void TheShootersBallsStopWhereTheServersDoAndBothTablesEndUpTheSame()
+    {
+        var played = StartGame(new TableOptions());
+        var shooter = played.Shooter.Table;
+        TableBalls? local = null;
+        shooter.BallsStopped += () => local ??= shooter.Pool.Engine.Now;
+        var turn = played.State.Turn;
+
+        Assert.True(played.Shoot(80));
+
+        Assert.True(local.HasValue);
+        var stopped = local.Value;
+        Assert.True(played.State.Turn > turn);
+
+        for (var ball = 1; ball < Common.Pool.Kernel.Table.Count; ball++)
+        {
+            Assert.Equal(played.Balls.Balls[ball].Place, stopped.Balls[ball].Place);
+            Assert.Equal(played.Balls.Balls[ball].Pocket, stopped.Balls[ball].Pocket);
+        }
+
+        Assert.All(played.Screens, table =>
+        {
+            Assert.Equal(played.Places(), PlayedTable.Places(table));
+            Assert.Equal(played.State.Turn, table.State.Turn);
+            Assert.Equal(played.State.Game, table.Pool.Rules);
+        });
+        Assert.True(played.Guests[0].Table.IsMyTurn ^ played.Guests[1].Table.IsMyTurn);
+    }
+
+    [Fact]
+    public void WhoeverComesInTheMiddleOfAShotSeesTheRestOfIt()
+    {
+        var played = StartGame(new TableOptions());
+        var shooter = played.Shooter.Table;
+        var turn = played.State.Turn;
+        Assert.True(shooter.Strike(0, TestStrike.At(shooter.Pool, 120), default));
+        _server.RunFor(900);
+        var carol = played.Come("carol").Table;
+        Assert.True(carol.Pool.Engine.IsRolling);
+        Assert.Equal(RulesPhase.Moving, carol.Pool.Phase);
         string? local = null;
-        table.BallsStopped += result => local ??= Hex(result);
-        var turn = table.Pool.TurnNumber;
+        carol.BallsStopped += () => local = PlayedTable.Places(carol);
+        string? server = null;
+        _server.RunUntil(() =>
+        {
+            server ??= played.State.Turn > turn ? played.Places() : null;
 
-        Assert.True(table.Strike(ShotAtOneBall(table)));
-        _server.RunUntil(() => other.Received(game.Number, ServerMessageId.ShotResult).Any() && otherTable.Pool.Phase == GamePhase.Aiming
-            && table.Pool.Phase == GamePhase.Aiming && table.Pool.TurnNumber > turn, 60_000);
+            return played.Screens.All(table => table.State.Turn > turn);
+        }, 60_000);
 
-        // The shooter's balls stopped a network hop before the server's, where the server took its result.
-        var server = Hex(ReadResult(shooter.Received(game.Number, ServerMessageId.ShotResult).Single()));
         Assert.Equal(server, local);
-        // The other player's table, wherever its own replay of the shot had got to, ends where the server's did.
-        Assert.Equal(server, Hex(ReadResult(other.Received(game.Number, ServerMessageId.ShotResult).Single())));
-        Assert.Equal(Hex(table.Pool.BuildShotResult()), Hex(otherTable.Pool.BuildShotResult()));
-        Assert.Equal(table.Pool.TurnNumber, otherTable.Pool.TurnNumber);
-        Assert.True(game.AliceTable.IsMyTurn ^ game.BobTable.IsMyTurn);
+        Assert.Equal(played.Places(), PlayedTable.Places(carol));
+    }
+
+    /// <summary>Whoever comes during a shot sees the potted balls roll where, and when, everybody else does.</summary>
+    [Fact]
+    public void TheRailIsTheSameForWhoeverComesDuringAShot()
+    {
+        var played = StartGame(new TableOptions());
+
+        // Not at the start of the rail's own count, which a strike starts again.
+        _server.RunFor(300);
+        played.Put((PoolRules.CueBall, new Vec(130 << 16, 130 << 16)), (1, new Vec(65 << 16, 65 << 16)));
+        _server.RunFor(300);
+        var shooter = played.Shooter.Table;
+        Assert.True(shooter.Strike(PoolRules.CueBall, TestStrike.At(shooter.Pool, 60, 1), default));
+        _server.RunUntil(() => Rail.HasDropped(played.Balls.Balls[1]), 5_000);
+        var watcher = played.Others.Single().Table;
+        var carol = played.Come("carol").Table;
+        var (theirs, hers) = (new List<string>(), new List<string>());
+
+        for (var i = 0; i < 100; i++)
+        {
+            theirs.Add(OnTheRail(watcher));
+            hers.Add(OnTheRail(carol));
+            _server.RunFor(15);
+        }
+
+        // Her window opened a tick after the news of the table came.
+        Assert.Equal(theirs[..^1], hers[1..]);
+        Assert.Equal(1, carol.Pool.Engine.RailState.Out);
+    }
+
+    private static string OnTheRail(PoolTableClient table)
+    {
+        var rail = table.Pool.Engine.RailState;
+
+        return $"{rail.Out} out, {rail.Waiting} waiting, {rail.Ticks} ticks, the first at {rail.Line[0].X}";
     }
 
     [Fact]
     public void ResigningEndsTheGameForBothAndRecordsIt()
     {
-        var game = StartGame(new TableOptions { Rated = true });
-        var over = 0;
-        var games = game.AliceTable.FinishedGameCount;
-        game.AliceTable.GameOver += _ => over++;
-        game.BobTable.GameOver += _ => over++;
-        game.AliceTable.Resign();
-        _server.RunUntil(() => over == 2, 5_000);
-        Assert.False(game.AliceTable.IsRunning);
-        Assert.False(game.BobTable.IsRunning);
-        Assert.Equal(games + 1, game.AliceTable.FinishedGameCount); // the server counts from 1, as the original did
+        var played = StartGame(new TableOptions { Rated = true });
+        var winners = new List<int>();
+        var ended = new List<GameNews>();
+        var alice = played.Guests[0];
+
+        foreach (var guest in played.Guests)
+        {
+            guest.Table.GameOver += winners.Add;
+            guest.Connection.Room.GameEnded += ended.Add;
+        }
+
+        alice.Table.Resign();
+        _server.RunUntil(() => winners.Count == 2 && ended.Count == 2, 5_000);
+
+        Assert.All(winners, winner => Assert.Equal(1, winner));
+        Assert.All(ended, news => Assert.Equal(new GameNews(played.Number, "alice", "bob", 1, true), news));
+        Assert.All(played.Screens, table =>
+        {
+            Assert.False(table.IsRunning);
+            Assert.Equal(1, table.FinishedGameCount);
+        });
+        _server.RunUntil(() => _server.Database.Games.Count > 0, 2_000);
+        Assert.Single(_server.Database.Games);
+        Assert.True(_server.Database.Accounts["bob"].Rating > _server.Database.Accounts["alice"].Rating);
+    }
+
+    /// <summary>A result that was never heard of comes again with the next login, once.</summary>
+    [Fact]
+    public void WhoeverWasAwayWhenTheGameEndedIsToldOfItOnce()
+    {
+        var played = StartGame(new TableOptions { Rated = true });
+        var (alice, bob) = (played.Guests[0], played.Guests[1]);
+        var told = new List<GameNews>();
+        alice.Connection.Room.GameEnded += told.Add;
+        alice.Connection.Room.Exit();
+        _server.RunUntil(() => played.State.Seat0.Sitter == TableRules.Nobody, 2_000);
+        bob.Table.Resign();
+        _server.RunUntil(() => !played.State.Game.Phase.Equals(RulesPhase.Aiming), 2_000);
+        Assert.Empty(told);
+
+        for (var login = 0; login < 2; login++)
+        {
+            var again = _server.Connect("alice", options: alice.Connection.Room.Options, attach: room => room.GameEnded += told.Add);
+            _server.RunFor(500);
+            Assert.Equal(new GameNews(played.Number, "alice", "bob", 0, true), Assert.Single(told));
+            again.Room.Exit();
+            _server.RunFor(500);
+        }
     }
 
     [Fact]
     public void AimIsRelayedAtMostOncePerSecond()
     {
-        var game = StartGame(new TableOptions());
-        var (shooter, table) = game.Shooter;
-        var (_, watcher) = game.Other;
-        var before = shooter.Commands<ClientMessage.Cue>().Count();
+        var played = StartGame(new TableOptions());
+        var shooter = played.Shooter;
+        var watcher = played.Others.Single().Table;
+        var before = shooter.Connection.Commands<ClientMessage.Cue>().Count();
         var start = _server.NowMilliseconds;
+        var cue = shooter.Table.Cue;
 
         for (var i = 0; i < 300; i++) // 4.5 s of continuous aiming
         {
-            table.SetCue(new CueState { TipX = i << 16, Power = i % 100 });
+            shooter.Table.SetCue(cue with { Pull = i % 100, Mark = new Vec(i % 13 << 16, 0) });
             _server.Step();
         }
 
-        var sent = shooter.Commands<ClientMessage.Cue>().Skip(before).Select(command => command.TimeMs).ToList();
+        var sent = shooter.Connection.Commands<ClientMessage.Cue>().Skip(before).Select(command => command.TimeMs).ToList();
         Assert.InRange(sent.Count, 4, 5);
         Assert.All(sent.Zip(sent.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 1000, $"{pair.First} → {pair.Second}"));
         _server.RunFor(1_100);
-        Assert.Equal(299 << 16, watcher.RemoteCue.TipX); // the last aim made it across
+        Assert.Equal(cue with { Pull = 99, Mark = new Vec(299 % 13 << 16, 0) }, watcher.Cue); // the last aim made it across
         Assert.True(sent[0] - start <= 1_000);
     }
 
     [Fact]
-    public void AnUntimedTurnExpiresAfterThreeMinutes()
+    public void AnUntimedTableHasNoClock()
     {
-        var game = StartGame(new TableOptions());
-        var (shooter, table) = game.Shooter;
-        Assert.True(table.ClockRunning);
-        _server.RunFor(179_000);
-        Assert.True(table.ClockRunning);
-        _server.RunFor(1_100);
-        Assert.False(table.ClockRunning);
-        Assert.Equal(0, table.ClockRemainingMilliseconds);
-        Assert.Empty(shooter.Commands<ClientMessage.TimeExpired>()); // no per-move timer on this table
+        var played = StartGame(new TableOptions());
+        var turn = played.State.Turn;
+        _server.RunFor(200_000);
+        Assert.All(played.Screens, table => Assert.False(table.ClockRunning));
+        Assert.Equal(turn, played.State.Turn);
     }
 
     [Fact]
-    public void ATimedTableAsksForTheTurnWhenThePerMoveTimeRunsOut()
+    public void ATimedTurnPassesWhenItsTimeIsUp()
     {
-        var game = StartGame(new TableOptions { TimerSeconds = 30 });
+        var played = StartGame(new TableOptions { TimerSeconds = 30 });
         // The break is ball in hand, which always gets three minutes.
-        Assert.True(game.Shooter.Table.Pool.InitialAimState);
-        Assert.InRange(game.Shooter.Table.ClockRemainingMilliseconds, 179_000, 180_000);
-        Break(game);
+        Assert.True(played.Shooter.Table.Pool.BallInHand);
+        Assert.InRange(played.Shooter.Table.ClockRemainingMilliseconds, 178_000, 180_000);
+        Assert.True(played.Shoot(80));
 
-        var (shooter, table) = game.Shooter;
-        Assert.False(table.Pool.InitialAimState); // a clean break: a normal turn
-        var turn = table.Pool.TurnNumber;
-        Assert.InRange(table.ClockRemainingMilliseconds, 29_000, 30_000);
-        var start = _server.NowMilliseconds;
-        _server.RunFor(31_000);
-        var request = shooter.Commands<ClientMessage.TimeExpired>().First();
-        Assert.Equal(game.Number, request.Message.Table);
-        Assert.InRange(request.TimeMs - start, 29_000, 30_100);
-        Assert.True(table.Pool.TurnNumber > turn, "the server didn't move the game on");
-    }
+        var (shooter, watcher) = (played.Shooter.Table, played.Others.Single().Table);
+        Assert.False(shooter.Pool.BallInHand); // a clean break: a normal turn
+        var turn = played.State.Turn;
+        Assert.InRange(shooter.ClockRemainingMilliseconds, 28_000, 30_000);
+        var elapsed = 0;
+        shooter.TurnTimeElapsed += () => elapsed++;
+        watcher.TurnTimeElapsed += () => elapsed++;
 
-    /// <summary>Breaks and waits until the next shot can be played.</summary>
-    private void Break(Game game)
-    {
-        var table = game.Shooter.Table;
-        var turn = table.Pool.TurnNumber;
-        Assert.True(table.Strike(ShotAtOneBall(table)));
-        _server.RunUntil(() => game.AliceTable.Pool.TurnNumber > turn && game.BobTable.Pool.TurnNumber > turn
-            && game.AliceTable.Pool.Phase == GamePhase.Aiming && game.BobTable.Pool.Phase == GamePhase.Aiming, 60_000);
+        // The screen's clock runs out first, and from then on it takes no strike.
+        _server.RunUntil(() => !shooter.ClockRunning, 30_000);
+        Assert.Equal(turn, played.State.Turn);
+        Assert.False(shooter.Strike(0, TestStrike.At(shooter.Pool, 80), default));
+        _server.RunFor(2_000);
+        Assert.Equal(turn + 1, played.State.Turn);
+        Assert.Equal(2, elapsed);
+        Assert.True(watcher.IsMyTurn);
+        Assert.True(watcher.Pool.BallInHand);
+        Assert.InRange(watcher.ClockRemainingMilliseconds, 170_000, 180_000);
     }
 
     [Fact]
     public void AvatarChangesAreSentOnceTheArrowsStop()
     {
-        var game = StartGame(new TableOptions());
-        var alice = game.Alice;
-        int Sent() => alice.Commands<ClientMessage.SetAvatar>().Count();
+        var played = StartGame(new TableOptions());
+        var alice = played.Guests[0];
+        int Sent() => alice.Connection.Commands<ClientMessage.SetAvatar>().Count();
 
-        game.AliceTable.CycleAvatar(false);
+        alice.Table.CycleAvatar(false);
         _server.RunFor(4_000);
-        game.AliceTable.CycleAvatar(false);
-        game.AliceTable.CycleAvatar(false);
+        alice.Table.CycleAvatar(false);
+        alice.Table.CycleAvatar(false);
         _server.RunFor(7_900);
 
         Assert.Equal(0, Sent()); // 533 client ticks (~8 s) after the last click
         _server.RunFor(200);
         Assert.Equal(1, Sent());
 
-        var avatarMessage = alice.Commands<ClientMessage.SetAvatar>().Single().Message;
-        Assert.Equal(game.AliceTable.SeatAvatars[0], avatarMessage.Avatar);
+        var avatarMessage = alice.Connection.Commands<ClientMessage.SetAvatar>().Single().Message;
+        Assert.Equal(alice.Table.SeatAvatars[0], avatarMessage.Avatar);
 
         _server.RunFor(9_000);
         Assert.Equal(1, Sent());
+    }
+
+    /// <summary>
+    /// The ball goes where it is put once the server has said so, on every screen at the same time; where it can't go it isn't sent.
+    /// </summary>
+    [Fact]
+    public void ABallInHandGoesWhereTheServerSaysOnEveryScreen()
+    {
+        var played = StartGame(new TableOptions());
+        var shooter = played.Shooter.Table;
+        var watcher = played.Others.Single().Table;
+        var from = played.Balls.Balls[0].Place;
+        var to = new Vec(from.X - (20 << 16), from.Y + (30 << 16));
+        var placed = 0;
+        shooter.BallPlaced += ball => placed += ball.Index == 0 ? 1 : 100;
+        watcher.BallPlaced += ball => placed += ball.Index == 0 ? 1 : 100;
+
+        Assert.False(shooter.PlaceBall(0, 5 << 16, 5 << 16)); // off the table
+        Assert.False(watcher.PlaceBall(0, to.X, to.Y)); // not their shot
+        Assert.True(shooter.PlaceBall(0, to.X, to.Y));
+        Assert.False(shooter.Strike(0, TestStrike.At(shooter.Pool, 80), default)); // until the server has answered
+        _server.RunFor(500);
+
+        Assert.Equal(to, played.Balls.Balls[0].Place);
+        Assert.All(played.Screens, table => Assert.Equal(played.Places(), PlayedTable.Places(table)));
+        Assert.Equal(2, placed);
+        Assert.True(played.Shoot(80));
+    }
+
+    [Fact]
+    public void ARequestToCancelIsAnsweredAndEndsTheGame()
+    {
+        var played = StartGame(new TableOptions { Rated = true });
+        var (alice, bob) = (played.Guests[0].Table, played.Guests[1].Table);
+        var heard = new List<string>();
+        bob.CancelRequested += seat => heard.Add($"asked by {seat}");
+        bob.CancelRequestClosed += seat => heard.Add($"closed {seat}");
+        alice.CancelRefused += name => heard.Add($"{name} won't");
+        alice.Refused += (kind, why, _) => heard.Add($"{kind} {why}");
+        bob.GameCancelled += () => heard.Add("cancelled for bob");
+        played.Guests[0].Connection.Room.GameEnded += news => heard.Add($"{news.WinnerName ?? "nobody"} won for alice");
+
+        alice.RequestCancel(toLeave: false);
+        _server.RunFor(500);
+        bob.AnswerCancel(accept: false);
+        _server.RunFor(500);
+        Assert.Equal(["asked by 0", "bob won't", "closed 0"], heard);
+        Assert.True(alice.IsRunning);
+        heard.Clear();
+
+        // Not again until the next shot.
+        Assert.False(alice.MayAsk(TableCommandKind.AskToCancel));
+        alice.RequestCancel(toLeave: true);
+        _server.RunFor(500);
+        Assert.Equal(["AskToCancel RefusedAlready"], heard);
+        Assert.True(played.Shoot(80));
+        Assert.True(alice.MayAsk(TableCommandKind.AskToCancel));
+        alice.RequestCancel(toLeave: true);
+        _server.RunFor(500);
+        bob.AnswerCancel(accept: true);
+        _server.RunFor(500);
+        Assert.Contains("cancelled for bob", heard);
+        Assert.Contains("nobody won for alice", heard);
+        Assert.False(bob.IsRunning);
+        Assert.True(alice.IsClosed); // and has left, as they asked for
+        Assert.Null(bob.Seats[0]);
+        Assert.Empty(_server.Database.Games);
     }
 }

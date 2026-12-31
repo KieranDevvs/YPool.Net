@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using YPool.Common.Protocol;
 using YPool.Data;
 using YPool.Server.Persistence;
 
@@ -17,30 +18,22 @@ public sealed class PlayerProfile
     private readonly IPoolPersistence _database;
     private readonly TimeProvider _clock;
     private readonly List<ClientSession> _listeners = [];
-    private BanType _banType;
-    private DateTime _banDate;
-    private long _banMinutes;
-    private string _banReason = "";
+    private BanSnapshot? _ban;
 
-    public PlayerProfile(PlayerSnapshot snapshot, IPoolPersistence database, TimeProvider clock)
+    internal PlayerProfile(PlayerSnapshot snapshot, RequestLimits limits, IPoolPersistence database, TimeProvider clock)
     {
+        Limits = limits;
         _database = database;
         _clock = clock;
         Name = snapshot.Name;
-        Avatar = snapshot.Avatar;
+        // One that was let through once would upset every screen.
+        Avatar = snapshot.Avatar < GameProtocol.Avatars ? snapshot.Avatar : (byte)0;
         Flags = snapshot.Flags;
         MoreFlags = snapshot.MoreFlags;
         Ip = snapshot.Ip;
         Rating = snapshot.Rating;
         Total = snapshot.TotalGames;
-
-        if (snapshot.Ban is { } ban)
-        {
-            _banType = ban.Type;
-            _banDate = ban.Date;
-            _banMinutes = ban.Minutes;
-            _banReason = ban.Reason;
-        }
+        _ban = snapshot.Ban;
     }
 
     public string Name { get; }
@@ -62,6 +55,8 @@ public sealed class PlayerProfile
 
     public IReadOnlyList<ClientSession> Listeners => _listeners;
 
+    internal RequestLimits Limits { get; }
+
     /// <summary>True for everyone, as in the original (the premium "All-Star" membership was never enforced).</summary>
     public bool IsAllStarMember => true;
 
@@ -77,59 +72,48 @@ public sealed class PlayerProfile
 
     public void RemoveListener(ClientSession session) => _listeners.Remove(session);
 
-    /// <summary>
-    /// The ban or mute in force, if any. An expired one is deleted (by IP and by
-    /// name, as the original's two lookups did).
-    /// </summary>
-    public BanEntry? GetBan()
+    /// <summary>The ban or mute in force, if any. One that is over is deleted.</summary>
+    public BanSnapshot? GetBan()
     {
-        if (_banType == BanType.None)
+        var now = _clock.GetUtcNow().UtcDateTime;
+
+        if (_ban?.HasEnded(now) == true)
         {
-            return null;
+            _database.DeleteEndedBans(Name, Ip, now);
+            _ban = null;
         }
 
-        if (_banMinutes != -1 && _clock.GetUtcNow().UtcDateTime >= _banDate.AddMinutes(_banMinutes))
-        {
-            _database.DeleteBan(Name, Ip);
-            _banType = BanType.None;
-
-            return null;
-        }
-
-        return new BanEntry(Name, _banType, _banDate, _banMinutes, _banReason);
+        return _ban;
     }
 
-    public static int ClampBanMinutes(int minutes) => minutes < 0 ? minutes : minutes == 0 ? MaxBanMinutes : Math.Min(minutes, MaxBanMinutes);
-
-    public static int ClampMuteMinutes(int minutes) => minutes < 0 ? minutes : minutes == 0 ? MaxMuteMinutes : Math.Min(minutes, MaxMuteMinutes);
-
-    public void NotifyBan(DateTime date, int minutes, string reason, string admin)
+    /// <summary>For how many minutes a ban or a mute really is that was asked for so many: at most five, or for good (-1).</summary>
+    public static int Clamp(BanType type, int minutes)
     {
-        minutes = ClampBanMinutes(minutes);
-        _database.Ban(Name, BanType.Ban, date, minutes, reason, admin, Ip);
-        _banType = BanType.Ban;
-        _banDate = date;
-        _banMinutes = minutes;
-        _banReason = reason;
+        var most = type == BanType.Ban ? MaxBanMinutes : MaxMuteMinutes;
+
+        return minutes < 0 ? (int)BanSnapshot.ForGood : minutes == 0 ? most : Math.Min(minutes, most);
+    }
+
+    /// <summary>They are banned or muted, and hear of it on every screen. See <see cref="Lobby.Ban"/>.</summary>
+    internal void TakeBan(BanSnapshot ban, string admin, bool isOrder)
+    {
+        if (GetBan() is not { } current || current.GivesWayTo(ban, isOrder))
+        {
+            _ban = ban;
+        }
+
+        _database.Ban(Name, ban, admin, Ip, isOrder);
 
         foreach (var listener in _listeners.ToArray())
         {
-            listener.OnBanned(minutes, reason);
-        }
-    }
-
-    public void NotifyMute(DateTime date, int minutes, string reason, string admin)
-    {
-        minutes = ClampMuteMinutes(minutes);
-        _database.Ban(Name, BanType.Mute, date, minutes, reason, admin, Ip);
-        _banType = BanType.Mute;
-        _banDate = date;
-        _banMinutes = minutes;
-        _banReason = reason;
-
-        foreach (var listener in _listeners.ToArray())
-        {
-            listener.OnMuted(minutes, reason);
+            if (ban.Type == BanType.Ban)
+            {
+                listener.OnBanned(ban);
+            }
+            else
+            {
+                listener.OnMuted(ban);
+            }
         }
     }
 
@@ -207,15 +191,16 @@ public sealed class PlayerProfile
         }
     }
 
-    public void RecordResult(GameOutcome outcome, int newRating)
+    /// <summary>A rated game of theirs is over, and has been recorded.</summary>
+    /// <param name="change">What it did to their rating.</param>
+    public void OnResult(int change)
     {
-        _database.RecordResult(Name, outcome, newRating);
-        Rating = newRating;
+        Rating += change;
         Total++;
 
         foreach (var listener in _listeners.ToArray())
         {
-            listener.OnRatingChanged(Total, newRating);
+            listener.OnRatingChanged(Total, Rating);
         }
     }
 

@@ -12,6 +12,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Common\YPool.Common.csproj" />
     <ProjectReference Include="..\..\src\Client\Client.Core\YPool.Client.Core.csproj" />
+    <!-- What the double-precision reference is compared with. -->
+    <ProjectReference Include="..\..\tests\Original\YPool.Original.csproj" />
   </ItemGroup>
 
   <ItemGroup>

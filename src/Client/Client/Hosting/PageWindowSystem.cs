@@ -40,6 +40,10 @@ public sealed class PageWindowSystem : IWindowSystem
             HorizontalScrollBarVisibility = scrolling,
             VerticalScrollBarVisibility = scrolling,
             Background = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x66)),
+
+            // A click gives its window the focus: scrolling to it then would take what was clicked from under the pointer.
+            // The page scrolls to a window the game brings up (see PageWindow.ToFront).
+            BringIntoViewOnFocusChange = false,
         };
 
         // The view's display frames drive the client clock.
@@ -53,13 +57,7 @@ public sealed class PageWindowSystem : IWindowSystem
 
         View.SizeChanged += (_, _) =>
         {
-            if (FillScreen && HasSize)
-            {
-                foreach (var chrome in Desktop.Children.OfType<PageWindowChrome>())
-                {
-                    chrome.Window.Fit();
-                }
-            }
+            FitAll();
 
             if (HasSize && _waitingForLayout.Count > 0)
             {
@@ -73,6 +71,17 @@ public sealed class PageWindowSystem : IWindowSystem
         };
     }
 
+    private void FitAll()
+    {
+        if (FillScreen && HasSize)
+        {
+            foreach (var chrome in Desktop.Children.OfType<PageWindowChrome>())
+            {
+                chrome.Window.Fit();
+            }
+        }
+    }
+
     /// <summary>What the page shows: the windows over a background, scrolling when they don't fit.</summary>
     public ScrollViewer View { get; }
 
@@ -82,11 +91,23 @@ public sealed class PageWindowSystem : IWindowSystem
     /// <summary>Which windows are screens, on a page that fills the screen (by default none: they're all dialogs).</summary>
     public Func<YahooFrame, PageWindowRole> Role { get; set; } = _ => PageWindowRole.Dialog;
 
-    /// <summary>
-    /// More entries for the screens' menus (the ☰ in a title bar, and over a table's game), after the list of screens;
-    /// asked for their header each time a menu opens (null: not offered now).
-    /// </summary>
-    public List<(Func<string?> Header, Action Action)> MenuActions { get; } = [];
+    public bool ShowsGamesAlone { get; init; }
+
+    public bool HasPhoneScreen { get; init; }
+
+    /// <summary>With a phone screen: the part of the page that it leaves to the table (null: all of it).</summary>
+    public Rect? Stage
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                FitAll();
+            }
+        }
+    }
 
     /// <summary>The screens showing, front first.</summary>
     public PageWindow[] Screens => [.. Windows.Where(window => window.Role != PageWindowRole.Dialog)];

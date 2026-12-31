@@ -27,29 +27,8 @@ public class BallPassThroughTests
     {
         var replay = Shot().Replay(recordFrames: true);
 
-        Assert.Contains(replay.Events, replayEvent => replayEvent is { Tick: 56, Ball: 2, What: "collision with ball 15" });
+        Assert.Contains(replay.Events, replayEvent => replayEvent is { Ball: 15, What: "collision with ball 2" });
         Assert.True(Closest(replay, 2, 15) >= 19.9, $"balls 2 and 15 came {Closest(replay, 2, 15):F2} px apart");
-    }
-
-    [Fact]
-    public void TheOriginalLetThemPassThrough()
-    {
-        var capture = Shot();
-        var game = capture.RestoreBefore();
-        game.Context.LegacyOverlapPassThrough = true;
-        var strike = capture.Strike;
-        Assert.True(game.DoStrike(strike.Turn, strike.Index, strike.CueTip.NewCopy(), strike.EnglishOffset.NewCopy(),
-            strike.FirstContact.NewCopy(), strike.HintBall));
-        game.Engine.Active = true;
-        var closest = double.MaxValue;
-
-        for (var tick = 0; tick < 100; tick++)
-        {
-            game.Engine.HandleTimer(15);
-            closest = Math.Min(closest, Distance(game.Balls[2].X.Raw, game.Balls[2].Y.Raw, game.Balls[15].X.Raw, game.Balls[15].Y.Raw));
-        }
-
-        Assert.InRange(closest, 5, 6);
     }
 
     /// <summary>The closest the two balls' centres came while both were on the table (pixels).</summary>

@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using YPool.Common.Pool;
 using YPool.Common.Protocol.Messages;
 using YPool.Data;
 using YPool.Server.Persistence;
@@ -18,15 +19,27 @@ public sealed class Lobby
 {
     private const string ClientHashMarker = "|rph-client-hash=";
 
+    /// <summary>How often a sign-in that is in use is written down as such, in milliseconds.</summary>
+    private const long KeepSignedInEvery = 60 * 60 * 1000;
+
     private readonly IGameScheduler _loop;
     private readonly TimeProvider _clock;
     private readonly ServerOptions _options;
     private readonly ILogger _log;
     private readonly Dictionary<string, Room> _rooms = new(StringComparer.Ordinal);
     private readonly List<Room> _roomList = [];
+    private long _keepSignedInAt = KeepSignedInEvery;
     private readonly Dictionary<string, PlayerProfile> _profiles = new(StringComparer.Ordinal);
-    private readonly HashSet<PoolTable> _ticking = [];
-    private readonly List<PoolTable> _tickScratch = [];
+
+    // The logins whose player's profile is on its way from the database.
+    private readonly HashSet<ClientSession> _awaiting = [];
+
+    // The bans that have an end, by name. The database keeps one thing for each player, and that may be a mute that goes on for longer.
+    private readonly Dictionary<string, BanSnapshot> _shortBans = new(StringComparer.Ordinal);
+
+    // What those who have left in the last minute had asked for, and when they left.
+    private readonly Dictionary<string, (RequestLimits Limits, long At)> _leftLately = new(StringComparer.Ordinal);
+    private readonly long _opened;
 
     public Lobby(IGameScheduler loop, IPoolPersistence database, TimeProvider clock, ServerOptions options, ILogger<Lobby> log)
     {
@@ -35,11 +48,23 @@ public sealed class Lobby
         _clock = clock;
         _options = options;
         _log = log;
+        _opened = clock.GetTimestamp();
+        Epoch = clock.GetUtcNow().ToUnixTimeMilliseconds();
     }
 
     public IPoolPersistence Database { get; }
 
-    public long NowMilliseconds => _clock.GetUtcNow().ToUnixTimeMilliseconds();
+    /// <summary>
+    /// When this server started: a player's screen remembers which results it has shown, by number, and the numbers start again with
+    /// the server.
+    /// </summary>
+    public long Epoch { get; }
+
+    /// <summary>The time by the calendar.</summary>
+    public DateTimeOffset Now => _clock.GetUtcNow();
+
+    /// <summary>The time that games and limits go by: since the server started. Setting the computer's clock doesn't change it.</summary>
+    public long ElapsedMilliseconds => (long)_clock.GetElapsedTime(_opened).TotalMilliseconds;
 
     public DateTime UtcNow => _clock.GetUtcNow().UtcDateTime;
 
@@ -48,16 +73,15 @@ public sealed class Lobby
     public IReadOnlyDictionary<string, PlayerProfile> Profiles => _profiles;
 
     /// <summary>
-    /// The random numbers the tables' games draw (the 9-ball rack shuffle); null for the shared generator. Tests seed
-    /// it so a session plays the same every time.
+    /// Draws one of so many numbers from 0, in place of <see cref="Draw"/>'s own. For tests: a session plays the same every time.
     /// </summary>
-    internal Func<double>? MathRandom { get; set; }
+    internal Func<int, int>? Drawn { get; set; }
 
     /// <summary>
-    /// Called with every table's physics as it's made (null: the defaults). Tests replaying a session recorded on the
-    /// original physics turn on the switches it had (<see cref="PoolContext.LegacyCushionBounce"/>, ...).
+    /// One of <paramref name="count"/> numbers from 0, all as likely: who goes first, the rack, the break's power. No player can
+    /// work out the next one from those before it.
     /// </summary>
-    internal Action<PoolContext>? ConfigurePhysics { get; set; }
+    internal int Draw(int count) => Drawn is { } drawn ? drawn(count) : RandomNumberGenerator.GetInt32(count);
 
     /// <summary>Creates the rooms; their order fixes each room's port index.</summary>
     public void LoadRooms(IEnumerable<PoolRoom> rows)
@@ -100,43 +124,49 @@ public sealed class Lobby
         return session;
     }
 
-    /// <summary>One 15 ms physics tick for every table with a game.</summary>
+    /// <summary>15 ms have gone by, for every table.</summary>
     public void Tick()
     {
-        if (_ticking.Count == 0)
+        KeepSignedIn();
+
+        foreach (var room in _roomList)
+        {
+            room.Tables.Tick();
+        }
+    }
+
+    /// <summary>Whoever is in a room is using their sign-in. Written down once an hour, in case the server stops without a word.</summary>
+    private void KeepSignedIn()
+    {
+        if (ElapsedMilliseconds < _keepSignedInAt)
         {
             return;
         }
 
-        // A copy, because a tick can start or stop tables ticking; reused rather than allocated every 15 ms.
-        _tickScratch.AddRange(_ticking);
+        _keepSignedInAt = ElapsedMilliseconds + KeepSignedInEvery;
 
-        try
+        foreach (var session in _roomList.SelectMany(room => room.Ids))
         {
-            foreach (var table in _tickScratch)
-            {
-                try
-                {
-                    table.Tick();
-                }
-                catch (Exception exception)
-                {
-                    _log.LogError(exception, "Physics error on table {Table}", table);
-                    StopTicking(table);
-                }
-            }
-        }
-        finally
-        {
-            _tickScratch.Clear();
+            KeepSignedIn(session);
         }
     }
 
-    internal void StartTicking(PoolTable table) => _ticking.Add(table);
+    internal void KeepSignedIn(ClientSession session)
+    {
+        if (session is { Name: { } name, SessionToken: { } token })
+        {
+            Database.KeepSignedIn(name, token);
+        }
+    }
 
-    internal void StopTicking(PoolTable table) => _ticking.Remove(table);
-
-    internal int TickingCount => _ticking.Count;
+    /// <summary>The player has another password: whoever is in a room as them with an earlier sign-in has to sign in again.</summary>
+    internal void SignOutOthers(string name, string token)
+    {
+        foreach (var session in _roomList.SelectMany(room => room.Ids).Where(session => session.Name == name && session.SessionToken != token).ToList())
+        {
+            session.ShowOut(RoomExit.SignInAgain, "The password was changed. Sign in again.");
+        }
+    }
 
     /// <summary>Runs <paramref name="then"/> on the game loop when <paramref name="task"/> finishes successfully.</summary>
     internal void RunAfter<T>(Task<T> task, Action<T> then, Action<Exception>? failed = null)
@@ -170,19 +200,21 @@ public sealed class Lobby
     /// </summary>
     internal void HandleLogin(ClientSession session, ClientMessage message)
     {
-        if (message is not ClientMessage.Login (var cookie, var token, var agent, var internationalCode))
+        if (message is not ClientMessage.Login (var cookie, var token, var agent, var internationalCode, var carriesOn, var screen))
         {
             throw new System.IO.InvalidDataException($"Expected the login, got {message.Id}");
         }
 
         session.Cookie = cookie;
         session.InternationalCode = internationalCode;
+        session.SessionToken = token;
+        session.LoginNumber = carriesOn;
+        session.Screen = screen;
         var room = session.Room!;
 
         if (!cookie.StartsWith("id=", StringComparison.Ordinal))
         {
-            room.Alert(session, "Invalid cookie");
-            session.Close();
+            session.ShowOut(RoomExit.SignInAgain, "Invalid cookie");
 
             return;
         }
@@ -199,40 +231,70 @@ public sealed class Lobby
 
     private void StartLoginLoad(ClientSession session, string name, string token, string? clientHash, bool needPlayer)
     {
-        RunAfter(LoadLoginAsync(name, token, session.Ip, needPlayer), data => FinishLogin(session, name, token, clientHash, data), exception =>
+        if (needPlayer)
         {
+            session.Awaited = name;
+            session.IsAwaitedOld = false;
+            _awaiting.Add(session);
+        }
+
+        void Finish(LoginData data)
+        {
+            _awaiting.Remove(session);
+            FinishLogin(session, name, token, clientHash, data);
+        }
+
+        RunAfter(LoadLoginAsync(session, name, token, IsRequiredVersion(clientHash), needPlayer), Finish, exception =>
+        {
+            _awaiting.Remove(session);
             _log.LogError(exception, "Login of {Name} failed", name);
 
             if (!session.IsClosed)
             {
-                session.Room?.Alert(session, "Unable to load your room profile right now. Please try joining again.");
-                session.Close();
+                session.ShowOut(RoomExit.TryAgain, "Unable to load your room profile right now. Please try joining again.");
             }
         });
     }
 
-    private sealed record LoginData(LoginCheck Check, PlayerSnapshot? Player, IReadOnlyList<KeyValuePair<string, string>> Preferences);
+    private sealed record LoginData(LoginCheck Check, long? Number, PlayerSnapshot? Player, IReadOnlyList<KeyValuePair<string, string>> Preferences);
 
-    private async Task<LoginData> LoadLoginAsync(string name, string token, string ip, bool needPlayer)
+    private async Task<LoginData> LoadLoginAsync(ClientSession session, string name, string token, bool isRequiredVersion, bool needPlayer)
     {
+        var room = session.Room!;
+        var carriesOn = session.LoginNumber;
+
+        // One that comes in by itself, without knowing that it has been in, is only right if its player hasn't gone in elsewhere. What it
+        // finds may be its own: a line that has died without our noticing, before our answer was through.
+        var isInTheWay = carriesOn == ClientMessage.Login.ByItself && room.GetId(name) is { } other && (session.Screen == 0 || other.Screen != session.Screen);
         var check = await Database.CheckLoginAsync(name, token);
 
         if (check != LoginCheck.Ok)
         {
-            return new LoginData(check, null, []);
+            return new LoginData(check, 0, null, []);
         }
 
-        var player = needPlayer ? await Database.LoadPlayerAsync(name, ip) : null;
+        var player = needPlayer ? await Database.LoadPlayerAsync(name, session.Ip) : null;
 
         if (needPlayer && player is null)
         {
-            return new LoginData(LoginCheck.UnknownName, null, []);
+            return new LoginData(LoginCheck.UnknownName, 0, null, []);
         }
 
         var preferences = await Database.LoadPreferencesAsync(name);
 
-        return new LoginData(check, player, preferences);
+        // Known already if the profile had to be loaded after all (FinishLogin). One that will be refused doesn't count.
+        long? number = isInTheWay ? null : 0;
+
+        if (isRequiredVersion && !isInTheWay)
+        {
+            number = await Database.EnterRoomAsync(name, room.Yport, Math.Max(carriesOn, 0));
+        }
+
+        return new LoginData(check, number, player, preferences);
     }
+
+    private bool IsRequiredVersion(string? clientHash) =>
+        _options.RequiredClientHash.Length == 0 || string.Equals(_options.RequiredClientHash, clientHash, StringComparison.OrdinalIgnoreCase);
 
     private void FinishLogin(ClientSession session, string name, string token, string? clientHash, LoginData data)
     {
@@ -246,52 +308,57 @@ public sealed class Lobby
         switch (data.Check)
         {
             case LoginCheck.UnknownName:
-                room.Alert(session, "Login invalid or not exist");
-                session.Close();
+                session.ShowOut(RoomExit.SignInAgain, "Login invalid or not exist");
                 return;
             case LoginCheck.InvalidToken:
-                room.Alert(session, "Invalid login");
-                session.Close();
+                session.ShowOut(RoomExit.SignInAgain, "Invalid login");
                 return;
         }
 
         // The original checked the client version after the account and token.
-        if (_options.RequiredClientHash.Length > 0
-            && !string.Equals(_options.RequiredClientHash, clientHash, StringComparison.OrdinalIgnoreCase))
+        if (!IsRequiredVersion(clientHash))
         {
             _log.LogInformation("Rejected {Name}: client hash {Actual} does not match", name, clientHash ?? "(none)");
-            room.Alert(session, "Client version does not match the current version. Please refresh the page or reinstall the launcher.");
-            session.Close();
+            session.ShowOut(RoomExit.OtherVersion, "Client version does not match the current version. Please refresh the page or reinstall the launcher.");
 
             return;
         }
 
+        // A screen that comes back by itself, or whose login took longer, must not throw out the one its player went on with.
+        if (data.Number is not { } number || (room.GetId(name) is { } there && there.LoginNumber > number))
+        {
+            session.ShowOut(RoomExit.OtherScreen, "You have come into the room on another screen since");
+
+            return;
+        }
+
+        session.LoginNumber = number;
+
         if (!_profiles.TryGetValue(name, out var profile))
         {
-            if (data.Player is null)
+            if (data.Player is null || session.IsAwaitedOld)
             {
-                // The profile was cached when the login started but has been released since: load it after all.
+                // The profile was cached when the login started but has been released since, or a game has changed it on its way: load it (again).
                 StartLoginLoad(session, name, token, clientHash, needPlayer: true);
                 return;
             }
 
             // The original gave a new profile the connection's address, used to spread bans by IP.
-            profile = new PlayerProfile(data.Player with { Ip = session.Ip }, Database, _clock);
+            profile = new PlayerProfile(data.Player with { Ip = session.Ip }, _leftLately.Remove(name, out var left) ? left.Limits : new RequestLimits(), Database, _clock);
             _profiles.Add(name, profile);
         }
 
         session.AttachProfile(profile);
 
-        if (profile.GetBan() is { Type: BanType.Ban } ban)
+        if (BanOf(profile) is { } ban)
         {
-            var until = ban.IsForever ? "forever" : $"until {FormatDate(ban.Until)}";
-            room.Alert(session, $"Your are banned from the game {until}.\r\nReason: {ban.Reason}");
-            session.Close();
+            var until = ban.IsForGood ? "forever" : $"until {FormatDate(ban.Until)}";
+            session.ShowOut(RoomExit.Banned, $"Your are banned from the game {until}.\r\nReason: {ban.Reason}");
 
             return;
         }
 
-        using (var loggedIn = ServerMessage.Create(ServerMessageId.LoggedIn).Text(name))
+        using (var loggedIn = ServerMessage.Create(ServerMessageId.LoggedIn).Text(name).Long(number))
         {
             session.Send(loggedIn);
         }
@@ -301,7 +368,10 @@ public sealed class Lobby
         session.ResumeInput();
     }
 
-    /// <summary>The original never actually evicted profiles (it removed by the wrong key).</summary>
+    /// <summary>
+    /// The original never actually evicted profiles (it removed by the wrong key). What the player has asked for is kept for a little longer:
+    /// their limits stay as they are if they come straight back.
+    /// </summary>
     internal void ReleaseProfile(ClientSession session, PlayerProfile profile)
     {
         profile.RemoveListener(session);
@@ -309,7 +379,117 @@ public sealed class Lobby
         if (profile.Listeners.Count == 0 && _profiles.TryGetValue(profile.Name, out var current) && ReferenceEquals(current, profile))
         {
             _profiles.Remove(profile.Name);
+            var now = ElapsedMilliseconds;
+
+            foreach (var (name, left) in _leftLately)
+            {
+                if (now - left.At >= RequestLimits.Memory)
+                {
+                    _leftLately.Remove(name);
+                }
+            }
+
+            _leftLately[profile.Name] = (profile.Limits, now);
         }
+    }
+
+    /// <summary>
+    /// Bans or mutes a player, for so many minutes or for good (-1). It reaches them at once, whichever rooms they are in, and also if they
+    /// are just signing in, or aren't here. Only an admin's order, not the server's own doing, can cut short the ban or mute that a player
+    /// has (<see cref="BanSnapshot.GivesWayTo"/>).
+    /// </summary>
+    internal void Ban(string name, BanType type, int minutes, string reason, string admin, bool isOrder)
+    {
+        var ban = new BanSnapshot(type, UtcNow, PlayerProfile.Clamp(type, minutes), reason);
+
+        if (type == BanType.Ban)
+        {
+            foreach (var over in _shortBans.Where(kept => kept.Value.HasEnded(ban.Date)).Select(kept => kept.Key).ToArray())
+            {
+                _shortBans.Remove(over);
+            }
+
+            _shortBans.Remove(name);
+
+            if (!ban.IsForGood)
+            {
+                _shortBans.Add(name, ban);
+            }
+        }
+
+        if (_profiles.TryGetValue(name, out var profile))
+        {
+            profile.TakeBan(ban, admin, isOrder);
+        }
+        else
+        {
+            Database.Ban(name, ban, admin, null, isOrder);
+        }
+
+        LookUpAgain(name);
+    }
+
+    /// <summary>The ban that keeps a player out, or null.</summary>
+    private BanSnapshot? BanOf(PlayerProfile profile) =>
+        _shortBans.TryGetValue(profile.Name, out var ban) && !ban.HasEnded(UtcNow) ? ban
+        : profile.GetBan() is { Type: BanType.Ban } kept ? kept
+        : null;
+
+    /// <summary>What the database has on a player has changed: whoever is just signing in as them may have been given what it was before.</summary>
+    private void LookUpAgain(string name)
+    {
+        foreach (var session in _awaiting.Where(session => session.Awaited == name))
+        {
+            session.IsAwaitedOld = true;
+        }
+    }
+
+    /// <summary>
+    /// A rated game is over. Both players' ratings change, by how they stand now, and the game is kept, wherever the two are: whoever
+    /// has left has their rating looked up first. <paramref name="log"/> is given a line about each.
+    /// </summary>
+    internal void RecordGame(RatedGame game, Action<string> log) =>
+        WithRating(game.Player0, first => WithRating(game.Player1, second => RecordGame(game, [first, second], log)));
+
+    private void WithRating(string name, Action<int> then)
+    {
+        if (_profiles.TryGetValue(name, out var profile))
+        {
+            then(profile.Rating);
+
+            return;
+        }
+
+        RunAfter(
+            Database.LoadStatsAsync(name),
+            stats => then(stats?.Rating ?? PoolProfile.InitialRating),
+            exception => _log.LogError(exception, "A game of {Name}'s couldn't be recorded", name));
+    }
+
+    private void RecordGame(RatedGame game, int[] ratings, Action<string> log)
+    {
+        string[] names = [game.Player0, game.Player1];
+        int[] results = game.Winner == 0 ? [Ratings.Won, Ratings.Lost] : [Ratings.Lost, Ratings.Won];
+        var after = Ratings.Compute(ratings, results);
+
+        for (var seat = 0; seat < names.Length; seat++)
+        {
+            var change = after[seat] - ratings[seat];
+            var outcome = seat == game.Winner ? GameOutcome.Win : GameOutcome.Loss;
+            Database.RecordResult(names[seat], outcome, change);
+
+            if (_profiles.TryGetValue(names[seat], out var profile))
+            {
+                profile.OnResult(change);
+            }
+
+            LookUpAgain(names[seat]);
+
+            log($"{names[seat]} has old rating {ratings[seat]} and now have the new rating {after[seat]}"
+                + $"{(change != 0 ? $" ({change.ToString("+0;-0", CultureInfo.InvariantCulture)})" : "")}");
+        }
+
+        Database.InsertGame(GameHistory.RecordOf(game, ratings, after, results));
     }
 
     public void Close()
@@ -318,8 +498,6 @@ public sealed class Lobby
         {
             room.Close();
         }
-
-        _ticking.Clear();
     }
 
     internal void LogCommandError(ClientSession session, Exception exception) =>
@@ -328,7 +506,8 @@ public sealed class Lobby
     internal void LogClientError(ClientSession session, string error) =>
         _log.LogWarning("Client error reported by {Name}:\n{Error}", session.Name, error);
 
-    internal void LogTableError(Table table, Exception exception) => _log.LogError(exception, "Could not open table {Table}", table);
+    internal void LogTableError(Room room, int table, Exception exception) =>
+        _log.LogError(exception, "Table {Table} in {Room} failed, and was closed", table, room.Yport);
 
     internal static string? ExtractClientHash(string? agent)
     {

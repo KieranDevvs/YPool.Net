@@ -1,4 +1,7 @@
-using System;
+﻿using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -55,6 +58,16 @@ public sealed class TcpServerTests : IAsyncLifetime
         Assert.Contains("occupancy beginner_lounge 0", _database.Writes);
     }
 
+    /// <summary>One room is opened after another without end, before we even know who it is: the connection is cut.</summary>
+    [Fact]
+    public async Task OpeningRoomsWithoutEndEndsTheConnection()
+    {
+        await using var client = new ProtocolClient();
+        await client.ConnectAsync(_server.BoundPort);
+        await client.SendAsync(Enumerable.Range(0, 60).SelectMany(_ => ProtocolClient.Control(ControlMessage.Open("beginner_lounge"))).ToArray());
+        Assert.True(await client.ClosedAsync());
+    }
+
     [Fact]
     public async Task DroppedConnectionsLeaveTheRoom()
     {
@@ -99,6 +112,37 @@ public sealed class TcpServerTests : IAsyncLifetime
         Assert.Equal(ControlMessage.Opened("beginner_lounge", 33), (await client.NextAsync(frame => frame.IsControl)).Control);
     }
 
+    /// <summary>Before the connections end, so that the screens can tell a closing server from a broken line.</summary>
+    [Fact]
+    public async Task EveryoneIsToldThatTheServerCloses()
+    {
+        _database.Add("bob");
+        await using var alice = new ProtocolClient();
+        await using var bob = new ProtocolClient();
+
+        foreach (var (client, name) in new[] { (alice, "alice"), (bob, "bob") })
+        {
+            await client.ConnectAsync(_server.BoundPort);
+            await client.OpenAsync("beginner_lounge");
+            await client.DataAsync(33, Login(name));
+            await client.NextAsync(frame => !frame.IsControl && TestClient.Is(frame.Payload, ServerMessageId.RoomSnapshot));
+        }
+
+        // One that has only just come in, and hasn't said a word, holds nothing up.
+        using var silent = new TcpClient();
+        await silent.ConnectAsync("127.0.0.1", _server.BoundPort);
+
+        var start = Stopwatch.GetTimestamp();
+        await _server.StopAsync(CancellationToken.None);
+        Assert.InRange(Stopwatch.GetElapsedTime(start).TotalSeconds, 0, 2.5);
+
+        foreach (var client in new[] { alice, bob })
+        {
+            var told = await client.NextAsync(frame => !frame.IsControl && TestClient.Is(frame.Payload, ServerMessageId.ShownOut));
+            Assert.Equal((byte)RoomExit.Closing, told.Payload[1]);
+        }
+    }
+
     /// <summary>The login message.</summary>
-    internal static byte[] Login(string name) => new ClientMessage.Login($"id={name}", "token", "agent", "us").ToArray();
+    internal static byte[] Login(string name) => new ClientMessage.Login($"id={name}", "token", "agent", "us", 0, 0).ToArray();
 }

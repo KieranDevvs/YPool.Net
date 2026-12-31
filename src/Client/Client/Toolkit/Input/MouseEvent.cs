@@ -1,6 +1,6 @@
 namespace YPool.Client.Toolkit.Input;
 
-/// <summary>The pointer: pressed, released, moved, dragged (moved while pressed), or entering or leaving a component.</summary>
+/// <summary>The pointer: pressed, released, moved, dragged (moved while pressed), entering or leaving a component, or its press taken away.</summary>
 public sealed class MouseEvent(object? target, long timestamp, MouseEventKind kind, int x, int y, ModifierKeys modifiers = ModifierKeys.None)
     : UiEvent(target, timestamp)
 {
@@ -13,6 +13,11 @@ public sealed class MouseEvent(object? target, long timestamp, MouseEventKind ki
     public int Y { get; set; } = y;
 
     public ModifierKeys Modifiers { get; } = modifiers;
+
+    /// <summary>
+    /// Which finger or button of the mouse it is: the same from its press until it comes up. (A mouse that only moves has none, 0.)
+    /// </summary>
+    public int Hand { get; init; }
 
     /// <summary>For a press: 1 for a single click, 2 for a double click, and so on.</summary>
     public int ClickCount { get; init; }

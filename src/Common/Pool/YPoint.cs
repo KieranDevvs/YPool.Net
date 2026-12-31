@@ -2,8 +2,7 @@ using System;
 namespace YPool.Common.Pool;
 
 /// <summary>Float point (used by the client for drawing and aiming).</summary>
-[SnapshotState(Kind = 7)]
-public sealed partial class YPoint
+public sealed class YPoint
 {
     public float X;
     public float Y;
@@ -36,8 +35,6 @@ public sealed partial class YPoint
 
         return (float)(product * Math.Cos(angle));
     }
-
-    public YIPoint Copy() => YIPoint.FromFloats(X, Y);
 
     public float Distance(float x, float y)
     {

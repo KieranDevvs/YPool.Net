@@ -13,6 +13,7 @@ using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Table;
 
@@ -54,6 +55,9 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
     private Viewer? _viewer;
     private int _index = -1;
+
+    // The same as the shot itself: its place changes once the recorder is full.
+    private ShotCapture? _shown;
     private bool _followLatest = true;
     private bool _playing;
     private int _slowCount;
@@ -148,7 +152,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     public PoolArea? Area => _viewer?.Area;
 
     /// <summary>The viewer's game (for tests).</summary>
-    public PoolGame? ViewerGame => _viewer?.Game;
+    public ShownGame? ViewerGame => _viewer?.Game;
 
     public bool IsPlaying => _playing;
 
@@ -186,14 +190,20 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         }
 
         var count = _recorder.Captures.Count;
+        var place = _shown is { } shown ? _recorder.IndexOf(shown) : -1;
 
         if (_followLatest && !_playing)
         {
             Show(count - 1);
         }
-        else
+        else if (place >= 0)
         {
-            _index = Math.Min(_index, count - 1);
+            // A full recorder has dropped its oldest shot: the others have moved up.
+            _index = place;
+        }
+        else if (!_playing)
+        {
+            Show(Math.Min(_index, count - 1));
         }
 
         UpdateControls();
@@ -206,6 +216,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     {
         StopPlaying();
         _index = index;
+        _shown = Current;
         _replay = null;
         _followLatest = index == _recorder.Captures.Count - 1;
 
@@ -213,7 +224,7 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         {
             ShowState(capture, capture.Before, showCue: true);
             _replay = capture.Replay(recordFrames: false);
-            _scrubber.SetRange(_replay.Ticks, _replay.Events.Select(replayEvent => replayEvent.Tick));
+            _scrubber.SetRange(_replay.Steps, _replay.Events.Select(replayEvent => replayEvent.Tick));
             FillDetails(capture, _replay);
         }
         else
@@ -250,9 +261,9 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
             _details.Add($"  ! {replayEvent}");
         }
 
-        if (replay.Rules is not null)
+        if (replay.RulesAfter is { } rules)
         {
-            _details.Add($"{Text("shot_rules", "Rules after the shot: ")}{replay.Rules}");
+            _details.Add($"{Text("shot_rules", "Rules after the shot: ")}{ShotReplay.Describe(rules)}");
         }
 
         foreach (var replayEvent in replay.Events.Where(candidate => !candidate.IsSuspicious).Take(60))
@@ -320,10 +331,10 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
         return _viewer;
     }
 
-    private void ShowState(ShotCapture capture, PoolSnapshot state, bool showCue)
+    private void ShowState(ShotCapture capture, ShotTable table, bool showCue)
     {
         var viewer = ViewerFor(capture);
-        viewer.Load(capture, state);
+        viewer.Load(table);
         viewer.Overlay.Show(showCue ? capture : null, viewer.Game, viewer.Area);
         viewer.ShowStrike(showCue ? capture : null);
         _playTick = 0;
@@ -421,11 +432,10 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     private void ShowAfter(ShotCapture capture)
     {
         StopPlaying();
-        var after = capture.After ?? _replay?.After;
 
-        if (after is not null)
+        if (_replay is not null)
         {
-            ShowState(capture, after, showCue: false);
+            ShowState(capture, _replay.Game.Save(), showCue: false);
             _scrubTick = _scrubber.Maximum;
         }
     }
@@ -443,14 +453,9 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
 
         StopPlaying();
         var viewer = ViewerFor(capture);
-        viewer.Load(capture, capture.After ?? _replay?.After ?? capture.Before);
-
-        foreach (var ballPosition in server.Balls)
-        {
-            viewer.Game.SetPosition(ballPosition.Index, ballPosition.X, ballPosition.Y, ballPosition.Slot);
-        }
-
-        viewer.ShowBalls();
+        viewer.Load(_replay?.Game.Save() ?? capture.Before);
+        viewer.Game.Engine.Settle(server);
+        viewer.Area.ShowBalls();
         viewer.Overlay.Show(null, viewer.Game, viewer.Area);
         viewer.ShowStrike(null);
         _playTick = 0;
@@ -720,43 +725,30 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
     }
 
     /// <summary>
-    /// A table of the recorder's own: a game that captures are restored into, drawn by a <see cref="PoolArea"/> as the
-    /// table window draws its game (one per game type, since the balls differ).
+    /// A table of the recorder's own: a game that captures are put into, drawn by a <see cref="PoolArea"/> as the
+    /// table window draws its game (one per kind of table, since the balls differ).
     /// </summary>
-    private sealed class Viewer : NullPoolHandler, IPoolAreaHandler
+    private sealed class Viewer : IPoolEngineHandler, IPoolAreaHandler
     {
         private readonly RoomApplet _applet;
-        private readonly bool _nineBall;
-        private readonly bool _training;
-        private readonly int _seats;
-        private bool _stopped;
+        private readonly TableSettings _settings;
+        private bool _isAttached;
 
         public Viewer(RoomApplet applet, ShotCapture capture)
         {
             _applet = applet;
-            _nineBall = PoolGame.IsNineBallGame(capture.Properties);
-            _training = PoolGame.IsTraining(capture.Properties);
-            _seats = capture.Seats;
-
-            Game = new PoolGame(new PoolContext(() => 0.0));
-            Game.Initialize(capture.Properties, this, capture.Seats);
-            Game.Setup();
-            Game.Engine.LogMessages = false;
-
+            _settings = capture.Before.Settings;
+            Game = new ShownGame(capture.Before, this);
             Area = new PoolArea(this);
             Area.SetBackColor();
             Overlay = new ShotOverlay();
         }
 
-        private bool _ready;
-
-        /// <summary>Once the drawing is in the window: makes the ball sprites (and puts the cue on the window).</summary>
+        /// <summary>Once the drawing is in the window: makes the ball sprites.</summary>
         public void Attached()
         {
             Area.InitializeBalls();
-            Area.Deactivate();
-            Area.HideCue();
-            _ready = true;
+            _isAttached = true;
         }
 
         /// <summary>Takes the drawing (and its cue) off the window.</summary>
@@ -767,180 +759,132 @@ public sealed class ShotRecorderFrame : YahooFrame, ITimerHandler, IYesNoHandler
             container?.Remove(Area.CueSprite);
         }
 
-        public PoolGame Game { get; }
+        public ShownGame Game { get; private set; }
 
         public PoolArea Area { get; }
 
         public ShotOverlay Overlay { get; }
 
+        public YahooControl Front => Area.GetContainer()!;
+
         public bool Struck { get; private set; }
 
-        public bool Stopped => _stopped;
+        public bool Stopped { get; private set; }
 
         public bool Fits(ShotCapture capture) =>
-            PoolGame.IsNineBallGame(capture.Properties) == _nineBall && PoolGame.IsTraining(capture.Properties) == _training
-            && capture.Seats == _seats;
+            capture.Before.Settings.Kind == _settings.Kind && capture.Before.Settings.Training == _settings.Training;
 
-        public void Load(ShotCapture capture, PoolSnapshot state)
+        public void Load(ShotTable table)
         {
-            state.RestoreInto(Game);
+            Game = new ShownGame(table, this);
             Struck = false;
-            _stopped = false;
-            ShowBalls();
-            Area.ShowGroups(Game.Group0);
-
-            if (Game.Rules.IsNineBall)
-            {
-                Area.ShowNumbers();
-            }
-
-            Area.SwapArrow(Game.Turn);
-            Area.HideCue();
-        }
-
-        /// <summary>Moves the table's ball sprites to the game's ball positions.</summary>
-        public void ShowBalls()
-        {
-            foreach (var ball in Game.Balls)
-            {
-                var roll = new YVector();
-                roll.SetCoordinates(ball.Roll.X.ToFloat(), ball.Roll.Y.ToFloat());
-                Area.SetBallPosition(ball.Index, ball.InSlot ? BallPositionKind.Pocketed : BallPositionKind.Placed, ball.X, ball.Y, roll, ball.SpinState);
-            }
+            Stopped = false;
+            Area.ShowBalls();
+            Area.ShowGame();
+            Area.CueSprite.Hide();
         }
 
         /// <summary>The power bar and the English ball show <paramref name="capture"/>'s strike (null: cleared).</summary>
         public void ShowStrike(ShotCapture? capture)
         {
-            if (capture is null)
-            {
-                Area.PullCue(0);
-                Area.English.ShowOffset(0, 0);
-
-                return;
-            }
-
-            var ball = Game.GetBall(capture.Strike.Index);
-            Area.PullCue((int)Math.Clamp(Math.Round(capture.Strike.Power(ball)), 0, 120));
-            Area.English.ShowOffset(capture.Strike.EnglishOffset.X.ToFloat(), capture.Strike.EnglishOffset.Y.ToFloat());
+            var power = capture is null ? 0 : (int)Math.Clamp(Math.Round(capture.Strike.Power()), 0, 120);
+            var spin = capture?.Strike.Offset ?? default;
+            Area.PullCue(power);
+            Area.English.ShowOffset(Fixed.FromRaw(spin.X).ToFloat(), Fixed.FromRaw(spin.Y).ToFloat());
         }
 
         public void Strike(StrikeInfo strike)
         {
             Overlay.Show(null, Game, Area);
-            Struck = Game.DoStrike(strike.Turn, strike.Index, strike.CueTip.NewCopy(), strike.EnglishOffset.NewCopy(), strike.FirstContact.NewCopy(), strike.HintBall);
-            // As the client does after its own strike (the capture is taken with the engine paused).
-            Game.Engine.Active = true;
-            _stopped = !Struck;
-            Area.HideCue();
+            Struck = Game.Engine.IsFair(strike.Index, strike.Tip, strike.Offset, strike.Hint);
+            Stopped = !Struck;
+
+            if (Struck)
+            {
+                Game.Engine.Strike(strike.Index, new Common.Pool.Kernel.Aim(strike.Tip, strike.Offset, strike.Hint, default));
+                Game.Engine.Active = true;
+            }
+
+            Area.CueSprite.Hide();
         }
 
         public void Tick()
         {
-            if (Struck && !_stopped)
+            if (Struck && !Stopped)
             {
-                Game.Engine.HandleTimer(PoolTableClient.EngineStepMilliseconds);
+                Game.Engine.Tick();
             }
         }
 
-        // ---- IPoolHandler: the game drives the drawing, as in the table window ----
-        public override void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
+        // ---- IPoolEngineHandler: the balls drive the drawing, as in the table window ----
+        void IPoolEngineHandler.HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, Vec roll, int spin)
         {
-            if (!_ready)
+            if (_isAttached)
             {
-                return; // the game is being set up, before the drawing exists
+                var direction = new YVector();
+                direction.SetCoordinates(Fixed.FromRaw(roll.X).ToFloat(), Fixed.FromRaw(roll.Y).ToFloat());
+                Area.SetBallPosition(index, kind, direction, Fixed.FromRaw(spin));
             }
-
-            var rollVector = new YVector();
-
-            if (roll is not null)
-            {
-                rollVector.SetCoordinates(roll.X.ToFloat(), roll.Y.ToFloat());
-            }
-
-            Area.SetBallPosition(index, kind, x, y, rollVector, spin);
         }
 
-        public override void HandleStopMoving() => _stopped = true;
+        void IPoolEngineHandler.HandleStop() => Stopped = true;
 
-        public override void OnStateLoaded()
+        void IPoolEngineHandler.HandleContact(Contact contact, int speed)
         {
-            // The drawing's sprites are made once (see the constructor) and follow the balls from then on.
         }
 
-        public override string? GetSeatName(int seat) => null;
+        void IPoolEngineHandler.HandleIterate()
+        {
+        }
 
         // ---- IPoolAreaHandler: a table nobody plays at ----
-        public bool CueActive() => false;
+        public ShownGame GetPool() => Game;
 
-        public void ShowMessage(string s)
-        {
-        }
+        public bool ShowsBalls => true;
 
-        public bool PullHintPending
-        {
-            get => false;
-            set
-            {
-            }
-        }
+        public Lineup Lineup => Controls.LineupOf(TableRules.Open(0, _settings, TableRules.Nobody, 0), TableRules.Nobody, 0, Game.Engine.Now.Balls, Game.Engine.Now.Racked);
 
-        public List<PoolBall> GetBallInPlayArea() => Game.GetBallsInPlayArea();
+        public CueView WatchedCue => default;
 
-        public YRectangle? BounceArea => Game.Context.Geometry.OutOfBounceArea;
+        public bool PullHintPending { get; set; }
 
-        public YIPoint? CenterPoint => Game.Context.Geometry.CenterPoint;
-
-        public FixedRectangle? InArea => Game.Context.Geometry.InArea;
-
-        public Fixed LinearFriction => Game.Context.Geometry.LinearFriction;
-
-        public int MySitIndex => -1;
-
-        public Obstacle[]? Obstacles => Game.Context.Geometry.Obstacles;
-
-        public FixedRectangle? PlayArea => Game.Context.Geometry.PlayAreaBalls;
-
-        public YRectangle? PocketArea => Game.Context.Geometry.OutOfPocketArea;
-
-        public PoolGame GetPool() => Game;
-
-
-        public Fixed RotationFriction => Game.Context.Geometry.RotationFriction;
-
-        public Fixed SideRotationFriction => Game.Context.Geometry.SideRotationFriction;
-
-        public int SitCount => _training ? 1 : 2;
-
-        public Pocket[]? Slots => Game.Context.Geometry.Pockets;
-
-        public bool HaveInitialTimePerMove() => false;
-
-        public void ShowTurnHint()
-        {
-        }
+        public int SitCount => _settings.Training ? 1 : 2;
 
         public bool IsMyTurn() => false;
+
+        public bool HaveInitialTimePerMove() => false;
 
         public bool IsSmallWindows() => false;
 
         public string LookupString(TextId id) => _applet.LookupString(id);
 
+        public YahooComponent GetSitContainer(int seat) => new YahooControl(120, 24);
+
+        public void HandleCollision(CollisionKind kind)
+        {
+        }
+
+        public void ShowMessage(string message)
+        {
+        }
+
+        public void ShowTurnHint()
+        {
+        }
+
         public void Reset()
         {
         }
 
-        public void SetSlot(int slot)
+        public bool Strike(int ball, Vec tip, Vec spin) => false;
+
+        public bool PlaceBall(int ball, Vec place) => false;
+
+        public void CallPocket(int pocket)
         {
         }
 
-        public void Strike()
-        {
-        }
-
-        public YahooComponent GetSitContainer(int seat) => new YahooControl(120, 24);
-
-        public void UpdatePlacedBall(int index, Fixed x, Fixed y)
+        public void TellCue(CueView cue)
         {
         }
     }

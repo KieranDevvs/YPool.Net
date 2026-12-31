@@ -14,6 +14,12 @@ public class YahooDialog : YahooCustomDialog
     /// <summary>The title.</summary>
     protected readonly YahooLabel TitleLabel;
 
+    /// <summary>What is in it, under the title.</summary>
+    internal YahooControl Body => Content;
+
+    /// <summary>The title bar's text.</summary>
+    public string Title => TitleLabel.Caption;
+
     public YahooDialog(YahooControl owner)
         : this(owner, "")
     {

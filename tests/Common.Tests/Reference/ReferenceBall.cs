@@ -1,5 +1,5 @@
 using System;
-using YPool.Common.Pool;
+using YPool.Original.Pool;
 
 namespace YPool.Common.Tests.Reference;
 

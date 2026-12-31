@@ -8,5 +8,5 @@ public sealed class RoomFrame(RoomApplet applet) : YahooFrame("", false, applet.
 {
     public override bool HandleEvent(UiEvent e) => applet.HandleEvent(e) || base.HandleEvent(e);
 
-    protected override void Close() => applet.CloseRoom();
+    protected override void Close() => applet.ExitGames();
 }

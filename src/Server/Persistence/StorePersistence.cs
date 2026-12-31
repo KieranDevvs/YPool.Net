@@ -31,6 +31,12 @@ public sealed class StorePersistence(PoolStore store, AccountService accounts, I
         return await accounts.IsValidSessionAsync(name, sessionToken, cancellationToken) ? LoginCheck.Ok : LoginCheck.InvalidToken;
     });
 
+    public Task<long?> EnterRoomAsync(string name, string room, long carriesOn) =>
+        Query(cancellationToken => store.EnterRoomAsync(name, room, carriesOn, cancellationToken));
+
+    public void KeepSignedIn(string name, string sessionToken) =>
+        Execute(async cancellationToken => await accounts.KeepSignedInAsync(name, sessionToken, cancellationToken), $"keep {name} signed in");
+
     public Task<PlayerSnapshot?> LoadPlayerAsync(string name, string ip) => Query(cancellationToken => store.LoadPlayerAsync(name, ip, cancellationToken));
 
     public Task<IReadOnlyList<KeyValuePair<string, string>>> LoadPreferencesAsync(string name) =>
@@ -53,13 +59,14 @@ public sealed class StorePersistence(PoolStore store, AccountService accounts, I
 
     public void SetRating(string name, int rating) => Execute(cancellationToken => store.SetRatingAsync(name, rating, cancellationToken), $"set rating of {name}");
 
-    public void RecordResult(string name, GameOutcome outcome, int newRating) =>
-        Execute(cancellationToken => store.RecordResultAsync(name, outcome, newRating, cancellationToken), $"record {outcome} for {name}");
+    public void RecordResult(string name, GameOutcome outcome, int change) =>
+        Execute(cancellationToken => store.RecordResultAsync(name, outcome, change, cancellationToken), $"record {outcome} for {name}");
 
-    public void Ban(string name, BanType type, DateTime date, long minutes, string reason, string admin, string? ip) =>
-        Execute(cancellationToken => store.BanAsync(name, type, date, minutes, reason, admin, ip, cancellationToken), $"{type} {name}");
+    public void Ban(string name, BanSnapshot ban, string admin, string? ip, bool isOrder) => Execute(
+        cancellationToken => store.BanAsync(name, ban.Type, ban.Date, ban.Minutes, ban.Reason, admin, ip, isOrder, cancellationToken), $"{ban.Type} {name}");
 
-    public void DeleteBan(string name, string? ip) => Execute(cancellationToken => store.DeleteBanAsync(name, ip, cancellationToken), $"delete ban of {name}");
+    public void DeleteEndedBans(string name, string? ip, DateTime now) =>
+        Execute(cancellationToken => store.DeleteEndedBansAsync(name, ip, now, cancellationToken), $"delete ban of {name}");
 
     public void InsertGame(PoolGameRecord record) => Execute(cancellationToken => store.InsertGameAsync(record, cancellationToken), "insert game record");
 

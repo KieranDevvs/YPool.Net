@@ -54,6 +54,8 @@ internal sealed class BrowserApp : Application
             var touch = IsTouchLayout();
             _windows = new PageWindowSystem(touch)
             {
+                ShowsGamesAlone = touch,
+                HasPhoneScreen = touch,
                 Zoom = double.TryParse(Parameters.GetValueOrDefault("zoom"), CultureInfo.InvariantCulture, out var zoom) && zoom > 0 ? zoom : 1,
                 TitleFont = new FontFamily(FontFamilyName),
                 TitleIcon = TitleIcon(),
@@ -68,10 +70,8 @@ internal sealed class BrowserApp : Application
             if (touch && BrowserInterop.CanFullscreen())
             {
                 // Full screen from the first tap (the browser's bars take a lot of a phone's screen), again at the next tap
-                // whenever it's lost, and from the menu (which also hides bars the browser brought back over it).
+                // whenever it's lost, until the player leaves it from the menu.
                 BrowserInterop.EnterFullscreen();
-                _windows.MenuActions.Add((() => "Full screen (hide the browser's bars)", BrowserInterop.EnterFullscreen));
-                _windows.MenuActions.Add((() => BrowserInterop.IsFullscreen() ? "Leave full screen" : null, BrowserInterop.LeaveFullscreen));
             }
 
             YahooFrame.WindowSystem = _windows;
@@ -96,6 +96,8 @@ internal sealed class BrowserApp : Application
             ClientSettings.SmoothMotion = ReadSetting("smoothMotion", false);
             ClientSettings.SmoothMotionChanged += on => BrowserInterop.SetSetting("smoothMotion", on ? "true" : "false");
             ClientPlatform.OpenUrl = BrowserInterop.OpenUrl;
+            ClientPlatform.Reload = BrowserInterop.Reload;
+            ClientPlatform.AskBeforeLeaving = BrowserInterop.AskBeforeLeaving;
             // Fetched by the browser: the image's site must allow it.
             ClientPlatform.LoadImage = (url, loaded) => HostServices.LoadImage(Http, url, loaded);
             ClientPlatform.PlaySound = new SoundPlayer(new WebAudioSoundOutput()).Play;
@@ -114,13 +116,26 @@ internal sealed class BrowserApp : Application
             var applet = new RoomApplet(Parameters, Http, options);
             applet.Processor.Error += exception => Console.Error.WriteLine(exception);
             PoolTableWindow.Register(applet);
+            var phone = touch ? new PhonePage(applet, _windows) : null;
             ClientClock.Register(applet.Tick);
+
+            if (phone is not null)
+            {
+                ClientClock.Register(phone.Tick);
+            }
 
             // Closing the room (its close button, or Exit Games): the page says so and offers to come back.
             ClientPlatform.Exit = () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 applet.Close();
                 ClientClock.Unregister(applet.Tick);
+
+                if (phone is not null)
+                {
+                    ClientClock.Unregister(phone.Tick);
+                    phone.Update();
+                }
+
                 page.MainView = ExitPage();
             });
 

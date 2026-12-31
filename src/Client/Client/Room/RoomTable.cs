@@ -1,33 +1,26 @@
 using System.Collections.Generic;
+using YPool.Client.Core.Room;
 using YPool.Client.Toolkit;
 
 namespace YPool.Client.Room;
 
-/// <summary>
-/// The room's view of a table: number, properties, who sits where and who is at it, and its
-/// table window once we join.
-/// </summary>
+/// <summary>A table as the room shows it: who sits where and who is at it, its place in the list, and its window once we join.</summary>
 public sealed class RoomTable
 {
-    public RoomTable(RoomApplet applet, int number, IReadOnlyDictionary<string, string> properties, long time)
+    public RoomTable(RoomApplet applet, TableInfo info)
     {
-        Number = number;
-        Properties = properties;
-        SeatCount = Training = applet.TableSettings.IsTraining(properties);
-        Sit = new Id?[applet.TableSettings.SitCount];
-        PropertiesText = applet.TableSettings.ToString(properties, applet);
-        Time = time;
+        Info = info;
+        Sit = new Id?[info.SeatCount];
+        OptionsText = PoolTableOptions.Describe(info.Settings, info.Description, applet);
     }
 
-    public int Number { get; }
+    /// <summary>The table as the server tells of it.</summary>
+    public TableInfo Info { get; }
 
-    /// <summary>When the table may start (client clock), or -1.</summary>
-    public long Time { get; }
-
-    public IReadOnlyDictionary<string, string> Properties { get; set; }
+    public int Number => Info.Number;
 
     /// <summary>Our table window, while we are at the table.</summary>
-    public object? YahooTable { get; set; }
+    public IRoomTableWindow? Window { get; set; }
 
     /// <summary>The seats.</summary>
     public Id?[] Sit { get; }
@@ -35,14 +28,8 @@ public sealed class RoomTable
     /// <summary>Everyone at the table (seated or watching).</summary>
     public List<Id> Ids { get; } = [];
 
-    /// <summary>
-    /// Starts as the seat count (1 a practice table, 2 a game); the table list then counts
-    /// it down as players sit (it is the number of free seats).
-    /// </summary>
-    public int Training { get; set; }
-
     /// <summary>The number of seats (1 a practice table, 2 a game).</summary>
-    public int SeatCount { get; }
+    public int SeatCount => Info.SeatCount;
 
     /// <summary>The table's height in the table list, options line and separator included.</summary>
     public int ListHeight { get; set; }
@@ -56,10 +43,9 @@ public sealed class RoomTable
     /// <summary>The table's top in the table list's content.</summary>
     public int ListTop { get; set; }
 
-    /// <summary>The options text shown in the table list.</summary>
-    public string? PropertiesText { get; set; }
+    /// <summary>What the table list sorts it by before its number: 2 an open table, 1 a full or protected one, 0 a private one.</summary>
+    public int ListGroup { get; set; }
 
-    public int Privacy { get; set; }
-
-    public bool Invited { get; set; }
+    /// <summary>What it was opened with, as the table list shows it.</summary>
+    public string OptionsText { get; }
 }

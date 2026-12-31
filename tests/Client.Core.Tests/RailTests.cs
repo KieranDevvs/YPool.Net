@@ -3,6 +3,7 @@ using System.Linq;
 using Xunit;
 using YPool.Client.Core.Room;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Core.Tests;
@@ -30,11 +31,10 @@ public class RailTests
         var stops = Enumerable.Range(0, 41).Select(idle =>
         {
             var game = capture.RestoreBefore();
-            game.Engine.Active = true;
 
             for (var i = 0; i < idle; i++)
             {
-                game.Engine.HandleTimer(15);
+                game.Engine.Tick();
             }
 
             Strike(game, capture);
@@ -45,92 +45,91 @@ public class RailTests
         Assert.Equal([capture.Replay(false).Ticks], stops);
     }
 
+    /// <summary>The ball goes on to the rail as it would have, and comes to rest there where the server's does.</summary>
     [Fact]
-    public void AResultArrivingBeforeTheBallReachesTheRailPutsItThere()
+    public void AResultArrivingBeforeTheBallReachesTheRailLeavesItOnItsWay()
     {
-        var (server, client) = PlayShotFour(legacy: false);
+        var (server, client) = PlayShotFour();
+        RollOut(server);
+        RollOut(client);
 
-        Assert.Empty(client.Engine.PendingRailBalls);
-        Assert.Empty(client.Engine.RollingRailBalls);
         Assert.Equal(Rail(server), Rail(client));
-        Assert.False(client.Engine.MovingExist());
 
         // The next pocketed ball lines up behind it, on both.
         PlayShotFive(server, client);
+        RollOut(server);
+        RollOut(client);
         Assert.Equal(Rail(server), Rail(client));
     }
 
-    [Fact]
-    public void TheOriginalLeftItOnItsWayAndStackedTheNextBallOnIt()
+    /// <summary>Until the rail is still too.</summary>
+    private static void RollOut(ShownGame game)
     {
-        var (server, client) = PlayShotFour(legacy: true);
+        for (var tick = 0; tick < ShotReplay.MaxTicks && game.Engine.Moving; tick++)
+        {
+            game.Engine.Tick();
+        }
 
-        Assert.NotEmpty(client.Engine.PendingRailBalls.Concat(client.Engine.RollingRailBalls));
-        PlayShotFive(server, client);
-        Assert.NotEqual(Rail(server), Rail(client));
+        Assert.False(game.Engine.Moving);
     }
 
-    /// <summary>Shot 4 to the end on the server, and on a client that gets the server's result 20 ticks before its own end.</summary>
-    private static (PoolGame Server, PoolGame Client) PlayShotFour(bool legacy)
+    /// <summary>Shot 4 to the end on the server, and on a client that gets the server's balls 20 ticks before its own end.</summary>
+    private static (ShownGame Server, ShownGame Client) PlayShotFour()
     {
         var capture = Shot(4);
         var server = capture.RestoreBefore();
         var client = capture.RestoreBefore();
-        client.Context.LegacyRailTiming = legacy;
-        server.Engine.Active = true;
-        client.Engine.Active = true;
         Strike(server, capture);
         Strike(client, capture);
         var ticks = RunToStop(server);
-        server.DoNotifyTStat(server.BuildShotResult(), false);
 
         for (var tick = 0; tick < ticks - 20; tick++)
         {
-            client.Engine.HandleTimer(15);
+            client.Engine.Tick();
         }
 
-        Assert.True(client.Engine.PendingRailBalls.Count + client.Engine.RollingRailBalls.Count > 0, "the client's ball has already reached the rail");
-        client.DoNotifyTStat(server.BuildShotResult(), false);
+        Assert.NotEqual(Rail(server), Rail(client)); // the client's ball hasn't reached the rail yet
+        Take(server, client);
 
         return (server, client);
     }
 
-    /// <summary>Shot 5 on both, the client applying the server's result once it has stopped too.</summary>
-    private static void PlayShotFive(PoolGame server, PoolGame client)
+    /// <summary>Shot 5 on both, the client taking the server's balls once it has stopped too.</summary>
+    private static void PlayShotFive(ShownGame server, ShownGame client)
     {
         var capture = Shot(5);
         Strike(server, capture);
         Strike(client, capture);
         RunToStop(server);
         RunToStop(client);
-        var result = server.BuildShotResult();
-        server.DoNotifyTStat(result, false);
-        client.DoNotifyTStat(result, false);
+        Take(server, client);
     }
 
-    private static void Strike(PoolGame game, ShotCapture capture)
+    private static void Take(ShownGame server, ShownGame client) =>
+        client.Engine.Load(server.Engine.Now, server.Engine.RailState, BallPositionKind.Moved, false);
+
+    private static void Strike(ShownGame game, ShotCapture capture)
     {
         var strike = capture.Strike;
-        Assert.True(game.DoStrike(strike.Turn, strike.Index, strike.CueTip.NewCopy(), strike.EnglishOffset.NewCopy(),
-            strike.FirstContact.NewCopy(), strike.HintBall));
+        Assert.True(game.Engine.IsFair(strike.Index, strike.Tip, strike.Offset, strike.Hint));
+        game.Engine.Strike(strike.Index, new Aim(strike.Tip, strike.Offset, strike.Hint, default));
     }
 
-    private static int RunToStop(PoolGame game)
+    private static int RunToStop(ShownGame game)
     {
         var ticks = 0;
 
         do
         {
             ticks++;
-            game.Engine.HandleTimer(15);
+            game.Engine.Tick();
         }
-        while (game.Engine.MovingExist() && ticks < ShotReplay.MaxTicks);
+        while (game.Engine.IsRolling && ticks < ShotReplay.MaxTicks);
 
         return ticks;
     }
 
-    /// <summary>The rail from its end: each ball and where it rests.</summary>
-    private static string Rail(PoolGame game) =>
-        $"{string.Join(" ", game.Engine.RailBalls.Select(ball => $"{ball.Index}@{ball.X.Raw}"))} | "
-        + $"{string.Join(" ", game.Balls.Where(ball => ball.InSlot).OrderBy(ball => ball.Index).Select(ball => $"{ball.Index}@{ball.X.Raw}"))}";
+    /// <summary>How many balls are on the rail and how many wait for it, and where each potted ball is.</summary>
+    private static string Rail(ShownGame game) =>
+        $"{game.Engine.RailState.Out}, {game.Engine.RailState.Waiting}: {string.Join(" ", game.Balls.Where(ball => ball.InSlot).Select(ball => $"{ball.Index}@{ball.X.Raw}"))}";
 }

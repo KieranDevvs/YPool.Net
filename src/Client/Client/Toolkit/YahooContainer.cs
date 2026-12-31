@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit.Input;
 
@@ -20,8 +21,11 @@ public class YahooContainer : YahooControl, ITimerHandler
     /// <summary>Target share (%) of time spent painting.</summary>
     public int PaintBudgetPercent = 50;
 
-    /// <summary>The component the mouse was pressed on (gets drags and the release).</summary>
-    public YahooComponent? PressedComponent;
+    /// <summary>What each finger and each button of the mouse that is down went down on: that gets its drags and its release.</summary>
+    private readonly Dictionary<int, YahooComponent> _pressed = [];
+
+    /// <summary>The component that was pressed last, until that press is over.</summary>
+    public YahooComponent? PressedComponent { get; private set; }
 
     /// <summary>The component with the keyboard focus.</summary>
     public YahooComponent? FocusedComponent;
@@ -58,7 +62,11 @@ public class YahooContainer : YahooControl, ITimerHandler
         Owner = owner;
         Processor = processor;
         Timer = processor.Timers.Add(this);
+        WholeText = new WholeText(this);
     }
+
+    /// <summary>Shows what is cut off where the mouse or a finger rests.</summary>
+    internal WholeText WholeText { get; }
 
     public IEventOwner Owner { get; }
 
@@ -132,7 +140,7 @@ public class YahooContainer : YahooControl, ITimerHandler
 
     /// <summary>
     /// Routes an event from the canvas (in container coordinates) to its component: a press to the component under the
-    /// pointer, which then gets the drags and the release; a move to the component under the pointer, with an exit
+    /// pointer, which then gets that finger's or button's drags and its release; a move to the component under the pointer, with an exit
     /// for the one it left and an enter for the new one; keys to the focused component; and the window's own focus
     /// changes to the focused component. The event is given in that component's coordinates. Anything without a
     /// component goes to the container itself (and so to the window).
@@ -142,12 +150,17 @@ public class YahooContainer : YahooControl, ITimerHandler
         YahooComponent? target = null;
         var focused = FocusedComponent;
 
+        if (uiEvent is MouseEvent pointer)
+        {
+            WholeText.Follow(pointer);
+        }
+
         switch (uiEvent)
         {
             case MouseEvent { Kind: MouseEventKind.Down } mouse:
-                target = PressedComponent = ComponentAt(mouse.X, mouse.Y);
+                target = PressedComponent = _pressed[mouse.Hand] = ComponentAt(mouse.X, mouse.Y);
 
-                if (FocusLostOnClickElsewhere && focused is not null && focused != target)
+                if (FocusLostOnClickElsewhere && focused is not null && !focused.KeepsFocus(target))
                 {
                     focused.DoEvent(new FocusEvent(focused, gained: false));
                     FocusedComponent = null;
@@ -195,11 +208,11 @@ public class YahooContainer : YahooControl, ITimerHandler
                     RequestUpdate();
                 }
 
-                target = PressedComponent;
+                target = _pressed.GetValueOrDefault(mouse.Hand);
                 break;
-            case MouseEvent { Kind: MouseEventKind.Up }:
-                target = PressedComponent;
-                PressedComponent = null;
+            case MouseEvent { Kind: MouseEventKind.Up or MouseEventKind.TakenAway } mouse:
+                _pressed.Remove(mouse.Hand, out target);
+                PressedComponent = target == PressedComponent ? null : PressedComponent;
                 break;
             case FocusEvent { Gained: false }:
                 if (HasFocus)
@@ -252,6 +265,7 @@ public class YahooContainer : YahooControl, ITimerHandler
     public void Close()
     {
         Closed = true;
+        WholeText.Hide();
         Detach();
         Timer?.Stop();
 

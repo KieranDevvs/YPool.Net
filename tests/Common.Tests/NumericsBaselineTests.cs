@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Xunit;
-using YPool.Common.Games;
 using YPool.Common.Numerics;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Protocol.Wire;
 using static YPool.Common.Tests.TestData;
 
@@ -57,30 +55,6 @@ public class NumericsBaselineTests
         }
 
         Assert.True(checkedValues > 300, $"only {checkedValues} values checked");
-    }
-
-    [Fact]
-    public void TurnRandomMatchesBaseline()
-    {
-        foreach (var line in Records("turnrandom"))
-        {
-            var parts = line.Split(' ');
-            var random = new TurnRandom(Hex64(parts[1]));
-
-            foreach (var token in parts.Skip(2))
-            {
-                var keyValue = token.Split(':');
-                var expected = keyValue[0] == "n" ? Hex32(keyValue[1]) : int.Parse(keyValue[1], System.Globalization.CultureInfo.InvariantCulture);
-                var actual = keyValue[0] switch
-                {
-                    "n" => random.NextInt(),
-                    "c2" => random.NextIndex(2),
-                    "c7" => random.NextIndex(7),
-                    _ => throw new InvalidDataException(token),
-                };
-                Assert.Equal(expected, actual);
-            }
-        }
     }
 
     [Fact]
@@ -148,16 +122,19 @@ public class NumericsBaselineTests
         }
     }
 
+    /// <summary>The game's fixed-point numbers, and the proved code's own (<see cref="Fix"/>, <see cref="Angles"/>) wherever they are defined.</summary>
     [Fact]
-    public void PoolMathMatchesBaseline()
+    public void ArithmeticMatchesBaseline()
     {
         var consts = Records("pm").First(entry => entry.StartsWith("pm consts", StringComparison.Ordinal));
         var constants = consts.Split(' ');
         Assert.Equal(Hex32(constants[3]), Fixed.Pi.Raw);
-        Assert.Equal(Hex32(constants[4]), PoolMath.PiOver180.Raw);
         Assert.Equal(Hex32(constants[5]), Fixed.HalfPi.Raw);
+        Assert.Equal(Angles.Pi, Hex32(constants[3]));
+        Assert.Equal(Angles.HalfPi, Hex32(constants[5]));
 
         var rows = 0;
+        var angles = 0;
 
         foreach (var line in Records("pm").Where(entry => !entry.StartsWith("pm consts", StringComparison.Ordinal)))
         {
@@ -183,13 +160,29 @@ public class NumericsBaselineTests
             Check(0, "mul", () => (first * second).Raw);
             Check(1, "div", () => (first / second).Raw);
             Check(2, "sqrt", () => first.Sqrt().Raw);
-            Check(3, "sin", () => PoolMath.Sin(first).Raw);
-            Check(4, "cos", () => PoolMath.Cos(first).Raw);
-            Check(5, "Ga", () => PoolMath.AngleToTableUnits(first).Raw);
-            Check(6, "ua", () => PoolMath.TableUnitsToAngle(first).Raw);
-            Check(7, "Aa", () => PoolMath.TanToAngle(first).Raw);
-            Check(8, "arctan2", () => PoolMath.Arctan(first, second).Raw);
-            Check(9, "arctan", () => PoolMath.Arctan(Fixed.FromRaw(x % 0x10001)).Raw);
+
+            if (y != 0 && Math.Abs(((long)x << 16) / y) <= int.MaxValue)
+            {
+                Check(1, "kernel div", () => Fix.Over(x, y));
+            }
+
+            if (Math.Abs((long)x * y) >> 16 <= int.MaxValue)
+            {
+                Check(0, "kernel mul", () => Fix.Times(x, y));
+            }
+
+            if (Math.Abs((long)x) <= 8 * Angles.Pi)
+            {
+                Check(3, "sin", () => Angles.Sin(x));
+                Check(4, "cos", () => Angles.Cos(x));
+                angles++;
+            }
+
+            if (Math.Abs((long)x) <= 0x4000_0000 && Math.Abs((long)y) <= 0x4000_0000)
+            {
+                Check(8, "arctan2", () => Angles.Of(x, y));
+                angles++;
+            }
 
             var longX = ((long)x << 7) ^ y;
             long longY = y;
@@ -203,5 +196,6 @@ public class NumericsBaselineTests
         }
 
         Assert.Equal(4000, rows);
+        Assert.True(angles > 1000, $"only {angles} angles checked");
     }
 }

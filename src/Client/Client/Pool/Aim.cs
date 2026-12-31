@@ -28,14 +28,12 @@ public class Aim : YahooComponent
 
     private AimMarkerStyle _markerStyle;
 
-    private readonly IPoolAreaHandler _table;
-
     private readonly List<YLine> _lines;
 
     /// <summary>The ghost ball positions.</summary>
     private readonly List<YPoint> _path;
 
-    public Aim(int width, int height, IPoolAreaHandler table)
+    public Aim(int width, int height)
         : base(width, height)
     {
         _lines = [];
@@ -48,7 +46,6 @@ public class Aim : YahooComponent
         _ghostSize = 20;
         _markerStyle = AimMarkerStyle.GhostImage;
 
-        _table = table;
         SetTransparent(true);
         SetLocation(0, 0);
     }
@@ -119,33 +116,30 @@ public class Aim : YahooComponent
     {
         base.Paint(g);
 
-        if (_table.CueActive())
+        for (var i = 0; i < _lines.Count; i++)
         {
-            for (var i = 0; i < _lines.Count; i++)
+            var line = _lines[i];
+            g.SetColor(_lineColor);
+            g.DrawLine(line.X1, line.Y1, line.X2, line.Y2);
+        }
+
+        for (var i = 0; i < _path.Count; i++)
+        {
+            var point = _path[i];
+            var style = GetResolvedMarkerStyle();
+
+            if (style == AimMarkerStyle.GhostImage && _ghostImage is not null)
             {
-                var line = _lines[i];
-                g.SetColor(_lineColor);
-                g.DrawLine(line.X1, line.Y1, line.X2, line.Y2);
+                g.DrawImage(_ghostImage, (int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
             }
-
-            for (var i = 0; i < _path.Count; i++)
+            else
             {
-                var point = _path[i];
-                var style = GetResolvedMarkerStyle();
+                g.SetColor(GetMarkerColor(style));
+                g.DrawOval((int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
 
-                if (style == AimMarkerStyle.GhostImage && _ghostImage is not null)
+                if (style == AimMarkerStyle.GreenOutline)
                 {
-                    g.DrawImage(_ghostImage, (int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
-                }
-                else
-                {
-                    g.SetColor(GetMarkerColor(style));
-                    g.DrawOval((int)point.X - _ghostSize / 2, (int)point.Y - _ghostSize / 2, _ghostSize, _ghostSize);
-
-                    if (style == AimMarkerStyle.GreenOutline)
-                    {
-                        g.DrawOval((int)point.X - (_ghostSize - 2) / 2, (int)point.Y - (_ghostSize - 2) / 2, _ghostSize - 2, _ghostSize - 2);
-                    }
+                    g.DrawOval((int)point.X - (_ghostSize - 2) / 2, (int)point.Y - (_ghostSize - 2) / 2, _ghostSize - 2, _ghostSize - 2);
                 }
             }
         }

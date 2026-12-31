@@ -18,6 +18,7 @@ internal static class Program
     private static async Task Main(string[] args)
     {
         await JSHost.ImportAsync(BrowserInterop.Module, "../ypool.js");
+        await JSHost.ImportAsync(BrowserInterop.Phone, "../phone.js");
         var page = new Uri(args.Length > 0 ? args[0] : BrowserInterop.PageAddress());
 
         BrowserApp.Parameters = WebClientParameters.Build(page, await ReadConfigurationAsync(page));

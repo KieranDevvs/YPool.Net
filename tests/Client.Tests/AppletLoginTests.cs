@@ -80,8 +80,8 @@ public sealed class AppletLoginTests : IAsyncLifetime
 
         var (url, form) = Assert.Single(_accounts.Requests);
         Assert.Equal($"{Web}applet/login", url);
-        Assert.Equal(new Dictionary<string, string> { ["username"] = "alice", ["password"] = "pw" }, form);
-        Assert.Equal(["SetBusy True", "SetMessage Signing in...", "SetBusy False", "HideDialog"], _login.Calls);
+        Assert.Equal(new Dictionary<string, string> { ["username"] = "alice", ["password"] = "pw", ["recovery"] = "1" }, form);
+        Assert.Equal(["SetBusy True", "SetMessage Signing in...", "SetBusy False", "ClearPasswords", "HideDialog"], _login.Calls);
         Assert.False(_login.Open);
     });
 
@@ -226,8 +226,8 @@ public sealed class AppletLoginTests : IAsyncLifetime
 
         var (url, form) = Assert.Single(_accounts.Requests);
         Assert.Equal($"{Web}applet/register", url);
-        Assert.Equal(new Dictionary<string, string> { ["username"] = "alice", ["password"] = "pw", ["confirm_password"] = "pw2" }, form);
-        Assert.Equal(["SetBusy True", "ShowRegister", "SetMessage Creating account...", "SetBusy False", "HideDialog"], _login.Calls);
+        Assert.Equal(new Dictionary<string, string> { ["username"] = "alice", ["password"] = "pw", ["confirm_password"] = "pw2", ["recovery"] = "1" }, form);
+        Assert.Equal(["SetBusy True", "ShowRegister", "SetMessage Creating account...", "SetBusy False", "ClearPasswords", "HideDialog"], _login.Calls);
     });
 
     [Fact]
@@ -275,12 +275,38 @@ public sealed class AppletLoginTests : IAsyncLifetime
         Assert.Equal($"{Web}applet/change-password", url);
         Assert.Equal(new Dictionary<string, string>
         {
-            ["username"] = "alice", ["current_password"] = "old", ["new_password"] = "new", ["confirm_password"] = "new2",
+            ["username"] = "alice", ["current_password"] = "old", ["new_password"] = "new", ["confirm_password"] = "new2", ["recovery"] = "1",
         }, form);
-        Assert.Equal(["SetBusy True", "ShowChangePassword", "SetMessage Updating password...", "SetBusy False", "ShowSignIn", $"SetMessage {message}"],
+        Assert.Equal(["SetBusy True", "ShowChangePassword", "SetMessage Updating password...", "SetBusy False", "ClearPasswords", "ShowSignIn", $"SetMessage {message}"],
             _login.Calls);
         Assert.True(_login.Open);
         Assert.Equal(3, applet.ConnectionState);
+    });
+
+    /// <summary>A new recovery code is shown once, and the player goes into the room when they have seen it.</summary>
+    [Fact]
+    public void AForgottenPasswordIsResetAndTheNewCodeShownBeforeTheRoom() => PumpedContext.Run(context =>
+    {
+        var applet = Prompted();
+        _accounts.Reply = _ => Task.FromResult($"{SignedIn}\nrecovery=NEW-CODE");
+
+        _login.Submit(LoginMode.ResetPassword, " alice ", "OLD-CODE", "new", "new");
+        Settle(context);
+
+        var (url, form) = Assert.Single(_accounts.Requests);
+        Assert.Equal($"{Web}applet/reset-password", url);
+        Assert.Equal(new Dictionary<string, string>
+        {
+            ["username"] = "alice", ["recovery_code"] = "OLD-CODE", ["new_password"] = "new", ["confirm_password"] = "new", ["recovery"] = "1",
+        }, form);
+        Assert.Equal(["SetBusy True", "ShowResetPassword", "SetMessage Updating password...", "SetBusy False", "ClearPasswords", "ShowRecoveryCode NEW-CODE",
+            "SetMessage Keep this for a forgotten password"], _login.Calls);
+        Assert.Null(applet.MyId);
+
+        _login.Submit(LoginMode.RecoveryCode, "NEW-CODE", "", "", "");
+        _room.TickUntil(context, () => applet.MyId == "alice", "alice in the room");
+        Assert.False(_login.Open);
+        Assert.Single(_accounts.Requests);
     });
 
     [Fact]

@@ -8,7 +8,7 @@ namespace YPool.Client.Core.Text;
 
 /// <summary>
 /// The newer interface texts that aren't in the <c>.ldict</c> dictionaries (login dialog and the like),
-/// read from the bundled <c>ui_messages.tsv</c> (locale, key, value).
+/// read from the bundled <c>ui_messages.tsv</c> (locale, key, value; <c>\n</c> starts a new line).
 /// Lookup falls back to English, then to the caller's default.
 /// </summary>
 public sealed class UiMessages
@@ -23,6 +23,9 @@ public sealed class UiMessages
     public static string Normalize(string? locale) =>
         string.IsNullOrWhiteSpace(locale) ? "us" : locale.Trim().ToLowerInvariant().Replace('-', '_');
 
+    /// <summary>All the texts there are in a language.</summary>
+    public static IReadOnlyDictionary<string, string> All(string locale) => Load(Normalize(locale));
+
     public string Get(string key, string fallback)
     {
         Load(_locale).TryGetValue(key, out var value);
@@ -35,11 +38,29 @@ public sealed class UiMessages
         return string.IsNullOrEmpty(value) ? fallback : value;
     }
 
-    /// <summary>With <c>{0}</c> replaced by <paramref name="argument"/>.</summary>
-    public string Get(string key, string fallback, string? argument)
+    /// <summary>
+    /// With <paramref name="arguments"/> for <c>{0}</c>, <c>{1}</c> and so on. What looks like one of those in an argument, such as a
+    /// player's words, stays as it is.
+    /// </summary>
+    public string Get(string key, string fallback, params ReadOnlySpan<string> arguments)
     {
-        var value = Get(key, fallback);
-        return argument is null ? value : value.Replace("{0}", argument, StringComparison.Ordinal);
+        var text = Get(key, fallback);
+        var result = new StringBuilder(text.Length);
+
+        for (var at = 0; at < text.Length; at++)
+        {
+            if (text[at] == '{' && at + 2 < text.Length && text[at + 2] == '}' && text[at + 1] - '0' is >= 0 and var number && number < arguments.Length)
+            {
+                result.Append(arguments[number]);
+                at += 2;
+            }
+            else
+            {
+                result.Append(text[at]);
+            }
+        }
+
+        return result.ToString();
     }
 
     private static Dictionary<string, string> Load(string locale) => ByLocale.GetOrAdd(locale, localeName =>
@@ -72,7 +93,7 @@ public sealed class UiMessages
                 continue;
             }
 
-            messages[line[(first + 1)..second].Trim()] = line[(second + 1)..];
+            messages[line[(first + 1)..second].Trim()] = line[(second + 1)..].Replace("\\n", "\n", StringComparison.Ordinal);
         }
 
         return messages;

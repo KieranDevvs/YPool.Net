@@ -1,5 +1,5 @@
 using System;
-using YPool.Common.Games;
+
 namespace YPool.Server.Rooms;
 
 /// <summary>The rating calculation for a finished game, and its constants.</summary>
@@ -7,6 +7,10 @@ public static class Ratings
 {
     /// <summary>Shown instead of a rating until 20 games are played.</summary>
     public const short Provisional = short.MinValue;
+
+    /// <summary>What a seat's game came to, as it is kept.</summary>
+    public const int Won = 1;
+    public const int Lost = 2;
 
     /// <summary>
     /// New ratings after a game. <paramref name="turnResult"/> per seat: 1 won, 2 lost, anything else drew.
@@ -24,12 +28,12 @@ public static class Ratings
 
         for (var i = 0; i < turnResult.Length; i++)
         {
-            if (turnResult[i] == (int)SeatResult.Won)
+            if (turnResult[i] == Won)
             {
                 winnerSum += oldRating[i];
                 winnerCount++;
             }
-            else if (turnResult[i] == (int)SeatResult.Lost)
+            else if (turnResult[i] == Lost)
             {
                 loserSum += oldRating[i];
                 loserCount++;
@@ -54,7 +58,7 @@ public static class Ratings
 
         for (var i = 0; i < turnResult.Length; i++)
         {
-            if (turnResult[i] == (int)SeatResult.Won || turnResult[i] == (int)SeatResult.Lost)
+            if (turnResult[i] == Won || turnResult[i] == Lost)
             {
                 var delta = oldRating[i] - noDrawAverage;
                 noDrawSd += delta * delta; // int multiply, as in the original
@@ -84,11 +88,11 @@ public static class Ratings
 
         for (var i = 0; i < oldRating.Length; i++)
         {
-            if (turnResult[i] == (int)SeatResult.Won)
+            if (turnResult[i] == Won)
             {
                 newRating[i] += delta1;
             }
-            else if (turnResult[i] == (int)SeatResult.Lost)
+            else if (turnResult[i] == Lost)
             {
                 newRating[i] -= delta1;
             }

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Tests;
 
 // Times the server's shot simulation: the physics tests' workload (ServerShotWorkload), without the digest.
@@ -66,7 +67,7 @@ for (var round = 0; round < 3; round++)
 
     for (var i = 0; i < idleTicks; i++)
     {
-        idle.Pool.Engine.HandleTimer(15);
+        idle.Game.Tick();
     }
 
     bestIdle = Math.Min(bestIdle, watch.Elapsed.TotalMilliseconds);
@@ -74,9 +75,9 @@ for (var round = 0; round < 3; round++)
 
 var onTable = 0;
 
-foreach (var ball in idle.Pool.Balls)
+for (var ball = 0; ball < Table.Count; ball++)
 {
-    onTable += ball.InSlot ? 0 : 1;
+    onTable += Table.IsInPlay(idle.Game.Balls.Balls[ball]) ? 1 : 0;
 }
 
 Console.WriteLine(FormattableString.Invariant($"idle table ({onTable} balls on it): {bestIdle * 1e6 / idleTicks:F0} ns per tick"));

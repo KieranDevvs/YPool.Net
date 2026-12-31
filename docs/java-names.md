@@ -3,7 +3,8 @@
 The C# code was ported from a decompiled Java applet and its server. Its comments used to give the original
 name next to each C# member (often a meaningless decompiled one such as `Kz` or `_cls159`); those notes now live
 here, by file, so the code reads on its own. [name-map.md](name-map.md) has the types and the main renames. A
-blank C# column is a note on the file's type or inside a member.
+blank C# column is a note on the file's type or inside a member. The original's physics is kept, as it was ported, in
+`tests/Original`, for the recordings: the game itself runs on `src/Common/Pool/Kernel` (see [divergences.md](divergences.md), row 82).
 
 ## src/Client/Client.Core/Accounts/AccountClient.cs
 
@@ -17,24 +18,11 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `GameClient.ExitAsync` | `exit` |
 
-## src/Client/Client.Core/Pool/CueState.cs
-
-| C# | Original |
-|---|---|
-| `CueState` | `CueSprite.read/write` |
-
-## src/Client/Client.Core/Pool/EnglishState.cs
-
-| C# | Original |
-|---|---|
-| `EnglishState` | `English` |
-
 ## src/Client/Client.Core/Pool/PoolTableClient.cs
 
 | C# | Original |
 |---|---|
 | `PoolTableClient.SitBegin` | `sitBegin` |
-| `PoolTableClient.AwaitingShotResult` | `ypt_E` |
 | `PoolTableClient.ClockRunning` | `ticking` |
 | `PoolTableClient.Started` | `handleStart` |
 | `PoolTableClient.Stopped` | `handleStop` |
@@ -45,17 +33,9 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolTableClient.SeatAvatarChanged` | `doChangeAvatar` |
 | `PoolTableClient.Voice` | `doVoice` |
 | `PoolTableClient.StateUpdated` | `doUpdate` |
-| `PoolTableClient.CancelRequestReceived` | `SaveCancel.handleParseData('=')` |
-| `PoolTableClient.SendCommand` | `YahooTable.send(char)` |
-| `PoolTableClient.SendCommand` | `YahooTable.send(char, byte)` |
-| `PoolTableClient.SendCommand` | `YahooTable.send(char, byte, byte)` |
-| `PoolTableClient.SendCommand` | `YahooTable.send(char, String)` |
 | `PoolTableClient.CallPocket` | `setSlot` |
 | `PoolTableClient.Strike` | `YahooPoolTable.strike()` |
 | `PoolTableClient.SendStrike` | `strike(index, …)` |
-| `PoolTableClient.HandleShiftFromIntersect` | `doUpdateState` |
-| `PoolTableClient.GetSeatName` | `Xc` |
-| `PoolTableClient.OnTurnChanged` | `zd` |
 | `PoolTableClient` | `YahooTable` |
 | `PoolTableClient` | `YahooGamesTable` |
 | `PoolTableClient` | `y.po.YahooPoolTable` |
@@ -63,19 +43,11 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolTableClient..ctor` | `CustomTableOptions.makeGame` |
 | `PoolTableClient..ctor` | `YahooPoolTable.createArea` |
 | `PoolTableClient.BallSetPosition` | `handleSetPos` |
-| `PoolTableClient.LeaveOnCancel` | `exit` |
 | `PoolTableClient.Tick` | `TimerEngine` |
 | `PoolTableClient.Tick` | `YahooPoolTable.handleTimer` |
 | `PoolTableClient.Tick` | `YahooTable.processMessages` |
-| `PoolTableClient.OnClock` | `YahooPoolTable.Kd` |
 | `PoolTableClient.Stand` | `stand` |
 | `PoolTableClient.ChooseMyGroup` | `selectMyType` |
-
-## src/Client/Client.Core/Pool/ShotRequest.cs
-
-| C# | Original |
-|---|---|
-| `ShotRequest` | `English.getPos` |
 
 ## src/Client/Client.Core/Protocol/ServerConnection.cs
 
@@ -89,13 +61,6 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `ClientOptions.InternationalCode` | `intl_code` |
-| `ClientOptions.NextRandom` | `new Random()` |
-
-## src/Client/Client.Core/Room/Message.cs
-
-| C# | Original |
-|---|---|
-| `Message` | `output.write…/flush` |
 
 ## src/Client/Client.Core/Room/Player.cs
 
@@ -125,7 +90,6 @@ blank C# column is a note on the file's type or inside a member.
 | `RoomClient` | `CustomYahooGamesApplet` |
 | `RoomClient` | `YahooPool` |
 | `RoomClient.Receive` | `processMessages` |
-| `RoomClient.ReadProperties` | `readPropertyes` |
 | `RoomClient.Send` | `send` |
 
 ## src/Client/Client.Core/Room/TableInfo.cs
@@ -133,13 +97,6 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `TableInfo` | `y.yutils.Table` |
-
-## src/Client/Client.Core/Room/TableOptions.cs
-
-| C# | Original |
-|---|---|
-| `TableOptions.ToProperties` | `PoolTableCreatorDialog` |
-| `TableOptions.ToProperties` | `TableCreator` |
 
 ## src/Client/Client.Core/Text/ClientStrings.cs
 
@@ -260,7 +217,6 @@ blank C# column is a note on the file's type or inside a member.
 | `Aim._green` | `a_h` |
 | `Aim._ghostImage` | `a_f` |
 | `Aim._ghostSize` | `a_g` |
-| `Aim._table` | `table` |
 | `Aim._lines` | `line` |
 | `Aim._path` | `path` |
 | `Aim.Add` | `add` |
@@ -288,7 +244,6 @@ blank C# column is a note on the file's type or inside a member.
 | `BallSprite.RollOffset` | `e` |
 | `BallSprite._highlight` | `bs_f` |
 | `BallSprite.BaseImage` | `bs_g` |
-| `BallSprite.InSlot` | `inSlot` |
 | `BallSprite.SpotVisible` | `k` |
 | `BallSprite.WhiteImage` | `image` |
 | `BallSprite._shadow` | `bs_o` |
@@ -303,13 +258,10 @@ blank C# column is a note on the file's type or inside a member.
 | `BallSprite.SetLayer` | `ae` |
 | `BallSprite.ShowNumber` | `be` |
 | `BallSprite.ApplySpin` | `ee` |
-| `BallSprite.MoveTo` | `fe` |
-| `BallSprite.PlaceAt` | `Ld` |
+| `BallSprite.Turn` | `fe` |
 | `BallSprite.RollIndex` | `Od` |
 | `BallSprite.Shadow` | `Pd` |
 | `BallSprite.HideNumber` | `Sd` |
-| `BallSprite.DropInto` | `Td` |
-| `BallSprite.SyncPosition` | `Wd` |
 | `BallSprite.Roll` | `Xd` |
 | `BallSprite.HideInSlot` | `C (static)` |
 | `BallSprite.Radius` | `radius` |
@@ -350,83 +302,19 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 |  | `y.po.CueSprite` |
-| `CueSprite.Clock` | `System.currentTimeMillis` |
-| `CueSprite.RestTip` | `cs_a` |
 | `CueSprite.Tip` | `m_ball` |
-| `CueSprite._visible` | `m_visible` |
-| `CueSprite._active` | `m_active` |
-| `CueSprite._grabbed` | `m_grabed` |
-| `CueSprite._highlighted` | `cs_g` |
-| `CueSprite._pulled` | `m_pulled` |
-| `CueSprite._pseudoPulled` | `m_pseudoPulled` |
-| `CueSprite._pullStart` | `j` |
-| `CueSprite._stroke` | `m_stroke` |
-| `CueSprite.PullPower` | `power1` |
-| `CueSprite.RemotePower` | `power` |
-| `CueSprite._color` | `cs_o` |
-| `CueSprite._color` | `cs_p` |
 | `CueSprite.Cue` | `m_cue` |
-| `CueSprite.SelectedBall` | `m_selectedBall` |
-| `CueSprite._defaultFrom` | `cs_s` |
 | `CueSprite._positionX` | `posX` |
 | `CueSprite._positionX` | `posY` |
 | `CueSprite._body` | `cs_v` |
 | `CueSprite._hitArea` | `cs_w` |
-| `CueSprite._pullDrag` | `cs_x` |
 | `CueSprite._aimer` | `cs_y` |
-| `CueSprite.RemoteTip` | `cueTip` |
-| `CueSprite.RemoteCue` | `cueTipOffset` |
-| `CueSprite._animationStep` | `D` |
-| `CueSprite._animationStep` | `E` |
-| `CueSprite._animationStep` | `F` |
-| `CueSprite._animationStep` | `G` |
-| `CueSprite._pull` | `cs_H` |
 | `CueSprite.WorldLeft` | `cs_J` |
 | `CueSprite.WorldLeft` | `K` |
-| `CueSprite._tipGap` | `N` |
-| `CueSprite._length` | `O` |
-| `CueSprite._idleX` | `P` |
-| `CueSprite._idleX` | `Q` |
-| `CueSprite._idleX` | `R` |
-| `CueSprite._idleX` | `S` |
-| `CueSprite._buttWidth` | `T` |
 | `CueSprite._rectangle` | `rectangle` |
-| `CueSprite._poolArea` | `poolArea` |
-| `CueSprite.ForwardToAimer` | `beginDrag` |
 | `CueSprite.Contains` | `contains` |
 | `CueSprite.ContainsPoint` | `containsPoint` |
-| `CueSprite.DoChangeDirection` | `doChangeDirection` |
-| `CueSprite.DoChangePower` | `doChangePower` |
-| `CueSprite.Animate` | `el` |
-| `CueSprite.HandleGrab` | `Fk` |
-| `CueSprite.GetPosition` | `getPos` |
-| `CueSprite.HandleAimDrag` | `Gk` |
 | `CueSprite.BoundsOf` | `hk` |
-| `CueSprite.HandleRelease` | `Hk` |
-| `CueSprite.HitTest` | `ik` |
-| `CueSprite.HandleBeginPull` | `Ik` |
-| `CueSprite.IsGrabbed` | `isGrabed` |
-| `CueSprite.HandleEndPull` | `Kk` |
-| `CueSprite.TipPolygon` | `mk` |
-| `CueSprite.BodyPolygon` | `nk` |
-| `CueSprite.PullCue` | `pullCue` |
-| `CueSprite.Read` | `read(DataInput)` |
-| `CueSprite.Read` | `read(YPoint, YVector, int)` |
-| `CueSprite.RebuildRemoteCueFromSelectedBall` | `rebuildRemoteCueFromSelectedBall` |
-| `CueSprite.ApplyRemoteState` | `applyRemoteState` |
-| `CueSprite.ReleasePowerBar` | `releasePowerBar` |
-| `CueSprite.SetDirectionControl` | `setDirectionControl` |
-| `CueSprite.SetGrabbed` | `setGrabed` |
-| `CueSprite.SetPower` | `setPower` |
-| `CueSprite.AimAt` | `sk` |
-| `CueSprite.Strike` | `strike` |
-| `CueSprite.AimAt` | `tk` |
-| `CueSprite.AimTowards` | `Tk` |
-| `CueSprite.ToString` | `toString` |
-| `CueSprite.Update` | `update` |
-| `CueSprite.PlaceTowards` | `Vk` |
-| `CueSprite.IsAiming` | `wk` |
-| `CueSprite.ResetPosition` | `Wk` |
 | `CueSprite.UpdatePosition` | `Xk` |
 | `CueSprite._scratchPoint, _scratchVector, _perpendicular, _x` | `U, V, W, X` |
 | `CueSprite.IntBounds` | `java.awt.Rectangle` |
@@ -438,26 +326,11 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `English` | `y.po.English` |
-| `English._radius` | `e_d` |
-| `English._reach` | `e` |
 | `English._ballImage` | `e_f` |
 | `English._centerMark` | `e_g` |
 | `English._aimMark` | `h` |
-| `English._ballX` | `i` |
-| `English._ballX` | `j` |
-| `English._markHalf` | `k` |
-| `English._center` | `l` |
-| `English._tipPosition` | `m` |
-| `English.Remote` | `e_n` |
 | `English._shown` | `e_visible` |
-| `English._area` | `e_q` |
-| `English._circleColor` | `e_u` |
-| `English._scratch` | `e_v` |
-| `English.GetOffset` | `Db` |
-| `English.GetPosition` | `getPos` |
-| `English.SetArea` | `Ob` |
 | `English.SetVisible` | `setVisible` |
-| `English.Update` | `update` |
 | `English (left-out unused fields)` | `e_a, e_b, e_c, e_p` |
 
 ## src/Client/Client/Pool/IBallProducer.cs
@@ -488,30 +361,18 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `IPoolAreaHandler` | `y.po.PoolAreaHandler` |
-| `IPoolAreaHandler.CueActive` | `cueActive` |
 | `IPoolAreaHandler.ShowMessage` | `Fd` |
 | `IPoolAreaHandler.PullHintPending` | `get_n` |
-| `IPoolAreaHandler.GetBallInPlayArea` | `getBallInPlayArea` |
-| `IPoolAreaHandler.BounceArea` | `getBounceArea` |
-| `IPoolAreaHandler.CenterPoint` | `getCenterPoint` |
-| `IPoolAreaHandler.InArea` | `getInArea` |
-| `IPoolAreaHandler.Obstacles` | `getObstacles` |
-| `IPoolAreaHandler.PlayArea` | `getPlayArea` |
-| `IPoolAreaHandler.PocketArea` | `getPocketArea` |
 | `IPoolAreaHandler.GetPool` | `getPool` |
 | `IPoolAreaHandler.SitCount` | `getSitCount` |
-| `IPoolAreaHandler.Slots` | `getSlots` |
 | `IPoolAreaHandler.HandleCollision` | `handleColl` |
 | `IPoolAreaHandler.HaveInitialTimePerMove` | `haveInitTimePorMove` |
 | `IPoolAreaHandler.ShowTurnHint` | `Hd` |
 | `IPoolAreaHandler.IsSmallWindows` | `isSmallWidows` |
 | `IPoolAreaHandler.Reset` | `reset` |
-| `IPoolAreaHandler.SetSlot` | `setSlot` |
 | `IPoolAreaHandler.Strike` | `strike` |
 | `IPoolAreaHandler.GetSitContainer` | `Sz` |
-| `IPoolAreaHandler.UpdatePlacedBall` | `updatePB` |
 | `IPoolAreaHandler` | `YahooPoolTable (the implementing class)` |
-| `IPoolAreaHandler.CueActive` | `cueSprite.wk()` |
 | `IPoolAreaHandler.ShowMessage` | `Lq(getMySitIndex(), s)` |
 | `IPoolAreaHandler.GetPool` | `common.po.Pool` |
 | `IPoolAreaHandler.GetSitContainer` | `y.ycontrols.SitContainer` |
@@ -540,23 +401,15 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolAimer` | `y.po.PoolAimer` |
 | `PoolAimer.DefaultTableColor` | `DEFAULT_TABLE_COLOR` |
 | `PoolAimer.DefaultTableSurround` | `DEFAULT_TABLE_SURROUND` |
-| `PoolAimer.CloneBall` | `cloneBall` |
 | `PoolAimer._table` | `table` |
-| `PoolAimer.AimBallInitialPoint` | `aimBallInitPoint` |
-| `PoolAimer._playAreaBalls` | `playAreaBalls` |
-| `PoolAimer.PlayAreaAim` | `playAreaAim` |
-| `PoolAimer.PlayAreaAim` | `playArea` |
 | `PoolAimer._barLeft` | `pa_o` |
 | `PoolAimer._barLeft` | `pa_p` |
 | `PoolAimer._barLeft` | `pa_q` |
-| `PoolAimer._previewLength` | `pa_r` |
 | `PoolAimer.Arrow` | `arrow` |
 | `PoolAimer._arrowShown` | `arrowChanged` |
 | `PoolAimer._arrowPhase` | `pa_v` |
 | `PoolAimer._arrowY` | `pa_w` |
 | `PoolAimer._arrowY` | `pa_x` |
-| `PoolAimer._ballCollided` | `ballColided` |
-| `PoolAimer._firstContact` | `firstColl` |
 | `PoolAimer._index` | `index` |
 | `PoolAimer._clothColor` | `pa_C` |
 | `PoolAimer._lineColor` | `pa_D` |
@@ -566,24 +419,17 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolAimer.Aim` | `aim` |
 | `PoolAimer.CueSprite` | `cueSprite` |
 | `PoolAimer._tableBackground` | `tableBackground` |
-| `PoolAimer._firstContactResult` | `firstColl1` |
-| `PoolAimer._collidedBalls` | `colBalls` |
-| `PoolAimer.MaxAimCount` | `maxAimCount` |
-| `PoolAimer.ExtendToBounds` | `extendToBounds` |
 | `PoolAimer.ComputeAim` | `computeAim(PoolBall)` |
 | `PoolAimer.ComputeAim` | `computeAim(PoolBall, YVector)` |
 | `PoolAimer.AddBalls` | `fs` |
-| `PoolAimer.GetFirstContact` | `getFirstColl` |
 | `PoolAimer.GetIndex` | `getIndex` |
 | `PoolAimer.HandleTimer` | `handleTimer` |
 | `PoolAimer.HideArrow` | `ls` |
-| `PoolAimer.RepaintAim` | `ms` |
 | `PoolAimer.ShowArrow` | `os` |
 | `PoolAimer.SetCueSprite` | `setCueSprite` |
 | `PoolAimer.SetTableColor` | `setTableColor` |
 | `PoolAimer.CreateTableBackground` | `createTableBackground` |
 | `PoolAimer.TintTableImage` | `tintTableImage` |
-| `PoolAimer.CloneBall` | `poolBall.setPreviewMode(true)` |
 | `PoolAimer._cushion*, _pocket*, _base*` | `pa_I..pa_Q, R` |
 
 ## src/Client/Client/Pool/PoolArea.cs
@@ -591,8 +437,6 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `PoolArea` | `y.po.PoolArea` |
-| `PoolArea.SeatLabels` | `pa_b` |
-| `PoolArea.Buttons` | `pa_c` |
 | `PoolArea.PoolAimer` | `poolAimer` |
 | `PoolArea.English` | `english` |
 | `PoolArea._powerBar` | `powerBar` |
@@ -605,49 +449,26 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolArea._resetButton` | `btnReset` |
 | `PoolArea._groupImage0` | `ballImage1` |
 | `PoolArea._groupImage0` | `ballImage2` |
-| `PoolArea.StatusLabel` | `pa_u` |
 | `PoolArea._handler` | `handler` |
 | `PoolArea._backgroundColor` | `pa_w` |
 | `PoolArea._backgroundColor` | `pa_x` |
 | `PoolArea._backgroundColor` | `pa_y` |
 | `PoolArea.TimeLabel` | `lblTime` |
-| `PoolArea._slots` | `slot` |
-| `PoolArea.SelectedSlot` | `pa_B` |
-| `PoolArea.SelectedSlot` | `pa_C` |
-| `PoolArea.PlacingBall` | `pa_D` |
-| `PoolArea.PlacedBall` | `pa_E` |
-| `PoolArea.ClickedBall` | `pa_F` |
-| `PoolArea.CueBall` | `pa_G` |
-| `PoolArea.NoCueBall` | `pa_H` |
 | `PoolArea.CueSprite` | `cueSprite` |
 | `PoolArea.Ready` | `pa_J` |
-| `PoolArea.HideResetButton` | `_c` |
-| `PoolArea.HandleMouseDown` | `cc` |
-| `PoolArea.HandleMouseUp` | `dc` |
 | `PoolArea.SetBallPosition` | `fc` |
-| `PoolArea.SmoothBalls` | `gc` |
-| `PoolArea.BallPlaced` | `hc` |
 | `PoolArea.CreateTopBar` | `ic` |
-| `PoolArea.HandleRightMouseDown` | `kc` |
-| `PoolArea.HandleRightMouseUp` | `lc` |
-| `PoolArea.SelectCueBall` | `oc` |
-| `PoolArea.SetCueBall` | `pc` |
 | `PoolArea.PullCue` | `pullCue` |
-| `PoolArea.ShowTargetBall` | `qc` |
-| `PoolArea.ReleasePowerBar` | `releasePowerbar` |
-| `PoolArea.SelectSlot` | `sc` |
 | `PoolArea.SetBackColor` | `setBackColor()` |
 | `PoolArea.SetTableColor` | `setTableColor` |
-| `PoolArea.SwapArrow` | `swapArrow` |
 | `PoolArea.SetGroupImage` | `tc` |
 | `PoolArea.CreateBallSprites` | `Ub` |
 | `PoolArea.SetGroupImage` | `uc` |
 | `PoolArea.ShowGroups` | `vc` |
 | `PoolArea.ShowNumbers` | `wc` |
-| `PoolArea.ActivateBalls` | `xc` |
+| `PoolArea.ShowBalls` | `xc` |
 | `PoolArea.HideNumbers` | `Yb` |
 | `PoolArea.ShowCue` | `yc` |
-| `PoolArea.ShowResetButton` | `zc` |
 | `PoolArea.BallSprites` | `ballSprite` |
 | `PoolArea.InitializeBalls` | `rd (the handler's)` |
 
@@ -854,8 +675,6 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `InvitedFrame` | `y.ydialogs.InvitedFrame` |
 | `InvitedFrame._applet` | `d` |
-| `InvitedFrame._table` | `e` |
-| `InvitedFrame._inviter` | `f` |
 | `InvitedFrame.AcceptButton` | `a` |
 | `InvitedFrame.DeclineAllCheckBox` | `b` |
 | `InvitedFrame.ReasonTextBox` | `c` |
@@ -874,28 +693,18 @@ blank C# column is a note on the file's type or inside a member.
 | `OptionsDialog` | `y.ydialogs.OptionsDialog` |
 | `OptionsDialog.DoneButton` | `btnDone` |
 
-## src/Client/Client/Room/PoolTableCreator.cs
-
-| C# | Original |
-|---|---|
-| `PoolTableCreator` | `y.po.PoolTableCreator` |
-| `PoolTableCreator.Dialog` | `a` |
-
 ## src/Client/Client/Room/PoolTableCreatorDialog.cs
 
 | C# | Original |
 |---|---|
 | `PoolTableCreatorDialog` | `y.po.PoolTableCreatorDialog` |
-| `PoolTableCreatorDialog._creator` | `tableCreator` |
 | `PoolTableCreatorDialog._gameOptionsCards` | `h` |
 | `PoolTableCreatorDialog._gameOptions` | `i` |
 | `PoolTableCreatorDialog._timerCards` | `j` |
-| `PoolTableCreatorDialog._owner` | `ptc_n` |
 | `PoolTableCreatorDialog._description` | `ptc_o` |
 | `PoolTableCreatorDialog.RatedCheckBox` | `chkRated` |
 | `PoolTableCreatorDialog.TrainingCheckBox` | `chkTraining` |
 | `PoolTableCreatorDialog.NineBallTrainingCheckBox` | `chkNineBallTraining` |
-| `PoolTableCreatorDialog.AutomaticCheckBox` | `chkAutomat` |
 | `PoolTableCreatorDialog.EightBallGameCheckBox` | `chkEightBallGame` |
 | `PoolTableCreatorDialog.NineBallGameCheckBox` | `chkNineBallGame` |
 | `PoolTableCreatorDialog.TimerCheckBox` | `chkTimer` |
@@ -908,9 +717,7 @@ blank C# column is a note on the file's type or inside a member.
 
 | C# | Original |
 |---|---|
-| `PoolTableOptions.GetSeatCaption` | `sa` |
 | `PoolTableOptions.ToString` | `CustomTableOptions.toString` |
-| `PoolTableOptions.CreateTableCreator` | `createTableCreator` |
 | `PoolTableOptions` | `y.ycontrols.CustomTableOptions + y.po.PoolTableOptions` |
 
 ## src/Client/Client/Room/PrivateChatFrame.cs
@@ -954,7 +761,6 @@ blank C# column is a note on the file's type or inside a member.
 | `RoomApplet.CloseTable` | `closeTable` |
 | `RoomApplet.DoChangePublicFlags` | `doChangePublicFlags` |
 | `RoomApplet.BuildRoom` | `Gi` |
-| `RoomApplet.HandleDisconnect` | `handleDisconnect` |
 | `RoomApplet.InitializeProperties` | `initProperties` |
 | `RoomApplet.SetSoundPreference` | `Kg` |
 | `RoomApplet.ChatRowCount` | `ph` |
@@ -981,35 +787,13 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `RoomTable` | `y.yutils.Table` |
-| `RoomTable.Time` | `time` |
-| `RoomTable.YahooTable` | `yahooTable` |
 | `RoomTable.Sit` | `sit` |
 | `RoomTable.Ids` | `ids` |
-| `RoomTable.Training` | `training` |
 | `RoomTable.SeatCount` | `automat` |
 | `RoomTable.ListHeight` | `a` |
 | `RoomTable.ListRows` | `b` |
 | `RoomTable.ListColumns` | `c` |
 | `RoomTable.ListTop` | `d` |
-| `RoomTable.PropertiesText` | `strProperties` |
-
-## src/Client/Client/Room/TableCreator.cs
-
-| C# | Original |
-|---|---|
-| `TableCreator` | `y.ycontrols.TableCreator` |
-| `TableCreator._properties` | `properties` |
-| `TableCreator._dialog` | `yahooDialog` |
-| `TableCreator.Applet` | `applet` |
-| `TableCreator.Container` | `container` |
-| `TableCreator.AddProperty` | `addProperty` |
-| `TableCreator.Cancel` | `cancel` |
-| `TableCreator.CreateDialog` | `createDialog` |
-| `TableCreator.GetApplet` | `getApplet` |
-| `TableCreator.MakeTable` | `makeTable` |
-| `TableCreator._properties` | `Hashtable(7)` |
-| `TableCreator.MakeTable` | `applet.makeTable(properties)` |
-| `TableCreator.ToTableOptions (timer reader)` | `Pool.getTimer` |
 
 ## src/Client/Client/Room/TableDescription.cs
 
@@ -1017,17 +801,6 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `TableDescription` | `y.ycontrols.TableDescription` |
 | `TableDescription.TextBox` | `td_a` |
-| `TableDescription.AddTo` | `Qa` |
-
-## src/Client/Client/Room/TableLabelDialog.cs
-
-| C# | Original |
-|---|---|
-| `TableLabelDialog` | `y.ycontrols.TableLabelDialog` |
-| `TableLabelDialog._creator` | `tld_a` |
-| `TableLabelDialog._description` | `tld_b` |
-| `TableLabelDialog._okButton` | `tld_c` |
-| `TableLabelDialog._cancelButton` | `tld_d` |
 
 ## src/Client/Client/Room/TableList.cs
 
@@ -1036,7 +809,6 @@ blank C# column is a note on the file's type or inside a member.
 | `TableList` | `y.ycontrols.TableList` |
 | `TableList.CellColor` | `tlh_n` |
 | `TableList.LineColor` | `tlh_o` |
-| `TableList._tableSettings` | `tlh_a` |
 | `TableList._applet` | `tlh_b` |
 | `TableList._tables` | `tlh_c` |
 | `TableList._seatLabels` | `tlh_d` |
@@ -1058,12 +830,8 @@ blank C# column is a note on the file's type or inside a member.
 | `TableList.RowAt` | `jx` |
 | `TableList.SortGroup` | `kx` |
 | `TableList.LayoutTables` | `lx` |
-| `TableList.Reinsert` | `mx` |
-| `TableList.NotifyChangeProperties` | `notifyChangeProperties` |
 | `TableList.NotifyClose` | `notifyClose` |
-| `TableList.NotifySit` | `notifySit` |
 | `TableList.PaintArea` | `paint(g, l, r, t, b)` |
-| `TableList.NotifyChangePrivacy` | `qx` |
 | `TableList.Refresh` | `remove` |
 | `TableList.NotifyRatingColor` | `rx` |
 
@@ -1095,7 +863,6 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `AbortGameDialog` | `y.ydialogs.AbortGameDialog` |
 | `AbortGameDialog.QuitAndForfeitButton` | `btnQuitAndForfeit` |
-| `AbortGameDialog.QuitAndSaveButton` | `btnQuitAndSave` |
 | `AbortGameDialog.QuitAndCancelButton` | `btnQuitAndCancel` |
 | `AbortGameDialog.NeverMindButton` | `btnNeverMind` |
 | `AbortGameDialog._table` | `table` |
@@ -1130,14 +897,12 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `ForceForfeitDialog` | `y.ydialogs.ForceForfeitDialog` |
 | `ForceForfeitDialog.ForceForfeitButton` | `btnForceForfeit` |
-| `ForceForfeitDialog.SaveButton` | `btnSave` |
 | `ForceForfeitDialog.CancelButton` | `btnCancel` |
 | `ForceForfeitDialog.WaitButton` | `btnWait` |
 | `ForceForfeitDialog.Table` | `table` |
 | `ForceForfeitDialog.PlayerAbandonedLabel` | `lblPlayerAbandoned` |
 | `ForceForfeitDialog.WaitForLabel` | `lblWaitFor` |
 | `ForceForfeitDialog.ForceForfeitLabel` | `lblForceForfeit` |
-| `ForceForfeitDialog.CurrentTurn` | `currTurn` |
 
 ## src/Client/Client/Table/GameOverDialog.cs
 
@@ -1167,20 +932,11 @@ blank C# column is a note on the file's type or inside a member.
 | `IGamesTable.MyId` | `getMyId()` |
 | `IGamesTable.GetId` | `getId(String)` |
 | `IGamesTable.MySitIndex` | `getMySitIndex()` |
-| `IGamesTable.GetGame` | `getGame()` |
-| `IGamesTable.Properties` | `getPropertyes()` |
-| `IGamesTable.IsTicking` | `isTicking()` |
-| `IGamesTable.FinishedGameCount` | `getFinishedGameCount()` |
 | `IGamesTable.IsSmallWindows` | `isSmallWidows()` |
 | `IGamesTable.LogMessage` | `logMessage(String, Color)` |
-| `IGamesTable.Send` | `send(char)` |
-| `IGamesTable.Send` | `send(char, byte)` |
-| `IGamesTable.Send` | `send(char, byte, byte)` |
-| `IGamesTable.Send` | `send(char, String)` |
 | `IGamesTable.ChangePrivacyComboBox` | `cmbChangePrivacy` |
 | `IGamesTable.SoundCheckBox` | `chkSound` |
 | `IGamesTable.HelpButton` | `btnHelp` |
-| `IGamesTable.AutoButton` | `btnAuto` |
 | `IGamesTable.StartGameButton` | `btnStartGame` |
 | `IGamesTable.StandButton` | `btnStand` |
 | `IGamesTable.BootButton` | `btnBoot` |
@@ -1200,7 +956,6 @@ blank C# column is a note on the file's type or inside a member.
 | `IGamesTable.AllowsKidsChat` | `Vp()` |
 | `IGamesTable.WhiteColor` | `getWhiteColor()` |
 | `IGamesTable.BlackColor` | `getBlackColor()` |
-| `IGamesTable.IsRobot` | `isRobot()` |
 | `IGamesTable.ShowsStartButton` | `Tp()` |
 | `IGamesTable.ShowsStandButton` | `Sp()` |
 | `IGamesTable.DefaultButton` | `Pp()` |
@@ -1208,7 +963,6 @@ blank C# column is a note on the file's type or inside a member.
 | `IGamesTable.Resign` | `resign()` |
 | `IGamesTable.Resign` | `resign(int)` |
 | `IGamesTable.BootAll` | `bootAll()` |
-| `IGamesTable.CanSave` | `canSave()` |
 | `IGamesTable.Exit` | `exit()` |
 | `IGamesTable.Hide` | `hide()` |
 | `IGamesTable.ProcessEvent` | `processEvent(Event)` |
@@ -1241,35 +995,6 @@ blank C# column is a note on the file's type or inside a member.
 | `IGamesTable.Sits` | `created through Sz` |
 | `IGamesTable.TableColorEditor` | `y.po.TableColorEditor` |
 | `IGamesTable.CueControlEditor` | `y.po.CueControlEditor` |
-
-## src/Client/Client/Table/IYahooGamesTableListener.cs
-
-| C# | Original |
-|---|---|
-| `IYahooGamesTableListener` | `y.ycontrols.YahooGamesTableListener` |
-| `IYahooGamesTableListener.HandleHide` | `handeHide` |
-| `IYahooGamesTableListener.HandleAddId` | `handleAddId` |
-| `IYahooGamesTableListener.HandleStand` | `handleStand` |
-| `IYahooGamesTableListener.HandleUpdateTitle` | `handleUpdateTitle` |
-| `IYahooGamesTableListener.CanExit` | `tg` |
-| `IYahooGamesTableListener.CanStand` | `ug` |
-
-## src/Client/Client/Table/IYahooTableListener.cs
-
-| C# | Original |
-|---|---|
-| `IYahooTableListener` | `y.yutils.YahooTableListener` |
-| `IYahooTableListener.HandleClose` | `handleClose` |
-| `IYahooTableListener.HandleCreateFrame` | `handleCreateFrame` |
-| `IYahooTableListener.HandleEvent` | `handleEvent` |
-| `IYahooTableListener.HandleIterate` | `handleIterate` |
-| `IYahooTableListener.HandleIterate` | `processMessages` |
-| `IYahooTableListener.HandleParseData` | `handleParseData` |
-| `IYahooTableListener.HandleSetProperties` | `handleSetProperties` |
-| `IYahooTableListener.HandleStart` | `handleStart` |
-| `IYahooTableListener.HandleStop` | `handleStop` |
-| `IYahooTableListener.Initialize` | `im` |
-| `IYahooTableListener.HandleTick` | `nm` |
 
 ## src/Client/Client/Table/PaddedControl.cs
 
@@ -1313,27 +1038,14 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolTableWindow.CreateControls` | `YahooTable.rq` |
 | `PoolTableWindow.CreateArea` | `YahooPoolTable.createArea` |
 | `PoolTableWindow.CreateArea` | `YahooGamesTable.createArea` |
-| `PoolTableWindow.AddSitParser` | `addSitParser` |
-| `PoolTableWindow.GetRealSitIndex` | `getRealIndex` |
-| `PoolTableWindow.GetRealSitIndex` | `getRealSitIndex` |
-| `PoolTableWindow.DoChangeAvatar` | `doChangeAvatar` |
 | `PoolTableWindow.DoFocus` | `doFocus` |
 | `PoolTableWindow.DoSit` | `doSit` |
-| `PoolTableWindow.DoStand` | `doStand` |
-| `PoolTableWindow.DoUpdate` | `doUpdate` |
-| `PoolTableWindow.HandleStart` | `handleStart` |
 | `PoolTableWindow.HandleStartTick` | `handleStartTick` |
-| `PoolTableWindow.HandleStop` | `handleStop` |
 | `PoolTableWindow.HandleClockTick` | `Kd` |
-| `PoolTableWindow.SetSit` | `setSit` |
-| `PoolTableWindow.IsRobotName` | `sq` |
 | `PoolTableWindow.GetSitContainer` | `Sz` |
-| `PoolTableWindow.GetSeatColor` | `Wp` |
 | `PoolTableWindow.IsHost` | `imHost` |
 | `PoolTableWindow.ShowStatus` | `_r` |
 | `PoolTableWindow.ActionChat` | `actionChat` |
-| `PoolTableWindow.ActivateControls` | `activateControls` |
-| `PoolTableWindow.DeactivateControls` | `deactivateControls` |
 | `PoolTableWindow.AddId` | `addId` |
 | `PoolTableWindow.AddToList` | `addToList` |
 | `PoolTableWindow.OnPublicFlagsChanged` | `ar` |
@@ -1341,49 +1053,24 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolTableWindow.CloseWindow` | `close` |
 | `PoolTableWindow.DoChangeHost` | `doChangeHost` |
 | `PoolTableWindow.DoVoice` | `doVoice` |
-| `PoolTableWindow.RefreshSeats` | `Eq` |
-| `PoolTableWindow.UpdateStartButton` | `hq` |
 | `PoolTableWindow.RemoveId` | `jq` |
-| `PoolTableWindow.UpdateWaitingStatus` | `Jq` |
-| `PoolTableWindow.UpdateTableStatus` | `Kq` |
-| `PoolTableWindow.ShowSeatHint` | `Lq` |
-| `PoolTableWindow.SetSeatStatus` | `Mq` |
-| `PoolTableWindow.NotifyChangePrivacy` | `notifyChangePrivacy` |
-| `PoolTableWindow.NotifyChangeProperties` | `notifyChangeProperties` |
-| `PoolTableWindow.SetStatusLine` | `Nq` |
 | `PoolTableWindow.ShowQuickMessage` | `Pq` |
 | `PoolTableWindow.ProcessMessages` | `processMessages` |
-| `PoolTableWindow.HandleSeatTaken` | `Rq` |
-| `PoolTableWindow.SetSit1` | `setSit1` |
 | `PoolTableWindow.Stand` | `stand` |
 | `PoolTableWindow.Up` | `Up` |
-| `PoolTableWindow.HandleUpdateStatus` | `handleUpdateStatus` |
 | `PoolTableWindow.OnTurnTimeElapsed` | `Ad` |
 | `PoolTableWindow.ShowMessage` | `Fd` |
 | `PoolTableWindow.HandleCollision` | `handleColl` |
-| `PoolTableWindow.HandleUpdateCue` | `handleUpdateCue` |
-| `PoolTableWindow.HandleUpdateEnglish` | `handleUpdateEnglish` |
 | `PoolTableWindow.ShowTurnHint` | `Hd` |
 | `PoolTableWindow.Id` | `Id` |
-| `PoolTableWindow.RestoreMyTurnViewWithBeep` | `Jd` |
-| `PoolTableWindow.OnChooseGroup` | `kd` |
-| `PoolTableWindow.GetSitIdCaption` | `getSitIdCaption` |
 | `PoolTableWindow.OnGameOver` | `nd` |
 | `PoolTableWindow.Reset` | `reset` |
 | `PoolTableWindow.OnGameStarted` | `Sc` |
 | `PoolTableWindow.SelectMyGroup` | `selectMyType` |
-| `PoolTableWindow.SetSlot` | `setSlot` |
 | `PoolTableWindow.Strike` | `strike()` |
-| `PoolTableWindow.UpdatePlacedBall` | `updatePB` |
 | `PoolTableWindow.OnStrike` | `xd` |
 | `PoolTableWindow.OnTurnChanged` | `zd` |
 | `PoolTableWindow` | `UI side of y.yutils.YahooTable + YahooGamesTable + y.po.YahooPoolTable (doXxx / handleXxx / PoolHandler callbacks)` |
-| `PoolTableWindow._firstTurnHint` | `k` |
-| `PoolTableWindow._placeHintPending` | `ypt_o` |
-| `PoolTableWindow._chooseHintPending` | `m` |
-| `PoolTableWindow._pullHintPending` | `n` |
-| `PoolTableWindow._aimHintShown` | `p` |
-| `PoolTableWindow.GetRealSitIndex` | `Kc (false)` |
 | `PoolTableWindow.HandleStartTick (clock caption)` | `lblTime.setCaption(Formater.formatTimer(l1 / 1000)); zd = OnTurnChanged` |
 | `PoolTableWindow.ShowStatus` | `v[sitId.length] (_statusLocked = v)` |
 | `PoolTableWindow.ShowQuickMessage` | `Wh` |
@@ -1405,25 +1092,6 @@ blank C# column is a note on the file's type or inside a member.
 | `RaisedFrame.OutlineColor` | `c43` |
 | `RaisedFrame.FillColor` | `d43` |
 | `RaisedFrame.DrawRaisedFrame` | `cf` |
-
-## src/Client/Client/Table/SaveCancel.cs
-
-| C# | Original |
-|---|---|
-| `SaveCancel` | `y.ycontrols.SaveCancel` |
-| `SaveCancel._enabled` | `enabled` |
-| `SaveCancel._table` | `table` |
-| `SaveCancel._acceptAndSaveDialog` | `acceptAndSaveDialog` |
-| `SaveCancel._acceptOnlyDialog` | `acceptOnlyDialog` |
-| `SaveCancel.AcceptAndSaveDialog` | `acceptAndSaveDialog` |
-| `SaveCancel.AcceptOnlyDialog` | `acceptOnlyDialog` |
-| `SaveCancel.GetCurrentTurn` | `getCurrentTurn` |
-| `SaveCancel.HandleParseData` | `handleParseData` |
-| `SaveCancel.IsEnabled` | `isEnabled` |
-| `SaveCancel.HandleTick` | `nm` |
-| `SaveCancel.ShowForceForfeitDialog` | `showForceForfeitDialog` |
-| `SaveCancel.SitTypeToString` | `sitTypeToString` |
-| `SaveCancel.HandleCancelRequest` | `body of handleParseData('=')` |
 
 ## src/Client/Client/Table/SeatNameLabel.cs
 
@@ -1738,7 +1406,6 @@ blank C# column is a note on the file's type or inside a member.
 | `Id.IdListItem` | `idListItem` |
 | `Id.InviteListItem` | `inviteListItem` |
 | `Id.Tables` | `tables` |
-| `Id.HasSentInvitation` | `hasSentInviation` |
 | `Id.Avatar` | `avatar` |
 | `Id.Tables` | `Vector<y.yutils.Table>` |
 
@@ -2267,13 +1934,13 @@ blank C# column is a note on the file's type or inside a member.
 | `YahooTextBox (Ctrl+D delete)` | `Event.META_MASK` |
 | `YahooTextBox (delete copy length)` | `textLen - selStart + 1` |
 
-## src/Common/Games/ByteArrayData.cs
+## tests/Original/Games/ByteArrayData.cs
 
 | C# | Original |
 |---|---|
 | `ByteArrayData` | `common.utils.ByteArrayData` |
 
-## src/Common/Games/Game.cs
+## tests/Original/Games/Game.cs
 
 | C# | Original |
 |---|---|
@@ -2281,19 +1948,19 @@ blank C# column is a note on the file's type or inside a member.
 | `Game.GetInRange` | `getInRange` |
 | `Game.SetRunning` | `setRunning` |
 
-## src/Common/Games/IGameHandler.cs
+## tests/Original/Games/IGameHandler.cs
 
 | C# | Original |
 |---|---|
 | `IGameHandler` | `common.yutils.GameHandler` |
 
-## src/Common/Games/IntBuffer.cs
+## tests/Original/Games/IntBuffer.cs
 
 | C# | Original |
 |---|---|
 | `IntBuffer` | `common.utils.Buffer` |
 
-## src/Common/Games/TurnRandom.cs
+## tests/Original/Games/TurnRandom.cs
 
 | C# | Original |
 |---|---|
@@ -2323,7 +1990,7 @@ blank C# column is a note on the file's type or inside a member.
 | `WrappingMath.Abs` | `Math.abs` |
 | `WrappingMath.RoundHalfUp` | `Math.round` |
 
-## src/Common/Pool/EightBallSetup.cs
+## tests/Original/Pool/EightBallSetup.cs
 
 | C# | Original |
 |---|---|
@@ -2336,7 +2003,7 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `IPoolEngineHandler` | `common.po.PoolEngineHandler` |
 
-## src/Common/Pool/IPoolHandler.cs
+## tests/Original/Pool/IPoolHandler.cs
 
 | C# | Original |
 |---|---|
@@ -2344,7 +2011,6 @@ blank C# column is a note on the file's type or inside a member.
 | `IPoolHandler.OnTurnTimeElapsed` | `Ad` |
 | `IPoolHandler.OnGroupsAssigned` | `Bd` |
 | `IPoolHandler.HandleCollision` | `handleColl` |
-| `IPoolHandler.HandleFirstContact` | `handleFirtsColl` |
 | `IPoolHandler.HandleSetPosition` | `handleSetPos` |
 | `IPoolHandler.OnChooseGroup` | `kd` |
 | `IPoolHandler.OnGameOver` | `nd` |
@@ -2357,15 +2023,16 @@ blank C# column is a note on the file's type or inside a member.
 | `IPoolHandler.OnStrike` | `xd` |
 | `IPoolHandler.OnTurnChanged` | `zd` |
 | `IPoolHandler` | `getBounceArea, getLinearFriction (omitted getters)` |
+| `IPoolHandler.HandleFirstContact` | `handleFirtsColl` |
 
-## src/Common/Pool/IPoolParams.cs
+## tests/Original/Pool/IPoolParams.cs
 
 | C# | Original |
 |---|---|
 | `IPoolParams` | `common.po.PoolParams` |
 | `IPoolParams.GetBallsInPlayArea` | `getBallInPlayArea` |
 
-## src/Common/Pool/ISetup.cs
+## tests/Original/Pool/ISetup.cs
 
 | C# | Original |
 |---|---|
@@ -2380,7 +2047,7 @@ blank C# column is a note on the file's type or inside a member.
 | `ISetup.GetTargetBall` | `Uo` |
 | `ISetup.GetWinFlag` | `Zo` |
 
-## src/Common/Pool/NineBallSetup.cs
+## tests/Original/Pool/NineBallSetup.cs
 
 | C# | Original |
 |---|---|
@@ -2390,13 +2057,13 @@ blank C# column is a note on the file's type or inside a member.
 | `NineBallSetup.Fouls0` | `f` |
 | `NineBallSetup.Fouls0` | `g` |
 
-## src/Common/Pool/NineBallTrainingSetup.cs
+## tests/Original/Pool/NineBallTrainingSetup.cs
 
 | C# | Original |
 |---|---|
 | `NineBallTrainingSetup` | `common.po.NineBallTrainingSetup` |
 
-## src/Common/Pool/Obstacle.cs
+## tests/Original/Pool/Obstacle.cs
 
 | C# | Original |
 |---|---|
@@ -2407,36 +2074,42 @@ blank C# column is a note on the file's type or inside a member.
 | `Obstacle.TimeToHit` | `Ul` |
 | `Obstacle.TimeToSegment` | `Wl` |
 
-## src/Common/Pool/Pocket.cs
+## tests/Original/Pool/Pocket.cs
 
 | C# | Original |
 |---|---|
 | `Pocket` | `common.po.Slot` |
 | `Pocket.Radius` | `c` |
-| `Pocket.AddPullTo` | `My` |
 | `Pocket.IndexByte` | `Ny` |
-| `Pocket.IsNear` | `Oy` |
 | `Pocket.Captures` | `Py` |
 | `Pocket.Captures` | `Qy` |
+| `Pocket.AddPullTo` | `My` |
+| `Pocket.IsNear` | `Oy` |
 
 ## src/Common/Pool/PoolBall.cs
 
 | C# | Original |
 |---|---|
-| `PoolBall.BitMask` | `d` |
 | `PoolBall.Group` | `type` |
+| `PoolBall.PocketIndex` | `m_inSlot` |
+| `PoolBall` | `PoolBall(int x, int y, int r)` |
+| `PoolBall.IsStripe` | `Jv` |
+| `PoolBall` | `common.po.PoolBall, IBall` |
+
+## tests/Original/Pool/PoolBall.cs
+
+| C# | Original |
+|---|---|
+| `PoolBall.BitMask` | `d` |
 | `PoolBall.Roll` | `wX` |
 | `PoolBall.SpinState` | `h` |
 | `PoolBall.Obstacle` | `obstacle` |
 | `PoolBall.Unused` | `o` |
-| `PoolBall.PocketIndex` | `m_inSlot` |
 | `PoolBall.BallCollided` | `ballColided` |
 | `PoolBall.NearCushion` | `K` |
 | `PoolBall.OpeningBreak` | `L` |
-| `PoolBall` | `PoolBall(int x, int y, int r)` |
 | `PoolBall.SideSpin` | `Bv` |
 | `PoolBall.CopyBall` | `Copy` |
-| `PoolBall.IsStripe` | `Jv` |
 | `PoolBall.Advance` | `Kv(int)` |
 | `PoolBall.DropInto` | `Mv` |
 | `PoolBall.NextPosition` | `nextPosition` |
@@ -2452,7 +2125,6 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolBall.Uncollide` | `uncolide` |
 | `PoolBall.SlideStep` | `uz` |
 | `PoolBall.ApplyCollisionSpin` | `zz` |
-| `PoolBall` | `common.po.PoolBall, IBall` |
 | `PoolBall._rollTransfer` | `u` |
 | `PoolBall._velocityTransfer` | `v` |
 | `PoolBall._workVector` | `w` |
@@ -2463,10 +2135,11 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolBall.SetBreakBoost` | `Az` |
 | `PoolBall.Advance` | `vel.je().neg2().mul(1.2) (unused expression)` |
 
-## src/Common/Pool/PoolContext.cs
+## tests/Original/Pool/PoolContext.cs
 
 | C# | Original |
 |---|---|
+| `PoolContext.MathRandom` | `Math.random()` |
 | `PoolContext.NextObstacleNumber` | `Obstacle.m` |
 | `PoolContext.EngineObstacles` | `PoolEngine.obstacles` |
 | `PoolContext.BreakDirection` | `PoolBall.e1` |
@@ -2475,7 +2148,6 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolContext.BreakBoostPending` | `PoolBall.P` |
 | `PoolContext.PocketBoxes` | `PoolBall.slot[]` |
 | `PoolContext.BallParametersLoaded` | `PoolBall.aa` |
-| `PoolContext.MathRandom` | `Math.random()` |
 | `PoolContext.EngineObstacles` | `PoolEngine.initialize` |
 
 ## src/Common/Pool/PoolEngine.cs
@@ -2483,12 +2155,19 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `PoolEngine` | `common.po.PoolEngine` |
+| `PoolEngine.Moving` | `moving` |
+| `PoolEngine.HandleStop` | `handleStop()` |
+| `PoolEngine.SyncRoot` | `synchronized(poolEngine)` |
+| `PoolEngine` | `Vector (list handling)` |
+
+## tests/Original/Pool/PoolEngine.cs
+
+| C# | Original |
+|---|---|
 | `PoolEngine.RailBalls` | `q` |
 | `PoolEngine.PendingRailBalls` | `r` |
 | `PoolEngine.RollingRailBalls` | `s` |
-| `PoolEngine.Moving` | `moving` |
 | `PoolEngine.NotifyIfSettled` | `E` |
-| `PoolEngine.HandleStop` | `handleStop()` |
 | `PoolEngine.IteratePlayArea` | `iteratePlayArea` |
 | `PoolEngine.IsFreeSpot` | `J` |
 | `PoolEngine.QueueForRail` | `L` |
@@ -2496,11 +2175,9 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolEngine.MovingExist` | `movingExist` |
 | `PoolEngine.ReleaseNextToRail` | `N` |
 | `PoolEngine.PackRail` | `S` |
-| `PoolEngine.SyncRoot` | `synchronized(poolEngine)` |
-| `PoolEngine` | `Vector (list handling)` |
 | `PoolEngine.HandleTimer` | `handleTimer(long)` |
 
-## src/Common/Pool/PoolGame.cs
+## tests/Original/Pool/PoolGame.cs
 
 | C# | Original |
 |---|---|
@@ -2515,7 +2192,6 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolGame.Phase` | `m_currentState` |
 | `PoolGame.ActionReset` | `actionReset` |
 | `PoolGame.CanPlaceBall` | `Aj` |
-| `PoolGame.IsOpeningBreakForLastHint` | `Bj` |
 | `PoolGame.DoNotifyTimeElapsed` | `doNotifyTELAPS` |
 | `PoolGame.DoNotifyTStat` | `doNotifyTStat` |
 | `PoolGame.DoSetSlot` | `doSetSlot` |
@@ -2538,6 +2214,7 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolGame.NineBallTypes` | `nineBallF` |
 | `PoolGame.DoNotifyTStat` | `O && z && flag (dead recompute branch)` |
 | `PoolGame.DoStrike` | `if (!z)` |
+| `PoolGame.IsOpeningBreakForLastHint` | `Bj` |
 
 ## src/Common/Pool/PoolLayout.cs
 
@@ -2586,7 +2263,7 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolLayout.Color` | `PoolConsts.color` |
 | `PoolLayout.PocketBoxes` | `PoolBall.slot[]` |
 
-## src/Common/Pool/PoolMath.Tables.cs
+## tests/Original/Pool/PoolMath.Tables.cs
 
 | C# | Original |
 |---|---|
@@ -2595,14 +2272,14 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolMath.AcosTable` | `k[]` |
 | `PoolMath` | `common.po.PoolMath` |
 
-## src/Common/Pool/PoolSetup.cs
+## tests/Original/Pool/PoolSetup.cs
 
 | C# | Original |
 |---|---|
 | `PoolSetup` | `common.po.PoolSetup` |
 | `PoolSetup.WinFlag` | `b` |
 
-## src/Common/Pool/ShotResult.cs
+## tests/Original/Pool/ShotResult.cs
 
 | C# | Original |
 |---|---|
@@ -2612,13 +2289,13 @@ blank C# column is a note on the file's type or inside a member.
 | `ShotResult.Read` | `read(YIPoint[])` |
 | `ShotResult.Read(IWireReader)` | `read(DataInput)` |
 
-## src/Common/Pool/TableGeometry.cs
+## tests/Original/Pool/TableGeometry.cs
 
 | C# | Original |
 |---|---|
 | `TableGeometry` | `common.po.PoolSetup static initialiser (Hashtable)` |
 
-## src/Common/Pool/TrainingSetup.cs
+## tests/Original/Pool/TrainingSetup.cs
 
 | C# | Original |
 |---|---|
@@ -2637,7 +2314,7 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `YPoint` | `common.po.YPoint` |
 
-## src/Common/Pool/YRectangle.cs
+## tests/Original/Pool/YRectangle.cs
 
 | C# | Original |
 |---|---|
@@ -2648,28 +2325,20 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `YVector` | `common.po.YVector` |
-| `YVector.Projection` | `Dt` |
 | `YVector.Shorten` | `setAbs` |
 | `YVector.AngleFrom` | `tt` |
+
+## tests/Original/Pool/YVector.cs
+
+| C# | Original |
+|---|---|
+| `YVector.Projection` | `Dt` |
 
 ## tests/Server.Tests/Shared/LegacyKeystream.cs
 
 | C# | Original |
 |---|---|
 | `LegacyKeystream` | `common.yutils.Translater` |
-
-## src/Common/Protocol/Wire/IWireSerializable.cs
-
-| C# | Original |
-|---|---|
-| `IWireSerializable` | `common.io.YData` |
-
-## src/Common/Protocol/Wire/WirePropertyOrder.cs
-
-| C# | Original |
-|---|---|
-| `WirePropertyOrder.StringHash` | `String.hashCode` |
-| `WirePropertyOrder` | `java.util.Hashtable<String, String> (Java 8)` |
 
 ## src/Common/Protocol/Wire/JavaDataReader.cs
 
@@ -2718,6 +2387,12 @@ blank C# column is a note on the file's type or inside a member.
 |  | `isValidCookie` |
 |  | `isValidName` |
 
+## src/Data/BanSnapshot.cs
+
+| C# | Original |
+|---|---|
+| `BanSnapshot` | `IgnoredEntry` |
+
 ## src/Data/BanType.cs
 
 | C# | Original |
@@ -2729,19 +2404,6 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 |  | `YahooProfileId.updateValues` |
-
-## src/Data/PoolStore.cs
-
-| C# | Original |
-|---|---|
-|  | `incrementWins` |
-|  | `incrementLosses` |
-|  | `incrementDraws` |
-|  | `notifyBan` |
-|  | `notifyMute` |
-|  | `YahooRoom.ban` |
-|  | `assyncDelete("name", ...)` |
-|  | `MySQLTable` |
 
 ## src/Server/Net/GameConnection.cs
 
@@ -2762,30 +2424,12 @@ blank C# column is a note on the file's type or inside a member.
 |---|---|
 | `StorePersistence` | `MySQLAssync` |
 
-## src/Server/Rooms/BanEntry.cs
-
-| C# | Original |
-|---|---|
-|  | `IgnoredEntry` |
-
 ## src/Server/Rooms/ClientSession.cs
 
 | C# | Original |
 |---|---|
 | `ClientSession` | `server.io.YahooConnectionId` |
 |  | `close()` |
-
-## src/Server/Rooms/CueState.cs
-
-| C# | Original |
-|---|---|
-| `CueState` | `server.po.Cue` |
-
-## src/Server/Rooms/EnglishState.cs
-
-| C# | Original |
-|---|---|
-| `EnglishState` | `server.po.English` |
 
 ## src/Server/Rooms/FloodRecord.cs
 
@@ -2815,15 +2459,6 @@ blank C# column is a note on the file's type or inside a member.
 |  | `handleOpen` |
 |  | `releaseProfileId` |
 
-## src/Server/Rooms/Message.cs
-
-| C# | Original |
-|---|---|
-| `Message.Table` | `YahooTable.writeHeader` |
-| `Message.Hashtable` | `writeHashtable` |
-| `Message.Vector` | `writeVector` |
-| `Message` | `id.write(...) ... id.flush()` |
-
 ## src/Server/Rooms/PlayerProfile.cs
 
 | C# | Original |
@@ -2838,8 +2473,6 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `PoolTable` | `server.po.YahooPoolTable` |
-| `PoolTable.HandleStopMoving` | `doUpdateGame()` |
-| `PoolTable.OnStateLoaded` | `rd` |
 | `PoolTable.Tick` | `ReverseClock calling poolEngine.handleTimer` |
 
 ## src/Server/Rooms/Ratings.cs
@@ -2868,50 +2501,6 @@ blank C# column is a note on the file's type or inside a member.
 | C# | Original |
 |---|---|
 | `ServerOptions.Port` | `newyahoo.port.pool` |
-
-## src/Server/Rooms/Table.cs
-
-| C# | Original |
-|---|---|
-| `Table` | `server.yutils.YahooTable` |
-|  | `leaveId` |
-|  | `open` |
-|  | `release` |
-|  | `pruneStaleState` |
-|  | `joinId` |
-|  | `updateGame` |
-|  | `parseData` |
-|  | `handleStop` |
-|  | `doSit` |
-
-## tests/Client.Tests/FakeGamesTable.cs
-
-| C# | Original |
-|---|---|
-| `FakeGamesTable.ProcessEvent` | `YahooGamesTable.processEvent` |
-| `FakeGamesTable.HandleUpdateStatus` | `YahooGamesTable.handleUpdateStatus` |
-| `FakeGamesTable.CreateSeat` | `Sz` |
-| `FakeGamesTable.DoSit` | `doSit` |
-| `FakeGamesTable.SetSit` | `setSit` |
-| `FakeGamesTable.DoChangeHost` | `doChangeHost` |
-| `FakeGamesTable.UpdateStartButton` | `hq` |
-| `FakeGamesTable.UpdateStatus` | `Kq` |
-| `FakeGamesTable.UpdateWaitingStatus` | `Jq` |
-| `FakeGamesTable.SetStatus` | `Mq(i, s, false, false)` |
-| `FakeGamesTable.ShowStatus` | `_r` |
-| `EditorPlaceholder` | `y.po.TableColorEditor` |
-| `EditorPlaceholder.HitTestDisabled` | `c` |
-| `FakeGamesTable` | `YahooPoolTable` |
-| `FakeGamesTable` | `YahooTable` |
-| `FakeGamesTable` | `YahooGamesTable` |
-| `FakeGamesTable..ctor` | `YahooPoolTable.rq` |
-| `FakeGamesTable..ctor` | `YahooGamesTable.rq` |
-| `FakeGamesTable..ctor` | `YahooPoolTable.createArea` |
-| `FakeGamesTable..ctor` | `YahooGamesTable.createArea` |
-| `FakeGamesTable..ctor` | `YahooTable.setup` |
-| `FakeGamesTable..ctor` | `oA` |
-| `FakeGamesTable.DoSit` | `deactivateControls` |
-| `FakeGamesTable.DoSit` | `Rq` |
 
 ## tests/Client.Tests/GalleryListsTests.cs
 
@@ -2960,19 +2549,13 @@ blank C# column is a note on the file's type or inside a member.
 | `PoolTestTable` | `YahooPoolTable` |
 | `PoolTestTable..ctor` | `rackPos/initPos` |
 
-## tests/Client.Tests/TestGame.cs
-
-| C# | Original |
-|---|---|
-| `TestGame` | `common.yutils.Game` |
-
 ## tests/Common.Tests/Crc32.cs
 
 | C# | Original |
 |---|---|
 | `Crc32` | `java.util.zip.CRC32` |
 
-## tests/Common.Tests/PoolSim.cs
+## tests/Common.Tests/Original/PoolSim.cs
 
 | C# | Original |
 |---|---|

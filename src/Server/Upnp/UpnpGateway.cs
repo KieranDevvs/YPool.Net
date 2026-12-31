@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -48,17 +49,17 @@ public sealed class UpnpGateway(HttpClient http, Uri controlAddress, string serv
     }
 
     /// <summary>
-    /// Forwards <paramref name="port"/> (the same port outside and in) to <paramref name="client"/>, for
+    /// Forwards <paramref name="port"/> to <paramref name="inside"/> on <paramref name="client"/>, for
     /// <paramref name="leaseSeconds"/> (0: until it's removed).
     /// </summary>
-    public Task AddPortMappingAsync(int port, string protocol, IPAddress client, string description, int leaseSeconds,
+    public Task AddPortMappingAsync(int port, int inside, string protocol, IPAddress client, string description, int leaseSeconds,
         CancellationToken cancellationToken) =>
         CallAsync("AddPortMapping",
         [
             ("NewRemoteHost", ""),
             ("NewExternalPort", port.ToString(CultureInfo.InvariantCulture)),
             ("NewProtocol", protocol),
-            ("NewInternalPort", port.ToString(CultureInfo.InvariantCulture)),
+            ("NewInternalPort", inside.ToString(CultureInfo.InvariantCulture)),
             ("NewInternalClient", client.ToString()),
             ("NewEnabled", "1"),
             ("NewPortMappingDescription", description),
@@ -72,6 +73,34 @@ public sealed class UpnpGateway(HttpClient http, Uri controlAddress, string serv
             ("NewExternalPort", port.ToString(CultureInfo.InvariantCulture)),
             ("NewProtocol", protocol),
         ], cancellationToken);
+
+    /// <summary>The address of the computer that the router forwards <paramref name="port"/> to, or null if it doesn't say.</summary>
+    public async Task<string?> GetClientOfAsync(int port, string protocol, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await CallAsync("GetSpecificPortMappingEntry",
+            [
+                ("NewRemoteHost", ""),
+                ("NewExternalPort", port.ToString(CultureInfo.InvariantCulture)),
+                ("NewProtocol", protocol),
+            ], cancellationToken);
+
+            return response.Descendants().FirstOrDefault(element => element.Name.LocalName == "NewInternalClient")?.Value.Trim();
+        }
+        catch (UpnpException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A router's answer. It says itself how it is written: what routers say of that in HTTP isn't always a name that exists.</summary>
+    internal static XDocument Parse(byte[] answer)
+    {
+        using var stream = new MemoryStream(answer);
+
+        return XDocument.Load(stream);
+    }
 
     /// <summary>One SOAP call; returns the response, or throws <see cref="UpnpException"/> with the router's error.</summary>
     private async Task<XDocument> CallAsync(string action, (string Name, string Value)[] arguments, CancellationToken cancellationToken)
@@ -94,14 +123,14 @@ public sealed class UpnpGateway(HttpClient http, Uri controlAddress, string serv
         request.Headers.TryAddWithoutValidation("SOAPAction", $"\"{ServiceType}#{action}\"");
 
         using var response = await http.SendAsync(request, cancellationToken);
-        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        var answer = await response.Content.ReadAsByteArrayAsync(cancellationToken);
         XDocument document;
 
         try
         {
-            document = XDocument.Parse(text);
+            document = Parse(answer);
         }
-        catch (System.Xml.XmlException) when (!response.IsSuccessStatusCode)
+        catch (System.Xml.XmlException)
         {
             throw new UpnpException((int)response.StatusCode, $"{action} failed: HTTP {(int)response.StatusCode}");
         }

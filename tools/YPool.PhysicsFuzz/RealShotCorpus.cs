@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using YPool.Client.Core.Room;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Tests.Fuzz;
 
 namespace YPool.PhysicsFuzz;
@@ -59,7 +60,12 @@ internal static class RealShotCorpus
                     continue;
                 }
 
-                var line = ShotCorpus.Format($"{Path.GetFileName(file)} #{capture.Number}", x, y, off, capture.Strike.CueTip, capture.Strike.EnglishOffset);
+                // The tip as it struck: a break's further back than its player pulled it.
+                var (tip, spin) = (capture.Strike.Tip, capture.Strike.Offset);
+                var struckFrom = game.Engine.IsBoosted(struck, capture.Strike.Hint) ? Aiming.Stretched(tip) : tip;
+                var line = ShotCorpus.Format($"{Path.GetFileName(file)} #{capture.Number}", x, y, off,
+                    new Vec(x[0] + struckFrom.X, y[0] + struckFrom.Y),
+                    spin);
 
                 if (seen.Add(line[(line.IndexOf('\t', StringComparison.Ordinal) + 1)..]))
                 {

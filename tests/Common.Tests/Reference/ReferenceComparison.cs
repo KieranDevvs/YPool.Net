@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using YPool.Common.Pool;
 using YPool.Common.Tests.Fuzz;
+using YPool.Original.Pool;
 
 namespace YPool.Common.Tests.Reference;
 
@@ -56,7 +56,7 @@ public sealed class ReferenceComparison
     /// <summary>Plays <paramref name="shot"/>, comparing every tick, until the engine stops (at most <paramref name="maxTicks"/>).</summary>
     public void Run(FuzzShot shot, int maxTicks = 20_000)
     {
-        var game = shot.NewTable();
+        var game = OriginalShots.NewTable(shot);
         game.Context.Diagnostic = (ball, what, _, _) => _engineEvents.Add((ball.Index, what));
 
         // The engine's log has the collisions and cushions it resolved (its handler is told of every candidate).
@@ -68,7 +68,7 @@ public sealed class ReferenceComparison
             _obstacleIndex[game.Context.Geometry.Obstacles[i].Number] = i;
         }
 
-        if (!shot.Strike(game))
+        if (!OriginalShots.Strike(shot, game))
         {
             return;
         }

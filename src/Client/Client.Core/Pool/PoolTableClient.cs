@@ -2,51 +2,73 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using YPool.Client.Core.Text;
-using YPool.Common.Games;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
+using YPool.Common.Protocol;
 using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 
 namespace YPool.Client.Core.Room;
 
 /// <summary>
-/// A table we are at: the table protocol and state, including the cancel/save requests, without the UI. Runs a local
-/// copy of the game (<see cref="Pool"/>) so balls can be animated; the server's shot results (<c>0x9B</c>) are
-/// authoritative. Drive it with <see cref="RoomClient.Tick"/>.
+/// A table we are at, without the UI. The server decides all that happens there, by the proved rules (docs/physics-verification-plan.md),
+/// and sends the table as it is after every change. This shows it: it plays the shots tick by tick, tells the UI what has changed, and
+/// sends what the player asks. Drive it with <see cref="RoomClient.Tick"/>.
 /// </summary>
-public sealed class PoolTableClient : IPoolHandler
+public sealed class PoolTableClient : IPoolEngineHandler
 {
-    private const int BreakPowerJitter = 10;
-    private const int MaxCuePower = 120;
-    private const int AvatarCount = 45;
+    /// <summary>The engine's step length in milliseconds.</summary>
+    public const int EngineStepMilliseconds = WholeShot.TickTime;
+
+    /// <summary>How long the news of a shot's end waits for the shot to end on this screen, in milliseconds.</summary>
+    private const long LongestWait = 10_000;
+
+    /// <summary>A change of avatar is sent this many ticks after the last click.</summary>
+    private const int AvatarDelay = 533;
+
+    /// <summary>How many steps are caught up with at once after a stall, at most.</summary>
+    private const int LongestBurst = 200;
+
+    /// <summary>Whoever will be invited or booted: any number that is nobody's.</summary>
+    private const int SomeoneElse = -1;
 
     private readonly RoomClient _room;
     private readonly long _createdMilliseconds;
     private readonly int[] _avatars;
-    private readonly ShotResult _shotResult = new();
+    private readonly Queue<TableNews> _news = [];
     private bool _closed;
+    private bool _isTold;
     private long _nextEngineTickMilliseconds;
     private long _lastAimUpdateMilliseconds;
     private int _avatarCountdown;
     private int _pendingAvatar;
 
+    /// <summary>The turn whose strike of ours is played here already, though the server hasn't answered it, or 0.</summary>
+    private int _ahead;
+
+    /// <summary>We have put a ball somewhere, and the server hasn't answered yet.</summary>
+    private bool _isPlacing;
+
+    /// <summary>The last start this table has confirmed: the turn it came with.</summary>
+    private int _confirmed;
+    private bool _mayEndAlone;
+    private CueView _heard;
+    private CueView _myCue;
+    private bool _cueChanged;
+
     internal PoolTableClient(RoomClient room, TableInfo info)
     {
         _room = room;
         Info = info;
-        var seats = info.SeatCount;
-        Seats = new Player?[seats];
-        _avatars = new int[seats];
-        SitBegin = new bool[seats];
-        Focused = new bool[seats];
-        // Create and initialise the game; the state arrives in the first 'a' message.
-        Pool = new PoolGame(new PoolContext());
-        Pool.Initialize(info.Properties, this, seats);
-        room.Options.ShotRecorder?.Attach(this);
+        State = info.State;
+        Seats = new Player?[info.SeatCount];
+        _avatars = new int[info.SeatCount];
+        SitBegin = new bool[info.SeatCount];
+        Focused = new bool[info.SeatCount];
+        Pool = new ShownGame(info.Settings, this);
         _createdMilliseconds = room.NowMilliseconds;
-        _nextEngineTickMilliseconds = room.NowMilliseconds + 15;
-        _lastAimUpdateMilliseconds = 0;
+        _nextEngineTickMilliseconds = room.NowMilliseconds + EngineStepMilliseconds;
     }
 
     public RoomClient Room => _room;
@@ -55,8 +77,13 @@ public sealed class PoolTableClient : IPoolHandler
 
     public int Number => Info.Number;
 
-    /// <summary>The local game: ball positions, turn, groups, rules state.</summary>
-    public PoolGame Pool { get; }
+    public TableSettings Settings => Info.Settings;
+
+    /// <summary>The table by the rules, as the server last told of it.</summary>
+    public TableState State { get; private set; }
+
+    /// <summary>The game as this screen shows it: a strike of ours is played here before the server has heard of it.</summary>
+    public ShownGame Pool { get; }
 
     public Player?[] Seats { get; }
 
@@ -65,15 +92,11 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>Our seat, or -1 while watching.</summary>
     public int MySeat { get; private set; } = -1;
 
-    public List<Player> Watchers { get; } = [];
-
     public string? Host { get; private set; }
 
     public bool IsHost { get; private set; }
 
-    public int Privacy { get; private set; }
-
-    /// <summary>Seats that pressed Start.</summary>
+    /// <summary>Seats that pressed Start, and whose press still counts.</summary>
     public bool[] SitBegin { get; }
 
     /// <summary>Seats whose player has the table window focused (the original showed them greyed otherwise).</summary>
@@ -81,21 +104,8 @@ public sealed class PoolTableClient : IPoolHandler
 
     public int FinishedGameCount { get; private set; }
 
-    /// <summary>The latest cue and spin of the shooter, as relayed by the server.</summary>
-    public CueState RemoteCue { get; } = new();
-
-    public EnglishState RemoteEnglish { get; } = new();
-
-    /// <summary>Our own cue and spin while it's our turn (sent to watchers at most every <see cref="ClientOptions.AimUpdateSeconds"/>).</summary>
-    public CueState MyCue { get; private set; } = new();
-
-    public EnglishState MyEnglish { get; private set; } = new();
-
-    private bool _cueChanged;
-    private bool _englishChanged;
-
-    /// <summary>A shot is in progress and its result hasn't come back yet.</summary>
-    public bool AwaitingShotResult { get; private set; }
+    /// <summary>The shooter's cue and spin mark: laid as the shot begins, and then as the shooter's screen tells.</summary>
+    public CueView Cue { get; private set; }
 
     /// <summary>The shot clock is running.</summary>
     public bool ClockRunning { get; private set; }
@@ -107,18 +117,30 @@ public sealed class PoolTableClient : IPoolHandler
 
     public bool IsRunning => Pool.Running;
 
-    /// <summary>How many 15 ms engine steps have run (positions set during a step carry its number).</summary>
+    /// <summary>How many engine steps have run (positions set during a step carry its number).</summary>
     public long EngineStep { get; private set; }
 
     /// <summary>When the latest engine step was due, in the caller's clock (for drawing between steps).</summary>
     public long LastEngineStepMilliseconds { get; private set; }
 
-    /// <summary>The engine's step length in milliseconds.</summary>
-    public const int EngineStepMilliseconds = 15;
+    public bool IsMyTurn => MySeat >= 0 && Pool.Turn == MySeat;
 
-    public bool IsMyTurn => MySeat >= 0 && Pool.IsSameTurn(MySeat);
+    /// <summary>Everyone a game needs is sitting, and none is on.</summary>
+    public bool IsReadyToStart => !TableRules.IsRunning(State) && State.Seat0.Sitter != TableRules.Nobody && (Settings.Training || State.Seat1.Sitter != TableRules.Nobody);
 
-    public bool CanStart => _room.NowMilliseconds >= Info.StartTimeMilliseconds && Pool.AllSeatsStarted() && MySeat >= 0;
+    /// <summary>What our controls go by of the game: whose shot it is, what may be struck and moved, and whether our clock still runs.</summary>
+    public Lineup Lineup
+    {
+        get
+        {
+            ref readonly var table = ref Pool.Engine.Now;
+
+            return Controls.LineupOf(State, _room.MyNumber, Elapsed, table.Balls, table.Racked);
+        }
+    }
+
+    /// <summary>The time since the last news, in milliseconds.</summary>
+    private long Elapsed => Math.Max(_room.RulesNow - State.Now, 0);
 
     // ---- events for the UI ----
 
@@ -130,18 +152,41 @@ public sealed class PoolTableClient : IPoolHandler
 
     public event Action? SeatsChanged;
     public event Action<string>? HostChanged;
-    public event Action<int>? PrivacyChanged;
-    public event Action? Invited;
     public event Action<int, bool>? FocusChanged;
     public event Action? SitBeginChanged;
 
-    /// <summary>The whole game state was (re)loaded.</summary>
+    /// <summary>The balls are known for the first time.</summary>
     public event Action? StateLoaded;
 
+    /// <summary>The first news of the table has been shown.</summary>
+    public event Action? StateUpdated;
+
+    /// <summary>News of the table has been shown: everything here is as the server told.</summary>
+    public event Action? Updated;
+
+    /// <summary>The server didn't take the player's strike: the table is as it was before, and the player strikes again.</summary>
+    public event Action? StrikeRefused;
+
+    /// <summary>The server refused what we asked: what, why, and whom it was about.</summary>
+    public event Action<TableCommandKind, Refusal, string>? Refused;
+
+    /// <summary>A game is on.</summary>
+    public event Action? Started;
+
+    /// <summary>It has just begun, and the balls are racked.</summary>
     public event Action? GameStarted;
 
-    /// <summary>The game ended; per-seat result bytes (1 won, 2 lost).</summary>
-    public event Action<ByteArrayData>? GameOver;
+    /// <summary>The game was won, by this seat.</summary>
+    public event Action<int>? GameOver;
+
+    /// <summary>The game ended without a winner.</summary>
+    public event Action? GameCancelled;
+
+    /// <summary>No game is on any more.</summary>
+    public event Action? Stopped;
+
+    /// <summary>Whether a game may start, or is on, may have changed.</summary>
+    public event Action? StatusUpdated;
 
     /// <summary>It's this seat's shot; the flag is "ball in hand".</summary>
     public event Action<int, bool>? TurnChanged;
@@ -149,27 +194,16 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>A strike started (seat).</summary>
     public event Action<int>? ShotStarted;
 
-    /// <summary>A ball moved: index, kind (0 reset, 1 moved, 2 pocketed, 3 stopped), x, y (16.16).</summary>
-    public event Action<int, BallPositionKind, Fixed, Fixed>? BallMoved;
-
-    // Fine-grained events for the table window, one per table message handler (raised after
-    // the state here is updated).
-
     /// <summary>
     /// A ball was placed, with everything: index, kind, x, y, roll and spin (the sprites draw the rotation).
     /// </summary>
-    public event Action<int, BallPositionKind, Fixed, Fixed, YIVector?, Vel?>? BallSetPosition;
-
-    /// <summary>The game began running.</summary>
-    public event Action? Started;
-
-    /// <summary>The game stopped (data: the result, if any).</summary>
-    public event Action<IWireSerializable?>? Stopped;
-
-    public event Action<bool>? StatusUpdated;
+    public event Action<int, BallPositionKind, Fixed, Fixed, Vec, int>? BallSetPosition;
 
     /// <summary>The shot clock (re)started with this many milliseconds.</summary>
     public event Action<int>? ClockStarted;
+
+    /// <summary>Shot clock update (milliseconds left).</summary>
+    public event Action<int>? ClockTick;
 
     /// <summary>Someone sat down: seat, avatar, player (null if not in the room).</summary>
     public event Action<int, int, Player?>? Sat;
@@ -179,26 +213,20 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>A seated player changed avatar: seat, avatar.</summary>
     public event Action<int, int>? SeatAvatarChanged;
 
-    /// <summary>Table message <c>'1'</c> (already prefixed with "*** ").</summary>
+    /// <summary>The server's own lines, such as the new ratings (already prefixed with "*** ").</summary>
     public event Action<string>? TableMessage;
-
-    /// <summary>The whole game state arrived (after <c>Pool.Refresh</c>).</summary>
-    public event Action? StateUpdated;
-
-    /// <summary>The game was set running.</summary>
-    public event Action? Begun;
 
     /// <summary>A collision for sound effects: 0 hard ball hit, 1 soft, 2 cushion, 3 cue strike, 4 pocket.</summary>
     public event Action<CollisionKind>? Collision;
 
-    /// <summary>The balls stopped; the local view of the shot (the server's arrives as the authoritative result).</summary>
-    public event Action<ShotResult>? BallsStopped;
+    /// <summary>The balls on the table have stopped on this screen. The server's end of the shot may still be on its way.</summary>
+    public event Action? BallsStopped;
 
     /// <summary>The engine advanced (redraw).</summary>
     public event Action? Iterated;
 
-    public event Action<int>? CueChanged;
-    public event Action<int>? EnglishChanged;
+    /// <summary>The shooter's cue or spin mark is somewhere else (<see cref="Cue"/>).</summary>
+    public event Action? CueChanged;
 
     /// <summary>The seat must pick solids or stripes.</summary>
     public event Action<int>? ChooseGroup;
@@ -213,60 +241,413 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>The shooter ran out of time.</summary>
     public event Action? TurnTimeElapsed;
 
-    /// <summary>A player asked to cancel the game: seat, and whether to save it.</summary>
-    public event Action<int, bool>? CancelRequested;
+    /// <summary>The player in this seat asks to cancel the game.</summary>
+    public event Action<int>? CancelRequested;
 
-    /// <summary>
-    /// Every cancel request as received (seat, save), before the logging and filtering that
-    /// <see cref="Log"/> and <see cref="CancelRequested"/> do.
-    /// </summary>
-    public event Action<int, bool>? CancelRequestReceived;
+    /// <summary>That request isn't open any more: it was answered, or a shot was struck.</summary>
+    public event Action<int>? CancelRequestClosed;
 
-    /// <summary>
-    /// Leave the table when a cancel we asked for went through (true; a UI that runs the original's exit checks
-    /// itself sets this false).
-    /// </summary>
-    public bool LeaveOnCancel { get; set; } = true;
+    /// <summary>The opponent (whose name this is) won't cancel the game.</summary>
+    public event Action<string>? CancelRefused;
 
-    /// <summary>The game was cancelled (saved?, by whom).</summary>
-    public event Action<bool, string>? GameCancelled;
-
-    /// <summary>Shot clock update (milliseconds left).</summary>
-    public event Action<int>? ClockTick;
+    /// <summary>The opponent (the seat) has kept us waiting so long that we may end the game without them.</summary>
+    public event Action<int>? OpponentGone;
 
     // ---- incoming ----
 
-    internal void OnCreated() => SeatsChanged?.Invoke();
-
-    internal void OnPlayerJoined(Player player)
+    /// <summary>The server's news of this table. The end of a shot waits for the shot to end here, and what comes after it waits too.</summary>
+    internal void Receive(TableNews news)
     {
-        if (!Watchers.Contains(player))
+        _news.Enqueue(news);
+
+        // The balls have been put somewhere, whatever was on the way there.
+        ShowNews(atOnce: news.Balls == BallsNews.Now);
+    }
+
+    private void ShowNews(bool atOnce)
+    {
+        while (!_closed && _news.TryPeek(out var next) && (atOnce || !Waits(next)))
         {
-            Watchers.Add(player);
+            _news.Dequeue();
+            Show(next);
+        }
+    }
+
+    private bool Waits(TableNews news) => news.Balls == BallsNews.Stopped && Pool.Engine.IsRolling && _room.RulesNow - news.State.Now < LongestWait;
+
+    private void Show(TableNews news)
+    {
+        var before = State;
+        var after = news.State;
+        var isFirst = !_isTold;
+        var wasOn = _isTold && TableRules.IsConfirmed(before);
+        var isSameGame = wasOn && TableRules.IsConfirmed(after) && after.GameNumber == before.GameNumber;
+        var isOurs = _ahead != 0 && isSameGame && after.Turn == _ahead;
+        var isTakenBack = isOurs && after.Game.Phase == RulesPhase.Aiming && news.Balls == BallsNews.Now;
+        _isTold = true;
+
+        if (news.Balls == BallsNews.Struck && !isOurs)
+        {
+            Play(after.Game.Turn, news.Struck, news.Aim);
         }
 
+        State = after;
+
+        // Until the server answers our strike, the balls roll here and not yet there.
+        _ahead = isOurs && after.Game.Phase == RulesPhase.Aiming && !isTakenBack ? _ahead : 0;
+        Pool.Rules = _ahead != 0 ? after.Game with { Phase = RulesPhase.Moving } : after.Game;
+        var placed = news.Balls == BallsNews.Now && isSameGame && after.Turn == before.Turn && !isTakenBack ? BallsMoved(news.Table) : 0;
+        LoadBalls(news, isSameGame);
+
+        if (isFirst)
+        {
+            StateLoaded?.Invoke();
+        }
+
+        if (wasOn && !isSameGame)
+        {
+            EndGame(after.Game.Winner);
+        }
+
+        ShowSeats(isFirst ? null : before, after);
+        SetClock();
+
+        if (isFirst)
+        {
+            ShowFirst();
+        }
+        else if (TableRules.IsConfirmed(after))
+        {
+            if (isSameGame)
+            {
+                ShowTurn(before, after, news.Balls);
+            }
+            else
+            {
+                BeginGame();
+            }
+        }
+
+        if (isTakenBack)
+        {
+            StrikeRefused?.Invoke();
+        }
+
+        for (var ball = 0; ball < Pool.Balls.Length; ball++)
+        {
+            if (BallSet.Has(placed, ball))
+            {
+                BallPlaced?.Invoke(Pool.Balls[ball]);
+            }
+        }
+
+        ConfirmStart();
+        Updated?.Invoke();
+    }
+
+    /// <summary>The balls that lie somewhere else than here.</summary>
+    private uint BallsMoved(in TableBalls table)
+    {
+        uint moved = 0;
+
+        foreach (var ball in Pool.Balls)
+        {
+            var now = table.Balls[ball.Index];
+
+            if (Table.IsInPlay(now) && now.Place != Pool.Engine.Now.Balls[ball.Index].Place)
+            {
+                moved |= 1u << ball.Index;
+            }
+        }
+
+        return moved;
+    }
+
+    private void LoadBalls(TableNews news, bool isSameGame)
+    {
+        if (news.Balls is not (BallsNews.Stopped or BallsNews.Now))
+        {
+            return;
+        }
+
+        _isPlacing = false;
+        Pool.Engine.Load(news.Table, news.Rail, isSameGame ? BallPositionKind.Moved : BallPositionKind.Placed, news.IsRolling);
+
+        if (news.Balls == BallsNews.Stopped)
+        {
+            _room.Options.ShotRecorder?.OnServerResult(this);
+        }
+        else
+        {
+            _room.Options.ShotRecorder?.OnBallsTaken(this);
+        }
+    }
+
+    /// <summary>The first news: whoever comes sees the game as it stands.</summary>
+    private void ShowFirst()
+    {
+        LayCue();
+        StatusUpdated?.Invoke();
+
+        if (Pool.Running)
+        {
+            Started?.Invoke();
+        }
+
+        StateUpdated?.Invoke();
+
+        if (Pool.Phase == RulesPhase.ChoosingGroup)
+        {
+            ChooseGroup?.Invoke(Pool.Turn);
+        }
+    }
+
+    private void BeginGame()
+    {
+        LayCue();
+        Started?.Invoke();
+        GameStarted?.Invoke();
+        TellTurn();
+        StatusUpdated?.Invoke();
+    }
+
+    private void EndGame(int winner)
+    {
+        FinishedGameCount++;
+        ClockRunning = false;
+
+        if (winner >= 0)
+        {
+            GameOver?.Invoke(winner);
+        }
+
+        Stopped?.Invoke();
+        StatusUpdated?.Invoke();
+
+        if (winner < 0)
+        {
+            Log?.Invoke($"{_room.Text(TextId.GameEndedPrefix, "The game was cancelled")}{_room.Text(TextId.GameCanceled, ".")}", true);
+            GameCancelled?.Invoke();
+        }
+    }
+
+    /// <summary>What has changed in the game that goes on.</summary>
+    private void ShowTurn(TableState before, TableState after, BallsNews balls)
+    {
+        var isNew = after.Turn != before.Turn;
+
+        if (isNew && before.Game.Phase == RulesPhase.Aiming && after.Game.Turn != before.Game.Turn)
+        {
+            TurnTimeElapsed?.Invoke();
+        }
+
+        if (before.Game.Group0 == BallGroup.None && after.Game.Group0 != BallGroup.None)
+        {
+            GroupsAssigned?.Invoke(after.Game.Group0);
+        }
+
+        if (after.Game.CalledPocket >= 0 && (isNew || after.Game.CalledPocket != before.Game.CalledPocket))
+        {
+            PocketCalled?.Invoke(after.Game.CalledPocket);
+        }
+
+        if (!isNew)
+        {
+            return;
+        }
+
+        LayCue();
+
+        if (after.Game.Phase == RulesPhase.ChoosingGroup)
+        {
+            ChooseGroup?.Invoke(after.Game.Turn);
+        }
+        else
+        {
+            if (Settings.Training && balls == BallsNews.Now)
+            {
+                TableReset?.Invoke();
+            }
+
+            TellTurn();
+        }
+    }
+
+    private void TellTurn()
+    {
+        TurnChanged?.Invoke(Pool.Turn, Pool.BallInHand);
+
+        if (ClockRunning)
+        {
+            ClockStarted?.Invoke(ClockRemainingMilliseconds);
+        }
+    }
+
+    /// <summary>The clock as this screen shows it: a move made before it shows zero is in time (<see cref="Screens.TimeShown"/>).</summary>
+    private void SetClock()
+    {
+        ClockRunning = TableRules.HasClock(State);
+        ClockDeadlineMilliseconds = _room.NowMilliseconds + Screens.TimeShown(State, Elapsed);
+    }
+
+    /// <summary>A shot begins with the cue laid just as every other screen lays it. The shooter's own may have told more by now.</summary>
+    private void LayCue()
+    {
+        ref readonly var balls = ref Pool.Engine.Now;
+        var lineup = Controls.LineupOf(State, TableRules.Nobody, 0, balls.Balls, balls.Racked) with { Shot = State.Turn };
+        Cue = Controls.Heard(Controls.FirstView(lineup, balls.Balls, Cue.Ball), _heard);
+    }
+
+    /// <summary>This table confirms the start of a game by itself: it has the news of it, so it can play.</summary>
+    private void ConfirmStart()
+    {
+        if (State.Game.Phase == RulesPhase.Confirming && MySeat >= 0 && !TableRules.SeatAt(State, MySeat).Confirmed && _confirmed != State.Turn)
+        {
+            _confirmed = State.Turn;
+            Ask(TableCommandKind.Confirm);
+        }
+    }
+
+    // ---- the seats and the host ----
+
+    private void ShowSeats(TableState? was, TableState now)
+    {
+        for (var seat = 0; seat < Seats.Length; seat++)
+        {
+            var before = was is { } known ? TableRules.SeatAt(known, seat) : TableRules.Idle(TableRules.Nobody);
+            var after = TableRules.SeatAt(now, seat);
+
+            if (before.Sitter != after.Sitter)
+            {
+                if (before.Sitter != TableRules.Nobody)
+                {
+                    StandUp(seat);
+                }
+
+                if (after.Sitter != TableRules.Nobody)
+                {
+                    SitDown(seat, _room.PlayerOf(after.Sitter));
+                }
+            }
+
+            ShowRequest(seat, before, after);
+        }
+
+        ShowHost(_room.NameOf(now.Host));
+        ShowPresses();
+    }
+
+    private void SitDown(int seat, Player? player)
+    {
+        Seats[seat] = player;
+        _avatars[seat] = player?.Avatar ?? 0;
+
+        if (player is not null && player.Name == _room.MyName)
+        {
+            MySeat = seat;
+            _pendingAvatar = player.Avatar;
+            _mayEndAlone = false;
+        }
+
+        SeatsChanged?.Invoke();
+        Sat?.Invoke(seat, _avatars[seat], player);
+        StatusUpdated?.Invoke();
+    }
+
+    private void StandUp(int seat)
+    {
+        Seats[seat] = null;
+
+        if (seat == MySeat)
+        {
+            MySeat = -1;
+        }
+
+        SeatsChanged?.Invoke();
+        Stood?.Invoke(seat);
+        StatusUpdated?.Invoke();
+    }
+
+    private void ShowRequest(int seat, Seat before, Seat after)
+    {
+        if (before.Request == after.Request)
+        {
+            return;
+        }
+
+        if (before.Request != 0)
+        {
+            CancelRequestClosed?.Invoke(seat);
+        }
+
+        if (after.Request != 0)
+        {
+            Log?.Invoke(_room.Text(TextId.CancelRequested, "A player asked to cancel the game."), true);
+            CancelRequested?.Invoke(seat);
+        }
+    }
+
+    private void ShowHost(string host)
+    {
+        if (host == Host)
+        {
+            return;
+        }
+
+        Host = host;
+        IsHost = host == _room.MyName;
+
+        if (IsHost)
+        {
+            Log?.Invoke(_room.Text(TextId.YouAreHost, "You are now the host of this table."), true);
+        }
+
+        HostChanged?.Invoke(host);
+    }
+
+    /// <summary>Who has pressed start. A press counts for a while only.</summary>
+    private void ShowPresses()
+    {
+        var now = TableRules.Pass(State, State.Now + Elapsed);
+        var changed = false;
+
+        for (var seat = 0; seat < SitBegin.Length; seat++)
+        {
+            var pressed = TableRules.HasPressed(now, seat);
+            changed |= pressed != SitBegin[seat];
+            SitBegin[seat] = pressed;
+        }
+
+        if (changed)
+        {
+            SitBeginChanged?.Invoke();
+        }
+    }
+
+    internal void OnAvatar(Player player)
+    {
+        for (var seat = 0; seat < Seats.Length; seat++)
+        {
+            if (Seats[seat] == player)
+            {
+                _avatars[seat] = player.Avatar;
+                SeatsChanged?.Invoke();
+                SeatAvatarChanged?.Invoke(seat, player.Avatar);
+            }
+        }
+    }
+
+    internal void OnPlayerJoined(Player player) =>
         Log?.Invoke($"{player.Caption}{_room.Text(TextId.HasJoinedTheTable, " joined the table.")}", true);
-    }
 
-    internal void OnPlayerLeft(Player player)
-    {
-        Watchers.Remove(player);
+    internal void OnPlayerLeft(Player player) =>
         Log?.Invoke($"{player.Caption}{_room.Text(TextId.HasLeftTheTable, " left the table.")}", true);
-    }
 
-    internal void OnPlayerChanged(Player player)
-    {
-    }
+    internal void OnRefused(TableCommandKind kind, Refusal why, string other) => Refused?.Invoke(kind, why, other);
 
-    internal void OnPrivacyChanged(int privacy)
-    {
-        Privacy = privacy;
-        PrivacyChanged?.Invoke(privacy);
-    }
+    internal void OnCancelRefused(string name) => CancelRefused?.Invoke(name);
 
-    internal void OnInvited() => Invited?.Invoke();
-
-    /// <summary>A table message (its id and table number already read).</summary>
+    /// <summary>What the server passes on from others at the table (the message's id and the table's number already read).</summary>
     internal void Handle(ServerMessageId id, WireReader input)
     {
         if (_closed)
@@ -276,84 +657,16 @@ public sealed class PoolTableClient : IPoolHandler
 
         switch (id)
         {
-            // Pool table messages
             case ServerMessageId.Cue:
-                int cueSeat = input.ReadByte();
-                RemoteCue.Read(input);
-                Pool.DoUpdateCue(cueSeat);
-                break;
-            case ServerMessageId.English:
-                int englishSeat = input.ReadByte();
-                RemoteEnglish.Read(input);
-                Pool.DoUpdateEnglish(englishSeat);
-                break;
-            case ServerMessageId.Reset:
-                Pool.ActionReset(input.ReadByte());
-                _room.Options.ShotRecorder?.OnBallPlaced(this, -1);
-                break;
-            case ServerMessageId.GroupSelected:
-                Pool.SelectGroup(Pool.Turn, (BallGroup)input.ReadInt());
-                break;
-            case ServerMessageId.PocketCalled:
-                Pool.DoSetSlot(Pool.Turn, input.ReadInt());
-                break;
-            case ServerMessageId.BallPlaced:
-                var ball = input.ReadInt();
-                var x = Fixed.FromRaw(input.ReadInt());
-                var y = Fixed.FromRaw(input.ReadInt());
-                Pool.DoUpdatePlacedBall(Pool.Turn, ball, x, y);
-                _room.Options.ShotRecorder?.OnBallPlaced(this, ball);
-                break;
-            case ServerMessageId.Strike:
-                int seat = input.ReadByte();
-                var index = input.ReadInt();
-                int hintBall = input.ReadByte();
-                var cueTip = ReadPoint(input);
-                var englishOffset = ReadPoint(input);
-                var firstContact = ReadPoint(input);
+                _heard = TableWire.ReadCue(input);
 
-                // Our own strike was already played when we sent it.
-                if (seat != MySeat)
+                if (Controls.Heard(Cue, _heard) == _heard)
                 {
-                    Pool.DoStrike(seat, index, cueTip, englishOffset, firstContact, hintBall);
+                    Cue = _heard;
+                    CueChanged?.Invoke();
                 }
 
                 break;
-            case ServerMessageId.TimeExpired:
-                _shotResult.Reset();
-                _shotResult.Read(input);
-                Pool.DoNotifyTimeElapsed(_shotResult);
-                break;
-            case ServerMessageId.ShotResult:
-                AwaitingShotResult = false;
-                _shotResult.Reset();
-                _shotResult.Read(input);
-                var serverOutcome = _room.Options.ShotRecorder is not null ? ShotOutcome.From(_shotResult) : null;
-                Pool.DoNotifyTStat(_shotResult, false);
-
-                if (serverOutcome is not null)
-                {
-                    _room.Options.ShotRecorder!.OnServerResult(this, serverOutcome);
-                }
-
-                break;
-
-            // Cancel/save requests
-            case ServerMessageId.CancelRequested:
-                int requester = input.ReadByte();
-                var save = input.ReadBoolean();
-                CancelRequestReceived?.Invoke(requester, save);
-                Log?.Invoke(save ? _room.Text(TextId.SaveRequested, "A player asked to save and cancel the game.")
-                    : _room.Text(TextId.CancelRequested, "A player asked to cancel the game."), true);
-
-                if (MySeat >= 0 && requester != MySeat)
-                {
-                    CancelRequested?.Invoke(requester, save);
-                }
-
-                break;
-
-            // Game table messages
             case ServerMessageId.TableChat:
                 var speaker = _room.Players.GetValueOrDefault(input.ReadString());
                 var text = input.ReadString();
@@ -364,64 +677,6 @@ public sealed class PoolTableClient : IPoolHandler
                     Log?.Invoke($"{speaker.Caption}: {text}", false);
                 }
 
-                break;
-            case ServerMessageId.Resigned:
-                Pool.DoResign(input.ReadByte());
-                break;
-            case ServerMessageId.Cancelled:
-                var saved = input.ReadBoolean();
-                var name = input.ReadString();
-                Pool.DoStop();
-
-                if (name.Length > 0)
-                {
-                    Log?.Invoke($"{_room.Text(TextId.GameEndedPrefix, "The game was cancelled")}"
-                        + $"{(saved ? _room.Text(TextId.GameSaved, " and saved.") : _room.Text(TextId.GameCanceled, "."))}", true);
-                }
-
-                GameCancelled?.Invoke(saved, name);
-
-                if (name == _room.MyName && LeaveOnCancel)
-                {
-                    Leave();
-                }
-
-                break;
-            case ServerMessageId.SitBegin:
-                int begin = input.ReadByte();
-
-                if (begin == -1)
-                {
-                    Array.Clear(SitBegin);
-                }
-                else if (begin >= 0 && begin < SitBegin.Length)
-                {
-                    SitBegin[begin] = true;
-                }
-
-                SitBeginChanged?.Invoke();
-                break;
-
-            // Basic table messages
-            case ServerMessageId.GameState:
-                _room.Options.ShotRecorder?.OnStateReloaded(this);
-                Pool.Read(input);
-                FinishedGameCount = input.ReadInt();
-                Pool.Refresh();
-                StateUpdated?.Invoke();
-                break;
-            case ServerMessageId.Begin:
-                Pool.SetRunning(true);
-                Begun?.Invoke();
-                break;
-            case ServerMessageId.Stood:
-                DoStand(input.ReadByte());
-                break;
-            case ServerMessageId.Sat:
-                int sitSeat = input.ReadByte();
-                int avatar = input.ReadByte();
-                var sitter = _room.Players.GetValueOrDefault(input.ReadString());
-                DoSit(sitSeat, avatar, sitter);
                 break;
             case ServerMessageId.TableLog:
                 var message = $"*** {input.ReadString()}";
@@ -439,88 +694,17 @@ public sealed class PoolTableClient : IPoolHandler
                 }
 
                 break;
-            case ServerMessageId.Host:
-                Host = input.ReadString();
-                IsHost = Host == _room.MyName;
-
-                if (IsHost)
-                {
-                    Log?.Invoke(_room.Text(TextId.YouAreHost, "You are now the host of this table."), true);
-                }
-
-                HostChanged?.Invoke(Host);
-                break;
-            case ServerMessageId.SeatAvatar:
-                int avatarSeat = input.ReadByte();
-                int newAvatar = input.ReadByte();
-
-                if (avatarSeat >= 0 && avatarSeat < _avatars.Length)
-                {
-                    _avatars[avatarSeat] = newAvatar;
-                    SeatsChanged?.Invoke();
-                    SeatAvatarChanged?.Invoke(avatarSeat, newAvatar);
-                }
-
-                break;
             default:
                 throw new InvalidDataException($"Unexpected table message: {id}");
         }
     }
 
-    private static YIPoint ReadPoint(WireReader input)
-    {
-        var x = Fixed.FromRaw(input.ReadInt());
-
-        return new YIPoint(x, Fixed.FromRaw(input.ReadInt()));
-    }
-
-    private void DoSit(int seat, int avatar, Player? player)
-    {
-        if (seat < 0 || seat >= Seats.Length)
-        {
-            return;
-        }
-
-        Seats[seat] = player;
-        _avatars[seat] = avatar;
-        Pool.SetSeatStarted(seat, true);
-
-        if (player is not null && player.Name == _room.MyName)
-        {
-            MySeat = seat;
-            _pendingAvatar = avatar;
-        }
-
-        SeatsChanged?.Invoke();
-        Sat?.Invoke(seat, avatar, player);
-    }
-
-    private void DoStand(int seat)
-    {
-        if (seat < 0 || seat >= Seats.Length)
-        {
-            return;
-        }
-
-        Seats[seat] = null;
-        Pool.SetSeatStarted(seat, false);
-
-        if (seat == MySeat)
-        {
-            MySeat = -1;
-        }
-
-        SeatsChanged?.Invoke();
-        Stood?.Invoke(seat);
-    }
-
     internal void Close()
     {
         _closed = true;
-        _room.Options.ShotRecorder?.OnStateReloaded(this);
+        _news.Clear();
         _room.Options.ShotRecorder?.Detach(this);
-        Pool.BeforeStrike = null;
-        Pool.Close();
+        Pool.Engine.Active = false;
     }
 
     public bool IsClosed => _closed;
@@ -538,12 +722,21 @@ public sealed class PoolTableClient : IPoolHandler
         // catches up).
         var burst = 0;
 
-        while (_nextEngineTickMilliseconds <= nowMilliseconds && burst++ < 200)
+        while (_nextEngineTickMilliseconds <= nowMilliseconds && burst++ < LongestBurst)
         {
             EngineStep++;
             LastEngineStepMilliseconds = _nextEngineTickMilliseconds;
-            Pool.Engine.HandleTimer(15);
-            _nextEngineTickMilliseconds += 15;
+            _nextEngineTickMilliseconds += EngineStepMilliseconds;
+            var wasRolling = Pool.Engine.IsRolling;
+            Pool.Engine.Tick();
+
+            if (wasRolling && !Pool.Engine.IsRolling)
+            {
+                _room.Options.ShotRecorder?.OnStopped(this);
+                BallsStopped?.Invoke();
+            }
+
+            ShowNews(atOnce: false);
 
             if (_closed)
             {
@@ -553,15 +746,14 @@ public sealed class PoolTableClient : IPoolHandler
 
         if (_nextEngineTickMilliseconds <= nowMilliseconds)
         {
-            _nextEngineTickMilliseconds = nowMilliseconds + 15;
+            _nextEngineTickMilliseconds = nowMilliseconds + EngineStepMilliseconds;
         }
 
         // Relay our aim at most once per AimUpdateSeconds.
         var elapsed = nowMilliseconds - _createdMilliseconds;
 
-        if (IsMyTurn && Pool.Phase == GamePhase.Aiming && elapsed - _lastAimUpdateMilliseconds >= _room.Options.AimUpdateSeconds * 1000L)
+        if (elapsed - _lastAimUpdateMilliseconds >= _room.Options.AimUpdateSeconds * 1000L && FlushAim())
         {
-            FlushAim();
             _lastAimUpdateMilliseconds = elapsed;
         }
 
@@ -573,118 +765,105 @@ public sealed class PoolTableClient : IPoolHandler
 
         if (ClockRunning && Pool.Running)
         {
-            var left = (int)(ClockDeadlineMilliseconds - nowMilliseconds);
-            OnClock(Math.Max(left, 0));
-
-            if (left <= 0)
-            {
-                // (The original told the server, which ignored it.)
-                ClockRunning = false;
-            }
+            var left = ClockRemainingMilliseconds;
+            ClockTick?.Invoke(left);
+            ClockRunning &= left > 0;
         }
+
+        ShowPresses();
+        ShowWaiting();
     }
 
-    /// <summary>
-    /// Sends a pending aim change now if the throttle would (our turn, aiming). For replaying recordings, where
-    /// the original client's timer bursts can't be reproduced.
-    /// </summary>
-    internal void FlushAimNow()
+    /// <summary>Whether the opponent has kept us waiting for long enough by now.</summary>
+    private void ShowWaiting()
     {
-        if (IsMyTurn && Pool.Phase == GamePhase.Aiming)
+        var may = MySeat >= 0 && MayEndAlone(MySeat);
+
+        if (may && !_mayEndAlone)
         {
-            FlushAim();
+            OpponentGone?.Invoke(PoolRules.OtherSeat(MySeat));
         }
+
+        _mayEndAlone = may;
     }
 
-    private void FlushAim()
+    /// <summary>Sends our cue if it is our shot. Gives whether the time for it has come.</summary>
+    private bool FlushAim()
     {
+        if (!IsMyTurn || !Pool.IsAiming)
+        {
+            return false;
+        }
+
         if (_cueChanged)
         {
-            Send(MyCue.ToMessage(Number));
             _cueChanged = false;
+
+            // One that was left from a shot before says nothing about this one.
+            if (_myCue.Shot == State.Turn)
+            {
+                Send(new ClientMessage.Cue(Number, _myCue));
+            }
         }
 
-        if (_englishChanged)
-        {
-            Send(MyEnglish.ToMessage(Number));
-            _englishChanged = false;
-        }
-    }
-
-    // The shot clock ticked: when it runs out on our turn while aiming with a move timer, tell the server.
-    private void OnClock(int remainingMilliseconds)
-    {
-        ClockTick?.Invoke(remainingMilliseconds);
-
-        if (remainingMilliseconds == 0 && Pool.Phase == GamePhase.Aiming && Pool.UseInitialTimePerMove() && IsMyTurn)
-        {
-            Send(new ClientMessage.TimeExpired(Number));
-        }
+        return true;
     }
 
     // ---- commands ----
 
     private void Send(ClientMessage message)
     {
-        if (_closed)
+        if (!_closed)
         {
-            return;
+            _room.Send(message);
         }
-
-        _room.Send(message);
     }
 
-    // The table window's commands, as the original's command characters (and their arguments as bytes).
+    /// <summary>Asks the server for something, for the table, the game and the turn that this screen shows.</summary>
+    private void Ask(TableCommandKind kind, int choice = 0, string other = "", Aim aim = default, bool toLeave = false) =>
+        Send(new ClientMessage.Ask(Number, kind, State.Opening, State.GameNumber, State.Turn, other, choice, toLeave) { Aim = aim });
 
-    /// <summary>A table command without arguments.</summary>
-    public void SendCommand(char command) => Send(command switch
+    /// <summary>Whether the server would do it, as far as this screen can tell.</summary>
+    /// <param name="kind">What would be asked.</param>
+    /// <param name="choice">The seat, ball, pocket, group or request it names.</param>
+    /// <param name="fits">The strike is one the controls make, or the ball may go where it is put.</param>
+    public bool MayAsk(TableCommandKind kind, int choice = 0, bool fits = true)
     {
-        // As in the original: the window sends '0' when it gains focus and '1' when it loses it, and the server
-        // reads '1' as focused.
-        '0' => new ClientMessage.Focus(Number, false),
-        '1' => new ClientMessage.Focus(Number, true),
-        'A' => new ClientMessage.Robot(Number),
-        'B' => new ClientMessage.StartGame(Number),
-        'D' => new ClientMessage.Stand(Number),
-        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command"),
-    });
+        var other = kind is TableCommandKind.Invite or TableCommandKind.Boot ? SomeoneElse
+            : MySeat < 0 ? TableRules.Nobody
+            : kind == TableCommandKind.Start ? TableRules.SeatAt(State, PoolRules.OtherSeat(MySeat)).Sitter
+            : TableRules.SeatAt(State, PoolRules.OtherSeat(MySeat)).Owner;
 
-    public void SendCommand(char command, byte argument) => Send(command switch
-    {
-        '!' => new ClientMessage.CancelRequest(Number, argument != 0),
-        'T' => new ClientMessage.Sit(Number, (sbyte)argument),
-        '{' => new ClientMessage.Resign(Number, (sbyte)argument),
-        '%' => new ClientMessage.Privacy(Number, (sbyte)argument),
-        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command with one argument"),
-    });
+        return _ahead == 0
+            && Screens.Offers(State, new TableCommand(kind, _room.MyNumber, State.Opening, State.GameNumber, State.Turn, other, choice, false), fits, Elapsed);
+    }
 
-    public void SendCommand(char command, byte firstArgument, byte secondArgument) => Send(command switch
-    {
-        'X' => new ClientMessage.CancelResponse(Number, firstArgument != 0, secondArgument != 0),
-        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command with two arguments"),
-    });
+    /// <summary>The player is asked before this goes: it would end or leave a rated game of theirs.</summary>
+    public bool AsksFirst(TableCommandKind kind) => Screens.AsksFirst(State, _room.MyNumber, kind);
 
-    public void SendCommand(char command, string argument) => Send(command switch
-    {
-        'C' => new ClientMessage.TableChat(Number, argument),
-        'Q' => new ClientMessage.Boot(Number, argument),
-        '^' => new ClientMessage.Invite(Number, argument),
-        _ => throw new ArgumentOutOfRangeException(nameof(command), command, "not a table command with text"),
-    });
+    /// <summary>The player in <paramref name="seat"/> may end the game without the other one, who has kept them waiting too long.</summary>
+    public bool MayEndAlone(int seat) => TableRules.IsConfirmed(State) && TableRules.MayEndAlone(TableRules.Pass(State, State.Now + Elapsed), seat);
 
-    public void Sit(int seat) => Send(new ClientMessage.Sit(Number, (sbyte)seat));
+    public void Sit(int seat) => Ask(TableCommandKind.Sit, seat);
 
     /// <summary>Stands up from our seat; the cancel/forfeit prompts are the UI's job.</summary>
-    public void Stand() => Send(new ClientMessage.Stand(Number));
+    public void Stand() => Ask(TableCommandKind.Stand);
 
-    public void StartGame() => Send(new ClientMessage.StartGame(Number));
+    /// <summary>Presses start, against whoever sits opposite.</summary>
+    public void StartGame()
+    {
+        if (MySeat >= 0)
+        {
+            Ask(TableCommandKind.Start, other: Settings.Training ? "" : _room.NameOf(TableRules.SeatAt(State, PoolRules.OtherSeat(MySeat)).Sitter));
+        }
+    }
 
     public void SendChat(string text) => Send(new ClientMessage.TableChat(Number, text));
 
-    public void Resign() => Send(new ClientMessage.Resign(Number, (sbyte)MySeat));
+    public void Resign() => Ask(TableCommandKind.Resign);
 
-    /// <summary>0 public, 1 protected, 2 private (host only).</summary>
-    public void SetPrivacy(int privacy) => Send(new ClientMessage.Privacy(Number, (sbyte)privacy));
+    /// <summary>Who may watch and sit (host only).</summary>
+    public void SetPrivacy(TablePrivacy privacy) => Ask(TableCommandKind.SetPrivacy, (int)privacy);
 
     public void Invite(string name) => _room.Invite(Number, name);
 
@@ -693,11 +872,27 @@ public sealed class PoolTableClient : IPoolHandler
     /// <summary>The table window gained or lost focus.</summary>
     public void SetFocus(bool focused) => Send(new ClientMessage.Focus(Number, focused));
 
-    /// <summary>Ask the other player to cancel the game (optionally saving it).</summary>
-    public void RequestCancel(bool save) => Send(new ClientMessage.CancelRequest(Number, save));
+    /// <summary>Asks the opponent to cancel the game.</summary>
+    /// <param name="toLeave">If they do, we leave the table.</param>
+    public void RequestCancel(bool toLeave) => Ask(TableCommandKind.AskToCancel, toLeave: toLeave);
 
-    /// <summary>Answer a cancel request.</summary>
-    public void AnswerCancel(bool accept, bool save) => Send(new ClientMessage.CancelResponse(Number, accept, save));
+    /// <summary>Answers the opponent's request to cancel, if it is still open.</summary>
+    public void AnswerCancel(bool accept)
+    {
+        if (MySeat >= 0 && TableRules.SeatAt(State, PoolRules.OtherSeat(MySeat)).Request is not 0 and var request)
+        {
+            Ask(accept ? TableCommandKind.Agree : TableCommandKind.Refuse, request);
+        }
+    }
+
+    /// <summary>Ends the game without the opponent, who has kept us waiting too long: they forfeit it, or it is cancelled.</summary>
+    public void EndAlone(bool forfeit)
+    {
+        if (MySeat >= 0)
+        {
+            Ask(forfeit ? TableCommandKind.Forfeit : TableCommandKind.CancelAlone, other: _room.NameOf(TableRules.SeatAt(State, PoolRules.OtherSeat(MySeat)).Owner));
+        }
+    }
 
     public void Leave() => _room.LeaveTable(Number);
 
@@ -709,8 +904,8 @@ public sealed class PoolTableClient : IPoolHandler
             return;
         }
 
-        _pendingAvatar = previous ? (_pendingAvatar - 1 + AvatarCount) % AvatarCount : (_pendingAvatar + 1) % AvatarCount;
-        _avatarCountdown = 533;
+        _pendingAvatar = previous ? (_pendingAvatar - 1 + GameProtocol.Avatars) % GameProtocol.Avatars : (_pendingAvatar + 1) % GameProtocol.Avatars;
+        _avatarCountdown = AvatarDelay;
         _avatars[MySeat] = _pendingAvatar;
         SeatsChanged?.Invoke();
     }
@@ -720,296 +915,117 @@ public sealed class PoolTableClient : IPoolHandler
     {
         if (Pool.Running)
         {
-            Send(new ClientMessage.Reset(Number));
+            Ask(TableCommandKind.Rerack);
         }
     }
 
-    /// <summary>Our cue moved (sent to watchers on the next aim update).</summary>
-    public void SetCue(CueState cue)
+    /// <summary>Our cue or spin mark moved (sent to the others on the next aim update).</summary>
+    public void SetCue(CueView cue)
     {
-        MyCue = cue.Clone();
-        _cueChanged = true;
+        _cueChanged |= cue != _myCue;
+        _myCue = cue;
     }
 
-    public void SetEnglish(EnglishState english)
+    /// <summary>Puts <paramref name="ball"/> at (x, y) (16.16). It goes there once the server says so. Gives whether it was asked.</summary>
+    public bool PlaceBall(int ball, int x, int y)
     {
-        MyEnglish = english.Clone();
-        _englishChanged = true;
-    }
-
-    /// <summary>Ball in hand: move <paramref name="ball"/> to (x, y) (16.16).</summary>
-    public void PlaceBall(int ball, int x, int y)
-    {
-        if (IsMyTurn && Pool.Running && Pool.Phase == GamePhase.Aiming)
+        if (_isPlacing || !MayAsk(TableCommandKind.PlaceBall, ball, Pool.MayPlace(MySeat, ball, Fixed.FromRaw(x), Fixed.FromRaw(y))))
         {
-            Send(new ClientMessage.PlaceBall(Number, ball, x, y));
+            return false;
         }
+
+        _isPlacing = true;
+        Ask(TableCommandKind.PlaceBall, ball, aim: new Aim(default, default, -1, new Vec(x, y)));
+
+        return true;
     }
 
     /// <summary>Call the pocket for the 8.</summary>
     public void CallPocket(int pocket)
     {
-        if (IsMyTurn && Pool.Running && Pool.Phase == GamePhase.Aiming && Pool.SelectedSlotIndex != -1)
+        if (MayAsk(TableCommandKind.CallPocket, pocket))
         {
-            Send(new ClientMessage.CallPocket(Number, pocket));
+            Ask(TableCommandKind.CallPocket, pocket);
         }
     }
 
-    /// <summary>
-    /// Pick our group after an open-table pot, as we see it (swapped for seat 1,
-    /// because the server's group is seat 0's).
-    /// </summary>
+    /// <summary>Pick our own group after an open-table pot.</summary>
     public void ChooseMyGroup(BallGroup group)
     {
-        if (!IsMyTurn || Pool.Phase != GamePhase.ChoosingGroup)
+        if (MayAsk(TableCommandKind.ChooseGroup, (int)group))
         {
-            return;
+            Ask(TableCommandKind.ChooseGroup, (int)group);
         }
-
-        if (MySeat == 1)
-        {
-            group = group == BallGroup.Solids ? BallGroup.Stripes : BallGroup.Solids;
-        }
-
-        Send(new ClientMessage.SelectGroup(Number, (int)group));
     }
 
     /// <summary>
-    /// Takes our shot as the UI aimed it: snaps the predicted contact ball,
-    /// and on the opening break applies the power jitter and the 1.4× boost, then sends and plays it.
+    /// Takes our shot: sends it and plays it. The strike names the ball it leads to, worked out here by the same code as the
+    /// server checks it with (<see cref="Aiming.Ahead"/>).
     /// </summary>
-    public bool Strike(ShotRequest shot)
+    /// <param name="ball">The ball struck: the cue ball, or any ball at a training table.</param>
+    /// <param name="tip">Where the cue's tip was pulled back to, from the ball's centre (16.16).</param>
+    /// <param name="offset">Where on the ball it strikes, from the middle (16.16): the spin.</param>
+    /// <returns>Whether it was sent: not if it isn't our shot, or the cue isn't pulled back.</returns>
+    public bool Strike(int ball, Vec tip, Vec offset)
     {
-        if (!IsMyTurn || !Pool.Running || Pool.Phase != GamePhase.Aiming)
+        if (_isPlacing || ball < 0 || ball >= Pool.Balls.Length || Pool.Balls[ball].InSlot)
         {
             return false;
         }
 
-        var selected = Pool.GetBall(shot.BallIndex);
-        YIPoint cueTip = new(shot.CueTip.X, shot.CueTip.Y);
-        var hintBall = ResolveCollisionHint(shot.BallIndex, shot.FirstContact, shot.HintBall);
+        var hint = Pool.Engine.Ahead(ball, tip).Ball;
 
-        if (Pool.IsOpeningBreakShot(selected, hintBall))
+        if (!MayAsk(TableCommandKind.Strike, ball, Pool.Engine.IsFair(ball, tip, offset, hint)))
         {
-            cueTip = ApplyBreakPowerJitter(selected, cueTip, shot.Power);
-            cueTip = BuildOpeningBreakCueTip(selected, cueTip);
+            return false;
         }
 
-        PendingShotRequest = shot;
-
-        try
-        {
-            SendStrike(shot.BallIndex, cueTip, new YIPoint(shot.EnglishOffset.X, shot.EnglishOffset.Y),
-                new YIPoint(shot.FirstContact.X, shot.FirstContact.Y), hintBall);
-        }
-        finally
-        {
-            PendingShotRequest = null;
-        }
+        SendStrike(ball, tip, offset, hint);
 
         return true;
     }
 
     /// <summary>Sends and plays a strike exactly as given.</summary>
-    public void SendStrike(int index, YIPoint cueTip, YIPoint englishOffset, YIPoint firstContact, int hintBall)
+    internal void SendStrike(int ball, Vec tip, Vec offset, int hint)
     {
-        Send(new ClientMessage.Strike(Number, index, (sbyte)hintBall, cueTip.X.Raw, cueTip.Y.Raw, englishOffset.X.Raw, englishOffset.Y.Raw, firstContact.X.Raw,
-            firstContact.Y.Raw));
-        Pool.Engine.Active = false;
-        Pool.DoStrike(MySeat, index, cueTip, englishOffset, firstContact, hintBall);
-        Pool.Engine.ResetLog();
-        Pool.Engine.Active = true;
+        var aim = new Aim(tip, offset, hint, default);
+        Ask(TableCommandKind.Strike, ball, aim: aim);
+        _ahead = State.Turn;
+        Play(MySeat, ball, aim);
     }
 
-    private int ResolveCollisionHint(int cueBallIndex, YIPoint? firstContact, int hintBall)
+    /// <summary>The cue strikes, on this screen.</summary>
+    private void Play(int seat, int ball, Aim aim)
     {
-        if (hintBall == -1 || firstContact is null || firstContact.X == Fixed.Zero)
+        _room.Options.ShotRecorder?.OnStrike(this, new StrikeInfo(seat, ball, aim.Tip, aim.Offset, aim.Hint));
+        Pool.Rules = Pool.Rules with { Phase = RulesPhase.Moving };
+        ShotStarted?.Invoke(seat);
+        Pool.Engine.Strike(ball, aim);
+        Collision?.Invoke(CollisionKind.Cue);
+    }
+
+    // ---- what the engine tells ----
+
+    void IPoolEngineHandler.HandleContact(Contact contact, int speed)
+    {
+        if (CollisionSounds.Of(contact, speed) is { } kind)
         {
-            return hintBall;
-        }
-
-        var nearestBall = hintBall;
-        var nearestDistance = Fixed.MaxValue;
-
-        foreach (var ball in Pool.Balls)
-        {
-            if (ball.Index == cueBallIndex || ball.InSlot)
-            {
-                continue;
-            }
-
-            var distance = ball.Distance(firstContact);
-
-            if (distance >= Fixed.FromInt(21) || distance >= nearestDistance)
-            {
-                continue;
-            }
-
-            nearestDistance = distance;
-            nearestBall = ball.Index;
-        }
-
-        return nearestBall;
-    }
-
-    private static YIPoint BuildOpeningBreakCueTip(PoolBall selected, YIPoint cueTip)
-    {
-        var pullback = new YIVector(selected, cueTip);
-        pullback.Multiply(Fixed.FromFloat(1.4f));
-        var boosted = selected.NewCopy();
-        boosted.Add(pullback);
-
-        return boosted;
-    }
-
-    private YIPoint ApplyBreakPowerJitter(PoolBall selected, YIPoint cueTip, int power)
-    {
-        if (power <= 0)
-        {
-            return cueTip;
-        }
-
-        var next = _room.Options.NextRandom;
-        var adjusted = power >= MaxCuePower
-            ? power - next(BreakPowerJitter + 1)
-            : Math.Max(0, Math.Min(MaxCuePower, power + next(BreakPowerJitter * 2 + 1) - BreakPowerJitter));
-
-        if (adjusted == power)
-        {
-            return cueTip;
-        }
-
-        var pullback = new YIVector(selected, cueTip);
-        pullback.Multiply(Fixed.FromFloat(adjusted / (float)power));
-        var result = selected.NewCopy();
-        result.Add(pullback);
-
-        return result;
-    }
-
-    // ---- IGameHandler / IPoolHandler ----
-
-    public void HandleStart() => Started?.Invoke();
-
-    public void HandleStartTick(int timeMs)
-    {
-        ClockDeadlineMilliseconds = _room.NowMilliseconds + timeMs;
-        ClockRunning = true;
-        ClockStarted?.Invoke(timeMs);
-    }
-
-    public void HandleStop(IWireSerializable? data)
-    {
-        FinishedGameCount++;
-        Stopped?.Invoke(data);
-    }
-
-    public void HandleStopTick() => ClockRunning = false;
-
-    public void HandleUpdateStatus(bool allSeatsStarted)
-    {
-        StatusUpdated?.Invoke(allSeatsStarted);
-    }
-
-    public void OnTurnTimeElapsed() => TurnTimeElapsed?.Invoke();
-
-    public void OnGroupsAssigned(BallGroup group0) => GroupsAssigned?.Invoke(group0);
-
-    public void HandleCollision(CollisionKind kind) => Collision?.Invoke(kind);
-
-    public void HandleFirstContact(PoolBall ball)
-    {
-    }
-
-    public void HandleIterate() => Iterated?.Invoke();
-
-    public void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
-    {
-        BallMoved?.Invoke(index, kind, x, y);
-        BallSetPosition?.Invoke(index, kind, x, y, roll, spin);
-    }
-
-    /// <summary>The balls settled. (The original reported its view of the shot here; the server trusted its own.)</summary>
-    public void HandleShiftFromIntersect()
-    {
-    }
-
-    /// <summary>
-    /// The balls on the table stopped (pocketed balls may still be rolling along the rail). This is the moment
-    /// the server takes its shot result; <see cref="BallsStopped"/> passes the local result at that moment.
-    /// </summary>
-    public void HandleStopMoving()
-    {
-        var result = Pool.BuildShotResult();
-        _room.Options.ShotRecorder?.OnStopped(this, result);
-        BallsStopped?.Invoke(result);
-    }
-
-    /// <summary>The shot being sent by <see cref="Strike"/> (for the shot recorder), else null.</summary>
-    internal ShotRequest? PendingShotRequest { get; private set; }
-
-    public void HandleUpdateCue(int turn) => CueChanged?.Invoke(turn);
-
-    public void HandleUpdateEnglish(int turn) => EnglishChanged?.Invoke(turn);
-
-    public void OnChooseGroup(int turn) => ChooseGroup?.Invoke(turn);
-
-    public void LogState(string message)
-    {
-    }
-
-    public void OnGameOver(IWireSerializable result)
-    {
-        if (result is ByteArrayData bytes)
-        {
-            GameOver?.Invoke(bytes);
-        }
-
-        // Automatic (bot practice) tables start the next game straight away.
-        if (Pool.Automatic)
-        {
-            StartGame();
+            Collision?.Invoke(kind);
         }
     }
 
-    public void OnBallPlaced(PoolBall ball) => BallPlaced?.Invoke(ball);
+    void IPoolEngineHandler.HandleIterate() => Iterated?.Invoke();
 
-    public void OnStateLoaded() => StateLoaded?.Invoke();
-
-    public void OnGameStarted() => GameStarted?.Invoke();
-
-    public void OnPocketSelected(int pocket) => PocketCalled?.Invoke(pocket);
-
-    public void OnTableReset() => TableReset?.Invoke();
-
-    /// <summary>"X" past the seat count, "????" for an empty seat.</summary>
-    public string? GetSeatName(int seat) => seat >= Seats.Length ? "X" : Seats[seat]?.Caption ?? "????";
-
-    public void OnStrike(int turn)
+    void IPoolEngineHandler.HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, Vec roll, int spin)
     {
-        AwaitingShotResult = true;
-        ShotStarted?.Invoke(turn);
+        // The balls are drawn once they have been told of for the first time.
+        if (_isTold)
+        {
+            BallSetPosition?.Invoke(index, kind, x, y, roll, spin);
+        }
     }
 
-    /// <summary>A new shot; restarts the shot clock (3 minutes without a timer or with ball in hand).</summary>
-    public void OnTurnChanged(int turn, bool ballInHand)
+    void IPoolEngineHandler.HandleStop()
     {
-        TurnChanged?.Invoke(turn, ballInHand);
-
-        if (Pool.Training)
-        {
-            return;
-        }
-
-        var seconds = Pool.InitialTimePerMove;
-
-        if (seconds > 0)
-        {
-            HandleStartTick((Pool.InitialAimState ? 180 : seconds) * 1000);
-        }
-        else
-        {
-            HandleStartTick(180_000);
-        }
     }
 }

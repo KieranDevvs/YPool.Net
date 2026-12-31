@@ -1,9 +1,8 @@
 using System;
-using YPool.Common.Numerics;
 
 namespace YPool.Common.Pool;
 
-/// <summary>Float vector with the same lazy cos/sin/length cache as <see cref="YIVector"/>.</summary>
+/// <summary>Float vector that keeps its cos, sin and length once worked out.</summary>
 public sealed class YVector
 {
     public float X;
@@ -63,32 +62,6 @@ public sealed class YVector
         X += vector.X;
         Y += vector.Y;
         _angleChanged = true;
-    }
-
-    public double Angle(YVector vector)
-    {
-        ComputeCosSin();
-        vector.ComputeCosSin();
-        var dot = _cos * vector._cos + _sin * vector._sin;
-
-        if (dot > 1f)
-        {
-            dot = 1f;
-        }
-
-        if (dot < -1f)
-        {
-            dot = -1f;
-        }
-
-        return Math.Acos(dot);
-    }
-
-    /// <summary>Projection onto the direction of <paramref name="vector"/>.</summary>
-    public float Projection(YVector vector)
-    {
-        vector.ComputeCosSin();
-        return X * vector._cos + Y * vector._sin;
     }
 
     public void Multiply(float factor)
@@ -156,24 +129,11 @@ public sealed class YVector
         _absChanged = true;
     }
 
-    public void SetCoordinates(YPoint from, YPoint to) => SetCoordinates(to.X - from.X, to.Y - from.Y);
-
     public YVector CopyTo(YVector target)
     {
         target.SetCoordinates(X, Y);
         return target;
     }
-
-    public void Sub(YVector vector)
-    {
-        X -= vector.X;
-        Y -= vector.Y;
-        _angleChanged = true;
-    }
-
-    public YIPoint ToFixedPoint() => new(Fixed.FromFloat(X), Fixed.FromFloat(Y));
-
-    public YIVector ToFixedVector() => new(Fixed.FromFloat(X), Fixed.FromFloat(Y));
 
     /// <summary>Signed angle from this vector to <paramref name="other"/> in (-π, π].</summary>
     public double AngleFrom(YVector other)

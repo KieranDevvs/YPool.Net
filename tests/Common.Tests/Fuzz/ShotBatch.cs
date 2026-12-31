@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Common.Tests.Fuzz;
 
@@ -62,7 +63,7 @@ public sealed class ShotBatch
     /// <summary>The shots in the batch: their row ranges, whether they stopped, and what they were.</summary>
     public List<BatchShot> Shots { get; } = [];
 
-    /// <summary>What the engine reported in the shots it was asked to (collisions, cushions, its own direct moves of balls), by kind.</summary>
+    /// <summary>What happened in the shots it was asked to count (collisions, cushions, pots), by kind.</summary>
     public Dictionary<string, int> FixUps { get; } = new(StringComparer.Ordinal);
 
     /// <summary>How many of the batch's shots reported to <see cref="FixUps"/>.</summary>
@@ -81,11 +82,9 @@ public sealed class ShotBatch
 
     /// <summary>
     /// Plays <paramref name="shot"/> on a fresh table into the next rows: the state just after the strike, then after
-    /// every tick until the balls stop. False when the table wouldn't take the strike (nothing is added).
-    /// <paramref name="diagnose"/>: the engine's reports counted in <see cref="FixUps"/> (each costs it a string, so
-    /// only some shots are asked).
+    /// every tick until the balls stop. <paramref name="diagnose"/>: what happened is counted in <see cref="FixUps"/>.
     /// </summary>
-    public bool Play(FuzzShot shot, bool diagnose = false)
+    public void Play(FuzzShot shot, bool diagnose = false)
     {
         if (Capacity - Rows < MaxTicks + 1)
         {
@@ -94,22 +93,8 @@ public sealed class ShotBatch
 
         var game = shot.NewTable();
 
-        if (diagnose)
-        {
-            Diagnosed++;
-            game.Context.Diagnostic = (_, what, _, _) =>
-            {
-                // One kind for all the balls ("collision with ball 3" is a collision).
-                var kind = what.StartsWith("collision", StringComparison.Ordinal) ? "collision"
-                    : what.StartsWith("shift from intersect", StringComparison.Ordinal) ? "shift from intersect" : what;
-                FixUps[kind] = FixUps.GetValueOrDefault(kind) + 1;
-            };
-        }
-
-        if (!shot.Strike(game))
-        {
-            return false;
-        }
+        Diagnosed += diagnose ? 1 : 0;
+        shot.Strike(game);
 
         var start = Rows;
         var balls = game.Balls;
@@ -117,9 +102,9 @@ public sealed class ShotBatch
         var strikeSpeed = StrikeSpeed(balls);
         var ticks = 0;
 
-        while (game.Engine.MovingExist() && ticks < MaxTicks)
+        while (game.Engine.Moving && ticks < MaxTicks)
         {
-            game.Engine.HandleTimer(15);
+            game.Engine.Tick();
             ticks++;
             Record(balls);
 
@@ -128,11 +113,23 @@ public sealed class ShotBatch
             {
                 strikeSpeed = MathF.Max(strikeSpeed, StrikeSpeed(balls));
             }
+
+            if (diagnose)
+            {
+                Count(game.Engine.LastContacts);
+            }
         }
 
-        Shots.Add(new BatchShot(shot, start, Rows - start, Stopped: !game.Engine.MovingExist(), strikeSpeed));
+        Shots.Add(new BatchShot(shot, start, Rows - start, Stopped: !game.Engine.Moving, strikeSpeed));
+    }
 
-        return true;
+    private void Count(ReadOnlySpan<Contact> contacts)
+    {
+        foreach (var contact in contacts)
+        {
+            var kind = contact.Kind.ToString();
+            FixUps[kind] = FixUps.GetValueOrDefault(kind) + 1;
+        }
     }
 
     /// <summary>
@@ -149,10 +146,10 @@ public sealed class ShotBatch
 
         foreach (var ball in balls)
         {
-            var speed = ball.Velocity.Abs().ToFloat();
-            var roll = ball.Roll.Abs().ToFloat();
+            var speed = Vectors.Length(ball.Motion.Velocity) / 65536f;
+            var roll = Vectors.Length(ball.Motion.Roll) / 65536f;
             var rolling = (5 * speed + 2 * roll) / 7;
-            fastest = MathF.Max(fastest, MathF.Max(MathF.Max(speed, rolling), roll) + ball.SpinState.Spin.Abs().ToFloat());
+            fastest = MathF.Max(fastest, MathF.Max(MathF.Max(speed, rolling), roll) + Fix.Abs(ball.Motion.Spin) / 65536f);
         }
 
         return fastest;
@@ -167,8 +164,8 @@ public sealed class ShotBatch
             var poolBall = balls[ball];
             X[row + ball] = poolBall.X.Raw;
             Y[row + ball] = poolBall.Y.Raw;
-            VelocityX[row + ball] = poolBall.Velocity.X.Raw;
-            VelocityY[row + ball] = poolBall.Velocity.Y.Raw;
+            VelocityX[row + ball] = poolBall.Motion.Velocity.X;
+            VelocityY[row + ball] = poolBall.Motion.Velocity.Y;
             Slot[row + ball] = poolBall.PocketIndex;
         }
 

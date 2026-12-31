@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -22,16 +23,12 @@ namespace YPool.Client.Hosting;
 public sealed class CanvasControl : Control
 {
     private readonly CanvasSurface _surface;
-    private bool _buttonDown;
+
+    /// <summary>The fingers, and the buttons of the mouse, that are down.</summary>
+    private readonly List<HeldHand> _held = [];
+
     private int _lastX;
     private int _lastY;
-
-    /// <summary>
-    /// A finger's latest drag, not dispatched yet (null: none). A touch screen reports moves faster than the display
-    /// draws (120 a second on some), and each turns the cue and predicts the shot again: only the last of a frame's
-    /// moves is dispatched, as the frame starts, so the cue keeps up with the finger instead of falling behind it.
-    /// </summary>
-    private (int X, int Y, ModifierKeys Modifiers)? _pendingTouchDrag;
 
     private readonly KeyboardClient _keyboardClient;
     private readonly CanvasPlayback _playback;
@@ -76,7 +73,7 @@ public sealed class CanvasControl : Control
     /// <summary>At the end of a display frame's ticks: pending repaints go out, so this frame draws them.</summary>
     private void FlushRepaints()
     {
-        FlushTouchDrag();
+        FlushTouchDrags();
         _surface.Container.FlushPendingRepaint();
 
         // While something moves, draw every display frame (an idle frame makes the next one late).
@@ -251,7 +248,7 @@ public sealed class CanvasControl : Control
         return ((int)Math.Floor(position.X / Zoom) + left, (int)Math.Floor(position.Y / Zoom) + top);
     }
 
-    private static ModifierKeys Modifiers(KeyModifiers keyModifiers, PointerPointProperties? props = null)
+    private static ModifierKeys Modifiers(KeyModifiers keyModifiers)
     {
         var modifiers = ModifierKeys.None;
 
@@ -275,20 +272,6 @@ public sealed class CanvasControl : Control
             modifiers |= ModifierKeys.Alt;
         }
 
-        // The original's event model reported the right button as META and the middle one as ALT.
-        if (props is { } pointerProperties)
-        {
-            if (pointerProperties.IsRightButtonPressed || pointerProperties.PointerUpdateKind == PointerUpdateKind.RightButtonReleased)
-            {
-                modifiers |= ModifierKeys.Meta;
-            }
-
-            if (pointerProperties.IsMiddleButtonPressed || pointerProperties.PointerUpdateKind == PointerUpdateKind.MiddleButtonReleased)
-            {
-                modifiers |= ModifierKeys.Alt;
-            }
-        }
-
         return modifiers;
     }
 
@@ -304,15 +287,16 @@ public sealed class CanvasControl : Control
         }
     }
 
-    private void DispatchMouse(MouseEventKind kind, int x, int y, ModifierKeys modifiers, int clickCount = 0, bool touch = false)
-    {
-        Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, x, y, modifiers) { ClickCount = clickCount, IsTouch = touch });
+    private void DispatchMouse(MouseEventKind kind, int x, int y, ModifierKeys modifiers, bool touch = false) =>
+        Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, x, y, modifiers) { IsTouch = touch });
 
-        if (kind == MouseEventKind.Down)
+    private void DispatchHand(MouseEventKind kind, HeldHand hand, ModifierKeys modifiers, int clickCount = 0) =>
+        Dispatch(new MouseEvent(_surface.Container, ClientTime.NowMilliseconds, kind, hand.X, hand.Y, modifiers | hand.Modifier)
         {
-            CheckTextFocus(pressed: true);
-        }
-    }
+            Hand = hand.Number,
+            ClickCount = clickCount,
+            IsTouch = hand.IsTouch,
+        });
 
     private void DispatchKey(KeyEventKind kind, KeyCode key, ModifierKeys modifiers) =>
         Dispatch(new KeyEvent(_surface.Container, ClientTime.NowMilliseconds, kind, key, modifiers));
@@ -428,61 +412,177 @@ public sealed class CanvasControl : Control
         }
     }
 
+    /// <summary>A finger, or a button of the mouse, that is down.</summary>
+    private sealed class HeldHand(IPointer pointer, MouseButton button, bool isTouch)
+    {
+        /// <summary>The numbers below this are the mouse's buttons.</summary>
+        private const int FirstFinger = 16;
+
+        public IPointer Pointer { get; } = pointer;
+
+        public MouseButton Button { get; } = button;
+
+        public bool IsTouch { get; } = isTouch;
+
+        /// <summary>What tells it from the others (<see cref="MouseEvent.Hand"/>).</summary>
+        public int Number { get; } = isTouch ? FirstFinger + pointer.Id : button == MouseButton.Left ? 0 : (int)button;
+
+        /// <summary>The original's event model reported the right button as META and the middle one as ALT.</summary>
+        public ModifierKeys Modifier { get; } = isTouch ? ModifierKeys.None : button switch
+        {
+            MouseButton.Right => ModifierKeys.Meta,
+            MouseButton.Middle => ModifierKeys.Alt,
+            _ => ModifierKeys.None,
+        };
+
+        public int X { get; set; }
+
+        public int Y { get; set; }
+
+        /// <summary>
+        /// The keys held during a finger's latest move, while that isn't dispatched yet. A touch screen reports moves faster than the
+        /// display draws (120 a second on some), and each turns the cue and predicts the shot again: only the last of a frame's moves
+        /// is dispatched, as the frame starts, so the cue keeps up with the finger instead of falling behind it.
+        /// </summary>
+        public ModifierKeys? Pending { get; set; }
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
         Focus();
-        var (x, y) = Logical(e);
-        FlushTouchDrag();
-        _buttonDown = true;
-        e.Pointer.Capture(this);
-        DispatchMouse(MouseEventKind.Down, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), e.ClickCount, IsTouchPointer(e));
+        Press(e, e.GetCurrentPoint(this).Properties.PointerUpdateKind.GetMouseButton(), e.ClickCount);
         e.Handled = true;
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        var (x, y) = Logical(e);
-        FlushTouchDrag();
-        _buttonDown = false;
-        e.Pointer.Capture(null);
-        DispatchMouse(MouseEventKind.Up, x, y, Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties), touch: IsTouchPointer(e));
+        // Not the event's InitialPressMouseButton: with two buttons down, that is the one that went down first.
+        Release(e, e.GetCurrentPoint(this).Properties.PointerUpdateKind.GetMouseButton());
         e.Handled = true;
+    }
+
+    private void Press(PointerEventArgs pointer, MouseButton button, int clickCount)
+    {
+        FlushTouchDrags();
+        TakeAway(hand => hand.Pointer == pointer.Pointer && hand.Button == button);
+        var hand = new HeldHand(pointer.Pointer, button, IsTouchPointer(pointer));
+        (hand.X, hand.Y) = Logical(pointer);
+        _held.Add(hand);
+        pointer.Pointer.Capture(this);
+        DispatchHand(MouseEventKind.Down, hand, Modifiers(pointer.KeyModifiers), clickCount);
+        CheckTextFocus(pressed: true);
+    }
+
+    private void Release(PointerEventArgs pointer, MouseButton button)
+    {
+        FlushTouchDrags();
+        var hand = _held.Find(each => each.Pointer == pointer.Pointer && (each.IsTouch || each.Button == button));
+
+        if (hand is not null)
+        {
+            _held.Remove(hand);
+            (hand.X, hand.Y) = Logical(pointer);
+        }
+
+        if (!_held.Exists(each => each.Pointer == pointer.Pointer))
+        {
+            pointer.Pointer.Capture(null);
+        }
+
+        if (hand is not null)
+        {
+            DispatchHand(MouseEventKind.Up, hand, Modifiers(pointer.KeyModifiers));
+        }
+    }
+
+    /// <summary>The system wanted the finger for something else, or took the mouse from the window: what they held is let go of.</summary>
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        TakeAway(hand => hand.Pointer == e.Pointer);
+    }
+
+    private void TakeAway(Predicate<HeldHand> which)
+    {
+        foreach (var hand in _held.FindAll(which))
+        {
+            _held.Remove(hand);
+            DispatchHand(MouseEventKind.TakenAway, hand, ModifierKeys.None);
+        }
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        var (x, y) = Logical(e);
+        Move(e);
 
-        if (x == _lastX && y == _lastY)
+        // While one of the mouse's buttons is down, the others are told of as moves.
+        var kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
+
+        if (IsTouchPointer(e))
         {
             return;
         }
 
-        _lastX = x;
-        _lastY = y;
-        var modifiers = Modifiers(e.KeyModifiers, e.GetCurrentPoint(this).Properties);
-
-        if (_buttonDown && IsTouchPointer(e))
+        switch (kind)
         {
-            _pendingTouchDrag = (x, y, modifiers);
-            InvalidateVisual();
-
-            return;
+            case PointerUpdateKind.LeftButtonPressed or PointerUpdateKind.RightButtonPressed or PointerUpdateKind.MiddleButtonPressed
+                or PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed:
+                Press(e, kind.GetMouseButton(), 1);
+                break;
+            case PointerUpdateKind.LeftButtonReleased or PointerUpdateKind.RightButtonReleased or PointerUpdateKind.MiddleButtonReleased
+                or PointerUpdateKind.XButton1Released or PointerUpdateKind.XButton2Released:
+                Release(e, kind.GetMouseButton());
+                break;
         }
-
-        DispatchMouse(_buttonDown ? MouseEventKind.Drag : MouseEventKind.Move, x, y, modifiers, touch: IsTouchPointer(e));
     }
 
-    /// <summary>Dispatches the finger's latest drag, if it hasn't been.</summary>
-    private void FlushTouchDrag()
+    private void Move(PointerEventArgs pointer)
     {
-        if (_pendingTouchDrag is { } drag)
+        var (x, y) = Logical(pointer);
+        var modifiers = Modifiers(pointer.KeyModifiers);
+        var isHeld = false;
+
+        foreach (var hand in _held.FindAll(each => each.Pointer == pointer.Pointer))
         {
-            _pendingTouchDrag = null;
-            DispatchMouse(MouseEventKind.Drag, drag.X, drag.Y, drag.Modifiers, touch: true);
+            isHeld = true;
+
+            if (x == hand.X && y == hand.Y)
+            {
+                continue;
+            }
+
+            (hand.X, hand.Y) = (x, y);
+
+            if (hand.IsTouch)
+            {
+                hand.Pending = modifiers;
+                InvalidateVisual();
+            }
+            else
+            {
+                DispatchHand(MouseEventKind.Drag, hand, modifiers);
+            }
+        }
+
+        if (!isHeld && (x != _lastX || y != _lastY))
+        {
+            DispatchMouse(MouseEventKind.Move, x, y, modifiers, touch: IsTouchPointer(pointer));
+        }
+
+        (_lastX, _lastY) = (x, y);
+    }
+
+    /// <summary>Dispatches each finger's latest drag, if it hasn't been.</summary>
+    private void FlushTouchDrags()
+    {
+        foreach (var hand in _held.FindAll(each => each.Pending is not null))
+        {
+            var modifiers = hand.Pending ?? ModifierKeys.None;
+            hand.Pending = null;
+            DispatchHand(MouseEventKind.Drag, hand, modifiers);
         }
     }
 
@@ -589,6 +689,11 @@ public sealed class CanvasControl : Control
         else if (ControlChar(e.Key, e.KeyModifiers) is var controlCharacter and not KeyCode.None)
         {
             DispatchKey(KeyEventKind.Release, controlCharacter, modifiers);
+        }
+        else if (e.Key == Key.Space)
+        {
+            // It goes down as text, but the space bar also shoots, once for each time it goes down.
+            DispatchKey(KeyEventKind.Release, KeyCode.Space, modifiers);
         }
     }
 

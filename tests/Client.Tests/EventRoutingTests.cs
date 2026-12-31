@@ -46,6 +46,9 @@ public sealed class EventRoutingTests : IDisposable
 
     private void Dispatch(MouseEventKind kind, int x, int y) => _container.DispatchEvent(new MouseEvent(_container, 1000, kind, x, y));
 
+    private void Dispatch(int hand, MouseEventKind kind, int x, int y) =>
+        _container.DispatchEvent(new MouseEvent(_container, 1000, kind, x, y) { Hand = hand, IsTouch = true });
+
     private void Dispatch(KeyEventKind kind, KeyCode key, ModifierKeys modifiers = ModifierKeys.None) =>
         _container.DispatchEvent(new KeyEvent(_container, 1000, kind, key, modifiers));
 
@@ -114,6 +117,62 @@ public sealed class EventRoutingTests : IDisposable
             "left MouseUp (240,190) target=left",
             "right MouseDown (20,10) target=right",
         ], _log);
+    }
+
+    [Fact]
+    public void TwoHandsEachHoldWhatTheyPressed()
+    {
+        _left.Handles = true;
+        _right.Handles = true;
+
+        Dispatch(16, MouseEventKind.Down, 70, 70);
+        Dispatch(17, MouseEventKind.Down, 170, 70);
+        Dispatch(16, MouseEventKind.Drag, 80, 75);
+        Dispatch(17, MouseEventKind.Drag, 175, 75);
+        Dispatch(16, MouseEventKind.Up, 80, 75);
+        Dispatch(17, MouseEventKind.Drag, 180, 80);
+        Dispatch(17, MouseEventKind.Up, 180, 80);
+
+        Assert.Equal(
+        [
+            "left MouseDown (10,10) target=left",
+            "right MouseDown (20,10) target=right",
+            "left MouseDrag (20,15) target=left",
+            "right MouseDrag (25,15) target=right",
+            "left MouseUp (20,15) target=left",
+            "right MouseDrag (30,20) target=right",
+            "right MouseUp (30,20) target=right",
+        ], _log);
+    }
+
+    [Fact]
+    public void APressTakenAwayGoesToThePressedComponentAndIsOver()
+    {
+        _left.Handles = true;
+
+        Dispatch(16, MouseEventKind.Down, 70, 70);
+        Dispatch(16, MouseEventKind.TakenAway, 300, 250);
+
+        Assert.Equal(["left MouseDown (10,10) target=left", "left MouseTakenAway (240,190) target=left"], _log);
+        Assert.Null(_container.PressedComponent);
+    }
+
+    [Fact]
+    public void AButtonWhosePressIsTakenAwayDoesNothing()
+    {
+        var button = new YahooButton("Start");
+        _outer.Add(button, 20, 90, true);
+        _container.Layout();
+        var x = button.GetWorldLeft(_container) + 5;
+        var y = button.GetWorldTop(_container) + 5;
+
+        Dispatch(MouseEventKind.Down, x, y);
+        Dispatch(MouseEventKind.TakenAway, x, y);
+        Assert.DoesNotContain(_log, line => line.Contains("Action", StringComparison.Ordinal));
+
+        Dispatch(MouseEventKind.Down, x, y);
+        Dispatch(MouseEventKind.Up, x, y);
+        Assert.Contains(_log, line => line.Contains("Action", StringComparison.Ordinal));
     }
 
     // ---- hover ----

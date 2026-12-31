@@ -1,57 +1,54 @@
 using System;
 using YPool.Common.Protocol.Wire;
+using YPool.Data;
 
 namespace YPool.Server.Rooms;
 
-/// <summary>
-/// A game's history as the pool server uses it: who started a game, when, and the rating
-/// changes. Its move buffer (<c>IOBuffer</c>) is never written by pool, so it serialises as an empty 16-byte buffer.
-/// </summary>
-public sealed class GameHistory : IWireSerializable
+/// <summary>What the database keeps of a rated game, in the original's encoding.</summary>
+public static class GameHistory
 {
-    private const int BufferSize = 16;
-
-    public GameHistory(long timeMilliseconds, string?[] players, long flags)
+    /// <summary>The record of a game.</summary>
+    /// <param name="game">The game.</param>
+    /// <param name="before">The two players' ratings before it, by seat.</param>
+    /// <param name="after">The same after it.</param>
+    /// <param name="results"><see cref="Ratings.Won"/> or <see cref="Ratings.Lost"/>, by seat.</param>
+    public static PoolGameRecord RecordOf(RatedGame game, int[] before, int[] after, int[] results) => new()
     {
-        TimeMilliseconds = timeMilliseconds;
-        Players = players;
-        Flags = flags;
-        OldRatings = new int[players.Length];
-        NewRatings = new int[players.Length];
-    }
-
-    public long TimeMilliseconds { get; }
-
-    public string?[] Players { get; }
-
-    public long Flags { get; }
-
-    public int[] OldRatings { get; }
-
-    public int[] NewRatings { get; }
-
-    public int[]? Result { get; set; }
-
-    public void Write(IWireWriter output)
-    {
-        output.WriteLong(TimeMilliseconds);
-        output.WriteLong(Flags);
-        output.WriteInt(Players.Length);
-
-        for (var i = 0; i < Players.Length; i++)
+        PlayedAt = game.Started.UtcDateTime,
+        Players = Blob(writer =>
         {
-            output.WriteString(Players[i] ?? "");
-            output.WriteInt(OldRatings[i]);
-            output.WriteInt(NewRatings[i]);
-            output.WriteInt(Result is not null && i < Result.Length ? Result[i] : 0);
-        }
+            writer.WriteShort(2);
+            writer.WriteString(game.Player0);
+            writer.WriteString(game.Player1);
+        }),
+        OldRatings = Blob(writer => WriteRatings(writer, before)),
+        NewRatings = Blob(writer => WriteRatings(writer, after)),
+        GameData = null,
+        Flags = 1L << (int)game.Kind,
+        Result = Blob(writer =>
+        {
+            foreach (var result in results)
+            {
+                writer.WriteInt(result);
+            }
+        }),
+    };
 
-        // IOBuffer.write: length, readPos, writePos, bytes.
-        output.WriteInt(BufferSize);
-        output.WriteInt(0);
-        output.WriteInt(0);
-        output.Write(stackalloc byte[BufferSize]);
+    private static void WriteRatings(JavaDataWriter writer, int[] ratings)
+    {
+        writer.WriteShort(ratings.Length);
+
+        foreach (var rating in ratings)
+        {
+            writer.WriteInt(rating);
+        }
     }
 
-    public void Read(IWireReader input) => throw new NotSupportedException("The server only writes game histories.");
+    private static byte[] Blob(Action<JavaDataWriter> write)
+    {
+        var writer = new JavaDataWriter();
+        write(writer);
+
+        return writer.ToArray();
+    }
 }

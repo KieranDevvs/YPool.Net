@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 
@@ -165,6 +166,13 @@ public sealed class PageWindow : INativeWindow
             IsVisible = false,
         };
 
+        if (windows.HasPhoneScreen && !IsScreen)
+        {
+            // The page shows what is in it (PhoneScreen).
+            Chrome.Opacity = 0;
+            Chrome.IsHitTestVisible = false;
+        }
+
         // A frame often sizes itself just after it's shown: a window the page placed is placed again for its size.
         Chrome.SizeChanged += (_, args) =>
         {
@@ -174,8 +182,8 @@ public sealed class PageWindow : INativeWindow
             }
         };
 
-        // Any click in the window brings it to the front.
-        Chrome.AddHandler(InputElement.PointerPressedEvent, (_, _) => ToFront(), RoutingStrategies.Tunnel, handledEventsToo: true);
+        // Any click in the window brings it to the front; the page stays still under the pointer.
+        Chrome.AddHandler(InputElement.PointerPressedEvent, (_, _) => Raise(), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     /// <summary>The window as shown on the page.</summary>
@@ -392,14 +400,6 @@ public sealed class PageWindow : INativeWindow
 
         Group();
 
-        foreach (var (header, action) in _windows.MenuActions)
-        {
-            if (header() is { } text)
-            {
-                Add(text, true, action);
-            }
-        }
-
         if (menu.Items.Count > 0 && menu.Items[^1] is Separator separator)
         {
             menu.Items.Remove(separator);
@@ -478,8 +478,17 @@ public sealed class PageWindow : INativeWindow
         MoveTo(default);
         Chrome.Width = viewport.Width;
         Chrome.Height = viewport.Height;
+
+        if (_windows is { HasPhoneScreen: true, Stage: { Width: > 0, Height: > 0 } stage } && _frame.FocusArea is { } game)
+        {
+            ShowOnStage(viewport, stage, game);
+
+            return;
+        }
+
         var focus = _role == PageWindowRole.FixedScreen && _showFocus ? _frame.FocusArea : null;
         TitleBar.IsVisible = focus is null;
+        _frame.IsFocusAlone = focus is not null;
         _focusOverlay!.IsVisible = focus is not null;
         _turnHint!.IsVisible = viewport.Height > viewport.Width;
         _focusButton!.IsVisible = focus is null && _frame.FocusArea is not null;
@@ -509,6 +518,17 @@ public sealed class PageWindow : INativeWindow
         {
             SetZoom(Math.Min(width / shownWidth, height / shownHeight));
         }
+    }
+
+    /// <summary>The game alone, as large as goes where the phone screen has left room for it.</summary>
+    private void ShowOnStage(Size viewport, Rect stage, Drawing.PixelRectangle game)
+    {
+        TitleBar.IsVisible = false;
+        _focusOverlay!.IsVisible = false;
+        _frame.IsFocusAlone = true;
+        _canvas.Viewport = game;
+        _canvas.Margin = new Thickness(stage.X, stage.Y, Math.Max(0, viewport.Width - stage.Right), Math.Max(0, viewport.Height - stage.Bottom));
+        SetZoom(Math.Min(stage.Width / game.Width, stage.Height / game.Height));
     }
 
     private void FitDialog(Size viewport)
@@ -556,10 +576,33 @@ public sealed class PageWindow : INativeWindow
         _windows.ScreensChanged();
     }
 
+    /// <summary>The game brings the window up: in front of the others, and the page scrolls to it if it wasn't the one in use.</summary>
     public void ToFront()
+    {
+        var inUse = _canvas.IsFocused;
+        Raise();
+
+        if (!inUse)
+        {
+            // A new window has no size or place until it's laid out. This comes after that, and before the next click.
+            Dispatcher.UIThread.Post(ScrollTo, DispatcherPriority.Loaded);
+        }
+    }
+
+    /// <summary>Puts the window in front of the others and gives it the keyboard.</summary>
+    private void Raise()
     {
         Chrome.ZIndex = _windows.NextZIndex() + (_windows.FillScreen && !IsScreen ? DialogLayer : 0);
         _canvas.Focus();
+    }
+
+    /// <summary>Scrolls the page to the whole window, or to its top left corner if it's bigger than the page.</summary>
+    private void ScrollTo()
+    {
+        if (IsVisible)
+        {
+            Chrome.BringIntoView();
+        }
     }
 
     /// <summary>The screens are now these: a screen offers a switch to the others while there are any.</summary>
@@ -567,7 +610,7 @@ public sealed class PageWindow : INativeWindow
     {
         if (_screensButton is not null)
         {
-            _screensButton.IsVisible = screens > 1 || _windows.MenuActions.Count > 0;
+            _screensButton.IsVisible = screens > 1;
         }
     }
 

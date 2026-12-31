@@ -11,6 +11,9 @@ public class YahooImage : YahooComponent
 {
     private PixelImage? _image;
 
+    /// <summary>What it shows.</summary>
+    public PixelImage? Image => _image;
+
     /// <summary>Repaint on every image update (only meaningful for loading images).</summary>
     private readonly bool _update;
 

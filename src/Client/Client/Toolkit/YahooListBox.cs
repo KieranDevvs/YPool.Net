@@ -80,6 +80,14 @@ public class YahooListBox : YahooControl
 
     public readonly ListBoxView View;
 
+    /// <summary>The latest lines of a chat as they were said, not cut into rows. Other lists have none.</summary>
+    public List<SaidLine> Said { get; } = [];
+
+    /// <summary>How many lines have been said, with those that are gone.</summary>
+    public int SaidCount { get; private set; }
+
+    private const int MostSaid = 100;
+
     /// <summary>The one-pixel frame cells (and the line under the header).</summary>
     public readonly List<YahooComponent> BorderComponents = [];
 
@@ -254,6 +262,7 @@ public class YahooListBox : YahooControl
     public void Clear()
     {
         Items.Clear();
+        Said.Clear();
         Selected = null;
         View.ClearContent();
     }
@@ -310,6 +319,11 @@ public class YahooListBox : YahooControl
         var result = Insert($"{id.Caption}: {message}", index, color)!;
         PutAvatarSquare(id.Avatar, result, 0);
 
+        if (WrapLines)
+        {
+            Said[^1] = Said[^1] with { Avatar = id.Avatar };
+        }
+
         return result;
     }
 
@@ -344,6 +358,17 @@ public class YahooListBox : YahooControl
     {
         color ??= GetForeColor();
         ListItem? result = null;
+
+        if (WrapLines)
+        {
+            Said.Add(new SaidLine(text, color));
+            SaidCount++;
+
+            if (Said.Count > MostSaid)
+            {
+                Said.RemoveAt(0);
+            }
+        }
 
         if (WrapWidth == 0 || FontMetrics is null)
         {
@@ -497,18 +522,8 @@ public class YahooListBox : YahooControl
 
             for (var column = 0; column < ColumnCount; column++)
             {
-                var componentsWidth = 0;
-
-                foreach (var component in item.Components[column])
-                {
-                    if (component is not null)
-                    {
-                        componentsWidth += component.GetPreferredWidth();
-                    }
-                }
-
-                var textWidth = (int)(width * ColumnProportions[column] / ProportionSum) - componentsWidth;
-                var text = YahooList.FitText(item.Cells[column], metrics, textWidth);
+                var componentsWidth = ComponentsWidth(item, column);
+                var text = FittingText(item, column, width);
                 var x = ColumnRightAligned[column] ? ColumnLeft[column + 1] - 2 - metrics.StringWidth(text) - componentsWidth : ColumnLeft[column] + 2;
                 var graphicsLeft = g.Left;
                 var graphicsTop = g.Top;
@@ -564,6 +579,39 @@ public class YahooListBox : YahooControl
 
             row++;
         }
+    }
+
+    private static int ComponentsWidth(ListItem item, int column)
+    {
+        var width = 0;
+
+        foreach (var component in item.Components[column])
+        {
+            if (component is not null)
+            {
+                width += component.GetPreferredWidth();
+            }
+        }
+
+        return width;
+    }
+
+    /// <summary>As much of a cell's text as there is room for in a list <paramref name="width"/> pixels wide.</summary>
+    private string FittingText(ListItem item, int column, int width) =>
+        YahooList.FitText(item.Cells[column], FontMetrics, (int)(width * ColumnProportions[column] / ProportionSum) - ComponentsWidth(item, column));
+
+    /// <summary>The whole text of the cell at (x, y) of the content, if it is cut off, or null.</summary>
+    public string? CanvasTextAt(int x, int y)
+    {
+        if (!ColumnsValid || y < 0 || y / ItemHeight >= Items.Count)
+        {
+            return null;
+        }
+
+        var item = Items[y / ItemHeight];
+        var column = Array.FindIndex(ColumnLeft, 1, right => x < right) - 1;
+
+        return column >= 0 && FittingText(item, column, View.ViewWidth) != item.Cells[column] ? item.Cells[column] : null;
     }
 
     public void ScrollToEnd() => View.ScrollToEnd();

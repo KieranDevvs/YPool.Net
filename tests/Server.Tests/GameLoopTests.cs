@@ -100,6 +100,53 @@ public sealed class GameLoopTests : IDisposable
     }
 
     [Fact]
+    public void StoppingFinishesTheWorkThatIsWaiting()
+    {
+        _loop.Start(() => { });
+        _loop.Post(() => Assert.True(_done.Wait(TimeSpan.FromSeconds(10))));
+
+        foreach (var number in Enumerable.Range(1, 3))
+        {
+            _loop.Post(() => _log.Add($"work {number}"));
+        }
+
+        _done.Set();
+        _loop.Stop();
+
+        Assert.True(_loop.HasEnded);
+        Assert.Equal(["work 1", "work 2", "work 3"], _log);
+    }
+
+    /// <summary>An exception on its thread would end the whole program.</summary>
+    [Fact]
+    public void ALoopThrownAwayWhileItIsBusyStillEndsInOrder()
+    {
+        var loop = new GameLoop(NullLogger<GameLoop>.Instance, TimeSpan.FromHours(1)) { StopPatience = TimeSpan.FromMilliseconds(50) };
+        loop.Start(() => { });
+        loop.Post(() => Assert.True(_done.Wait(TimeSpan.FromSeconds(10))));
+        loop.Post(() => _log.Add("work"));
+
+        loop.Dispose();
+        Assert.False(loop.HasEnded);
+        _done.Set();
+
+        Assert.True(SpinWait.SpinUntil(() => loop.HasEnded, TimeSpan.FromSeconds(10)));
+        Assert.Equal(["work"], _log);
+    }
+
+    /// <summary>As when the database answers after the server has closed.</summary>
+    [Fact]
+    public void WorkForALoopThatIsGoneIsIgnored()
+    {
+        _loop.Start(() => { });
+        _loop.Dispose();
+
+        _loop.Post(() => _log.Add("work"));
+
+        Assert.Empty(_log);
+    }
+
+    [Fact]
     public async Task InvokeWaitsForTheWork()
     {
         _loop.Start(() => { });

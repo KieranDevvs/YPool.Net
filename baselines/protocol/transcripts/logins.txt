@@ -25,13 +25,13 @@
 135 alice FlagsChanged 0
 ## a wrong token
 ## alice#2 connects to beginner_lounge
-270 alice#2 LoginFailed "Invalid login"
+270 alice#2 ShownOut SignInAgain "Invalid login"
 ## an unknown account
 ## ghost connects to beginner_lounge
-780 ghost LoginFailed "Invalid login"
+780 ghost ShownOut SignInAgain "Invalid login"
 ## a banned player
 ## banned connects to beginner_lounge
-1290 banned LoginFailed "Your are banned from the game forever.\u000d\u000aReason: cheating"
+1290 banned ShownOut Banned "Your are banned from the game forever.\u000d\u000aReason: cheating"
 ## a muted player
 ## muted connects to beginner_lounge
 1800 alice PlayerEntered @muted

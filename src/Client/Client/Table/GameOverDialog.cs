@@ -17,8 +17,14 @@ public class GameOverDialog : YahooDialog
 
     private readonly RoomApplet _applet;
 
-    public GameOverDialog(YahooControl owner, RoomApplet applet, YahooComponent result, PixelImage? image, string? url)
-        : base(owner, applet.LookupString(TextId.GameOverTitle))
+    /// <param name="owner">What it is shown over.</param>
+    /// <param name="applet">The room.</param>
+    /// <param name="result">Who won.</param>
+    /// <param name="image">The sponsor's logo, if there is one.</param>
+    /// <param name="url">Where a click on it goes.</param>
+    /// <param name="title">Its title, if not "Game Over".</param>
+    public GameOverDialog(YahooControl owner, RoomApplet applet, YahooComponent result, PixelImage? image, string? url, string? title = null)
+        : base(owner, title ?? applet.LookupString(TextId.GameOverTitle))
     {
         _okButton = new YahooButton(applet.LookupString(TextId.GameOverOk));
         _applet = applet;

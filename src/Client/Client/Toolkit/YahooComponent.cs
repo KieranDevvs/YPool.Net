@@ -171,6 +171,21 @@ public class YahooComponent
 
     public virtual bool OnMouseUp(MouseEvent uiEvent) => false;
 
+    /// <summary>
+    /// The press on this component was taken away (<see cref="MouseEventKind.TakenAway"/>). Unless the component does something else
+    /// then, it comes up far away from it, so nothing comes of the press.
+    /// </summary>
+    public virtual bool OnMouseTakenAway(MouseEvent uiEvent) =>
+        OnMouseUp(new MouseEvent(this, uiEvent.Timestamp, MouseEventKind.Up, FarAway, FarAway, uiEvent.Modifiers) { Hand = uiEvent.Hand, IsTouch = uiEvent.IsTouch });
+
+    private const int FarAway = -100_000;
+
+    /// <summary>The whole of a text that is cut off at (x, y), or null where none is.</summary>
+    public virtual string? WholeTextAt(int x, int y) => null;
+
+    /// <summary>Whether this component keeps the keyboard when <paramref name="pressed"/> is clicked.</summary>
+    public virtual bool KeepsFocus(YahooComponent pressed) => pressed == this;
+
     /// <summary>Something dragged with <see cref="StartDrag"/> was dropped here.</summary>
     public virtual bool OnDragDrop(DragDropEvent uiEvent) => false;
 
@@ -303,6 +318,7 @@ public class YahooComponent
             MouseEventKind.Move => OnMouseMove(mouse),
             MouseEventKind.Enter => OnMouseEnter(mouse),
             MouseEventKind.Exit => OnMouseExit(mouse),
+            MouseEventKind.TakenAway => OnMouseTakenAway(mouse),
             _ => false,
         },
         ActionEvent action => OnActionEvent(action),

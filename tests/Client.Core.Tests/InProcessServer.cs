@@ -4,7 +4,6 @@ using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using YPool.Client.Core.Room;
-using YPool.Common.Numerics;
 using YPool.Common.Protocol.Messages;
 using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
@@ -24,7 +23,7 @@ internal sealed class InProcessServer
 
     public InProcessServer()
     {
-        Lobby = new Lobby(_scheduler, Database, _clock, new ServerOptions(), NullLogger<Lobby>.Instance) { MathRandom = new Lcg48Random(0x9BA11).NextDouble };
+        Lobby = new Lobby(_scheduler, Database, _clock, new ServerOptions(), NullLogger<Lobby>.Instance) { Drawn = new Random(0x9BA11).Next };
         Lobby.LoadRooms(Database.RoomRows);
     }
 
@@ -83,7 +82,7 @@ internal sealed class InProcessServer
         {
             connection!.Sent.Add((NowMilliseconds, message));
             connection.ToServer.Enqueue((NowMilliseconds + LatencyMilliseconds, message));
-        }, options ?? new ClientOptions { NextRandom = _ => 0 });
+        }, options ?? new ClientOptions());
         attach?.Invoke(roomClient);
         var link = new FakeLink();
         var session = Lobby.OpenSession(room, _ => link) ?? throw new InvalidOperationException(room);
@@ -164,7 +163,7 @@ internal sealed class InProcessServer
                     && connection.ToClient.Count == 0)
                 {
                     connection.CloseDelivered = true;
-                    connection.Room.OnChannelClosed();
+                    connection.Room.OnShownOut(RoomExit.Lost, "");
                     moved = true;
                 }
             }

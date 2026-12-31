@@ -1,3 +1,4 @@
+using System;
 using YPool.Client.Core.Room;
 
 namespace YPool.Client.Room;
@@ -11,9 +12,8 @@ internal interface IAppletLoginHost
     /// <summary>An applet parameter (null if not set).</summary>
     string? GetParameter(string name);
 
-    string UiText(string key, string fallback);
-
-    string UiText(string key, string fallback, string? argument);
+    /// <summary>A text in the player's language, with <paramref name="arguments"/> for <c>{0}</c>, <c>{1}</c> and so on.</summary>
+    string UiText(string key, string fallback, params ReadOnlySpan<string> arguments);
 
     /// <summary>The name to fill in on the dialog: the one in the current cookie (empty if none).</summary>
     string CookieName { get; }
@@ -23,6 +23,9 @@ internal interface IAppletLoginHost
 
     /// <summary>The account server accepted the player: the credentials to enter the room with.</summary>
     void UseCredentials(GameCredentials credentials);
+
+    /// <summary>The player closed the dialog without signing in.</summary>
+    void SignInCancelled();
 
     /// <summary>Enters the room with the credentials.</summary>
     void ConnectToServer();

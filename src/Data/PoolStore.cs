@@ -34,6 +34,32 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
     }
 
     /// <summary>
+    /// A player comes into a room. By their own doing (<paramref name="carriesOn"/> is 0), it is a new login, and gets the next number. A
+    /// screen that comes back by itself goes on under the number it had, or gets null if the player has come in on another one since.
+    /// </summary>
+    public async Task<long?> EnterRoomAsync(string name, string room, long carriesOn, CancellationToken cancellationToken = default)
+    {
+        await using var database = await factory.CreateDbContextAsync(cancellationToken);
+        var last = await database.RoomLogins.FirstOrDefaultAsync(login => login.Name == name && login.Room == room, cancellationToken);
+
+        if (carriesOn != 0 && last is not null && last.Number > carriesOn)
+        {
+            return null;
+        }
+
+        if (last is null)
+        {
+            last = new RoomLogin { Name = name, Room = room };
+            database.RoomLogins.Add(last);
+        }
+
+        last.Number = carriesOn != 0 ? carriesOn : last.Number + 1;
+        await database.SaveChangesAsync(cancellationToken);
+
+        return last.Number;
+    }
+
+    /// <summary>
     /// Loads a player, creating their pool profile on first visit and recording <paramref name="ip"/> on it.
     /// Returns null if the account doesn't exist.
     /// </summary>
@@ -71,7 +97,7 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
             account.Ip,
             profile.Rating,
             profile.Wins + profile.Losses + profile.Aborteds,
-            ban is null || ban.BanType == BanType.None ? null : new BanSnapshot(ban.BanType, ban.BanDate, ban.BanMinutes, ban.Reason));
+            SnapshotOf(ban));
     }
 
     /// <summary>The preferences sent to a client entering a room (keys of <see cref="AccountPreferences"/>).</summary>
@@ -142,7 +168,8 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
         await database.PoolProfiles.Where(profile => profile.Name == name).ExecuteUpdateAsync(setters => setters.SetProperty(profile => profile.Rating, rating), cancellationToken);
     }
 
-    public async Task RecordResultAsync(string name, GameOutcome outcome, int newRating, CancellationToken cancellationToken = default)
+    /// <summary>Counts a rated game for a player, and changes their rating by <paramref name="change"/>.</summary>
+    public async Task RecordResultAsync(string name, GameOutcome outcome, int change, CancellationToken cancellationToken = default)
     {
         await using var database = await factory.CreateDbContextAsync(cancellationToken);
         var profiles = database.PoolProfiles.Where(profile => profile.Name == name);
@@ -151,19 +178,19 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
         {
             case GameOutcome.Win:
                 await profiles.ExecuteUpdateAsync(setters => setters
-                    .SetProperty(profile => profile.Rating, newRating)
+                    .SetProperty(profile => profile.Rating, profile => profile.Rating + change)
                     .SetProperty(profile => profile.Wins, profile => profile.Wins + 1)
                     .SetProperty(profile => profile.Streak, profile => profile.Streak <= 0 ? 1 : profile.Streak + 1), cancellationToken);
                 break;
             case GameOutcome.Loss:
                 await profiles.ExecuteUpdateAsync(setters => setters
-                    .SetProperty(profile => profile.Rating, newRating)
+                    .SetProperty(profile => profile.Rating, profile => profile.Rating + change)
                     .SetProperty(profile => profile.Losses, profile => profile.Losses + 1)
                     .SetProperty(profile => profile.Streak, profile => profile.Streak >= 0 ? -1 : profile.Streak - 1), cancellationToken);
                 break;
             default:
                 await profiles.ExecuteUpdateAsync(setters => setters
-                    .SetProperty(profile => profile.Rating, newRating)
+                    .SetProperty(profile => profile.Rating, profile => profile.Rating + change)
                     .SetProperty(profile => profile.Draws, profile => profile.Draws + 1)
                     .SetProperty(profile => profile.Streak, 0), cancellationToken);
                 break;
@@ -171,47 +198,62 @@ public sealed class PoolStore(IDbContextFactory<YPoolDbContext> factory)
     }
 
     /// <summary>
-    /// Records a ban or mute for <paramref name="name"/> and applies it to every other record with the same IP.
-    /// When <paramref name="ip"/> is null it is looked up from the existing ban, the pool profile, then the account.
+    /// Bans or mutes a player, and with them whoever else is banned or muted at the same address. Whoever has one that goes on for longer
+    /// keeps that, unless an admin's order is to cut it short (<see cref="BanSnapshot.GivesWayTo"/>).
     /// </summary>
-    public async Task BanAsync(string name, BanType type, DateTime date, long minutes, string reason, string admin, string? ip,
+    public async Task BanAsync(string name, BanType type, DateTime date, long minutes, string reason, string admin, string? ip, bool isOrder = false,
         CancellationToken cancellationToken = default)
     {
         await using var database = await factory.CreateDbContextAsync(cancellationToken);
-        var ban = await database.PoolBans.FirstOrDefaultAsync(existing => existing.Name == name, cancellationToken);
-        ip ??= ban?.Ip
+        var next = new BanSnapshot(type, date, minutes, reason);
+        var own = await database.PoolBans.FirstOrDefaultAsync(existing => existing.Name == name, cancellationToken);
+        ip ??= own?.Ip
             ?? await database.PoolProfiles.Where(profile => profile.Name == name).Select(profile => profile.Ip).FirstOrDefaultAsync(cancellationToken)
             ?? await database.Accounts.Where(account => account.Name == name).Select(account => account.Ip).FirstOrDefaultAsync(cancellationToken)
             ?? "0.0.0.0";
 
-        if (ban is null)
+        if (own is null)
         {
-            ban = new PoolBan { Name = name };
-            database.PoolBans.Add(ban);
+            own = new PoolBan { Name = name };
+            database.PoolBans.Add(own);
         }
 
-        ban.BanDate = date;
-        ban.BanType = type;
-        ban.BanMinutes = minutes;
-        ban.Reason = reason;
-        ban.Admin = admin;
-        ban.Ip = ip;
+        if (SnapshotOf(own) is not { } current || current.GivesWayTo(next, isOrder))
+        {
+            Change(own, next, admin);
+            own.Ip = ip;
+        }
+
+        foreach (var other in await database.PoolBans.Where(other => other.Ip == ip && other.Name != name).ToListAsync(cancellationToken))
+        {
+            if (SnapshotOf(other) is { } theirs && !theirs.HasEnded(date) && theirs.GivesWayTo(next, isOrder: false))
+            {
+                Change(other, next, admin);
+            }
+        }
 
         await database.SaveChangesAsync(cancellationToken);
-
-        await database.PoolBans.Where(otherBan => otherBan.Ip == ip && otherBan.Name != name).ExecuteUpdateAsync(setters => setters
-            .SetProperty(otherBan => otherBan.BanDate, date)
-            .SetProperty(otherBan => otherBan.BanType, type)
-            .SetProperty(otherBan => otherBan.BanMinutes, minutes)
-            .SetProperty(otherBan => otherBan.Reason, reason)
-            .SetProperty(otherBan => otherBan.Admin, admin), cancellationToken);
     }
 
-    /// <summary>Removes an expired ban.</summary>
-    public async Task DeleteBanAsync(string name, string? ip, CancellationToken cancellationToken = default)
+    private static BanSnapshot? SnapshotOf(PoolBan? ban) =>
+        ban is null || ban.BanType == BanType.None ? null : new BanSnapshot(ban.BanType, ban.BanDate, ban.BanMinutes, ban.Reason);
+
+    private static void Change(PoolBan ban, BanSnapshot next, string admin)
+    {
+        ban.BanDate = next.Date;
+        ban.BanType = next.Type;
+        ban.BanMinutes = next.Minutes;
+        ban.Reason = next.Reason;
+        ban.Admin = admin;
+    }
+
+    /// <summary>Forgets the player's ban or mute, and any from the same address, if they are over.</summary>
+    public async Task DeleteEndedBansAsync(string name, string? ip, DateTime now, CancellationToken cancellationToken = default)
     {
         await using var database = await factory.CreateDbContextAsync(cancellationToken);
-        await database.PoolBans.Where(ban => ban.Name == name || (ip != null && ban.Ip == ip)).ExecuteDeleteAsync(cancellationToken);
+        var bans = await database.PoolBans.Where(ban => ban.Name == name || (ip != null && ban.Ip == ip)).ToListAsync(cancellationToken);
+        database.PoolBans.RemoveRange(bans.Where(ban => SnapshotOf(ban) is not { } current || current.HasEnded(now)));
+        await database.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<long> InsertGameAsync(PoolGameRecord record, CancellationToken cancellationToken = default)

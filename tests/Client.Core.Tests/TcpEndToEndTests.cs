@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Xunit;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Transport;
+using YPool.Common.Protocol.Messages;
 using YPool.Server;
 using YPool.Server.Rooms;
 using YPool.Server.Tests;
@@ -112,10 +113,10 @@ public sealed class TcpEndToEndTests : IAsyncLifetime
     public async Task AWrongTokenIsRefusedWithTheServersReason()
     {
         var eve = await ConnectAsync("alice", "stolen");
-        string? reason = null;
-        eve.Room.LoginFailed += failure => reason = failure;
+        (RoomExit, string)? reason = null;
+        eve.Room.ShownOut += (why, text) => reason = (why, text);
         await PollUntilAsync(() => reason is not null);
-        Assert.Equal("Invalid login", reason);
+        Assert.Equal((RoomExit.SignInAgain, "Invalid login"), reason);
         Assert.Equal(RoomState.Closed, eve.Room.State);
     }
 }

@@ -13,7 +13,7 @@ namespace YPool.Client.Room;
 public class InformationFrame : YahooFrame
 {
     public InformationFrame(RoomApplet applet, Id id, bool ignored, string profile)
-        : base($"{applet.LookupString(TextId.PlayerInformationFor)}{id.Caption}", true, applet.Processor)
+        : base(TitleOf(applet, id), true, applet.Processor)
     {
         MessageTextBox = new YahooTextBox(applet.TimerHandler, 240);
         IdleLabel = new YahooLabel();
@@ -33,7 +33,7 @@ public class InformationFrame : YahooFrame
 
         var container = Container!;
         var profilePanel = new YahooControl();
-        profilePanel.Add(new YahooLabel($"{applet.LookupString(TextId.PlayerInformationFor)}{id.Caption}:"), 2, 1, 0, 0);
+        profilePanel.Add(new YahooLabel($"{TitleOf(applet, id)}:"), 2, 1, 0, 0);
         ProfileLabel = new YahooLabel(profile);
         profilePanel.Add(ProfileLabel, 2, 1, 0, 1);
 
@@ -143,6 +143,19 @@ public class InformationFrame : YahooFrame
 
     public bool WaitingPingResponse { get; set; }
 
+    /// <summary>The ping has been answered, or never will be: another may be sent.</summary>
+    internal void StopWaiting()
+    {
+        if (!WaitingPingResponse)
+        {
+            return;
+        }
+
+        WaitingPingResponse = false;
+        PingButton.SetEnabled(true);
+        PingLabel.SetCaption("");
+    }
+
     public override bool Action(ActionEvent e)
     {
         if (e.Target == ProfileButton)
@@ -195,4 +208,6 @@ public class InformationFrame : YahooFrame
             + $"{Formater.FormatFloat(milliseconds, 1000)}"
             + $"{Applet.LookupString(TextId.IdleSeconds)}");
     }
+
+    private static string TitleOf(RoomApplet applet, Id id) => applet.UiText("player_information", "Player information for {0}", id.Caption);
 }

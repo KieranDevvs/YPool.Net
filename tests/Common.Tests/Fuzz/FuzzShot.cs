@@ -1,6 +1,7 @@
-using System.Collections.Generic;
+using System.Linq;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Common.Tests.Fuzz;
 
@@ -13,7 +14,10 @@ public sealed class FuzzShot
     public const int BallCount = 16;
 
     /// <summary>The game the fuzzer plays (training: one player, no rules in the way of any shot).</summary>
-    public static readonly IReadOnlyDictionary<string, string> Properties = new Dictionary<string, string> { ["training"] = "1" };
+    private static readonly TableSettings Settings = new(GameKind.EightBall, Training: true, Rated: false, Timer: 0, Forfeits: true);
+
+    /// <summary>The balls off the table are in this pocket.</summary>
+    private const int Pocket = 0;
 
     public required long Seed { get; init; }
 
@@ -29,9 +33,10 @@ public sealed class FuzzShot
     /// <summary>Off the table: the ball is in its pocket's slot.</summary>
     public required bool[] Off { get; init; }
 
-    public required YIPoint CueTip { get; init; }
+    /// <summary>Where the cue tip is on the table (16.16).</summary>
+    public required Vec CueTip { get; init; }
 
-    public required YIPoint English { get; init; }
+    public required Vec English { get; init; }
 
     /// <summary>
     /// The shot this one was varied from, at the root of its line (a real game's shot, or a made-up one that came
@@ -64,7 +69,7 @@ public sealed class FuzzShot
     }
 
     /// <summary>A fresh table with the balls where this shot has them, ready for the strike.</summary>
-    public PoolGame NewTable()
+    public ShownGame NewTable()
     {
         var game = BlankTable();
         Apply(game);
@@ -73,39 +78,37 @@ public sealed class FuzzShot
     }
 
     /// <summary>A fresh table, ready for a shot to be set up on it (<see cref="Apply"/>).</summary>
-    public static PoolGame BlankTable()
-    {
-        var game = new PoolGame(new PoolContext(() => 0.0));
-        game.Initialize(Properties, new NullPoolHandler(), 1);
-        game.Setup();
-        game.Engine.LogMessages = false;
-        game.Running = true;
-        game.Turn = 0;
-        game.Phase = GamePhase.Aiming;
+    public static ShownGame BlankTable() => new(Settings, new NullEngineHandler());
 
-        return game;
-    }
-
-    /// <summary>Puts the balls where this shot has them (those off the table into the first pocket's slot).</summary>
-    public void Apply(PoolGame game)
+    /// <summary>Puts the balls where this shot has them (those off the table into the first pocket).</summary>
+    public void Apply(ShownGame game)
     {
-        var pocket = game.Context.Geometry.Pockets[0];
+        var places = new BallPosition[BallCount];
 
         for (var ball = 0; ball < BallCount; ball++)
         {
-            if (Off[ball])
-            {
-                game.Engine.SetPosition(ball, pocket.X, pocket.Y, pocket.IndexByte);
-            }
-            else
-            {
-                game.Engine.SetPosition(ball, Fixed.FromRaw(X[ball]), Fixed.FromRaw(Y[ball]), -1);
-            }
+            places[ball] = Off[ball] ? Potted(ball) : new BallPosition(ball, Fixed.FromRaw(X[ball]), Fixed.FromRaw(Y[ball]), -1);
         }
+
+        game.Engine.Settle(places);
     }
 
-    /// <summary>Strikes the cue ball (false: the table wouldn't take the shot).</summary>
-    public bool Strike(PoolGame game) => game.DoStrike(0, 0, CueTip.NewCopy(), English.NewCopy(), new YIPoint(), -1);
+    /// <summary>Puts every ball but the cue ball in the first pocket.</summary>
+    public static void PotTheRest(ShownGame game) => game.Engine.Settle([.. Enumerable.Range(1, BallCount - 1).Select(Potted)]);
+
+    private static BallPosition Potted(int ball)
+    {
+        var centre = Pockets.Centre(Pocket);
+
+        return new BallPosition(ball, Fixed.FromRaw(centre.X), Fixed.FromRaw(centre.Y), Pocket);
+    }
+
+    /// <summary>Strikes the cue ball, however hard: a break's pull is longer than a player's controls go.</summary>
+    public void Strike(ShownGame game) => game.Engine.Strike(0, new Aim(
+        new Vec(CueTip.X - game.Balls[0].X.Raw, CueTip.Y - game.Balls[0].Y.Raw),
+        English,
+        Aiming.NoBall,
+        default), draw: 0);
 
     /// <summary>The balls on the table.</summary>
     public int OnTable

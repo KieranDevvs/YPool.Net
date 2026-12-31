@@ -97,6 +97,9 @@ public class YahooFrame : EventOwner
     /// </summary>
     public virtual Drawing.PixelRectangle? FocusArea => null;
 
+    /// <summary>Only the <see cref="FocusArea"/> is shown, without the window's title.</summary>
+    public bool IsFocusAlone { get; set; }
+
     /// <summary>What the window's buttons outside <see cref="FocusArea"/> do, for when only that area is shown.</summary>
     public virtual System.Collections.Generic.IReadOnlyList<FrameCommand> Commands => [];
 

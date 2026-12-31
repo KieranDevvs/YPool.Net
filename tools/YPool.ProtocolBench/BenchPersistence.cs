@@ -12,6 +12,12 @@ internal sealed class BenchPersistence : IPoolPersistence
     public Task<IReadOnlyList<PoolRoom>> LoadRoomsAsync() =>
         Task.FromResult<IReadOnlyList<PoolRoom>>([new PoolRoom { Name = "bench", Label = "Bench", WelcomeMessage = "" }]);
 
+    public Task<long?> EnterRoomAsync(string name, string room, long carriesOn) => Task.FromResult<long?>(1);
+
+    public void KeepSignedIn(string name, string sessionToken)
+    {
+    }
+
     public Task<LoginCheck> CheckLoginAsync(string name, string sessionToken) => Task.FromResult(LoginCheck.Ok);
 
     public Task<PlayerSnapshot?> LoadPlayerAsync(string name, string ip) =>
@@ -50,11 +56,11 @@ internal sealed class BenchPersistence : IPoolPersistence
     {
     }
 
-    public void Ban(string name, BanType type, DateTime date, long minutes, string reason, string admin, string? ip)
+    public void Ban(string name, BanSnapshot ban, string admin, string? ip, bool isOrder)
     {
     }
 
-    public void DeleteBan(string name, string? ip)
+    public void DeleteEndedBans(string name, string? ip, DateTime now)
     {
     }
 

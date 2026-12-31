@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="YPool.Client.Core.Tests" />
+    <InternalsVisibleTo Include="YPool.Client.Tests" />
   </ItemGroup>
 
 </Project>

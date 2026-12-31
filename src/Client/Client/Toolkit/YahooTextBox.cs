@@ -202,6 +202,9 @@ public class YahooTextBox : YahooComponent, ITimerHandler
         return true;
     }
 
+    /// <summary>The caret and what is selected stay as they are.</summary>
+    public override bool OnMouseTakenAway(MouseEvent e) => true;
+
     public override int GetPreferredHeight() => Metrics.Height + 6;
 
     /// <summary>The selected text, or null if there is no selection.</summary>

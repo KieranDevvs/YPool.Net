@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -6,17 +6,17 @@ using System.Linq;
 using System.Text;
 using Xunit;
 using YPool.Client.Core.Room;
-using YPool.Common.Numerics;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
+using YPool.Common.Protocol.Messages;
 using YPool.Server.Tests;
+using RoomState = YPool.Client.Core.Room.RoomState;
 
 namespace YPool.Client.Core.Tests.Scenarios;
 
 /// <summary>
 /// Scripted sessions of several players on the real server, recorded as <see cref="EventTranscript"/>s and compared
-/// with the transcripts in <c>baselines/protocol/transcripts</c>. The transcripts were recorded on the legacy protocol
-/// before it was replaced: any difference in what a player could see or hear (an event, its order, its timing, its
-/// text, the table state) fails here, whatever the bytes on the wire.
+/// with the transcripts in <c>baselines/protocol/transcripts</c>: any difference in what a player could see or hear (an
+/// event, its order, its timing, its text, the table state) fails here, whatever the bytes on the wire.
 /// <para>Set <c>YPOOL_UPDATE_TRANSCRIPTS=1</c> to rewrite them (only when a change in behaviour is intended).</para>
 /// </summary>
 public class ProtocolScenarioTests
@@ -28,9 +28,6 @@ public class ProtocolScenarioTests
     public ProtocolScenarioTests()
     {
         _transcript = new EventTranscript(() => _server.NowMilliseconds);
-
-        // The transcripts were recorded on the physics before fuzzing: their shots play as they did then.
-        _server.Lobby.ConfigurePhysics = RecordedPhysics.BeforeFuzzing;
     }
 
     private InProcessServer.Connection Join(string name, string? token = null, bool wait = true, string room = "beginner_lounge")
@@ -45,7 +42,7 @@ public class ProtocolScenarioTests
 
         _transcript.Note($"{label} connects to {room}");
         // A client is attached before its first message arrives, so the login and the room's arrival burst are recorded.
-        var options = new ClientOptions { NextRandom = bound => (name.Length * 7 + 3) % bound };
+        var options = new ClientOptions();
         InProcessServer.Connection? connection = null;
         connection = _server.Connect(name, room, options, token, wait: false, attach: client => _transcript.Attach(label, client));
 
@@ -100,13 +97,13 @@ public class ProtocolScenarioTests
         var number = CreateTable(first, options);
         Step($"{first} sits", () => Table(first, number).Sit(0));
         Step($"{second} joins and sits", () => Room(second).JoinAndSit(number, 1));
-        _server.RunUntil(() => Table(first, number).CanStart && Table(second, number).CanStart, 10_000);
+        _server.RunUntil(() => Table(first, number).IsReadyToStart && Table(second, number).IsReadyToStart, 10_000);
         Step("both start", () =>
         {
             Table(first, number).StartGame();
             Table(second, number).StartGame();
         });
-        _server.RunUntil(() => Table(first, number).IsRunning && Table(second, number).IsRunning, 2_000);
+        _server.RunUntil(() => Table(first, number).IsRunning && Table(second, number).IsRunning, 5_000);
 
         return number;
     }
@@ -130,40 +127,22 @@ public class ProtocolScenarioTests
     private void Shoot(int number, string[] seated, int power, int englishX = 0, int englishY = 0, int ballOffset = 0)
     {
         var (name, table) = Shooter(number, seated);
-        var cue = table.Pool.GetBall(table.Pool.Training ? 0 : 0);
-        var targets = table.Pool.Balls.Where(ball => ball.Index != cue.Index && !ball.InSlot).ToList();
+        var targets = table.Pool.Balls.Where(ball => ball.Index != PoolRules.CueBall && !ball.InSlot).ToList();
         var target = targets[ballOffset % targets.Count];
-        var deltaX = target.X.Raw - (long)cue.X.Raw;
-        var deltaY = target.Y.Raw - (long)cue.Y.Raw;
-        var length = Math.Sqrt(deltaX * (double)deltaX + deltaY * (double)deltaY);
-        var pull = Fixed.FromInt(power).Raw / length;
-        var tipX = (int)(cue.X.Raw - deltaX * pull);
-        var tipY = (int)(cue.Y.Raw - deltaY * pull);
-        var turn = table.Pool.TurnNumber;
+        var tip = TestStrike.At(table.Pool, power, target.Index);
+        var turn = table.State.Turn;
 
-        Step($"{name} aims", () =>
-        {
-            table.SetCue(new CueState { TipX = tipX, TipY = tipY, OffsetX = -(int)deltaX, OffsetY = -(int)deltaY, Power = power });
-            table.SetEnglish(new EnglishState { X = englishX << 16, Y = englishY << 16 });
-        }, 1_200);
-        Step($"{name} shoots", () => Assert.True(table.Strike(new ShotRequest(cue.Index, new YIPoint(Fixed.FromRaw(tipX), Fixed.FromRaw(tipY)),
-            new YIPoint(Fixed.FromInt(englishX), Fixed.FromInt(englishY)), new YIPoint(), -1, power))), 0);
-
-        try
-        {
-            _server.RunUntil(() => seated.All(player => !Table(player, number).IsRunning) || seated.All(player => Table(player, number).Pool.TurnNumber > turn
-                && Table(player, number).Pool.Phase != GamePhase.Moving && !Table(player, number).AwaitingShotResult), 90_000);
-        }
-        catch (TimeoutException)
-        {
-            var states = string.Join("; ", seated.Select(player => Table(player, number)).Select(seat =>
-                $"turn {seat.Pool.TurnNumber} (was {turn}) phase {seat.Pool.Phase} awaiting {seat.AwaitingShotResult} running {seat.IsRunning}"));
-            File.WriteAllText(Path.Combine(Path.GetTempPath(), "ypool-scenario.txt"), _transcript.ToString());
-
-            throw new TimeoutException($"shot by {name} never settled: {states}");
-        }
-
+        Step($"{name} aims", () => table.SetCue(table.Cue with { Pull = (power - 10) << 16, Mark = new Vec(2 * englishX, 2 * englishY) }), 1_200);
+        Step($"{name} shoots", () => Assert.True(table.Strike(PoolRules.CueBall, tip, TestStrike.Spin(englishX, englishY))), 0);
+        _server.RunUntil(() => seated.All(player => !Table(player, number).IsRunning || Table(player, number).State.Turn > turn), 90_000);
         Run(200);
+    }
+
+    /// <summary>Asks for something that the screen doesn't offer, as a changed client could.</summary>
+    private void Force(string name, int number, TableCommandKind kind, int choice)
+    {
+        var state = Table(name, number).State;
+        Room(name).Send(new ClientMessage.Ask(number, kind, state.Opening, state.GameNumber, state.Turn, "", choice, false));
     }
 
     [Fact]
@@ -312,14 +291,7 @@ public class ProtocolScenarioTests
         }));
         Step("bob creates a training table", () => second = CreateTable("bob", new TableOptions { Training = true, NineBall = true }));
         Step("carol creates a 9-ball table", () => third = CreateTable("carol", new TableOptions { NineBall = true, Rated = false, TimerSeconds = 20 }));
-        Step("custom properties", () => Room("alice").CreateTable(new Dictionary<string, string>
-        {
-            ["eightBallGame"] = "",
-            ["zz"] = "last",
-            ["aa"] = "first",
-            ["é"] = "é",
-            ["dc"] = "",
-        }));
+        Step("a table the game doesn't offer", () => Room("alice").CreateTable(new TableOptions { TimerSeconds = 3 }));
         Step("bob watches alice's table and sits", () =>
         {
             Room("bob").JoinTable(first);
@@ -339,24 +311,24 @@ public class ProtocolScenarioTests
         });
         Step("privacy", () =>
         {
-            Table("alice", first).SetPrivacy(1);
-            Table("bob", first).SetPrivacy(2);
+            Table("alice", first).SetPrivacy(TablePrivacy.Protected);
+            Table("bob", first).SetPrivacy(TablePrivacy.Private);
         });
         Step("carol can't sit at a protected table", () =>
         {
             Room("carol").JoinTable(first);
             Room("carol").Sit(first, 0);
         });
-        Step("alice makes it private", () => Table("alice", first).SetPrivacy(2));
+        Step("alice makes it private", () => Table("alice", first).SetPrivacy(TablePrivacy.Private));
         Step("a late arrival sees the tables", () => Join("dave"));
         Step("dave can't join a private table", () => Room("dave").JoinTable(first));
         Step("alice invites dave", () => Table("alice", first).Invite("dave"));
-        Step("dave declines", () => Room("dave").DeclineInvitation("alice", "busy é"));
+        Step("dave declines", () => Room("dave").DeclineInvitation(first, "busy é"));
         Step("alice invites dave again and he joins", () =>
         {
             Table("alice", first).Invite("dave");
         });
-        Step("dave joins", () => Room("dave").JoinTable(first));
+        Step("dave joins", () => Room("dave").AcceptInvitation(first));
         Step("invitations nobody wants", () =>
         {
             Table("alice", first).Invite("nobody");
@@ -382,7 +354,6 @@ public class ProtocolScenarioTests
         });
         Step("avatar change while seated", () => Room("bob").ChangeAvatar(20), 300);
         Step("bob leaves the room while seated", () => Room("bob").Exit(), 500);
-        Step("asking for a robot", () => Table("carol", second).SendCommand('A'));
         Step("the last watchers leave the training table", () =>
         {
             Room("carol").LeaveTable(second);
@@ -401,19 +372,19 @@ public class ProtocolScenarioTests
         var number = StartGame("alice", "bob", new TableOptions { Rated = true });
         string[] seated = ["alice", "bob"];
         var (breaker, breakTable) = Shooter(number, seated);
-        var cueBall = breakTable.Pool.GetBall(0);
-        Step($"{breaker} moves the cue ball for the break", () => breakTable.PlaceBall(0, cueBall.X.Raw, cueBall.Y.Raw + (20 << 16)));
+        var cueBall = breakTable.Pool.Balls[0];
+        Step($"{breaker} moves the cue ball for the break", () => breakTable.PlaceBall(0, cueBall.X.Raw - (15 << 16), cueBall.Y.Raw + (20 << 16)));
         Step($"{breaker} moves it again, off the table", () => breakTable.PlaceBall(0, -(3 << 16), 900 << 16));
         Shoot(number, seated, 110);
         Step("a group choice and a called pocket out of turn", () =>
         {
-            // Sent as the client sends them (it only offers them when the rules ask), to cover the echoes.
+            // The client only offers them when the rules ask: the server refuses them all.
             var (shooter, _) = Shooter(number, seated);
-            ScenarioCommands.SelectGroup(Room(shooter), number, BallGroup.Stripes);
-            ScenarioCommands.CallPocket(Room(shooter), number, 4);
+            Force(shooter, number, TableCommandKind.ChooseGroup, (int)BallGroup.Stripes);
+            Force(shooter, number, TableCommandKind.CallPocket, 4);
             var other = seated.First(player => player != shooter);
-            ScenarioCommands.SelectGroup(Room(other), number, BallGroup.Solids);
-            ScenarioCommands.CallPocket(Room(other), number, 2);
+            Force(other, number, TableCommandKind.ChooseGroup, (int)BallGroup.Solids);
+            Force(other, number, TableCommandKind.CallPocket, 2);
         });
         Step("a late watcher arrives mid-game", () =>
         {
@@ -425,14 +396,14 @@ public class ProtocolScenarioTests
         {
             var (shooter, table) = Shooter(number, seated);
 
-            if (table.Pool.Phase == GamePhase.ChoosingGroup)
+            if (table.Pool.Phase == RulesPhase.ChoosingGroup)
             {
                 Step($"{shooter} picks solids", () => table.ChooseMyGroup(BallGroup.Solids));
             }
 
-            if (table.Pool.InitialAimState && table.Pool.Running)
+            if (table.Pool.BallInHand)
             {
-                var white = table.Pool.GetBall(0);
+                var white = table.Pool.Balls[0];
                 Step($"{shooter} moves the cue ball", () => table.PlaceBall(0, white.X.Raw - (5 << 16), white.Y.Raw + (3 << 16)));
             }
 
@@ -441,7 +412,7 @@ public class ProtocolScenarioTests
 
         Step("carol chats at the table", () => Table("carol", number).SendChat("nice shot"));
         Step("bob asks to cancel", () => Table("bob", number).RequestCancel(false));
-        Step("alice refuses", () => Table("alice", number).AnswerCancel(false, false));
+        Step("alice refuses", () => Table("alice", number).AnswerCancel(false));
         Step("alice resigns", () => Table("alice", number).Resign(), 1_000);
         Step("both start a second game", () =>
         {
@@ -449,7 +420,7 @@ public class ProtocolScenarioTests
             Table("bob", number).StartGame();
         }, 1_000);
         Step("bob asks to save and cancel", () => Table("bob", number).RequestCancel(true));
-        Step("alice accepts", () => Table("alice", number).AnswerCancel(true, true), 1_000);
+        Step("alice accepts", () => Table("alice", number).AnswerCancel(true), 1_000);
         Verify("rated_eight_ball");
     }
 
@@ -469,7 +440,7 @@ public class ProtocolScenarioTests
 
         var training = CreateTable("alice", new TableOptions { Training = true });
         Step("alice sits at a training table", () => Table("alice", training).Sit(0));
-        _server.RunUntil(() => Table("alice", training).CanStart, 10_000);
+        _server.RunUntil(() => Table("alice", training).IsReadyToStart, 10_000);
         Step("alice starts it", () => Table("alice", training).StartGame(), 500);
         Shoot(training, ["alice"], 90);
         Step("alice resets the rack", () => Table("alice", training).Reset(), 500);
@@ -486,16 +457,16 @@ public class ProtocolScenarioTests
         var number = StartGame("alice", "bob", new TableOptions { Rated = true, TimerSeconds = 30 });
         string[] seated = ["alice", "bob"];
 
-        for (var shot = 0; shot < 40 && Table("alice", number).IsRunning; shot++)
+        for (var shot = 0; shot < 300 && Table("alice", number).IsRunning; shot++)
         {
             var (shooter, table) = Shooter(number, seated);
 
-            if (table.Pool.Phase == GamePhase.ChoosingGroup)
+            if (table.Pool.Phase == RulesPhase.ChoosingGroup)
             {
                 Step($"{shooter} picks stripes", () => table.ChooseMyGroup(BallGroup.Stripes));
             }
 
-            if (table.Pool.SelectedSlotIndex != -1 || table.Pool.Running && OnlyEightLeft(table))
+            if (PoolRules.CallsPocket(table.Pool.Rules))
             {
                 Step($"{shooter} calls a pocket", () => table.CallPocket(shot % 6));
             }
@@ -506,7 +477,6 @@ public class ProtocolScenarioTests
         Verify("eight_ball_to_the_end");
     }
 
-    private static bool OnlyEightLeft(PoolTableClient table) => table.Pool.Balls.Count(ball => !ball.InSlot) <= 3;
 }
 
 /// <summary>Plain-text dumps of client and database state for the transcripts.</summary>
@@ -529,15 +499,16 @@ file static class StateDump
         foreach (var table in room.Tables.Where(table => table is not null))
         {
             text.Append(CultureInfo.InvariantCulture,
-                $"  table {table!.Number} props {EventTranscript.Format(table.Properties)} seats {EventTranscript.Format(table.Seats)} watchers {EventTranscript.Format(table.Watchers)} privacy {table.Privacy} invited {table.Invited} start {table.StartTimeMilliseconds}\n");
+                $"  table {table!.Number} {table.Settings.Kind} training {table.Settings.Training} rated {table.Settings.Rated} timer {table.Settings.Timer} forfeits {table.Settings.Forfeits} description {EventTranscript.Format(table.Description)} seats {EventTranscript.Format(table.Seats)} watchers {EventTranscript.Format(table.Watchers)} privacy {table.Privacy} invited {table.Invited}\n");
 
             if (table.Client is { } client)
             {
                 text.Append(CultureInfo.InvariantCulture,
-                    $"    client seat {client.MySeat} host {EventTranscript.Format(client.Host)} isHost {client.IsHost} privacy {client.Privacy} seats {EventTranscript.Format(client.Seats)} avatars {EventTranscript.Format(client.SeatAvatars)} begin {EventTranscript.Format(client.SitBegin)} focused {EventTranscript.Format(client.Focused)} games {client.FinishedGameCount}\n");
+                    $"    client seat {client.MySeat} host {EventTranscript.Format(client.Host)} isHost {client.IsHost} seats {EventTranscript.Format(client.Seats)} avatars {EventTranscript.Format(client.SeatAvatars)} begin {EventTranscript.Format(client.SitBegin)} focused {EventTranscript.Format(client.Focused)} games {client.FinishedGameCount}\n");
                 text.Append(CultureInfo.InvariantCulture,
-                    $"    cue ({client.RemoteCue.TipX},{client.RemoteCue.TipY},{client.RemoteCue.OffsetX},{client.RemoteCue.OffsetY},{client.RemoteCue.Power}) english ({client.RemoteEnglish.X},{client.RemoteEnglish.Y}) clock {client.ClockRunning} awaiting {client.AwaitingShotResult}\n");
-                text.Append(CultureInfo.InvariantCulture, $"    pool {PoolState.Hex(client.Pool)}\n");
+                    $"    game {client.State.GameNumber} turn {client.State.Turn} cue {client.Cue} clock {client.ClockRunning}\n");
+                text.Append(CultureInfo.InvariantCulture, $"    rules {client.Pool.Rules}\n");
+                text.Append(CultureInfo.InvariantCulture, $"    balls {PlayedTable.Places(client)}\n");
             }
         }
 

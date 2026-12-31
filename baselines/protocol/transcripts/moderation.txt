@@ -190,7 +190,7 @@
 1530 admin PlayerLeft @carol
 1530 alice PlayerLeft @carol
 1530 bob PlayerLeft @carol
-1530 carol Alert "You are banned from the room  for 1 minute (rude)"
+1530 carol ShownOut Banned "You are banned from the room  for 1 minute (rude)"
 ## the admin bans someone who is away
 ## alice floods the chat
 2340 admin Chat @alice "spam 0"

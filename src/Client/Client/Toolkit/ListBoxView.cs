@@ -17,6 +17,8 @@ public class ListBoxView : YahooList
 
     public override void CanvasMouseUp(MouseEvent e, int x, int y) => _listBox.CanvasMouseUp(e, x, y);
 
+    public override string? CanvasTextAt(int x, int y) => _listBox.CanvasTextAt(x, y);
+
     public override int CanvasHeight => _listBox.CanvasHeight;
 
     public override int CanvasWidth => _listBox.CanvasWidth;

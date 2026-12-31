@@ -1,19 +1,19 @@
-using System;
-using System.Collections.Generic;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
+using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Pool;
 
 /// <summary>
 /// The table itself: the cloth (a speckled background in the table colour), cushions and
 /// pockets (tinted to the colour), the head string, the balls (<see cref="BallSprite"/> overlays), the called-pocket
-/// arrow, and the aiming predictor (<see cref="ComputeAim(PoolBall, YVector)"/>) that fills the <see cref="Aim"/>
+/// arrow, and the aiming predictor (<see cref="ComputeAim"/>) that fills the <see cref="Aim"/>
 /// overlay: the cue ball's path to the first ball it hits (or the rail), the ghost ball there, and the two
-/// deflection lines. Mouse events go up to the <see cref="PoolArea"/> in this control's coordinates.
+/// deflection lines. The mouse and the fingers on it go to the <see cref="TableHands"/>.
 /// </summary>
 public class PoolAimer : YahooControl, ITimerHandler
 {
@@ -21,52 +21,23 @@ public class PoolAimer : YahooControl, ITimerHandler
 
     private static readonly RgbColor DefaultTableSurround = new(97, 143, 97);
 
-    /// <summary>A copy of <paramref name="ball"/> for the predictor (no handler).</summary>
-    public static PoolBall CloneBall(PoolBall ball)
-    {
-        var poolBall = new PoolBall();
-
-        poolBall.SetCoordinates(ball.X, ball.Y);
-        poolBall.Index = ball.Index;
-        poolBall.Radius = ball.Radius;
-        poolBall.X0 = ball.X0;
-        poolBall.Y0 = ball.Y0;
-        poolBall.Pool = ball.Pool;
-        poolBall.PocketIndex = ball.PocketIndex;
-
-        poolBall.Velocity.SetFrom(ball.Velocity);
-        poolBall.Roll.SetFrom(ball.Roll);
-        poolBall.SpinState.SetFrom(ball.SpinState);
-        poolBall.SpinState.SetSpin(ball.SpinState.AbsSpin);
-
-        poolBall.Sliding = ball.Sliding;
-        poolBall.NearCushion = ball.NearCushion;
-        poolBall.OpeningBreak = ball.OpeningBreak;
-        poolBall.BallCollided = ball.BallCollided;
-
-        // No preview mode to set: the original's call to set it did nothing.
-        return poolBall;
-    }
-
     private readonly IPoolAreaHandler _table;
-
-    /// <summary>The table geometry's aim-ball start point; unused.</summary>
-    public YPoint? AimBallInitialPoint;
-
-    /// <summary>Where ball centres can be (16.16).</summary>
-    private readonly FixedRectangle _playAreaBalls;
-
-    /// <summary>Unused.</summary>
-    public YRectangle? PlayAreaAim;
-    public YRectangle? PlayArea;
+    private readonly TableHands _hands;
 
     /// <summary>The small layout's black bar (left end, right end, centre y).</summary>
     private readonly int _barLeft;
     private readonly int _barRight;
     private readonly int _barY;
 
-    /// <summary>The longest deflection line (16.16).</summary>
-    private readonly Fixed _previewLength;
+    /// <summary>The longest and the shortest deflection line (16.16).</summary>
+    private static readonly Fixed LongestPreview = Fixed.FromInt(50);
+    private static readonly Fixed ShortestPreview = Fixed.FromInt(12);
+
+    /// <summary>At this distance the deflection lines start to get shorter (16.16).</summary>
+    private static readonly Fixed NearBall = Fixed.FromInt(40);
+
+    /// <summary>The predicted shot's speed where it hits: 10 px a tick (16.16). Only where the balls go is drawn, not how fast.</summary>
+    private const int ContactSpeed = 10 << 16;
 
     /// <summary>The called-pocket arrow.</summary>
     public readonly ArrowControl Arrow;
@@ -81,14 +52,8 @@ public class PoolAimer : YahooControl, ITimerHandler
     private int _arrowY;
     private int _arrowX;
 
-    /// <summary>The predicted shot hits a ball.</summary>
-    private bool _ballCollided;
-
-    /// <summary>Where the cue ball's centre is at the first contact (16.16).</summary>
-    private readonly YIPoint _firstContact;
-
-    /// <summary>The ball hit first.</summary>
-    private int _index;
+    /// <summary>The ball the predicted shot hits first, or -1.</summary>
+    private int _index = Aiming.NoBall;
 
     /// <summary>The cloth colour.</summary>
     private RgbColor _clothColor;
@@ -134,24 +99,12 @@ public class PoolAimer : YahooControl, ITimerHandler
     /// <summary>The speckled cloth.</summary>
     private PixelImage? _tableBackground;
 
-    private readonly YIPoint _firstContactResult;
-
-    /// <summary>The balls the predicted shot hits (only cleared).</summary>
-    private readonly List<PoolBall> _collidedBalls;
-
-    /// <summary>Unused.</summary>
-    public int MaxAimCount = 3;
-
-    public PoolAimer(IPoolAreaHandler table, bool smallWindows)
+    public PoolAimer(IPoolAreaHandler table, TableHands hands, bool smallWindows)
         : base(550, 300 + (smallWindows ? 30 : 0))
     {
-        _collidedBalls = [];
         _arrowPhase = 0;
         _arrowY = 0;
         _arrowX = 0;
-        _ballCollided = false;
-        _firstContact = new YIPoint();
-        _index = 0;
 
         _clothColor = DefaultTableColor;
         _lineColor = new RgbColor(99, 142, 38);
@@ -181,8 +134,8 @@ public class PoolAimer : YahooControl, ITimerHandler
         _pocketTopRight = _basePocketTopRight;
         _pocketBottomRight = _basePocketBottomRight;
 
-        _firstContactResult = new YIPoint();
         _table = table;
+        _hands = hands;
 
         Arrow = new ArrowControl(2, 10, 20);
         Arrow.SetForeColor(RgbColor.Red);
@@ -190,27 +143,10 @@ public class PoolAimer : YahooControl, ITimerHandler
         Arrow.SetTransparent(true);
 
         _smallWindows = smallWindows;
-        var geometry = _table.GetPool().Context.Geometry;
-        AimBallInitialPoint = geometry.AimBallInitialPoint;
-        _playAreaBalls = geometry.PlayAreaBalls;
-        PlayAreaAim = geometry.PlayAreaAim;
-        PlayArea = geometry.PlayArea;
-
-        if (PlayAreaAim is null)
-        {
-            PlayAreaAim = new YRectangle(_playAreaBalls.Left.Raw, _playAreaBalls.Top.Raw, _playAreaBalls.Width.Raw, _playAreaBalls.Height.Raw);
-        }
-
-        if (PlayArea is null)
-        {
-            PlayArea = PlayAreaAim;
-        }
-
         _barLeft = 50;
         _barRight = 470;
         _barY = 317;
-        _previewLength = Fixed.FromInt(50);
-        Aim = new Aim(550, 300, table);
+        Aim = new Aim(550, 300);
 
         Add(Aim, 0, 0, true);
         RefreshTableArt(_clothColor);
@@ -218,282 +154,86 @@ public class PoolAimer : YahooControl, ITimerHandler
         Invalidate();
     }
 
-    public override bool OnActionEvent(ActionEvent e) => false;
+    public override bool OnMouseDown(MouseEvent e) => OnMouse(e);
 
-    public override bool OnMouseDown(MouseEvent e)
-    {
-        RequestFocus(true);
-        Parent!.DoEvent(e);
+    public override bool OnMouseDrag(MouseEvent e) => OnMouse(e);
 
-        return true;
-    }
+    public override bool OnMouseUp(MouseEvent e) => OnMouse(e);
 
-    public override bool OnMouseDrag(MouseEvent e)
-    {
-        Parent!.DoEvent(e);
-        return true;
-    }
+    public override bool OnMouseTakenAway(MouseEvent e) => OnMouse(e);
 
-    public override bool OnMouseUp(MouseEvent e)
-    {
-        Parent!.DoEvent(e);
-        return true;
-    }
-
-    private static float Clamp(float value, float min, float max)
-    {
-        if (value < min)
-        {
-            return min;
-        }
-
-        if (value > max)
-        {
-            return max;
-        }
-
-        return value;
-    }
-
-    /// <summary>Where the ray from <paramref name="start"/> leaves the ball area.</summary>
-    private YPoint ExtendToBounds(YPoint start, YVector direction)
-    {
-        var directionX = direction.X;
-        var directionY = direction.Y;
-        var minT = float.MaxValue;
-        var end = new YPoint(start.X, start.Y);
-        var left = _playAreaBalls.Left.ToFloat();
-        var top = _playAreaBalls.Top.ToFloat();
-        var right = left + _playAreaBalls.Width.ToFloat();
-        var bottom = top + _playAreaBalls.Height.ToFloat();
-
-        if (directionX > 0.0001F)
-        {
-            minT = Math.Min(minT, (right - start.X) / directionX);
-        }
-        else if (directionX < -0.0001F)
-        {
-            minT = Math.Min(minT, (left - start.X) / directionX);
-        }
-
-        if (directionY > 0.0001F)
-        {
-            minT = Math.Min(minT, (bottom - start.Y) / directionY);
-        }
-        else if (directionY < -0.0001F)
-        {
-            minT = Math.Min(minT, (top - start.Y) / directionY);
-        }
-
-        if (minT == float.MaxValue || minT < 0.0F)
-        {
-            minT = 0.0F;
-        }
-
-        end.SetCoordinates(start.X + directionX * minT, start.Y + directionY * minT);
-        end.X = Clamp(end.X, left, right);
-        end.Y = Clamp(end.Y, top, bottom);
-
-        return end;
-    }
+    private bool OnMouse(MouseEvent mouse) => _hands.OnTable(mouse, mouse.X, mouse.Y, hitsCue: false);
 
     public void ClearAim()
     {
+        _index = Aiming.NoBall;
         Aim.Clear();
         Aim.Invalidate();
     }
 
-    /// <summary>Predicts the shot along the ball's own velocity.</summary>
-    public void ComputeAim(PoolBall? selectedBall) =>
-        ComputeAim(selectedBall, selectedBall?.Velocity.ToFloatVector());
-
     /// <summary>
-    /// Predicts the shot of <paramref name="selectedBall"/> struck along
-    /// <c>-cueVector</c> (the cue points back from the ball): steps a copy of the ball until it would touch another
-    /// ball (or leaves the ball area), and fills the <see cref="Aim"/>.
+    /// Predicts the shot of <paramref name="ball"/> struck by a cue with its tip at <paramref name="tip"/> (from the
+    /// ball's centre, 16.16), by the same code as the game (<see cref="PoolEngine.Ahead"/>), and fills the <see cref="Aim"/>.
     /// </summary>
-    public void ComputeAim(PoolBall? selectedBall, YVector? cueVector)
+    public void ComputeAim(int ball, Vec tip)
     {
         Aim.Clear();
-        _collidedBalls.Clear();
-        _ballCollided = false;
-        _index = -1;
-        _firstContact.SetCoordinates(Fixed.Zero, Fixed.Zero);
-
-        if (selectedBall is null || selectedBall.InSlot || cueVector is null)
-        {
-            Aim.Invalidate();
-            return;
-        }
-
-        var startPoint = new YIPoint(selectedBall.X, selectedBall.Y);
-        var startFloatPoint = startPoint.ToFloatPoint();
-        var forwardVector = new YVector(-cueVector.X, -cueVector.Y);
-
-        if (forwardVector.Abs() <= 0.0001F)
-        {
-            Aim.Invalidate();
-            return;
-        }
-
-        var railFallback = ExtendToBounds(startFloatPoint, forwardVector);
-        var cueBall = CloneBall(selectedBall);
-        cueBall.Velocity.Set(Fixed.FromFloat(cueVector.X), Fixed.FromFloat(cueVector.Y));
-        cueBall.Velocity.Negate();
-        cueBall.Velocity.Normalize();
-        cueBall.Velocity.Multiply(Fixed.FromInt(20));
-
-        if (cueBall.Velocity.Abs() == Fixed.Zero)
-        {
-            Aim.Invalidate();
-            return;
-        }
-
-        var guideTimeToRail = Fixed.One;
-        var boundaryStep = cueBall.Velocity.Copy();
-        var probe = new YIVector();
-        boundaryStep.Normalize();
-
-        for (var distance = 2; distance < 600; distance++)
-        {
-            probe.SetFrom(boundaryStep);
-            probe.Multiply(Fixed.FromInt(distance));
-
-            if (_playAreaBalls.ContainsPoint(cueBall.X + probe.X, cueBall.Y + probe.Y))
-            {
-                continue;
-            }
-
-            guideTimeToRail = probe.Abs() / cueBall.Velocity.Abs();
-
-            break;
-        }
-
-        var bestCollisionTime = Fixed.One;
-        var savedPosition = new YIPoint(cueBall.X, cueBall.Y);
-        var savedVelocity = cueBall.Velocity.Copy();
-        PoolBall? collisionBall = null;
-        var balls = _table.GetBallInPlayArea();
-        cueBall.Sliding = true;
-        cueBall.Roll.Set(Fixed.Zero, Fixed.Zero);
-        cueBall.Uncollide();
-
-        for (var tick = 0; tick < 600 && _playAreaBalls.ContainsPoint(cueBall.X, cueBall.Y); cueBall.NextPosition(), tick++)
-        {
-            for (var i = 0; i < balls.Count; i++)
-            {
-                var current = balls[i];
-
-                if (current is null || current.Index == selectedBall.Index || current.InSlot)
-                {
-                    continue;
-                }
-
-                var currentBall = current;
-                var timeToBall = cueBall.TimeToBall(currentBall);
-
-                if (timeToBall < bestCollisionTime && timeToBall > Fixed.Zero)
-                {
-                    bestCollisionTime = timeToBall;
-                    collisionBall = currentBall;
-                }
-            }
-
-            if (bestCollisionTime < Fixed.One)
-            {
-                _firstContact.SetCoordinates(cueBall.X, cueBall.Y);
-                cueBall.Velocity.Multiply(bestCollisionTime);
-                _firstContact.Add(cueBall.Velocity);
-
-                if (_playAreaBalls.ContainsPoint(_firstContact.X, _firstContact.Y))
-                {
-                    _ballCollided = true;
-                    _index = collisionBall!.Index;
-                }
-
-                break;
-            }
-
-            cueBall.Add(cueBall.Velocity);
-        }
-
-        cueBall.SetCoordinates(savedPosition);
-        cueBall.Velocity.SetFrom(savedVelocity);
-
+        ref readonly var table = ref _table.GetPool().Engine.Now;
+        var start = table.Balls[ball].Place;
+        var sight = _table.GetPool().Engine.Ahead(ball, tip);
+        _index = sight.Ball;
         var cueLine = new YLine();
         var deflectionLine = new YLine();
         var targetLine = new YLine();
         YPoint marker;
 
-        if (!_ballCollided || collisionBall is null)
+        if (_index == Aiming.NoBall)
         {
-            cueBall.Velocity.Multiply(guideTimeToRail);
-            cueBall.Add(cueBall.Velocity);
-            var cueEndPoint = new YIPoint(cueBall.X, cueBall.Y).ToFloatPoint();
-
-            if (cueEndPoint.Distance(startFloatPoint) < 6F)
-            {
-                cueEndPoint = railFallback;
-            }
-
-            cueLine.SetCoordinates(startFloatPoint, cueEndPoint);
-            marker = cueEndPoint;
+            marker = GuideEnd(start, sight.End);
+            cueLine.SetCoordinates(PointOf(start), marker);
         }
         else
         {
-            var previewCollisionBall = CloneBall(collisionBall);
-            cueBall.SetCoordinates(_firstContact);
-            var collisionPoint = cueBall.ToFloatPoint();
-            cueLine.SetCoordinates(startFloatPoint, collisionPoint);
-            cueBall.Velocity.Normalize();
-            cueBall.Velocity.Multiply(Fixed.FromInt(10));
-            var incomingVelocity = cueBall.Velocity.Copy();
-            cueBall.ResolveBallCollision(previewCollisionBall, previewCollisionBall.Velocity);
-            previewCollisionBall.ResolveBallCollision(cueBall, incomingVelocity.Copy());
-
-            var shotDistance = savedPosition.Distance(previewCollisionBall.X, previewCollisionBall.Y);
-            var previewLength = _previewLength;
-
-            if (shotDistance > Fixed.FromInt(40))
-            {
-                previewLength -= (shotDistance - Fixed.FromInt(40)) / Fixed.FromInt(4);
-                var minPreviewLength = Fixed.FromInt(12);
-
-                if (previewLength < minPreviewLength)
-                {
-                    previewLength = minPreviewLength;
-                }
-            }
-
-            var cuePreview = cueBall.Velocity.Copy();
-            var cuePreviewEnd = new YIPoint(cueBall.X, cueBall.Y);
-
-            if (cuePreview.Abs() != Fixed.Zero)
-            {
-                cuePreview.Normalize();
-                cuePreview.Multiply(previewLength);
-                cuePreviewEnd.Add(cuePreview);
-            }
-
-            deflectionLine.SetCoordinates(cueBall.ToFloatPoint(), cuePreviewEnd.ToFloatPoint());
-
-            var objectPreview = previewCollisionBall.Velocity.Copy();
-            var objectPreviewEnd = new YIPoint(previewCollisionBall.X, previewCollisionBall.Y);
-
-            if (objectPreview.Abs() != Fixed.Zero)
-            {
-                objectPreview.Normalize();
-                objectPreview.Multiply(previewLength);
-                objectPreviewEnd.Add(objectPreview);
-            }
-
-            targetLine.SetCoordinates(previewCollisionBall.ToFloatPoint(), objectPreviewEnd.ToFloatPoint());
-            previewCollisionBall.Stop();
-            marker = collisionPoint;
+            var targetPlace = table.Balls[_index].Place;
+            var sent = new Motion(Vectors.Scale(Vectors.Direction(Vectors.Back(tip)), ContactSpeed), default, 0, true);
+            var (cueBall, targetBall) = Bounces.Pair(sent, default, Vectors.Less(targetPlace, sight.End), false, false, Fix.One);
+            var length = LongestPreview - Fixed.Max(Fixed.FromRaw(Vectors.Length(Vectors.Less(targetPlace, start))) - NearBall, Fixed.Zero) / Fixed.FromInt(4);
+            length = Fixed.Max(length, ShortestPreview);
+            marker = PointOf(sight.End);
+            cueLine.SetCoordinates(PointOf(start), marker);
+            deflectionLine.SetCoordinates(marker, PointOf(Along(sight.End, cueBall.Velocity, length)));
+            targetLine.SetCoordinates(PointOf(targetPlace), PointOf(Along(targetPlace, targetBall.Velocity, length)));
         }
 
         Aim.Add(cueLine, deflectionLine, targetLine, marker);
         Aim.Invalidate();
+    }
+
+    /// <summary>
+    /// Where the line of a shot that hits no ball ends: where the ball meets something, on to the next whole pixel along the line, as
+    /// the original drew it, unless that is very near.
+    /// </summary>
+    private static YPoint GuideEnd(Vec start, Vec end)
+    {
+        var line = Vectors.Less(end, start);
+        var length = Fixed.FromRaw(Vectors.Length(line));
+
+        return PointOf(length < Fixed.FromInt(6) ? end : Along(start, line, Fixed.FromInt(length.ToInt() + 1)));
+    }
+
+    /// <summary>The point <paramref name="length"/> from <paramref name="start"/> the way <paramref name="direction"/> goes.</summary>
+    private static Vec Along(Vec start, Vec direction, Fixed length) => Vectors.Add(start, Vectors.Scale(Vectors.Direction(direction), length.Raw));
+
+    private static YPoint PointOf(Vec place) => new(Fixed.FromRaw(place.X).ToFloat(), Fixed.FromRaw(place.Y).ToFloat());
+
+    /// <summary>Takes off the balls of a state that another replaced.</summary>
+    public void RemoveBalls(BallSprite[] sprites)
+    {
+        foreach (var sprite in sprites)
+        {
+            Children.Remove(sprite);
+            Children.Remove(sprite.Shadow);
+        }
     }
 
     /// <summary>Adds the balls and their shadows (as overlays), then puts the aim and the arrow back on top.</summary>
@@ -513,30 +253,8 @@ public class PoolAimer : YahooControl, ITimerHandler
         Children.Add(Arrow);
     }
 
-    /// <summary>The first contact point of the predicted shot, or (0, 0) if it hits no ball.</summary>
-    public YIPoint GetFirstContact()
-    {
-        if (_ballCollided)
-        {
-            _firstContactResult.SetCoordinates(_firstContact.X, _firstContact.Y);
-            return _firstContactResult;
-        }
-
-        _firstContactResult.SetCoordinates(Fixed.Zero, Fixed.Zero);
-
-        return _firstContactResult;
-    }
-
     /// <summary>The ball the predicted shot hits first, or -1.</summary>
-    public int GetIndex()
-    {
-        if (_ballCollided)
-        {
-            return _index;
-        }
-
-        return -1;
-    }
+    public int GetIndex() => _index;
 
     public AimMarkerStyle GhostStyle
     {
@@ -578,21 +296,14 @@ public class PoolAimer : YahooControl, ITimerHandler
     {
         base.Layout();
 
-        if (CueSprite is not null)
-        {
-            CueSprite.WorldLeft = GetWorldLeft(GetContainer());
-            CueSprite.WorldTop = GetWorldTop(GetContainer());
-            CueSprite.UpdatePosition();
-        }
+        CueSprite?.UpdatePosition();
     }
 
-    public void RepaintAim() => Aim.Invalidate();
-
-    /// <summary>Shows the called-pocket arrow over the pocket at (x, y).</summary>
-    public void ShowArrow(int x, int y)
+    /// <summary>Shows the called-pocket arrow over <paramref name="pocket"/>.</summary>
+    public void ShowArrow(int pocket)
     {
-        _arrowY = y - 20;
-        _arrowX = x - 5;
+        _arrowY = Pockets.CentreY[pocket] - 20;
+        _arrowX = Pockets.CentreX[pocket] - 5;
         Arrow.SetLocation(_arrowX, _arrowY);
         Arrow.SetVisible(true);
         _arrowShown = true;
@@ -700,11 +411,20 @@ public class PoolAimer : YahooControl, ITimerHandler
         SetBackColor(_surroundColor);
     }
 
-    /// <summary>Puts the cue on the container (as an overlay).</summary>
-    public void SetCueSprite(CueSprite cueSprite)
+    /// <summary>Puts the cue over the table and everything beside it, and under any question that is open.</summary>
+    /// <param name="cueSprite">The cue.</param>
+    /// <param name="front">What the questions open over, which the table is somewhere on.</param>
+    public void SetCueSprite(CueSprite cueSprite, YahooControl front)
     {
-        GetContainer()!.Add(cueSprite, 1, 1, true);
         CueSprite = cueSprite;
+        front.Add(cueSprite, 1, 1, true);
+        var question = front.Children.FindIndex(child => child is YahooCustomDialog);
+
+        if (question >= 0 && question < front.Children.IndexOf(cueSprite))
+        {
+            front.Children.Remove(cueSprite);
+            front.Children.Insert(question, cueSprite);
+        }
     }
 
     /// <summary>Recolours the cloth, the cushions and pockets, the head string and the surround.</summary>

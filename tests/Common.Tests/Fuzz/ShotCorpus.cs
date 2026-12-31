@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using YPool.Common.Numerics;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Common.Tests.Fuzz;
 
@@ -25,11 +24,11 @@ public static class ShotCorpus
     public static IReadOnlyList<FuzzShot> Real => Loaded.Value;
 
     /// <summary>One shot as a line of the file: its source, the cue tip, the spin, and each ball's centre or "-" (16.16).</summary>
-    public static string Format(string source, int[] x, int[] y, bool[] off, YIPoint cueTip, YIPoint english)
+    public static string Format(string source, int[] x, int[] y, bool[] off, Vec cueTip, Vec english)
     {
         var line = new StringBuilder();
         line.Append(source.Replace('\t', ' ')).Append('\t');
-        line.Append(CultureInfo.InvariantCulture, $"{cueTip.X.Raw},{cueTip.Y.Raw}\t{english.X.Raw},{english.Y.Raw}");
+        line.Append(CultureInfo.InvariantCulture, $"{cueTip.X},{cueTip.Y}\t{english.X},{english.Y}");
 
         for (var ball = 0; ball < FuzzShot.BallCount; ball++)
         {
@@ -80,8 +79,8 @@ public static class ShotCorpus
                 X = x,
                 Y = y,
                 Off = off,
-                CueTip = new YIPoint(Fixed.FromRaw(tipX), Fixed.FromRaw(tipY)),
-                English = new YIPoint(Fixed.FromRaw(englishX), Fixed.FromRaw(englishY)),
+                CueTip = new Vec(tipX, tipY),
+                English = new Vec(englishX, englishY),
                 From = $"real shot {shots.Count} ({fields[0]})",
             });
         }

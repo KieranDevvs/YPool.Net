@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using YPool.Common.Pool;
 
 namespace YPool.Client.Core.Room;
@@ -12,8 +14,8 @@ namespace YPool.Client.Core.Room;
 public sealed class ShotRecorder
 {
     /// <summary>
-    /// The default window: 1,000 shots. A capture is about 5 KB (two complete game states of about 2 KB each, plus the
-    /// shot and its outcomes), so a full window is about 5 MB.
+    /// The default window: 1,000 shots. A capture is about 3.5 KB (the table before the shot, 2.8 KB, and the shot and
+    /// its outcomes), so a full window is about 3.5 MB.
     /// </summary>
     public const int DefaultCapacity = 1000;
 
@@ -52,6 +54,9 @@ public sealed class ShotRecorder
 
     /// <summary>Oldest first.</summary>
     public IReadOnlyList<ShotCapture> Captures => _captures;
+
+    /// <summary>The place of a shot in <see cref="Captures"/>, or -1 if it has been dropped.</summary>
+    public int IndexOf(ShotCapture capture) => _captures.FindIndex(other => ReferenceEquals(other, capture));
 
     /// <summary>Approximate memory held by the captures, in bytes.</summary>
     public long SizeBytes
@@ -108,11 +113,6 @@ public sealed class ShotRecorder
         }
     }
 
-    internal void Attach(PoolTableClient table)
-    {
-        table.Pool.BeforeStrike = strike => OnStrike(table, strike);
-    }
-
     internal void Detach(PoolTableClient table) => _tables.Remove(table);
 
     private TableRecording RecordingAt(PoolTableClient table)
@@ -125,53 +125,23 @@ public sealed class ShotRecorder
         return recording;
     }
 
-    /// <summary>A ball was placed (ball in hand), or the rack reset (<paramref name="ball"/> -1): an expected move.</summary>
-    internal void OnBallPlaced(PoolTableClient table, int ball)
-    {
-        var placed = RecordingAt(table).Placed;
-
-        if (ball < 0)
-        {
-            for (var i = 0; i < table.Pool.Balls.Length; i++)
-            {
-                placed.Add(i);
-            }
-        }
-        else
-        {
-            placed.Add(ball);
-        }
-    }
-
-    internal static BallPosition PositionOf(PoolBall ball) => new(ball.Index, ball.X, ball.Y, ball.PocketIndex);
-
-    private static List<string> MovedSince(BallPosition[] last, PoolGame game, HashSet<int> placed)
+    private static List<string> MovedSince(BallPosition[] last, ShownGame game)
     {
         var moved = new List<string>();
 
-        foreach (var was in last)
+        foreach (var (was, now) in last.Zip(BallPosition.AllOf(game)))
         {
-            if (was.Index >= game.Balls.Length || placed.Contains(was.Index))
+            if (!now.IsAt(was))
             {
-                continue;
+                moved.Add(string.Create(CultureInfo.InvariantCulture, $"ball {now.Index} moved {now.DistanceTo(was):0.###} px, from {was} to {now}"));
             }
-
-            var ball = game.Balls[was.Index];
-            var now = PositionOf(ball);
-
-            if (now == was || (was.Slot >= 0 && now.Slot >= 0))
-            {
-                continue;
-            }
-
-            moved.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"ball {ball.Index} moved {ShotOutcome.Distance(was, now):0.###} px, from {was} to {now}"));
         }
 
         return moved;
     }
 
-    private void OnStrike(PoolTableClient table, StrikeInfo strike)
+    /// <summary>A strike is about to be played.</summary>
+    internal void OnStrike(PoolTableClient table, StrikeInfo strike)
     {
         if (!Enabled)
         {
@@ -180,14 +150,10 @@ public sealed class ShotRecorder
 
         try
         {
-            var game = table.Pool;
-            var capture = new ShotCapture(NextNumber(), DateTime.UtcNow, table.Number,
-                new Dictionary<string, string>(table.Info.Properties), table.Seats.Length, strike, PoolSnapshot.Capture(game),
-                ShotReplay.RulesSummary(game))
+            var capture = new ShotCapture(NextNumber(), DateTime.UtcNow, table.Number, table.Pool.Save(), strike)
             {
                 Shooter = strike.Turn >= 0 && strike.Turn < table.Seats.Length ? table.Seats[strike.Turn]?.Name : null,
                 Mine = strike.Turn == table.MySeat,
-                Requested = strike.Turn == table.MySeat ? table.PendingShotRequest : null,
                 SmoothMotion = SmoothMotion?.Invoke() ?? false,
             };
 
@@ -195,10 +161,8 @@ public sealed class ShotRecorder
 
             if (recording.LastResult is { } last)
             {
-                capture.MovedSinceLastResult = MovedSince(last, game, recording.Placed);
+                capture.MovedSinceLastResult = MovedSince(last, table.Pool);
             }
-
-            recording.Placed.Clear();
 
             if (recording.TakeAwaitingLocal() is { } unfinished)
             {
@@ -218,28 +182,21 @@ public sealed class ShotRecorder
     }
 
     /// <summary>The table's balls stopped: this client's own outcome.</summary>
-    internal void OnStopped(PoolTableClient table, ShotResult result)
+    internal void OnStopped(PoolTableClient table)
     {
         if (!_tables.TryGetValue(table, out var recording) || recording.TakeAwaitingLocal() is not { } capture)
         {
             return;
         }
 
-        try
-        {
-            capture.Local = ShotOutcome.From(result);
-            capture.LocalTicks = recording.TicksSinceStrike(table.EngineStep);
-            capture.After = PoolSnapshot.Capture(table.Pool);
-            Changed?.Invoke();
-        }
-        catch (Exception exception)
-        {
-            Failed?.Invoke($"Shot recorder: could not record a shot's outcome: {exception.Message}");
-        }
+        capture.Local = ShotOutcome.Of(table.Pool);
+        capture.PutBack = capture.Before.Judge(capture.Strike, table.Pool.Engine.Now).Respot;
+        capture.LocalTicks = recording.TicksSinceStrike(table.EngineStep);
+        Changed?.Invoke();
     }
 
-    /// <summary>The server's result arrived (<paramref name="outcome"/>), and was applied.</summary>
-    internal void OnServerResult(PoolTableClient table, ShotOutcome outcome)
+    /// <summary>The balls are where the server has them after a shot.</summary>
+    internal void OnServerResult(PoolTableClient table)
     {
         if (!_tables.TryGetValue(table, out var recording) || recording.AwaitingServer is not { } capture)
         {
@@ -247,18 +204,8 @@ public sealed class ShotRecorder
         }
 
         recording.AwaitingServer = null;
-        capture.Server = outcome;
-        // Where the balls are once the result and the rules (re-spots) have been applied: they should stay there.
-        var balls = table.Pool.Balls;
-        var positions = new BallPosition[balls.Length];
-
-        for (var i = 0; i < balls.Length; i++)
-        {
-            positions[i] = PositionOf(balls[i]);
-        }
-
-        recording.LastResult = positions;
-        recording.Placed.Clear();
+        recording.LastResult = BallPosition.AllOf(table.Pool);
+        capture.Server = recording.LastResult;
 
         if (recording.TakeAwaitingLocal() is not null)
         {
@@ -268,12 +215,12 @@ public sealed class ShotRecorder
             capture.LocalTicks = recording.TicksSinceStrike(table.EngineStep);
         }
 
-        capture.RulesAfter = ShotReplay.RulesSummary(table.Pool);
+        capture.RulesAfter = ShotReplay.Describe(table.Pool.Rules);
         Changed?.Invoke();
     }
 
-    /// <summary>The game state was reloaded (or the table closed): a shot in progress won't finish here.</summary>
-    internal void OnStateReloaded(PoolTableClient table)
+    /// <summary>The balls are where the server says, there and then: a shot in progress won't finish here.</summary>
+    internal void OnBallsTaken(PoolTableClient table)
     {
         if (!_tables.TryGetValue(table, out var recording))
         {
@@ -281,8 +228,7 @@ public sealed class ShotRecorder
         }
 
         recording.AwaitingServer = null;
-        recording.LastResult = null;
-        recording.Placed.Clear();
+        recording.LastResult = BallPosition.AllOf(table.Pool);
 
         if (recording.TakeAwaitingLocal() is { } capture)
         {
@@ -304,9 +250,6 @@ public sealed class ShotRecorder
 
         /// <summary>Where the balls were after the last server result (they should stay there until the next strike).</summary>
         public BallPosition[]? LastResult;
-
-        /// <summary>Balls placed since the last strike or result (expected moves).</summary>
-        public readonly HashSet<int> Placed = [];
 
         /// <summary>Takes the capture waiting for the local outcome, if any.</summary>
         public ShotCapture? TakeAwaitingLocal()

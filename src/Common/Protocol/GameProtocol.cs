@@ -18,11 +18,14 @@ namespace YPool.Common.Protocol;
 /// </summary>
 public static class GameProtocol
 {
+    /// <summary>How often the server says that the line is alive (<see cref="ControlMessageId.Alive"/>).</summary>
+    public static readonly TimeSpan SignOfLife = TimeSpan.FromSeconds(10);
+
     /// <summary>The first bytes each side sends.</summary>
     public static ReadOnlySpan<byte> Magic => "YPNET"u8;
 
     /// <summary>This protocol's version.</summary>
-    public const byte Version = 1;
+    public const byte Version = 4;
 
     /// <summary>The handshake's length each way: client <c>magic version</c>, server <c>magic version status</c>.</summary>
     public const int ClientHelloLength = 6;
@@ -34,6 +37,9 @@ public static class GameProtocol
     public const byte UnsupportedVersion = 1;
 
     public const int ControlChannel = 0;
+
+    /// <summary>How many pictures there are to choose from.</summary>
+    public const int Avatars = 45;
 
     /// <summary>The longest frame a client may send (its length field excluded); a longer one ends the connection.</summary>
     public const int MaxClientFrameLength = 1024 * 1024;

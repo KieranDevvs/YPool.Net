@@ -4,6 +4,7 @@ using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Pool;
 
@@ -26,8 +27,8 @@ public class BallSprite : YahooImage
     /// <summary>The ball's radius, in pixels.</summary>
     public int Radius;
 
-    /// <summary>The ball is painted.</summary>
-    public bool Active;
+    /// <summary>The ball is painted (<see cref="Show"/>).</summary>
+    public bool Active { get; private set; }
 
     public PoolBall Ball;
 
@@ -42,8 +43,6 @@ public class BallSprite : YahooImage
 
     /// <summary>The coloured base.</summary>
     public PixelImage? BaseImage;
-
-    public bool InSlot;
 
     /// <summary>The cue ball's blue spot is on the visible side (flips when the spot rolls over).</summary>
     public bool SpotVisible;
@@ -87,8 +86,6 @@ public class BallSprite : YahooImage
     public BallSprite(PoolBall ball)
         : base(null, 20, 20)
     {
-        Active = false;
-        InSlot = false;
         SpotVisible = true;
         IsWhite = false;
         IsBlack = false;
@@ -104,16 +101,15 @@ public class BallSprite : YahooImage
         _shadow = new YahooBallImage(this);
         Radius = (int)ball.Radius.ToFloat();
 
-        SyncPosition();
+        SetCenter((int)ball.X.ToFloat(), (int)ball.Y.ToFloat());
         SetOverlay(true);
         SetTransparent(true);
 
-        InSlot = ball.InSlot;
         Solid = !ball.IsStripe;
 
         var colorIndex = 0;
 
-        for (var bitMask = ball.BitMask; bitMask != 1;)
+        for (var bitMask = ball.ColourBit; bitMask != 1;)
         {
             bitMask >>= 1;
             colorIndex++;
@@ -170,20 +166,19 @@ public class BallSprite : YahooImage
         NumberVisible = true;
     }
 
-    public bool ContainsPoint(int x, int y)
-    {
-        var deltaX = Left1 + Radius - x;
-        var deltaY = Top1 + Radius - y;
-        var distanceSquared = deltaX * deltaX + deltaY * deltaY;
+    /// <summary>The middle of the ball as it is drawn.</summary>
+    public int CentreX => Left + Radius;
 
-        return distanceSquared < Radius * Radius;
-    }
+    public int CentreY => Top + Radius;
+
+    /// <summary>The square of how far (x, y) is from the ball's middle, in pixels.</summary>
+    public int DistanceSquared(int x, int y) => (CentreX - x) * (CentreX - x) + (CentreY - y) * (CentreY - y);
 
     /// <summary>Side spin turns the highlight.</summary>
-    public void ApplySpin(Vel spin)
+    public void ApplySpin(Fixed spin)
     {
         _spinOffset.SetCoordinates(RollOffset.X, RollOffset.Y);
-        _spinOffset.Rotate(-1F * spin.Spin.ToFloat());
+        _spinOffset.Rotate(-1F * spin.ToFloat());
         RollOffset.SetCoordinates(_spinOffset.X, _spinOffset.Y);
     }
 
@@ -195,23 +190,42 @@ public class BallSprite : YahooImage
 
     public override bool OnMouseUp(MouseEvent e) => false;
 
-    /// <summary>The ball moved to (x, y) (16.16), rolling by <paramref name="roll"/> with <paramref name="spin"/>.</summary>
-    public void MoveTo(Fixed x, Fixed y, YVector? roll, Vel? spin)
+    /// <summary>The ball turned as it is drawn: it rolled by <paramref name="roll"/>, with <paramref name="spin"/>.</summary>
+    public void Turn(YVector? roll, Fixed spin)
     {
-        ExactX = x.ToFloat();
-        ExactY = y.ToFloat();
-        SetCenter((int)ExactX, (int)ExactY);
-
         if (roll is not null && roll.Abs() != 0.0F)
         {
             Roll(roll);
             Rolled = true;
         }
 
-        if (spin is not null && spin.AbsSpin > Fixed.Zero)
+        if (spin != Fixed.Zero)
         {
             ApplySpin(spin);
             Rolled = true;
+        }
+    }
+
+    /// <summary>Draws the ball where <paramref name="ball"/> has it, or not at all. Potted balls are left out if <see cref="HideInSlot"/>.</summary>
+    public void Show(DrawnBall ball)
+    {
+        var isShown = ball.Where == Whereabouts.OnTable || (ball.Where == Whereabouts.OnRail && !HideInSlot);
+
+        if (isShown)
+        {
+            var x = (int)Fixed.FromRaw(ball.Centre.X).ToFloat();
+            var y = (int)Fixed.FromRaw(ball.Centre.Y).ToFloat();
+
+            if (x != CentreX || y != CentreY)
+            {
+                SetCenter(x, y);
+            }
+        }
+
+        if (isShown != Active)
+        {
+            Active = isShown;
+            Invalidate();
         }
     }
 
@@ -224,14 +238,6 @@ public class BallSprite : YahooImage
     public int Top1 => Top;
 
     public bool IsMoving => Ball.IsMoving;
-
-    /// <summary>The ball was put back on the table at (x, y) (16.16).</summary>
-    public void PlaceAt(Fixed x, Fixed y, YVector? roll, Vel? spin)
-    {
-        MoveTo(x, y, roll, spin);
-        SetInSlot(false);
-        SetActive(true);
-    }
 
     /// <summary>The highlight for <see cref="RollOffset"/> (offset steps clamped to a diamond of radius 5).</summary>
     public int RollIndex()
@@ -310,110 +316,11 @@ public class BallSprite : YahooImage
 
     public void HideNumber() => NumberVisible = false;
 
-    public void SetActive(bool active)
-    {
-        if (InSlot && HideInSlot)
-        {
-            Active = false;
-        }
-        else
-        {
-            Active = active;
-        }
-    }
-
     public void SetCenter(int x, int y)
     {
         SetLocation(x - Radius, y - Radius);
         _shadow.SetLocation(x - Radius, y - Radius);
     }
-
-    public void SetInSlot(bool inSlot) => InSlot = inSlot;
-
-    /// <summary>The ball fell into a pocket at (x, y) (16.16).</summary>
-    public void DropInto(Fixed x, Fixed y)
-    {
-        ExactX = x.ToFloat();
-        ExactY = y.ToFloat();
-        SetCenter((int)ExactX, (int)ExactY);
-        SetActive(false);
-        SetInSlot(true);
-    }
-
-    // ---- motion smoothing (not in the original): drawing between the last two engine steps ----
-
-    /// <summary>The ball's centre from the latest engine position (before the truncation to pixels).</summary>
-    public float ExactX { get; private set; }
-
-    public float ExactY { get; private set; }
-
-    private float _previousX;
-    private float _previousY;       // the centre at the end of the previous engine step
-    private float _trackedX;
-    private float _trackedY; // the centre at the end of the step last tracked
-    private long _moveStep = -1;        // the engine step that last moved the ball (-1: a jump, or never)
-    private bool _tracked;              // an engine position has been tracked
-    private bool _smoothed;             // drawn between steps (and not yet put back on its engine position)
-
-    /// <summary>
-    /// Records an engine position for smoothing: <paramref name="step"/> is the engine step that set it;
-    /// <paramref name="jump"/> for positions that aren't motion (placed, pocketed).
-    /// </summary>
-    public void TrackStep(long step, bool jump)
-    {
-        if (jump || !_tracked)
-        {
-            _previousX = ExactX;
-            _previousY = ExactY;
-        }
-        else
-        {
-            _previousX = _trackedX;
-            _previousY = _trackedY;
-        }
-
-        _trackedX = ExactX;
-        _trackedY = ExactY;
-        _tracked = true;
-        _moveStep = jump ? -1 : step;
-    }
-
-    /// <summary>The latest engine step moved this ball (and how far, in pixels).</summary>
-    public float MovedInStep(long step) =>
-        _moveStep == step ? MathF.Sqrt((ExactX - _previousX) * (ExactX - _previousX) + (ExactY - _previousY) * (ExactY - _previousY)) : 0;
-
-    /// <summary>
-    /// Places the ball <paramref name="alpha"/> (0–1) of the way from its previous engine position to its latest,
-    /// if the latest engine step moved it; a ball drawn between steps that has since stopped goes back to its
-    /// engine position (what the original draws). Other placements (ball in hand) are left alone.
-    /// </summary>
-    public void Smooth(long currentStep, float alpha)
-    {
-        if (_moveStep == currentStep && Active && alpha < 1)
-        {
-            var x = (int)(_previousX + (ExactX - _previousX) * alpha);
-            var y = (int)(_previousY + (ExactY - _previousY) * alpha);
-
-            if (x - Radius != Left || y - Radius != Top)
-            {
-                SetCenter(x, y);
-            }
-
-            _smoothed = true;
-        }
-        else if (_smoothed)
-        {
-            _smoothed = false;
-
-            if (_moveStep >= 0)
-            {
-                SetCenter((int)ExactX, (int)ExactY);
-            }
-        }
-    }
-
-    /// <summary>Moves the sprite back to the ball's position.</summary>
-    public void SyncPosition() => SetCenter((int)Ball.X.ToFloat(), (int)Ball.Y.ToFloat());
 
     /// <summary>The highlight rolls with the ball; past the edge it comes back on the other side.</summary>
     public void Roll(YVector roll)

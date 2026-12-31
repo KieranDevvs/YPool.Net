@@ -53,6 +53,32 @@ public static class WrappingMath
         return divisor == -1 ? 0 : dividend % divisor;
     }
 
+    /// <summary>
+    /// The largest whole number whose square is no more than <paramref name="value"/> (0 for zero or less), for values
+    /// below 2^62. The double's root is within a step or two of it, and is corrected, so it is the same everywhere.
+    /// </summary>
+    public static long IntegerRoot(long value)
+    {
+        if (value <= 0L)
+        {
+            return 0L;
+        }
+
+        var root = (long)Math.Sqrt(value);
+
+        while (root * root > value)
+        {
+            root--;
+        }
+
+        while ((root + 1L) * (root + 1L) <= value)
+        {
+            root++;
+        }
+
+        return root;
+    }
+
     /// <summary>Rounds half up: floor(x + 1/2) evaluated exactly, saturating to long; NaN gives 0.</summary>
     public static long RoundHalfUp(double value)
     {

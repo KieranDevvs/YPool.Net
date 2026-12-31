@@ -80,6 +80,10 @@ internal sealed class LiveRoom : IAsyncDisposable
             ["yport"] = "beginner_lounge",
             ["label"] = "Beginner Lounge",
             ["page_title"] = "Yahoo Pool",
+
+            // The original's page had help, and the buttons for it.
+            ["intl_host"] = "help.example",
+            ["help_url"] = "help.html",
         };
 
         if (name is not null)
@@ -127,7 +131,7 @@ internal sealed class LiveRoom : IAsyncDisposable
     }
 
     public static PoolTableWindow? WindowOf(RoomApplet applet) =>
-        applet.Tables.OfType<RoomTable>().Select(table => table.YahooTable).OfType<PoolTableWindow>().FirstOrDefault();
+        applet.Tables.OfType<RoomTable>().Select(table => table.Window).OfType<PoolTableWindow>().FirstOrDefault();
 
     /// <summary>Pumps the context and ticks every applet every 15 ms, as the client clock does, until <paramref name="done"/>.</summary>
     public void TickUntil(PumpedContext context, Func<bool> done, string what, int timeoutMilliseconds = 10_000)

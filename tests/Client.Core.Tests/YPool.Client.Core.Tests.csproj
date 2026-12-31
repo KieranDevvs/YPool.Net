@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\Client\Client.Core\YPool.Client.Core.csproj" />
     <!-- End-to-end tests run the real server in-process. -->
     <ProjectReference Include="..\..\src\Server\YPool.Server.csproj" />
+    <ProjectReference Include="..\Original\YPool.Original.csproj" />
   </ItemGroup>
 
 </Project>

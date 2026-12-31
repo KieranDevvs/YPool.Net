@@ -12,6 +12,10 @@ public sealed class HeadlessWindowSystem : IWindowSystem
 
     public (int Width, int Height) ScreenSize { get; set; } = (1600, 1200);
 
+    public bool ShowsGamesAlone { get; set; }
+
+    public bool HasPhoneScreen { get; set; }
+
     public INativeWindow CreateWindow(YahooFrame frame, CanvasSurface surface)
     {
         var window = new HeadlessWindow(this, frame, surface);

@@ -47,7 +47,7 @@ public sealed class ServerMessage : IDisposable
     /// <summary>The message's bytes (valid until it is disposed).</summary>
     public ReadOnlySpan<byte> Span => _writer.WrittenSpan;
 
-    /// <summary>The writer, for fields written by an <see cref="IWireSerializable"/>.</summary>
+    /// <summary>The writer, for what others write (<see cref="TableWire"/>).</summary>
     public WireWriter Writer => _writer;
 
     public ServerMessage Byte(int value)
@@ -92,16 +92,10 @@ public sealed class ServerMessage : IDisposable
         return this;
     }
 
-    /// <summary>A count, then key/value pairs (in the dictionary's order).</summary>
-    public ServerMessage Properties(IReadOnlyDictionary<string, string> properties)
+    /// <summary>Fields that are written already.</summary>
+    public ServerMessage Bytes(ReadOnlySpan<byte> fields)
     {
-        _writer.WriteCount(properties.Count);
-
-        foreach (var (key, value) in properties)
-        {
-            _writer.WriteString(key);
-            _writer.WriteString(value);
-        }
+        _writer.Write(fields);
 
         return this;
     }
@@ -115,13 +109,6 @@ public sealed class ServerMessage : IDisposable
         {
             _writer.WriteString(name);
         }
-
-        return this;
-    }
-
-    public ServerMessage Data(IWireSerializable data)
-    {
-        data.Write(_writer);
 
         return this;
     }

@@ -22,9 +22,16 @@ public sealed class Account
     /// <summary><c>pbkdf2$iterations$saltHex$hashHex</c>, or a legacy plaintext password (upgraded on login).</summary>
     public string PasswordHash { get; set; } = "";
 
-    /// <summary>The session token the client presents to the game server (legacy <c>ycookie</c>; null = logged out).</summary>
+    /// <summary>The hash of the account's <see cref="RecoveryCode"/>, or null if it has none yet.</summary>
+    public string? RecoveryHash { get; set; }
+
+    /// <summary>
+    /// The one sign-in an account had before each screen had its own (<see cref="SignIn"/>). No longer used: the columns are there for a
+    /// server from before then, which can still run on the same database.
+    /// </summary>
     public string? SessionToken { get; set; }
 
+    /// <summary>As <see cref="SessionToken"/>.</summary>
     public DateTime SessionExpiresAt { get; set; }
 
     public string Email { get; set; } = "";

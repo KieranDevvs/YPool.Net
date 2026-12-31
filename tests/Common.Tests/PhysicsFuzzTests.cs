@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Xunit;
-using YPool.Common.Numerics;
-using YPool.Common.Pool;
 using YPool.Common.Tests.Fuzz;
 
 namespace YPool.Common.Tests;
@@ -33,10 +30,11 @@ public class PhysicsFuzzTests
         Assert.False(shot.X.SequenceEqual(other.X) && shot.Y.SequenceEqual(other.Y));
     }
 
+    private static bool IsOnTable(double x, double y) => x >= ShotGenerator.Left && x <= ShotGenerator.Right && y >= ShotGenerator.Top && y <= ShotGenerator.Bottom;
+
     [Fact]
     public void MadeUpTablesAreTablesThatCouldHappen()
     {
-        var area = new PoolContext(() => 0.0).Geometry.PlayAreaBalls;
         var scenarios = new HashSet<FuzzScenario>();
 
         for (var number = 0; number < 3000; number++)
@@ -54,7 +52,7 @@ public class PhysicsFuzzTests
                 }
 
                 // A real game's balls are where they were (one can be at rest in a pocket's mouth).
-                Assert.True(shot.Scenario == FuzzScenario.Real || area.ContainsPoint(Fixed.FromRaw(shot.X[ball]), Fixed.FromRaw(shot.Y[ball])),
+                Assert.True(shot.Scenario == FuzzScenario.Real || IsOnTable(shot.X[ball] / 65536.0, shot.Y[ball] / 65536.0),
                     $"{shot}: ball {ball} off the table");
 
                 for (var other = ball + 1; other < FuzzShot.BallCount; other++)
@@ -100,13 +98,12 @@ public class PhysicsFuzzTests
         // Ball 1 (on the table, whatever the shot) in row 20.
         var row = batch.Shots[0].Start + 20;
         var cell = row * ShotBatch.Balls + 1;
-        var geometry = new PoolContext(() => 0.0).Geometry;
 
         switch (kind)
         {
             case FuzzViolationKind.Jump:
                 batch.X[cell] += 40 << 16;
-                batch.X[cell] = Math.Clamp(batch.X[cell], geometry.InArea.Left.Raw, (geometry.InArea.Left + geometry.InArea.Width).Raw - 1);
+                batch.X[cell] = Math.Clamp(batch.X[cell], ShotChecks.InLeft, ShotChecks.InRight - 1);
                 batch.X[cell + ShotBatch.Balls] = batch.X[cell - ShotBatch.Balls];
                 break;
             case FuzzViolationKind.Overlap:
@@ -115,8 +112,8 @@ public class PhysicsFuzzTests
                 break;
             case FuzzViolationKind.OffTable:
                 // A quarter of the way along the top cushion: past it, and nowhere near a pocket.
-                batch.X[cell] = (geometry.InArea.Left + geometry.InArea.Width / 4).Raw;
-                batch.Y[cell] = geometry.InArea.Top.Raw - (5 << 16);
+                batch.X[cell] = ShotChecks.InLeft + (ShotChecks.InRight - ShotChecks.InLeft) / 4;
+                batch.Y[cell] = ShotChecks.InTop - (5 << 16);
                 break;
             default:
                 batch.VelocityX[cell] = 100 << 16;
@@ -136,40 +133,6 @@ public class PhysicsFuzzTests
         ShotChecks.Check(batch, new FuzzLimits(), findings);
 
         return findings.Total == 0;
-    }
-
-    /// <summary>
-    /// A ball rolling along a cushion, its centre on the cushion's line and its velocity across it 1/65 536 of a pixel a
-    /// tick: the bounce off the cushion turned it through all but a right angle and rounded back to the same velocity,
-    /// so the tick found it hitting the cushion at the same instant for ever (docs/divergences.md row 55; found by the
-    /// fuzzer, seed 1 shot 29051). Now it leaves the cushion, and the tick ends.
-    /// </summary>
-    [Fact]
-    public async Task ABallRollingAlongACushionDoesntHangTheTick()
-    {
-        var game = FuzzShot.BlankTable();
-        var pocket = game.Context.Geometry.Pockets[0];
-
-        for (var ball = 1; ball < FuzzShot.BallCount; ball++)
-        {
-            game.Engine.SetPosition(ball, pocket.X, pocket.Y, pocket.IndexByte);
-        }
-
-        var cue = game.Balls[0];
-        game.Engine.SetPosition(0, Fixed.FromRaw(32964608), Fixed.FromRaw(4256552), -1);
-        cue.Velocity.Set(Fixed.FromRaw(3), Fixed.FromRaw(-32832));
-        game.Engine.Active = true;
-
-        var ticking = Task.Run(() =>
-        {
-            for (var tick = 0; tick < 20; tick++)
-            {
-                game.Engine.HandleTimer(15);
-            }
-        });
-
-        Assert.True(await Task.WhenAny(ticking, Task.Delay(TimeSpan.FromSeconds(10))) == ticking, "the tick never ended");
-        Assert.True(cue.Velocity.X <= Fixed.Zero, $"still heading into the cushion: {cue.Velocity}");
     }
 
     /// <summary>

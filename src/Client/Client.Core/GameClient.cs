@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using YPool.Client.Core.Protocol;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Transport;
+using YPool.Common.Protocol;
+using YPool.Common.Protocol.Messages;
 
 namespace YPool.Client.Core;
 
@@ -14,8 +16,17 @@ namespace YPool.Client.Core;
 /// </summary>
 public sealed class GameClient : IAsyncDisposable
 {
+    /// <summary>How long the server may go without a word before the line counts as dead, in milliseconds: three of its signs of life.</summary>
+    private static readonly long Silence = (long)GameProtocol.SignOfLife.TotalMilliseconds * 3;
+
+    /// <summary>Between two calls of <see cref="Poll"/>, this long means that the page or the computer slept.</summary>
+    private const long Sleep = 5_000;
+
     private readonly ServerConnection _connection;
     private int _port = -1;
+    private long _polledAt = long.MinValue;
+    private long _quietUntil;
+    private bool _hasSlept;
 
     private GameClient(ServerConnection connection, string yport, GameCredentials credentials, ClientOptions? options)
     {
@@ -24,12 +35,6 @@ public sealed class GameClient : IAsyncDisposable
     }
 
     public RoomClient Room { get; }
-
-    /// <summary>The server refused to open the room (reason).</summary>
-    public event Action<string>? OpenFailed;
-
-    /// <summary>The connection ended (null error = closed normally).</summary>
-    public event Action<Exception?>? Disconnected;
 
     public bool IsConnected => _connection.IsConnected;
 
@@ -74,6 +79,7 @@ public sealed class GameClient : IAsyncDisposable
     public bool Poll(long nowMilliseconds)
     {
         Room.SetTime(nowMilliseconds);
+        Watch(nowMilliseconds);
 
         while (_connection.TryTake(out var connectionEvent))
         {
@@ -87,14 +93,13 @@ public sealed class GameClient : IAsyncDisposable
 
                     break;
                 case ConnectionEventKind.Failed:
-                    OpenFailed?.Invoke(connectionEvent.Name ?? "");
-                    Room.OnChannelClosed();
+                    Room.OnShownOut(RoomExit.NoSuchRoom, connectionEvent.Name ?? "");
                     break;
                 case ConnectionEventKind.Closed:
                     if (connectionEvent.Port == _port)
                     {
                         _port = -1;
-                        Room.OnChannelClosed();
+                        Room.OnShownOut(RoomExit.Lost, "");
                     }
 
                     break;
@@ -106,12 +111,8 @@ public sealed class GameClient : IAsyncDisposable
 
                     break;
                 case ConnectionEventKind.Disconnected:
-                    if (Room.State != RoomState.Closed)
-                    {
-                        Room.OnChannelClosed();
-                    }
+                    Room.OnShownOut(RoomExit.Lost, "");
 
-                    Disconnected?.Invoke(connectionEvent.Error);
                     return false;
             }
         }
@@ -119,6 +120,32 @@ public sealed class GameClient : IAsyncDisposable
         Room.Tick(nowMilliseconds);
 
         return _connection.IsConnected;
+    }
+
+    /// <summary>
+    /// Gives a line up that has gone quiet. Nothing else tells us of one that is dead: a phone out of reach, a cable pulled. What came while
+    /// we slept is still on its way to us, so then the line gets a while longer, once.
+    /// </summary>
+    private void Watch(long now)
+    {
+        var isAwake = _polledAt == long.MinValue || now - _polledAt <= Sleep;
+        _polledAt = now;
+
+        if (_connection.TakeHeard())
+        {
+            _quietUntil = now + Silence;
+            _hasSlept = false;
+        }
+        else if (!isAwake && !_hasSlept)
+        {
+            _hasSlept = true;
+            _quietUntil = now + (Silence / 2);
+            _connection.SayAlive();
+        }
+        else if (now > _quietUntil && _connection.IsConnected)
+        {
+            _connection.GiveUp();
+        }
     }
 
     /// <summary>Leaves the room and closes the connection (<c>'X'</c>, then the <c>'X'</c> frame).</summary>

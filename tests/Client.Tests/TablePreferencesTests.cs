@@ -7,6 +7,7 @@ using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Room;
 using YPool.Client.Table;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Tests;
 
@@ -245,7 +246,7 @@ public sealed class TablePreferencesTests : IAsyncLifetime
 
     private static void AssertCueControls(PoolTableWindow window, int tap, int max, int delay, int ramp)
     {
-        Assert.Equal((tap, max, (long)delay, (long)ramp), window.PoolArea.CueSprite.DirectionControl);
+        Assert.Equal(new TurnSpeed(tap, max, delay, ramp), window.PoolArea.Player.Speed);
         var editor = CueEditor(window);
         Assert.Equal((tap, max, delay, ramp),
             (editor.TapUnits, editor.MaxUnits, editor.AccelerationDelayMilliseconds, editor.AccelerationRampMilliseconds));

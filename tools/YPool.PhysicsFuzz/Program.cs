@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using YPool.Client.Core.Room;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Tests.Fuzz;
 using YPool.PhysicsFuzz;
 
@@ -172,14 +173,17 @@ foreach (var group in findings.Violations.GroupBy(violation => violation.Kind))
 
 return 1;
 
-// Saves the shot as a shot recorder file in the folder, to open in the app or tools/YPool.ShotTool.
+// Saves the shot as a shot recorder file in the folder, to open in the app or tools/YPool.ShotTool: pulled back no further than a
+// player's cue goes. The shot itself is saved beside it, as a line for baselines/fuzz/real-shots.txt.
 static string Save(FuzzShot shot, string folder, string what)
 {
     Directory.CreateDirectory(folder);
     var table = shot.NewTable();
-    var strike = new StrikeInfo(0, 0, shot.CueTip.NewCopy(), shot.English.NewCopy(), new YIPoint(), -1);
-    var capture = ShotCapture.Made(shot.Number, FuzzShot.Properties, 1, table, strike);
+    var tip = new Vec(shot.CueTip.X - shot.X[0], shot.CueTip.Y - shot.Y[0]);
+    var strike = FormerStrike.Read(table, 0, 0, shot.CueTip, shot.English, table.Engine.Ahead(0, tip).Ball);
+    var capture = ShotCapture.Made(shot.Number, table.Save(), strike);
     var path = Path.Combine(folder, $"fuzz-{what}-seed{shot.Seed}-shot{shot.Number}.json".ToLowerInvariant());
+    File.WriteAllText(Path.ChangeExtension(path, ".txt"), $"{ShotCorpus.Format(shot.ToString(), shot.X, shot.Y, shot.Off, shot.CueTip, shot.English)}\n");
     File.WriteAllBytes(path, ShotCaptureFile.Write(new List<ShotCapture> { capture }, includeFrames: true, DateTime.UtcNow));
 
     return path;

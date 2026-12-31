@@ -3,7 +3,6 @@ using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Room;
 using YPool.Client.Toolkit;
-using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
 
 namespace YPool.Client.Table;
@@ -140,18 +139,6 @@ public class TableControlContainer : YahooControl
 
         var flag1 = applet.NoPopupTables ^ true;
 
-        if (table.IsRobot)
-        {
-            if (flag1)
-            {
-                container.Add(table.AutoButton, 10, 2, 0, 1, 1, ++counter[0], 0, 2, 2, 0, 2);
-            }
-            else
-            {
-                container.Add(table.AutoButton, 10, 2, 0, 1, 1, 0, ++counter[0], 2, 0, 0, 0);
-            }
-        }
-
         if (table.ShowsStartButton() && !flag1)
         {
             component = new YahooImage(null, 1, 1);
@@ -277,7 +264,7 @@ public class TableControlContainer : YahooControl
             if (!ParseCommand(translated))
             {
                 ChatList.ResumeAutoScroll();
-                table.Send('C', translated);
+                table.SendChat(translated);
             }
 
             ChatTextBox.SetText("");
@@ -291,7 +278,7 @@ public class TableControlContainer : YahooControl
                 message = table.Applet.UiText("forfeit_confirm", "Do you really want to forfeit this game?");
             }
 
-            table.ResignDialog ??= new YesNoDialog(table.Applet, this, message, table);
+            table.ResignDialog ??= new ResignDialog(table, this, message);
         }
         else if (e.Target == table.SoundCheckBox)
         {
@@ -355,7 +342,12 @@ public class TableControlContainer : YahooControl
 
             var helpQuit = new YahooControl(1);
             column.Add(helpQuit, 10, 1, 2, 1, 1, 0, ++row);
-            helpQuit.Add(table.HelpButton, 0, 0, 2);
+
+            if (table.HelpButton is { } help)
+            {
+                helpQuit.Add(help, 0, 0, 2);
+            }
+
             helpQuit.Add(table.QuitButton, 1, 0, 2);
         }
 
@@ -425,22 +417,18 @@ public class TableControlContainer : YahooControl
         return result.ToString();
     }
 
-    /// <summary>The chat commands "/auto", "/boot all" and "/force forfeit".</summary>
+    /// <summary>The chat commands "/boot all" and "/force forfeit".</summary>
     public bool ParseCommand(string command)
     {
         var table = Table!;
 
-        if (command.Equals("/auto", StringComparison.Ordinal))
-        {
-            table.Send('A');
-        }
-        else if (command.Equals("/boot all", StringComparison.Ordinal))
+        if (command.Equals("/boot all", StringComparison.Ordinal))
         {
             table.BootAll();
         }
         else if (command.StartsWith("/force forfeit", StringComparison.Ordinal))
         {
-            table.Resign(1 - table.MySitIndex);
+            table.EndAlone(forfeit: true);
         }
         else
         {

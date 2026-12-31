@@ -1,1003 +1,466 @@
-using System.Buffers;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using YPool.Common.Numerics;
+using YPool.Common.Pool.Kernel;
+
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Advances every ball one tick (<see cref="HandleTimer"/>, driven every
-/// 15 ms by the client or server), finding the earliest ball or cushion collision inside the tick and
-/// resolving it, and animates pocketed balls rolling along the rail.
-/// <para>List handling matches the original's list code exactly, including removing elements while
-/// iterating by index (which skips the next element) — changing that would change outcomes.</para>
+/// The balls of one table, for whoever runs or shows it. All that happens to them is the proved code's doing
+/// (<see cref="TablePlay"/>, <see cref="Rail"/>; docs/physics-verification-plan.md). This keeps the
+/// table from one tick to the next, copies it to the <see cref="PoolBall"/>s that the rules and the screens read, and tells
+/// the game what happened.
 /// </summary>
-[SnapshotState]
-public sealed partial class PoolEngine
+public sealed class PoolEngine(IPoolEngineHandler handler)
 {
     private static readonly Fixed RailY = Fixed.FromInt(317);
-    private static readonly Fixed RailStartX = Fixed.FromInt(60);
-    private static readonly Fixed RailEndX = Fixed.FromInt(470);
-    private static readonly Fixed RailRollSpeed = Fixed.FromInt(5);
 
-    [SnapshotIgnore]
-    private readonly PoolContext _context;
+    /// <summary>The turn of a ball that rolls along the rail, as it is drawn: half a radian a tick, the other way.</summary>
+    private const int RailSpin = -32768;
 
-    [SnapshotIgnore]
-    private readonly object _sync = new();
+    private readonly Lock _sync = new();
+    private TableBalls _table;
+    private RailState _rail;
 
-    private bool _currentlyMoving;
-    private int _railTick;
-    private int _railInterval = 40;
-    private FixedRectangle? _playArea;
+    /// <summary>
+    /// The same before the last tick, if a tick is how the balls came to be where they are. Whatever else changes them
+    /// (<see cref="PutThere"/>) is done at once.
+    /// </summary>
+    private Balls _ballsBefore;
+    private RailState _railBefore;
 
-    [SnapshotFormerName("_v2")]
-    private YIVector _collidedBVelocity = new();
+    private ContactLog _log;
+    private int _logged;
 
-    [SnapshotFormerName("_v1")]
-    private YIVector _collidedAVelocity = new();
-
-    private YIVector _down = new(Fixed.Zero, Fixed.Five);
-
-    public PoolEngine(PoolContext context, IPoolEngineHandler handler)
-    {
-        _context = context;
-        Handler = handler;
-        ResetLog();
-    }
-
-    [SnapshotIgnore]
-    public IPoolEngineHandler? Handler { get; private set; }
+    /// <summary>The balls on the table still move.</summary>
+    private bool _rolling;
 
     public PoolBall[] Balls { get; private set; } = [];
 
-    public List<PoolBall> BallsInPlayArea { get; private set; } = [];
-
-    public List<PoolBall> BallsInSlot { get; private set; } = [];
-
-    [SnapshotIgnore]
-    public Pocket[]? Slots { get; private set; }
-
+    /// <summary>Off, a tick does nothing.</summary>
     public bool Active { get; set; }
 
-    /// <summary>Balls resting on the rail.</summary>
-    public List<PoolBall> RailBalls { get; private set; } = [];
+    /// <summary>A shot is being played: struck, and its stop not told yet, for which the potted balls must lie on the rail too.</summary>
+    public bool Moving { get; private set; }
 
-    /// <summary>Pocketed balls waiting to roll onto the rail.</summary>
-    public List<PoolBall> PendingRailBalls { get; private set; } = [];
+    /// <summary>The balls on the table still move. (Potted ones may roll along the rail for longer: <see cref="Moving"/>.)</summary>
+    public bool IsRolling => _rolling;
 
-    /// <summary>Balls rolling along the rail.</summary>
-    public List<PoolBall> RollingRailBalls { get; private set; } = [];
+    /// <summary>The balls as the proved code has them.</summary>
+    public ref readonly TableBalls Now => ref _table;
 
-    [SnapshotIgnore]
-    public List<string> PhysicsLog { get; } = [];
+    /// <summary>What has happened in the shot so far.</summary>
+    public Report Report => _table.Stroke.Report;
+
+    /// <summary>What happened in the last tick, in order.</summary>
+    public ReadOnlySpan<Contact> LastContacts => ((ReadOnlySpan<Contact>)_log)[.._logged];
+
+    /// <summary>The balls on the rail and those that wait for it.</summary>
+    public RailState RailState => _rail;
 
     /// <summary>
-    /// Debug logging of collision candidates. The original defaulted this to true; it only fills
-    /// <see cref="PhysicsLog"/> and never affects the simulation, so the port defaults to false.
+    /// Where a ball is drawn when <paramref name="part"/> of <see cref="BallView.Whole"/> of the time to the next tick has gone by:
+    /// as it was before the last tick at first, and as it is now at the end. Theorem T47 is about this.
     /// </summary>
-    public bool LogMessages { get; set; }
+    public DrawnBall Drawn(int ball, int part = BallView.Whole) => BallView.InTick(_ballsBefore, _railBefore, _table.Balls, _rail, ball, part);
 
-    public int IterateAreaCounter { get; private set; }
+    /// <summary>Nothing is on its way: every ball is drawn where it is now.</summary>
+    private void PutThere()
+    {
+        _ballsBefore = _table.Balls;
+        _railBefore = _rail;
+    }
 
-    public bool Moving { get; set; }
-
-    /// <summary>The play area moved in the last step (read by the double-precision reference of the tests).</summary>
-    internal bool CurrentlyMoving => _currentlyMoving;
-
-    private Obstacle[]? Obstacles => _context.EngineObstacles;
-
-    private void AddPhysicsLog(string message) => PhysicsLog.Add(message);
+    /// <summary>Held while the balls change.</summary>
+    internal Lock SyncRoot => _sync;
 
     public void Close()
     {
         Active = false;
         Moving = false;
-        Handler = null;
+        _rolling = false;
         Balls = [];
-        BallsInPlayArea.Clear();
-        BallsInSlot.Clear();
-        Slots = null;
-        RailBalls.Clear();
-        PendingRailBalls.Clear();
-        RollingRailBalls.Clear();
-        _playArea = null;
-        PhysicsLog.Clear();
     }
 
-    private void NotifyIfSettled()
+    /// <summary>Takes the table as <paramref name="balls"/> have it, at rest.</summary>
+    public void Initialize(PoolBall[] balls)
     {
-        if (MovingExist() || PendingRailBalls.Count != 0)
+        lock (_sync)
         {
-            return;
+            Balls = balls;
+            Load();
+            Active = true;
         }
-
-        Handler?.HandleShiftFromIntersect();
     }
 
-    /// <summary>Does nothing (as in the original).</summary>
-    public void HandleStop()
+    /// <summary>The balls have been changed from outside: the table is as they are now, at rest.</summary>
+    internal void Load()
     {
-    }
+        var table = default(Balls);
 
-    /// <summary>One simulation tick (the argument is unused).</summary>
-    public void HandleTimer(long interval = 15)
-    {
-        if (!Active || Slots is null)
+        for (var index = 0; index < Table.Count; index++)
         {
-            return;
+            table[index] = index < Balls.Length ? StateOf(Balls[index]) : Missing();
         }
-
-        if (TickAtRest())
-        {
-            // Nothing moves, nothing is waiting for the rail, and MovingExist would be false.
-            if (_railTick++ == _railInterval)
-            {
-                _railTick = 0;
-            }
-
-            Moving = false;
-
-            return;
-        }
-
-        if (IteratePlayArea())
-        {
-            Handler?.HandleIterate();
-        }
-
-        if (IterateBallInSlot())
-        {
-            Handler?.HandleIterate();
-        }
-
-        if (_railTick++ == _railInterval)
-        {
-            ReleaseNextToRail();
-            _railTick = 0;
-        }
-
-        var movingNow = MovingExist();
-
-        if (!movingNow && Moving)
-        {
-            if (!_context.LegacySettleTiming)
-            {
-                SeparateOverlappingBalls();
-            }
-
-            Handler?.HandleStop();
-        }
-
-        Moving = movingNow;
-    }
-
-    public void Initialize(FixedRectangle playArea, Obstacle[] obstacles, Pocket[] slots, PoolBall[] balls)
-    {
-        _playArea = playArea;
-        _context.EngineObstacles = obstacles;
-        Slots = slots;
-        Balls = balls;
 
         foreach (var ball in Balls)
         {
-            if (ball.InSlot)
-            {
-                BallsInSlot.Add(ball);
-                RailBalls.Add(ball);
-            }
-            else
-            {
-                BallsInPlayArea.Add(ball);
-            }
+            ball.Motion = default;
         }
 
-        Active = true;
-    }
-
-    /// <summary>Animate balls rolling along the rail until they stop against the rail end or the previous ball.</summary>
-    public bool IterateBallInSlot()
-    {
-        if (RollingRailBalls.Count == 0)
-        {
-            return false;
-        }
-
-        // Iterates a copy (settling a ball changes the lists), rented rather than allocated: this runs every tick
-        // while a pocketed ball rolls along the rail.
-        var count = RollingRailBalls.Count;
-        var snapshot = ArrayPool<PoolBall>.Shared.Rent(count);
-        RollingRailBalls.CopyTo(snapshot);
-
-        try
-        {
-            for (var j = 0; j < count; j++)
-            {
-                var ball = snapshot[j];
-
-                if (ball.X >= RailEndX)
-                {
-                    ball.Stop();
-                    RollingRailBalls.Remove(ball);
-                    RailBalls.Add(ball);
-                    NotifyIfSettled();
-                }
-                else
-                {
-                    for (var k = 0; k < RailBalls.Count; k++)
-                    {
-                        var resting = RailBalls[k];
-                        var time = ball.TimeToBall(resting);
-
-                        if (time >= Fixed.One)
-                        {
-                            continue;
-                        }
-
-                        ball.Advance(time);
-                        ball.Stop();
-                        RollingRailBalls.Remove(ball);
-                        RailBalls.Add(ball);
-                        NotifyIfSettled();
-
-                        break;
-                    }
-                }
-
-                if (RollingRailBalls.Contains(ball))
-                {
-                    ball.Advance(Fixed.One);
-                }
-            }
-        }
-        finally
-        {
-            ArrayPool<PoolBall>.Shared.Return(snapshot, clearArray: true);
-        }
-
-        return true;
+        _table = new TableBalls(table, table, default, new Stroke(new Boost(false, false, Fix.One), Reports.Nothing(), 0, 0));
+        _logged = 0;
+        _rolling = false;
+        Moving = false;
+        LayRail();
+        PutThere();
     }
 
     /// <summary>
-    /// A tick of a table at rest (most ticks: the server ticks a table while its players aim), which only counts: true
-    /// if the table is at rest and the tick has been counted, false if the tick must run.
-    /// <para>At rest, a tick changes nothing but <see cref="IterateAreaCounter"/> and the rail's counter: no ball moves,
-    /// rolls, spins or carries an aimer's hint, so no pocket, cushion or ball is near enough to reach, and every length
-    /// the tick would read is already cached (so reading it changes nothing either), and the last tick reported the
-    /// stop. Until then (the tick after a shot, a ball just placed), the tick runs in full.</para>
+    /// Takes the table as the server has it. The balls on the rail roll on as they were here, unless others are there by now.
     /// </summary>
-    private bool TickAtRest()
+    /// <param name="table">The balls.</param>
+    /// <param name="rail">The potted ones.</param>
+    /// <param name="kind">How the balls came to be where they are.</param>
+    /// <param name="isRolling">A shot is on, which goes on from here. Otherwise the balls are at rest.</param>
+    public void Load(in TableBalls table, in RailState rail, BallPositionKind kind, bool isRolling)
     {
-        // Moving: not at rest (read without the lock; at rest is decided under it).
-        if (Moving || _currentlyMoving)
-        {
-            return false;
-        }
-
         lock (_sync)
         {
-            if (Obstacles is null || Moving || _currentlyMoving || PendingRailBalls.Count != 0 || RollingRailBalls.Count != 0)
+            _table = table;
+            _logged = 0;
+            _rolling = isRolling;
+            Active = true;
+
+            if (BallsOn(_rail) != BallsOn(rail))
             {
-                return false;
+                _rail = rail;
             }
 
             foreach (var ball in Balls)
             {
-                if (ball.Velocity.X != Fixed.Zero || ball.Velocity.Y != Fixed.Zero || ball.SpinState.Spin != Fixed.Zero
-                    || !ball.Roll.HasCachedZeroLength)
-                {
-                    return false;
-                }
+                var now = table.Balls[ball.Index];
+                var spot = table.Racked[ball.Index].Place;
+                ball.X0 = Fixed.FromRaw(spot.X);
+                ball.Y0 = Fixed.FromRaw(spot.Y);
+                ball.PocketIndex = (sbyte)(Table.IsInPlay(now) ? -1 : now.Pocket);
+                ball.Motion = now.Motion;
+                ball.SetCoordinates(Fixed.FromRaw(now.Place.X), Fixed.FromRaw(now.Place.Y));
             }
 
-            for (var i = 0; i < BallsInPlayArea.Count; i++)
+            for (var number = 0; number < _rail.Out; number++)
             {
-                var ball = BallsInPlayArea[i];
-
-                if (ball.BallCollided || !ball.Velocity.HasCachedZeroLength)
-                {
-                    return false;
-                }
+                Balls[_rail.Line[number].Ball].SetCoordinates(Fixed.FromInt(_rail.Line[number].X), RailY);
             }
 
-            IterateAreaCounter++;
+            Moving = isRolling || !IsRailSettled();
+            PutThere();
 
-            return true;
+            foreach (var ball in Balls)
+            {
+                // One that waits for the rail isn't seen.
+                if (!ball.InSlot || PlaceOnRail(_rail, ball.Index) >= 0)
+                {
+                    handler.HandleSetPosition(ball.Index, kind, ball.X, ball.Y, default, 0);
+                }
+            }
         }
     }
 
-    /// <summary>
-    /// The most steps of a tick that may take no time (each a cushion hit at the very start of the step): many more
-    /// than balls hitting cushions at once ever need. After them each step takes at least 1/65 536 of a tick, so a
-    /// tick always ends (docs/divergences.md row 55).
-    /// </summary>
-    private const int MaxStepsWithoutTime = 64;
+    /// <summary>The balls on the rail and those that wait for it, as a <see cref="BallSet"/>.</summary>
+    private static uint BallsOn(in RailState rail)
+    {
+        uint balls = 0;
 
-    /// <summary>One tick of table physics. Returns whether anything is still moving.</summary>
-    public bool IteratePlayArea()
+        for (var number = 0; number < rail.Out; number++)
+        {
+            balls |= 1u << rail.Line[number].Ball;
+        }
+
+        for (var number = 0; number < rail.Waiting; number++)
+        {
+            balls |= 1u << rail.Queue[number];
+        }
+
+        return balls;
+    }
+
+    /// <summary>A ball at rest where it is.</summary>
+    private static Ball StateOf(PoolBall ball) => ball.InSlot
+        ? WholeShot.Resting(Pockets.Centre(ball.PocketIndex)) with { Pocket = ball.PocketIndex }
+        : WholeShot.Resting(new Vec(ball.X.Raw, ball.Y.Raw));
+
+    /// <summary>A ball this game doesn't have.</summary>
+    private static Ball Missing() => WholeShot.Resting(default) with { Pocket = Table.Absent };
+
+    /// <summary>The table with every ball where it is racked.</summary>
+    private Balls Racked()
+    {
+        var racked = _table.Balls;
+
+        foreach (var ball in Balls)
+        {
+            racked[ball.Index] = WholeShot.Resting(new Vec(ball.X0.Raw, ball.Y0.Raw));
+        }
+
+        return racked;
+    }
+
+    /// <summary>The potted balls lie on the rail, one against the other, in the order their places give.</summary>
+    private void LayRail()
+    {
+        var line = default(RailLine);
+        var count = 0;
+
+        foreach (var ball in Balls.Where(ball => ball.InSlot).OrderByDescending(ball => ball.X.Raw).ToList())
+        {
+            line[count] = new RailBall(ball.Index, Rail.PlaceOf(count));
+            ball.SetCoordinates(Fixed.FromInt(line[count].X), RailY);
+            count++;
+        }
+
+        _rail = new RailState(line, count, default, 0, 0);
+    }
+
+    /// <summary>Every ball stops, and those in <paramref name="places"/> lie where it has them.</summary>
+    public void Settle(IReadOnlyList<BallPosition> places)
     {
         lock (_sync)
         {
-            if (Slots is null || Obstacles is null)
+            foreach (var (index, x, y, slot) in places)
             {
-                return false;
+                Balls[index].PocketIndex = (sbyte)slot;
+                Balls[index].SetCoordinates(x, y);
             }
 
-            var obstacles = Obstacles;
-            var minTimeToBall = Fixed.One;
-            var minTimeToObstacle = Fixed.One;
-            var remaining = Fixed.One;
-            var stepsWithoutTime = 0;
-            IterateAreaCounter++;
+            Load();
 
-            while (remaining > Fixed.Zero)
+            foreach (var (index, _, _, _) in places)
             {
-                if (LogMessages && remaining < Fixed.One)
-                {
-                    AddPhysicsLog($"{IterateAreaCounter} tnTick={remaining}");
-                }
-
-                for (var pocketCheckIndex = 0; pocketCheckIndex < BallsInPlayArea.Count; pocketCheckIndex++)
-                {
-                    var ball = BallsInPlayArea[pocketCheckIndex];
-                    ball.CheckSlots(Slots);
-
-                    if (ball.InSlot)
-                    {
-                        BallsInPlayArea.Remove(ball);
-                        BallsInSlot.Add(ball);
-                        QueueForRail(ball);
-                        Handler?.HandlePocket(ball);
-                    }
-                }
-
-                PoolBall? cushionBall = null;
-                PoolBall? collidedB = null;
-                PoolBall? collidedA = null;
-                var activeCount = FindActiveBalls();
-
-                for (var outerIndex = 0; outerIndex < BallsInPlayArea.Count; outerIndex++)
-                {
-                    var ballJ = BallsInPlayArea[outerIndex];
-                    var timeToObstacle = ballJ.TimeToObstacle(obstacles);
-
-                    if (timeToObstacle < minTimeToObstacle && timeToObstacle < remaining && timeToObstacle >= Fixed.Zero)
-                    {
-                        minTimeToObstacle = timeToObstacle;
-                        cushionBall = ballJ;
-                        Handler?.HandleSideCollision(ballJ);
-                    }
-
-                    // Two quiet balls can't meet this tick (their time is 2), so only pairs with an active ball are
-                    // timed: for a quiet ball, the active ones before it; for an active one, all of them. In order.
-                    var quiet = !IsActive(ballJ);
-                    var pairs = quiet ? ActiveBefore(outerIndex, activeCount) : outerIndex;
-
-                    for (var pair = 0; pair < pairs; pair++)
-                    {
-                        var innerIndex = quiet ? _active[pair] : pair;
-
-                        if (CannotMeet(outerIndex, innerIndex))
-                        {
-                            continue;
-                        }
-
-                        var ballI = BallsInPlayArea[innerIndex];
-                        var timeToBall = ballJ.TimeToBall(ballI, catchOverlap: !_context.LegacyOverlapPassThrough, catchTouching: !_context.LegacyTouchingPassThrough);
-
-                        if (LogMessages && timeToBall < Fixed.One && timeToBall > Fixed.Zero)
-                        {
-                            AddPhysicsLog($"ttc {ballJ.Index} {ballI.Index} {timeToBall}");
-                        }
-
-                        if (timeToBall <= minTimeToBall && timeToBall > Fixed.Zero && timeToBall <= remaining)
-                        {
-                            if (LogMessages)
-                            {
-                                AddPhysicsLog($"2bs pI {ballJ.Index} {ballI.Index}");
-                            }
-
-                            minTimeToBall = timeToBall;
-                            collidedA = ballJ;
-                            collidedB = ballI;
-                            Handler?.HandleBallCollision(collidedB, collidedA);
-                        }
-                    }
-                }
-
-                var step = Fixed.Min(Fixed.Min(minTimeToBall, remaining), minTimeToObstacle);
-
-                // A cushion can be hit with no time taken (a ball on it); a ball can't be made to hit cushions at the
-                // same instant for ever: after so many steps of no time in a tick, every step of it takes some.
-                if (step == Fixed.Zero && ++stepsWithoutTime > MaxStepsWithoutTime)
-                {
-                    step = Fixed.FromRaw(1);
-                }
-
-                var anyMotion = false;
-
-                if (LogMessages && step < Fixed.One)
-                {
-                    AddPhysicsLog($"{IterateAreaCounter} cE={step}");
-                }
-
-                for (var advanceIndex = 0; advanceIndex < BallsInPlayArea.Count; advanceIndex++)
-                {
-                    if (BallsInPlayArea[advanceIndex].Advance(step))
-                    {
-                        anyMotion = true;
-                    }
-                }
-
-                if (_currentlyMoving && !anyMotion)
-                {
-                    // Nothing to do here if the balls were already separated when the stop was reported.
-                    SeparateOverlappingBalls();
-                    NotifyIfSettled();
-                }
-
-                _currentlyMoving = anyMotion;
-
-                if (minTimeToObstacle == step && cushionBall is not null)
-                {
-                    if (LogMessages)
-                    {
-                        AddPhysicsLog($"clS {cushionBall} {cushionBall.Obstacle}");
-                    }
-
-                    cushionBall.ResolveCushionCollision();
-                }
-
-                if (minTimeToBall == step && collidedB is not null && collidedA is not null)
-                {
-                    if (LogMessages)
-                    {
-                        AddPhysicsLog($"cb1{collidedA}\n cb2{collidedB}");
-                    }
-
-                    _collidedBVelocity.SetFrom(collidedB.Velocity);
-                    _collidedAVelocity.SetFrom(collidedA.Velocity);
-
-                    if (collidedB.Index < collidedA.Index)
-                    {
-                        collidedB.ResolveBallCollision(collidedA, _collidedAVelocity);
-                        collidedA.ResolveBallCollision(collidedB, _collidedBVelocity);
-                    }
-                    else
-                    {
-                        collidedA.ResolveBallCollision(collidedB, _collidedBVelocity);
-                        collidedB.ResolveBallCollision(collidedA, _collidedAVelocity);
-                    }
-                }
-
-                minTimeToObstacle = minTimeToBall = remaining -= step;
-            }
-
-            DropCaughtBalls();
-
-            for (var positionIndex = 0; positionIndex < BallsInPlayArea.Count; positionIndex++)
-            {
-                BallsInPlayArea[positionIndex].NextPosition();
-            }
-
-            return _currentlyMoving;
-        }
-    }
-
-    /// <summary>
-    /// Whether a ball can meet another this tick. A quiet ball (still, and with no aimer's hint) meets another quiet one
-    /// at time 2 (<see cref="PoolBall.TimeToBall(PoolBall, bool)"/>: no relative motion, no guided time), which is never within the
-    /// tick, and timing such a pair changes nothing (not even a vector's cache).
-    /// </summary>
-    private static bool IsActive(PoolBall ball) => ball.Velocity.X != Fixed.Zero || ball.Velocity.Y != Fixed.Zero || ball.BallCollided;
-
-    /// <summary>Indices (in <see cref="BallsInPlayArea"/>, ascending) of the active balls, into <see cref="_active"/>.</summary>
-    [SnapshotIgnore]
-    private int[] _active = [];
-
-    /// <summary>The sub-step's balls (by their index in <see cref="BallsInPlayArea"/>), side by side for the pair test.</summary>
-    [SnapshotIgnore]
-    private PairState[] _pairState = [];
-
-    /// <summary>
-    /// Finds the active balls of this sub-step and takes the balls' positions and velocities for
-    /// <see cref="CannotMeet"/> (they don't change until the balls are advanced).
-    /// </summary>
-    private int FindActiveBalls()
-    {
-        var balls = BallsInPlayArea.Count;
-
-        if (_active.Length < balls)
-        {
-            _active = new int[balls];
-            _pairState = new PairState[balls];
-        }
-
-        var count = 0;
-
-        for (var i = 0; i < balls; i++)
-        {
-            var ball = BallsInPlayArea[i];
-
-            if (IsActive(ball))
-            {
-                _active[count++] = i;
-            }
-
-            _pairState[i] = new PairState(ball.X.Raw, ball.Y.Raw, ball.Velocity.X.Raw, ball.Velocity.Y.Raw, ball.Radius.Raw, ball.BallCollided);
-        }
-
-        return count;
-    }
-
-    /// <summary>
-    /// <see cref="PoolBall.TimeToBall(PoolBall, bool)"/> of the balls at <paramref name="outer"/> and <paramref name="inner"/> would be
-    /// 2 (never within the tick) from its first tests, which are repeated here on the copied values: no aimer's hint,
-    /// and no relative motion or too far apart to close in a tick. Timing such a pair changes nothing.
-    /// </summary>
-    private bool CannotMeet(int outer, int inner)
-    {
-        ref readonly var first = ref _pairState[outer];
-        ref readonly var second = ref _pairState[inner];
-
-        if (first.Hinted || second.Hinted)
-        {
-            return false;
-        }
-
-        var dvx = first.VelocityX - second.VelocityX;
-        var dvy = first.VelocityY - second.VelocityY;
-
-        if (dvx == 0 && dvy == 0)
-        {
-            return true;
-        }
-
-        var reach = first.Radius + second.Radius + Fixed.Five.Raw;
-
-        return WrappingMath.Abs(first.X - second.X) - WrappingMath.Abs(dvx) > reach && WrappingMath.Abs(first.Y - second.Y) - WrappingMath.Abs(dvy) > reach;
-    }
-
-    /// <summary>How many of the active balls come before <paramref name="index"/>.</summary>
-    private int ActiveBefore(int index, int activeCount)
-    {
-        var before = 0;
-
-        while (before < activeCount && _active[before] < index)
-        {
-            before++;
-        }
-
-        return before;
-    }
-
-    /// <summary>No other ball overlaps a ball of this index placed at (x, y).</summary>
-    public bool IsFreeSpot(int index, Fixed x, Fixed y)
-    {
-        foreach (var ball in Balls)
-        {
-            if (index != ball.Index && ball.Distance(x, y) < ball.Radius * Fixed.Two)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public void QueueForRail(PoolBall ball) => PendingRailBalls.Add(ball);
-
-    /// <summary>Place <paramref name="ball"/> at (x, y), sliding it down/left until it overlaps nothing.</summary>
-    public void PlaceAvoidingOverlap(PoolBall ball, Fixed x, Fixed y)
-    {
-        var searching = true;
-        var start = new YIPoint(x, y);
-        var top = new YIPoint(x, Fixed.FromInt(11));
-        var bottom = new YIPoint(x, Fixed.FromInt(217));
-        var fromX = ball.X;
-        var fromY = ball.Y;
-        ball.SetCoordinates(start.X, start.Y);
-
-        while (searching)
-        {
-            var overlapping = false;
-
-            foreach (var other in Balls)
-            {
-                if (ReferenceEquals(ball, other) || ball.Distance(other) > ball.Radius * 2)
-                {
-                    continue;
-                }
-
-                overlapping = true;
-
-                break;
-            }
-
-            if (overlapping)
-            {
-                ball.Add(_down);
-
-                if (ball.Y >= bottom.Y)
-                {
-                    ball.SetCoordinates(ball.X - Fixed.Five, top.Y);
-                }
-            }
-            else
-            {
-                searching = false;
-            }
-        }
-
-        if (ball.X != x || ball.Y != y)
-        {
-            _context.Diagnostic?.Invoke(ball, "placed clear of overlap", fromX, fromY);
-        }
-
-        SetPosition(ball.Index, ball.X, ball.Y, -1);
-    }
-
-    /// <summary>Any ball moving or spinning, or a pocketed ball still waiting for the rail.</summary>
-    public bool MovingExist()
-    {
-        var moving = false;
-
-        for (var i = 0; i < Balls.Length; i++)
-        {
-            if (!Balls[i].IsMoving && Balls[i].Roll.Abs() == Fixed.Zero && Balls[i].SideSpin.AbsSpin == Fixed.Zero)
-            {
-                continue;
-            }
-
-            moving = true;
-
-            break;
-        }
-
-        if (PendingRailBalls.Count != 0)
-        {
-            moving = true;
-        }
-
-        return moving;
-    }
-
-    /// <summary>Start the most recently pocketed ball rolling along the rail.</summary>
-    public void ReleaseNextToRail()
-    {
-        if (PendingRailBalls.Count != 0)
-        {
-            var ball = PendingRailBalls[^1];
-            PendingRailBalls.Remove(ball);
-            ball.SetCoordinates(RailStartX, RailY);
-            RollingRailBalls.Add(ball);
-            ball.Velocity.Set(RailRollSpeed, Fixed.Zero);
-            ball.SideSpin.SetSpin(Fixed.FromFloat(-0.5F));
-        }
-    }
-
-    public bool PointInPlayArea(Fixed x, Fixed y) => _playArea!.ContainsPoint(x, y);
-
-    public void Reset()
-    {
-        Stop();
-        RailBalls.Clear();
-        PendingRailBalls.Clear();
-        RollingRailBalls.Clear();
-        BallsInPlayArea.Clear();
-        BallsInSlot.Clear();
-
-        foreach (var ball in Balls)
-        {
-            ball.ResetBall();
-            BallsInPlayArea.Add(ball);
-        }
-    }
-
-    public void ResetLog()
-    {
-        PhysicsLog.Clear();
-        PhysicsLog.Add("PhysicsLog");
-        IterateAreaCounter = 0;
-    }
-
-    /// <summary>Pack the rail after a ball left it.</summary>
-    private void PackRail()
-    {
-        if (RailBalls.Count > 0)
-        {
-            var first = RailBalls[0];
-
-            if (first.X < RailEndX)
-            {
-                first.SetPosition(RailEndX, RailY);
-            }
-        }
-
-        for (var j = 1; j < RailBalls.Count; j++)
-        {
-            var current = RailBalls[j];
-            var previous = RailBalls[j - 1];
-
-            if (previous.X - current.X > current.Radius * 2)
-            {
-                current.SetPosition(previous.X - current.Radius * 2, RailY);
+                handler.HandleSetPosition(index, BallPositionKind.Moved, Balls[index].X, Balls[index].Y, default, 0);
             }
         }
     }
 
-    /// <summary>A strike: the rail's count starts again (<see cref="PoolContext.LegacyRailTiming"/>).</summary>
-    internal void OnStrike()
+    /// <summary>Puts a ball at (x, y), at rest.</summary>
+    public void SetPosition(int index, Fixed x, Fixed y)
     {
-        if (!_context.LegacyRailTiming)
+        lock (_sync)
         {
-            _railTick = 0;
+            var ball = Balls[index];
+            var wasPotted = ball.InSlot;
+            ball.PocketIndex = -1;
+            ball.SetCoordinates(x, y);
+            ball.Motion = default;
+            var balls = _table.Balls;
+            Placing.Put(ref balls, index, new Vec(x.Raw, y.Raw));
+            _table = _table with { Balls = balls };
+
+            if (wasPotted)
+            {
+                var before = _rail;
+                _rail = Rail.Take(_rail, index);
+                PutThere();
+                ShowRail(before);
+            }
+
+            PutThere();
+            handler.HandleSetPosition(index, BallPositionKind.Moved, x, y, default, 0);
         }
     }
 
-    /// <summary>A ball was put on the rail while on its way there, so the rail may be out of order (<see cref="SettleRail"/>).</summary>
-    [SnapshotIgnore]
-    private bool _railUnsettled;
+    // ---- a shot ----
 
-    /// <summary>
-    /// After a shot result is applied: the rail in order, from its end, by where the result put the balls (it is
-    /// already, unless a ball was put on the rail while on its way there).
-    /// </summary>
-    internal void SettleRail()
+    /// <summary>What a ball would come to if a cue with its tip at <paramref name="tip"/>, from the ball's centre, sent it off.</summary>
+    public Sight Ahead(int index, Vec tip) => Aiming.Ahead(_table.Balls, index, tip);
+
+    /// <summary>The strike would get the break's extra power.</summary>
+    public bool IsBoosted(int index, int hint) => Aiming.IsBoosted(_table.Balls, Racked(), index, hint);
+
+    /// <summary>A strike of a ball on the table that a player's controls can make, and that names the ball it leads to.</summary>
+    public bool IsFair(int index, Vec tip, Vec offset, int hint) =>
+        index >= 0 && index < Balls.Length && Table.IsInPlay(_table.Balls[index]) && Aiming.IsFair(_table.Balls, index, tip, offset, hint);
+
+    /// <summary>The cue strikes ball <paramref name="index"/> on a table made up here, not dealt; <paramref name="draw"/> varies a break.</summary>
+    internal void Strike(int index, Aim aim, int draw)
     {
-        if (!_railUnsettled)
+        lock (_sync)
+        {
+            _table = _table with { Racked = Racked(), Deal = _table.Deal with { Power = draw } };
+            Strike(index, aim);
+        }
+    }
+
+    /// <summary>The cue strikes ball <paramref name="index"/>, at the table as it was dealt.</summary>
+    public void Strike(int index, Aim aim)
+    {
+        lock (_sync)
+        {
+            _table = TablePlay.Struck(_table, index, aim);
+            _rail = Rail.Strike(_rail);
+            _logged = 0;
+            _rolling = true;
+            Moving = true;
+            Balls[index].Motion = _table.Balls[index].Motion;
+        }
+    }
+
+    /// <summary>One tick, 15 ms (<see cref="WholeShot.TickTime"/>).</summary>
+    public void Tick()
+    {
+        PutThere();
+
+        if (!Active || !Moving)
         {
             return;
         }
 
-        _railUnsettled = false;
-        var settled = RailBalls.OrderByDescending(ball => ball.X.Raw).ToList();
-        RailBalls.Clear();
-        RailBalls.AddRange(settled);
-    }
+        var changed = false;
+        var stopped = false;
 
-    /// <summary>Move a ball to (x, y); <paramref name="slot"/> &gt;= 0 puts it in that pocket, -1 back on the table.</summary>
-    public bool SetPosition(int index, Fixed x, Fixed y, int slot)
-    {
-        var ball = Balls[index];
-
-        // Still waiting for the rail or rolling along it: it is put where it ends up (see PoolContext.LegacyRailTiming).
-        if (slot >= 0 && ball.InSlot && !_context.LegacyRailTiming && (PendingRailBalls.Remove(ball) | RollingRailBalls.Remove(ball)))
+        lock (_sync)
         {
-            RailBalls.Add(ball);
-            _railUnsettled = true;
-        }
-
-        if (slot >= 0 && !ball.InSlot)
-        {
-            BallsInPlayArea.Remove(ball);
-            RollingRailBalls.Remove(ball);
-            PendingRailBalls.Remove(ball);
-            BallsInSlot.Add(ball);
-            RailBalls.Add(ball);
-        }
-
-        if (slot == -1 && ball.InSlot)
-        {
-            BallsInSlot.Remove(ball);
-            RailBalls.Remove(ball);
-            RollingRailBalls.Remove(ball);
-            PendingRailBalls.Remove(ball);
-            BallsInPlayArea.Add(ball);
-            PackRail();
-        }
-
-        ball.Slot = (sbyte)slot;
-        ball.SetPosition(x, y);
-
-        return true;
-    }
-
-    /// <summary>
-    /// The settle step: every ball in play closer than 20 px to a later one is pushed towards the table centre
-    /// until it overlaps nothing. Afterwards no two balls are that close, so running it again changes nothing.
-    /// </summary>
-    private void SeparateOverlappingBalls()
-    {
-        // Apart along their centres' line, a hair at a time, as balls at rest touching are (rounding leaves them a
-        // hundredth of a pixel inside one another); only what that leaves really overlapping (by half a pixel: a
-        // cluster pinned against a cushion may keep a hair) is pushed towards the centre, below.
-        var overlapping = Fixed.FromInt(20);
-
-        if (!_context.LegacySettleSeparation)
-        {
-            NudgeApart();
-            overlapping = Fixed.FromInt(20) - Fixed.FromRaw(32768);
-        }
-
-        for (var firstIndex = 0; firstIndex < BallsInPlayArea.Count - 1; firstIndex++)
-        {
-            var ball = BallsInPlayArea[firstIndex];
-
-            for (var secondIndex = firstIndex + 1; secondIndex < BallsInPlayArea.Count; secondIndex++)
+            // Stopped meanwhile.
+            if (!Moving)
             {
-                var other = BallsInPlayArea[secondIndex];
+                return;
+            }
 
-                if (ball.Distance(other) < overlapping)
-                {
-                    if (LogMessages)
-                    {
-                        AddPhysicsLog($"shiftFromIntersect {ball}");
-                    }
+            if (_rolling)
+            {
+                Roll();
+                changed = true;
+            }
+            else
+            {
+                _logged = 0;
+            }
 
-                    var fromX = ball.X;
-                    var fromY = ball.Y;
-                    ShiftFromIntersect(ball);
-                    _context.Diagnostic?.Invoke(ball, "shift from intersect (was overlapping ball "
-                        + $"{other.Index.ToString(System.Globalization.CultureInfo.InvariantCulture)})", fromX, fromY);
-                }
+            var before = _rail;
+            _rail = Rail.Tick(_rail);
+            changed |= ShowRail(before);
+
+            if (!_rolling && IsRailSettled())
+            {
+                Moving = false;
+                stopped = true;
             }
         }
+
+        if (changed)
+        {
+            handler.HandleIterate();
+        }
+
+        if (stopped)
+        {
+            handler.HandleStop();
+        }
     }
 
-    /// <summary>
-    /// The balls caught over a pocket in the tick's last step (<see cref="PoolBall.CaughtOverPocket"/>) drop in now, as
-    /// the pocket's look at the start of a step drops the others: not left a tick past the cushions.
-    /// </summary>
-    private void DropCaughtBalls()
+    private void Roll()
     {
-        for (var index = 0; index < BallsInPlayArea.Count; index++)
-        {
-            var ball = BallsInPlayArea[index];
+        var before = _table.Balls;
+        _rolling = TablePlay.Roll(ref _table, ref _log, ref _logged);
+        var after = _table.Balls;
+        _rail = Rail.Follow(_rail, before, after);
+        Show(before, after);
 
-            if (!ball.CaughtOverPocket)
+        foreach (var contact in LastContacts)
+        {
+            handler.HandleContact(contact, contact.Kind == ContactKind.Ball
+                ? Fix.Most(FastestOf(before, contact.Ball), FastestOf(before, contact.Other))
+                : FastestOf(before, contact.Ball));
+        }
+    }
+
+    /// <summary>A ball's speed before the tick or after it, whichever is more.</summary>
+    private int FastestOf(in Balls before, int index) =>
+        Fix.Most(Vectors.Length(before[index].Motion.Velocity), Vectors.Length(_table.Balls[index].Motion.Velocity));
+
+    /// <summary>Copies what the tick did to the balls. Each is drawn turning as it went into the tick.</summary>
+    private void Show(in Balls before, in Balls after)
+    {
+        foreach (var ball in Balls)
+        {
+            ref readonly var was = ref before[ball.Index];
+
+            if (!Table.IsInPlay(was))
             {
                 continue;
             }
 
-            ball.CaughtOverPocket = false;
+            ref readonly var now = ref after[ball.Index];
+            ball.SetCoordinates(Fixed.FromRaw(now.Place.X), Fixed.FromRaw(now.Place.Y));
+            ball.PocketIndex = (sbyte)now.Pocket;
+            ball.Motion = now.Motion;
 
-            foreach (var pocket in Slots!)
+            if (!Table.IsInPlay(now))
             {
-                if (pocket.Captures(ball.X, ball.Y))
-                {
-                    ball.DropInto(pocket);
-                    BallsInPlayArea.RemoveAt(index--);
-                    BallsInSlot.Add(ball);
-                    QueueForRail(ball);
-                    Handler?.HandlePocket(ball);
-
-                    break;
-                }
+                handler.HandleSetPosition(ball.Index, BallPositionKind.Pocketed, ball.X, ball.Y, default, 0);
+            }
+            else if (was.Place != now.Place || Friction.IsGoing(was.Motion))
+            {
+                handler.HandleSetPosition(ball.Index, BallPositionKind.Moved, ball.X, ball.Y, was.Motion.Roll, was.Motion.Spin);
             }
         }
     }
 
-    /// <summary>How many times the balls are nudged apart before what's still overlapping is pushed towards the centre.</summary>
-    private const int NudgePasses = 16;
-
-    /// <summary>
-    /// Every pair of balls in play closer than 20 px is moved apart along the line between their centres, each by half
-    /// of what's missing (and 1/256 of a pixel more), kept in the play area if it was in it; again while nudging one
-    /// pair brings another together, up to <see cref="NudgePasses"/> times (docs/divergences.md row 56).
-    /// </summary>
-    private void NudgeApart()
+    /// <summary>Copies where the balls on the rail are; gives whether any moved.</summary>
+    private bool ShowRail(in RailState before)
     {
-        var width = Fixed.FromInt(20);
-        var margin = Fixed.FromRaw(256);
+        var moved = false;
 
-        for (var pass = 0; pass < NudgePasses; pass++)
+        for (var number = 0; number < _rail.Out; number++)
         {
-            var nudged = false;
+            var (index, x) = _rail.Line[number];
+            var ball = Balls[index];
 
-            for (var firstIndex = 0; firstIndex < BallsInPlayArea.Count - 1; firstIndex++)
+            if (ball.X == Fixed.FromInt(x) && ball.Y == RailY)
             {
-                var ball = BallsInPlayArea[firstIndex];
-
-                for (var secondIndex = firstIndex + 1; secondIndex < BallsInPlayArea.Count; secondIndex++)
-                {
-                    var other = BallsInPlayArea[secondIndex];
-                    var apartX = other.X - ball.X;
-                    var apartY = other.Y - ball.Y;
-
-                    // Further off along either axis: clear (and not squared: 16.16 overflows past 181 pixels).
-                    if (apartX.Abs() >= width || apartY.Abs() >= width)
-                    {
-                        continue;
-                    }
-
-                    var distance = ball.Distance(other);
-
-                    if (distance >= width)
-                    {
-                        continue;
-                    }
-
-                    // On top of each other: apart across the table.
-                    if (distance == Fixed.Zero)
-                    {
-                        (apartX, apartY, distance) = (Fixed.One, Fixed.Zero, Fixed.One);
-                    }
-
-                    var half = (width - distance) / 2 + margin;
-                    var stepX = apartX * half / distance;
-                    var stepY = apartY * half / distance;
-                    var (ballX, ballY, otherX, otherY) = (ball.X, ball.Y, other.X, other.Y);
-                    Nudge(ball, -stepX, -stepY);
-                    Nudge(other, stepX, stepY);
-                    _context.Diagnostic?.Invoke(ball, "nudged apart", ballX, ballY);
-                    _context.Diagnostic?.Invoke(other, "nudged apart", otherX, otherY);
-                    nudged = true;
-                }
+                continue;
             }
 
-            if (!nudged)
+            ball.SetCoordinates(Fixed.FromInt(x), RailY);
+            moved = true;
+
+            // One just let out is first drawn once it has rolled.
+            if (PlaceOnRail(before, index) >= 0)
             {
-                return;
+                handler.HandleSetPosition(index, BallPositionKind.Moved, ball.X, ball.Y, default, RailSpin);
             }
         }
+
+        return moved;
     }
 
-    /// <summary>
-    /// Moves <paramref name="ball"/> by (<paramref name="stepX"/>, <paramref name="stepY"/>): kept in the play area if
-    /// it was in it (a ball at rest in a pocket's mouth, past the cushions' line, stays there).
-    /// </summary>
-    private void Nudge(PoolBall ball, Fixed stepX, Fixed stepY)
+    /// <summary>How far along the rail a ball is, or -1 if it isn't there.</summary>
+    private static int PlaceOnRail(in RailState rail, int index)
     {
-        var area = _playArea!;
-        var x = ball.X + stepX;
-        var y = ball.Y + stepY;
-
-        if (area.ContainsPoint(ball.X, ball.Y))
+        for (var number = 0; number < rail.Out; number++)
         {
-            x = Inside(x, area.Left, area.Width);
-            y = Inside(y, area.Top, area.Height);
+            if (rail.Line[number].Ball == index)
+            {
+                return rail.Line[number].X;
+            }
         }
 
-        ball.SetCoordinates(x, y);
+        return -1;
     }
 
-    /// <summary><paramref name="value"/> kept to <paramref name="start"/> up to (not including) <paramref name="start"/> + <paramref name="length"/>.</summary>
-    private static Fixed Inside(Fixed value, Fixed start, Fixed length) =>
-        value < start ? start : value >= start + length ? start + length - Fixed.FromRaw(1) : value;
-
-    /// <summary>Push a ball towards the table centre until it no longer overlaps any other ball.</summary>
-    private void ShiftFromIntersect(PoolBall ball)
+    /// <summary>No ball waits for the rail or rolls along it.</summary>
+    private bool IsRailSettled()
     {
-        var towardsCenter = new YIVector(ball, new YIPoint(_playArea!.Left + _playArea.Width / 2, _playArea.Top + _playArea.Height / 2));
-        towardsCenter.Normalize();
-        var searching = true;
-
-        while (searching)
+        for (var number = 0; number < _rail.Out; number++)
         {
-            var overlapping = false;
-
-            for (var i = 0; i < BallsInPlayArea.Count; i++)
+            if (_rail.Line[number].X != Rail.PlaceOf(number))
             {
-                var other = BallsInPlayArea[i];
-
-                if (!ReferenceEquals(ball, other) && ball.Distance(other) < Fixed.FromInt(20))
-                {
-                    overlapping = true;
-                }
-            }
-
-            if (overlapping)
-            {
-                ball.Add(towardsCenter);
-                searching = true;
-            }
-            else
-            {
-                searching = false;
+                return false;
             }
         }
+
+        return _rail.Waiting == 0;
     }
-
-    public void Stop()
-    {
-        foreach (var ball in Balls)
-        {
-            ball.Stop();
-        }
-
-        Moving = false;
-    }
-
-    /// <summary>Lock shared with <see cref="PoolGame.DoStrike"/>.</summary>
-    internal object SyncRoot => _sync;
 }

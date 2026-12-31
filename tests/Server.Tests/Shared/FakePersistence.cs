@@ -55,6 +55,43 @@ internal sealed class FakePersistence : IPoolPersistence
     public Task<LoginCheck> CheckLoginAsync(string name, string sessionToken) => Task.FromResult(
         !Accounts.TryGetValue(name, out var account) ? LoginCheck.UnknownName : account.Token == sessionToken || account.OtherTokens.Contains(sessionToken) ? LoginCheck.Ok : LoginCheck.InvalidToken);
 
+    /// <summary>The number of each player's last login to each room.</summary>
+    public Dictionary<(string Name, string Room), long> RoomLogins { get; } = [];
+
+    /// <summary>Who has been kept signed in, and how often.</summary>
+    public Dictionary<string, int> KeptSignedIn { get; } = [];
+
+    /// <summary>What the answers about who enters a room wait for, once they are worked out, or null.</summary>
+    public Task? HoldUp { get; set; }
+
+    public async Task<long?> EnterRoomAsync(string name, string room, long carriesOn)
+    {
+        var number = EnterRoom(name, room, carriesOn);
+
+        if (HoldUp is { } holdUp)
+        {
+            await holdUp;
+        }
+
+        return number;
+    }
+
+    private long? EnterRoom(string name, string room, long carriesOn)
+    {
+        var last = RoomLogins.GetValueOrDefault((name, room));
+
+        if (carriesOn != 0 && last > carriesOn)
+        {
+            return null;
+        }
+
+        RoomLogins[(name, room)] = carriesOn != 0 ? carriesOn : last + 1;
+
+        return RoomLogins[(name, room)];
+    }
+
+    public void KeepSignedIn(string name, string sessionToken) => KeptSignedIn[name] = KeptSignedIn.GetValueOrDefault(name) + 1;
+
     public Task<PlayerSnapshot?> LoadPlayerAsync(string name, string ip) => Task.FromResult(
         Accounts.TryGetValue(name, out var account)
             ? new PlayerSnapshot(name, account.Avatar, account.Flags, account.MoreFlags, ip, account.Rating, account.Wins + account.Losses + account.Aborteds, account.Ban)
@@ -88,13 +125,13 @@ internal sealed class FakePersistence : IPoolPersistence
 
     public void SetRating(string name, int rating) => Writes.Add($"rating {name} {rating}");
 
-    public void RecordResult(string name, GameOutcome outcome, int newRating)
+    public void RecordResult(string name, GameOutcome outcome, int change)
     {
-        Writes.Add($"result {name} {outcome} {newRating}");
+        Writes.Add($"result {name} {outcome} {change:+0;-0;0}");
 
         if (Accounts.TryGetValue(name, out var account))
         {
-            account.Rating = newRating;
+            account.Rating += change;
 
             switch (outcome)
             {
@@ -105,21 +142,21 @@ internal sealed class FakePersistence : IPoolPersistence
         }
     }
 
-    public void Ban(string name, BanType type, DateTime date, long minutes, string reason, string admin, string? ip)
+    public void Ban(string name, BanSnapshot ban, string admin, string? ip, bool isOrder)
     {
-        Writes.Add($"ban {name} {type} {minutes} {reason} by {admin}");
+        Writes.Add($"ban {name} {ban.Type} {ban.Minutes} {ban.Reason} by {admin}");
 
-        if (Accounts.TryGetValue(name, out var account))
+        if (Accounts.TryGetValue(name, out var account) && (account.Ban is not { } current || current.GivesWayTo(ban, isOrder)))
         {
-            account.Ban = new BanSnapshot(type, date, minutes, reason);
+            account.Ban = ban;
         }
     }
 
-    public void DeleteBan(string name, string? ip)
+    public void DeleteEndedBans(string name, string? ip, DateTime now)
     {
         Writes.Add($"unban {name}");
 
-        if (Accounts.TryGetValue(name, out var account))
+        if (Accounts.TryGetValue(name, out var account) && account.Ban?.HasEnded(now) == true)
         {
             account.Ban = null;
         }

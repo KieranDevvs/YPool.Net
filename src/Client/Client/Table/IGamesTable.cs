@@ -4,13 +4,13 @@ using YPool.Client.Room;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Dialogs;
 using YPool.Client.Toolkit.Input;
-using YPool.Common.Games;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Table;
 
 /// <summary>
 /// What the table window's controls (<see cref="TableControlContainer"/>, <see cref="PoolControlContainer"/>,
-/// <see cref="SitContainer"/>, <see cref="TableTitle"/>, <see cref="SaveCancel"/>, the table dialogs...) use of the
+/// <see cref="SitContainer"/>, <see cref="TableTitle"/>, <see cref="EndingQuestions"/>, the table dialogs...) use of the
 /// window hub: the generic table, the games table and the pool table in one. As the games table answers the forfeit
 /// question, this is an <see cref="IYesNoHandler"/>.
 /// </summary>
@@ -66,32 +66,46 @@ public interface IGamesTable : IYesNoHandler
     /// <summary>Our seat, or -1 when watching.</summary>
     int MySitIndex { get; }
 
-    Game GetGame();
+    /// <summary>The table by the rules, as the server last told of it.</summary>
+    TableState State { get; }
 
-    /// <summary>The table's properties.</summary>
-    IReadOnlyDictionary<string, string> Properties { get; }
+    /// <summary>Whether the server would do it, as far as this screen can tell: only that is offered.</summary>
+    /// <param name="kind">What would be asked.</param>
+    /// <param name="choice">The seat, group or request it names.</param>
+    bool MayAsk(TableCommandKind kind, int choice = 0);
 
-    /// <summary>The turn clock runs.</summary>
-    bool IsTicking { get; }
+    /// <summary>The player is asked before this goes: it would end or leave a rated game of theirs.</summary>
+    bool AsksFirst(TableCommandKind kind);
 
-    int FinishedGameCount { get; }
+    /// <summary>Enables <paramref name="button"/> while what it asks is allowed.</summary>
+    void Offer(YahooButton button, TableCommandKind kind)
+    {
+        var isOffered = MayAsk(kind);
+
+        if (button.IsEnabled != isOffered)
+        {
+            button.SetEnabled(isOffered);
+        }
+    }
+
+    /// <summary>The player in a seat, or whoever sat there last.</summary>
+    string NameInSeat(int seat);
+
+    /// <summary>
+    /// The title of a question or a message of this table's: <paramref name="title"/>, with the table's number before it when the window's
+    /// own title, which has it, isn't shown.
+    /// </summary>
+    string TitleOf(string title);
 
     bool IsSmallWindows();
 
     /// <summary>A line in the table chat.</summary>
     void LogMessage(string text, RgbColor? color);
 
-    /// <summary>Sends a table command without arguments ('A' auto, '0'/'1' focus...).</summary>
-    void Send(char command);
+    void SendChat(string text);
 
-    /// <summary>Sends a table command with a byte argument ('!' quit and cancel/save, '{' resign...).</summary>
-    void Send(char command, byte argument);
-
-    /// <summary>Sends a table command with two byte arguments ('X' answer to a cancel request: accept, save).</summary>
-    void Send(char command, byte firstArgument, byte secondArgument);
-
-    /// <summary>Sends a table command with a text argument ('C' chat).</summary>
-    void Send(char command, string argument);
+    /// <summary>The table's window got or lost the focus.</summary>
+    void SetFocus(bool focused);
 
     // ---------------- the games table: controls ----------------
 
@@ -100,10 +114,8 @@ public interface IGamesTable : IYesNoHandler
 
     YahooCheckBox SoundCheckBox { get; }
 
-    YahooButton HelpButton { get; }
-
-    /// <summary>The Auto button (robot tables only).</summary>
-    YahooButton AutoButton { get; }
+    /// <summary>Opens the page's help; null if it has none.</summary>
+    YahooButton? HelpButton { get; }
 
     YahooButton StartGameButton { get; }
 
@@ -120,6 +132,9 @@ public interface IGamesTable : IYesNoHandler
     YahooButton? OptionsButton => null;
 
     YahooButton ResignButton { get; }
+
+    /// <summary>Opens the offer to end the game without the opponent; in the window only while there is one.</summary>
+    YahooButton EndAloneButton { get; }
 
     /// <summary>Extra controls for the buttons column (the English control in small windows).</summary>
     List<YahooComponent> YahooObjects { get; }
@@ -162,9 +177,6 @@ public interface IGamesTable : IYesNoHandler
     /// <summary>The chat box text colour.</summary>
     RgbColor BlackColor { get; }
 
-    /// <summary>The table has an Auto button (false).</summary>
-    bool IsRobot { get; }
-
     /// <summary>The window has a Start Game button (true).</summary>
     bool ShowsStartButton();
 
@@ -180,16 +192,20 @@ public interface IGamesTable : IYesNoHandler
     /// <summary>Forfeit (our seat).</summary>
     void Resign();
 
-    /// <summary>Forfeit for a seat ("/force forfeit", the force-forfeit dialog).</summary>
-    void Resign(int seat);
+    /// <summary>Asks the opponent to cancel the game.</summary>
+    /// <param name="toLeave">If they do, we leave the table.</param>
+    void RequestCancel(bool toLeave);
 
-    /// <summary>Boots everyone from the table ("/boot all").</summary>
+    /// <summary>Answers the opponent's request to cancel the game.</summary>
+    void AnswerCancel(bool accept);
+
+    /// <summary>Ends the game without the opponent, who has kept us waiting too long: they forfeit it, or it is cancelled.</summary>
+    void EndAlone(bool forfeit);
+
+    /// <summary>Boots whoever else sits here ("/boot all").</summary>
     void BootAll();
 
-    /// <summary>The game can be saved when cancelled (false).</summary>
-    bool CanSave();
-
-    /// <summary>Leave the table, unless a helper or an ad holds it.</summary>
+    /// <summary>Leave the table, unless we are asked first or an ad holds it.</summary>
     void Exit();
 
     /// <summary>Leave the table now.</summary>

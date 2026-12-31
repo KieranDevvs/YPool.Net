@@ -1,9 +1,11 @@
+using System;
 using YPool.Client.Core.Text;
 using YPool.Client.Drawing;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Pool;
 
@@ -11,20 +13,14 @@ namespace YPool.Client.Pool;
 /// The table window's game area: the seat bar on top (turn arrows, the seat panels, the
 /// players' groups, the shot clock; at a training table a Reset button), the <see cref="PoolAimer"/> (the table and
 /// its balls), and the side column with the <see cref="English"/> control and the <see cref="PowerBar"/>. Owns the
-/// <see cref="BallSprite"/>s and the <see cref="CueSprite"/>, and turns mouse input into aiming, ball in hand and
-/// pocket calls for the <see cref="IPoolAreaHandler"/>.
+/// <see cref="BallSprite"/>s, the <see cref="CueSprite"/> and the <see cref="PlayerControls"/>, and draws the game and the controls as
+/// they are (<see cref="ShowGame"/>, <see cref="ShowControls"/>).
 /// </summary>
 public class PoolArea : YahooControl
 {
-    /// <summary>Labels next to the seat panels (1 and 2 are used, empty).</summary>
-    public readonly YahooLabel?[] SeatLabels;
+    public PoolAimer PoolAimer { get; }
 
-    /// <summary>Buttons (never filled).</summary>
-    public readonly YahooButton?[] Buttons;
-
-    public PoolAimer PoolAimer;
-
-    public English English;
+    public English English { get; }
 
     private readonly PowerBar _powerBar;
 
@@ -50,9 +46,6 @@ public class PoolArea : YahooControl
     private BallImage _groupImage0 = null!;
     private BallImage _groupImage1 = null!;
 
-    /// <summary>A status label (never shown).</summary>
-    public YahooLabel StatusLabel;
-
     private readonly IPoolAreaHandler _handler;
 
     /// <summary>The area's background, the seat bars', the side column's.</summary>
@@ -66,86 +59,63 @@ public class PoolArea : YahooControl
     /// <summary>The ball sprites, by ball index.</summary>
     public BallSprite[] BallSprites = [];
 
-    /// <summary>The pockets.</summary>
-    private readonly Pocket[] _slots;
+    /// <summary>The pocket the arrow is over, or -1.</summary>
+    private int _calledPocket = Pockets.None;
 
-    /// <summary>The called pocket.</summary>
-    public int SelectedSlot;
-    public bool SlotSelected;
+    /// <summary>The ball that is drawn in our hand, or -1.</summary>
+    private int _carried = Controls.NoBall;
 
-    /// <summary>A ball is being placed (ball in hand: pressed on it, not yet released).</summary>
-    public bool PlacingBall;
+    /// <summary>What is drawn of the cue: null while there is none.</summary>
+    private CueView? _shownCue;
+    private bool _isOurCue;
 
-    /// <summary>The ball being placed.</summary>
-    public BallSprite? PlacedBall;
+    /// <summary>The balls may have moved since the shot was last predicted.</summary>
+    private bool _ballsMoved;
 
-    /// <summary>The cue ball last clicked.</summary>
-    public BallSprite? ClickedBall;
+    public CueSprite CueSprite { get; }
 
-    /// <summary>The ball the cue is on.</summary>
-    public BallSprite? CueBall;
+    /// <summary>Our controls.</summary>
+    public PlayerControls Player { get; }
 
-    /// <summary>The cue has no ball.</summary>
-    public bool NoCueBall;
-
-    public CueSprite CueSprite;
+    /// <summary>The hands on them.</summary>
+    public TableHands Hands { get; }
 
     /// <summary>The balls exist (<see cref="InitializeBalls"/> ran): input is handled.</summary>
-    public bool Ready;
+    public bool Ready { get; private set; }
 
     public PoolArea(IPoolAreaHandler handler)
         : base(0)
     {
-        SeatLabels = new YahooLabel?[4];
-        Buttons = new YahooButton?[3];
-
         _backgroundColor = new RgbColor(0, 51, 0);
         _barColor = new RgbColor(97, 143, 97);
         _sideBarColor = new RgbColor(124, 179, 124);
 
         TimeLabel = new YahooLabel("00:00", TextAlignment.Center, 60);
-        SelectedSlot = -1;
         _handler = handler;
 
         CreateTopBar();
-        English = new English();
+        Player = new PlayerControls(handler);
+        var hands = Hands = new TableHands(this, Player);
+        English = new English(hands);
         English.SetCaption(_handler.LookupString(TextId.English));
+        var isSmall = _handler.IsSmallWindows();
+        PoolAimer = new PoolAimer(handler, hands, !isSmall);
+        Add(PoolAimer, 13, 0, 0, 2, 9, 0, 1, 0, 1, 1, 1);
+        SideBar = new YahooControl(0);
 
-        if (_handler.IsSmallWindows())
+        if (!isSmall)
         {
-            PoolAimer = new PoolAimer(handler, false);
-            Add(PoolAimer, 13, 0, 0, 2, 9, 0, 1, 0, 1, 1, 1);
-            SideBar = new YahooControl(0);
-            _powerBar = new PowerBar(handler);
-            SideBar.Add(_powerBar, 17, 3, 3, 1, 1, 0, 1);
-            SideBar.SetBackColor(_sideBarColor);
-            Add(SideBar, 17, 3, 3, 1, 10, 2, 0, 1, 0, 1, 1);
-            StatusLabel = new YahooLabel("");
-        }
-        else
-        {
-            PoolAimer = new PoolAimer(handler, true);
-            Add(PoolAimer, 13, 0, 0, 2, 9, 0, 1, 0, 1, 1, 1);
-
-            SideBar = new YahooControl(0);
             SideBar.Add(English, 18, 0, 0, 1, 1, 0, 0);
             English.SetVisible(true);
-            _powerBar = new PowerBar(handler);
-            SideBar.Add(_powerBar, 17, 3, 3, 1, 1, 0, 1);
-            SideBar.SetBackColor(_sideBarColor);
-            Add(SideBar, 17, 3, 3, 1, 10, 2, 0, 1, 0, 1, 1);
-
-            StatusLabel = new YahooLabel("");
         }
 
-        CueSprite = new CueSprite(this, PoolAimer, _handler, 120, 10);
-        Touch = new TouchCueGestures(this, _handler);
-        _powerBar.Touch = Touch;
-        _slots = _handler.GetPool().Context.Geometry.Pockets;
+        _powerBar = new PowerBar(handler, hands);
+        SideBar.Add(_powerBar, 17, 3, 3, 1, 1, 0, 1);
+        SideBar.SetBackColor(_sideBarColor);
+        Add(SideBar, 17, 3, 3, 1, 10, 2, 0, 1, 0, 1, 1);
+        CueSprite = new CueSprite(PoolAimer, hands);
+        Player.Changed += ShowControls;
     }
-
-    /// <summary>Aiming and shooting with a finger.</summary>
-    public TouchCueGestures Touch { get; }
 
     /// <summary>The power bar (for tests).</summary>
     public PowerBar PowerBar => _powerBar;
@@ -158,95 +128,15 @@ public class PoolArea : YahooControl
 
     public BallImage GroupImage1 => _groupImage1;
 
-    /// <summary>Training table: hides the Reset button (card 0, blank).</summary>
-    public void HideResetButton() => Seat1Bar.ShowCard(0);
-
-    public void Activate()
+    /// <summary>Training table: shows the Reset button (card 1) while the balls may be racked again.</summary>
+    public void OfferReset(bool isOffered)
     {
-        CueSprite.SetActive(true);
-        English.SetActive(true);
-    }
+        var card = isOffered ? 1 : 0;
 
-    /// <summary>
-    /// A left press on the table at (x, y) (aimer pixels): on a cue ball that may get the cue, puts the
-    /// cue on it; on a ball in hand, picks it up; on a pocket, calls it.
-    /// </summary>
-    public bool HandleMouseDown(MouseEvent uiEvent, int x, int y)
-    {
-        if (_handler.GetPool().Phase != GamePhase.Aiming)
+        if (Seat1Bar.Card != card)
         {
-            return true;
+            Seat1Bar.ShowCard(card);
         }
-
-        for (var ballIndex = 0; ballIndex < BallSprites.Length; ballIndex++)
-        {
-            if (!BallSprites[ballIndex].IsMoving && BallSprites[ballIndex].ContainsPoint(x, y))
-            {
-                if (CueSprite.IsActive && !CueSprite.IsGrabbed && !BallSprites[ballIndex].GetInSlot()
-                    && _handler.GetPool().IsWhiteBall(BallSprites[ballIndex].Ball))
-                {
-                    ClickedBall = BallSprites[ballIndex];
-                    SetCueBall(ClickedBall);
-                    ShowCue();
-                    _handler.ShowTurnHint();
-                }
-
-                if (CueSprite.IsActive && !CueSprite.IsPulled && !PlacingBall
-                    && _handler.GetPool().CanPlaceBall(BallSprites[ballIndex].Ball))
-                {
-                    HideCue();
-                    Deactivate();
-                    PlacedBall = BallSprites[ballIndex];
-                    PlacedBall.SetLayer(40);
-                    PoolAimer?.RepaintAim();
-                    PlacingBall = true;
-                }
-            }
-        }
-
-        for (var slotIndex = 0; slotIndex < _slots.Length; slotIndex++)
-        {
-            if (_slots[slotIndex].Captures(Fixed.FromInt(x), Fixed.FromInt(y)))
-            {
-                _handler.SetSlot(slotIndex);
-                return true;
-            }
-        }
-
-        PoolAimer?.RequestUpdate();
-
-        return true;
-    }
-
-    /// <summary>A left release: drops a ball in hand (where allowed: tells the handler; else it goes back).</summary>
-    public bool HandleMouseUp(MouseEvent uiEvent, int x, int y)
-    {
-        if (PlacingBall)
-        {
-            if (_handler.GetPool().CanUpdatePlacedBall(_handler.MySitIndex, PlacedBall!.Index,
-                    Fixed.FromInt(x), Fixed.FromInt(y)))
-            {
-                _handler.UpdatePlacedBall(PlacedBall.Index, Fixed.FromInt(x), Fixed.FromInt(y));
-            }
-            else
-            {
-                PlacedBall.SyncPosition();
-                Activate();
-                ShowCue();
-            }
-
-            PlacingBall = false;
-            PlacedBall.SetLayer(20);
-            PoolAimer?.RepaintAim();
-        }
-
-        return false;
-    }
-
-    public void Deactivate()
-    {
-        CueSprite.SetActive(false);
-        English.SetActive(false);
     }
 
     public override bool OnActionEvent(ActionEvent e)
@@ -264,180 +154,276 @@ public class PoolArea : YahooControl
             return true;
         }
 
-        if (e.Target == CueSprite)
+        return false;
+    }
+
+    /// <summary>
+    /// The game has moved ball <paramref name="index"/>, which rolled by <paramref name="roll"/> with <paramref name="spin"/>. Before the
+    /// sprites are made there is nothing to move: they are made where the balls are.
+    /// </summary>
+    public void SetBallPosition(int index, BallPositionKind kind, YVector? roll, Fixed spin)
+    {
+        if (!Ready)
         {
-            if (Equals(e.Argument, CueSprite.ReleasePowerBarAction))
-            {
-                ReleasePowerBar();
-            }
-            else if (Equals(e.Argument, CueSprite.PullCueAction))
-            {
-                PullCue(e.Amount);
+            return;
+        }
 
-                if (_handler.PullHintPending)
-                {
-                    _handler.ShowMessage(_handler.LookupString(TextId.PressSpaceToShoot));
-                    _handler.PullHintPending = false;
-                }
-            }
-            else if (Equals(e.Argument, CueSprite.StrikeAction))
-            {
-                _handler.Strike();
-            }
+        _ballsMoved = true;
+        BallSprites[index].Turn(roll, spin);
+        ShowBall(index, BallView.Whole);
 
-            return true;
+        if (kind == BallPositionKind.Pocketed)
+        {
+            _handler.HandleCollision(CollisionKind.Pocket);
+        }
+    }
+
+    /// <summary>
+    /// Draws every ball where it is, or, with smooth motion (not in the original), where it is on its way there when
+    /// <paramref name="part"/> of <see cref="BallView.Whole"/> of the time to the next tick has gone by.
+    /// </summary>
+    public void ShowBalls(int part = BallView.Whole)
+    {
+        for (var ball = 0; ball < BallSprites.Length; ball++)
+        {
+            ShowBall(ball, part);
+        }
+    }
+
+    private void ShowBall(int ball, int part)
+    {
+        // One in our hand is drawn there.
+        if (ball != _carried)
+        {
+            BallSprites[ball].Show(_handler.ShowsBalls ? _handler.GetPool().Engine.Drawn(ball, part) : default);
+        }
+    }
+
+    /// <summary>How far the last tick moved a ball as it is drawn, in pixels.</summary>
+    public float MovedInTick(int ball)
+    {
+        var engine = _handler.GetPool().Engine;
+        var from = engine.Drawn(ball, 0).Centre;
+        var to = engine.Drawn(ball).Centre;
+
+        return MathF.Sqrt(MathF.Pow(Pixels(to.X - from.X), 2) + MathF.Pow(Pixels(to.Y - from.Y), 2));
+    }
+
+    /// <summary>The balls are known: makes the sprites, and gives them and the cue to the aimer.</summary>
+    public void InitializeBalls()
+    {
+        var before = BallSprites;
+        CreateBallSprites();
+        PoolAimer.RemoveBalls(before);
+        PoolAimer.AddBalls(BallSprites);
+        PoolAimer.SetCueSprite(CueSprite, _handler.Front);
+        BallSprite.HideInSlot = _handler.IsSmallWindows();
+        _carried = Controls.NoBall;
+        Ready = true;
+        ShowBalls();
+    }
+
+    /// <summary>Whose shot it is, what they play for, the numbers in 9-ball and the called pocket, as the game stands.</summary>
+    public void ShowGame()
+    {
+        if (!Ready)
+        {
+            return;
+        }
+
+        var game = _handler.GetPool();
+        Arrow1.SetVisible(game.Turn == 0);
+        Arrow2.SetVisible(game.Turn != 0);
+        ShowGroups(game.Group0);
+
+        if (game.Running && game.TargetBall is var target and not Controls.NoBall)
+        {
+            var sprite = BallSprites[target];
+            SetGroupImage(game.Turn, sprite.BaseImage, sprite.NumberImage);
+        }
+
+        if (game.Running && game.IsNineBall && !game.Training && game.IsAiming)
+        {
+            ShowNumbers();
+        }
+
+        var pocket = game.Running && game.IsAiming ? game.CalledPocket : Pockets.None;
+
+        if (pocket != _calledPocket)
+        {
+            _calledPocket = pocket;
+
+            if (pocket == Pockets.None)
+            {
+                PoolAimer.HideArrow();
+            }
+            else
+            {
+                PoolAimer.ShowArrow(pocket);
+            }
+        }
+    }
+
+    /// <summary>There is news of the table: our controls hear of it, and the game and the controls are drawn as they are now.</summary>
+    public void Follow()
+    {
+        if (!Ready)
+        {
+            return;
+        }
+
+        Player.Follow();
+        ShowBalls();
+        ShowGame();
+        ShowControls();
+    }
+
+    /// <summary>
+    /// The cue, the pull, the spin mark and the ball in hand: while the shot is ours as our controls have them, and otherwise as the
+    /// shooter's screen told.
+    /// </summary>
+    public void ShowControls()
+    {
+        if (!Ready)
+        {
+            return;
+        }
+
+        var state = Player.State;
+        var isOurs = _handler.IsMyTurn();
+        var isShown = isOurs ? Player.IsAiming : _handler.GetPool().IsAiming;
+        var view = isOurs ? Controls.ViewOf(state) : _handler.WatchedCue;
+        ShowCarried(isOurs ? state.Carried : Controls.NoBall, state.CarriedAt);
+        ShowCue(isShown ? view : null, isOurs);
+        English.ShowMark(view.Mark);
+        _powerBar.SetPower(isShown ? view.Pull >> 16 : 0);
+
+        if (isOurs && isShown && view.Pull > 0 && _handler.PullHintPending)
+        {
+            _handler.PullHintPending = false;
+
+            if (!state.OnPull.Finger)
+            {
+                _handler.ShowMessage(_handler.LookupString(TextId.PressSpaceToShoot));
+            }
+        }
+
+        PoolAimer.RequestUpdate();
+    }
+
+    /// <summary>The table's 10 ms tick.</summary>
+    public void Tick()
+    {
+        if (!Ready)
+        {
+            return;
+        }
+
+        CueSprite.Glide();
+        Player.Do(InputKind.Tick);
+        Player.Do(InputKind.Tell);
+    }
+
+    private void ShowCue(CueView? cue, bool isOurs)
+    {
+        var before = _shownCue;
+        var wasOurs = _isOurCue;
+        _shownCue = cue;
+        _isOurCue = isOurs;
+
+        if (cue is not { } now)
+        {
+            CueSprite.Hide();
+            PoolAimer.ClearAim();
+
+            return;
+        }
+
+        var isSameShot = before is { } last && last.Shot == now.Shot && last.Ball == now.Ball && wasOurs == isOurs;
+
+        if (isSameShot && !_ballsMoved && before!.Value.Cue == now.Cue && before.Value.Pull == now.Pull)
+        {
+            return;
+        }
+
+        if (before is { } other && other.Shot == now.Shot && other.Ball != now.Ball && isOurs)
+        {
+            _handler.ShowTurnHint();
+        }
+
+        _ballsMoved = false;
+
+        if (now.Ball == Controls.NoBall)
+        {
+            CueSprite.Show(new YPoint(5, 40), new YVector(0, 150), isOurs);
+            PoolAimer.ClearAim();
+
+            return;
+        }
+
+        var tip = Controls.TipOf(now.Cue, now.Pull);
+        var place = Vectors.Add(_handler.GetPool().Engine.Now.Balls[now.Ball].Place, tip);
+        var tipPoint = new YPoint(Pixels(place.X), Pixels(place.Y));
+        var line = new YVector(Pixels(now.Cue.X), Pixels(now.Cue.Y));
+
+        if (isOurs)
+        {
+            CueSprite.Show(tipPoint, line, isOurs: true);
+            PoolAimer.ComputeAim(now.Ball, tip);
+        }
+        else
+        {
+            PoolAimer.ClearAim();
+
+            if (isSameShot)
+            {
+                CueSprite.GlideTo(tipPoint, line);
+            }
+            else
+            {
+                CueSprite.Show(tipPoint, line, isOurs: false);
+            }
+        }
+    }
+
+    private static float Pixels(int raw) => Fixed.FromRaw(raw).ToFloat();
+
+    /// <summary>A ball in our hand is drawn there, over the others.</summary>
+    private void ShowCarried(int ball, Vec at)
+    {
+        var before = _carried;
+        _carried = ball;
+
+        if (before != ball && before != Controls.NoBall)
+        {
+            ShowBall(before, BallView.Whole);
+            BallSprites[before].SetLayer(20);
+        }
+
+        if (ball != Controls.NoBall)
+        {
+            BallSprites[ball].SetCenter(at.X >> 16, at.Y >> 16);
+
+            if (before != ball)
+            {
+                BallSprites[ball].SetLayer(40);
+            }
+        }
+    }
+
+    /// <summary>The component is part of the game area.</summary>
+    internal bool Holds(YahooComponent component)
+    {
+        for (var part = component; part is not null; part = part.Parent)
+        {
+            if (part == this)
+            {
+                return true;
+            }
         }
 
         return false;
     }
-
-    public override bool OnKeyPress(KeyEvent e) => false;
-
-    public override bool OnMouseDown(MouseEvent e)
-    {
-        var x = e.X;
-        var y = e.Y;
-
-        if (!Ready)
-        {
-            return true;
-        }
-
-        if (e.IsTouch && Touch.Down(e, x, y))
-        {
-            return true;
-        }
-
-        return e.Modifiers == ModifierKeys.Meta ? HandleRightMouseDown(e, x, y) : HandleMouseDown(e, x, y);
-    }
-
-    public override bool OnMouseDrag(MouseEvent e)
-    {
-        var x = e.X;
-        var y = e.Y;
-
-        if (!Ready)
-        {
-            return true;
-        }
-
-        if (Touch.IsActive)
-        {
-            Touch.Drag(e, x, y);
-
-            return true;
-        }
-
-        if (PlacingBall)
-        {
-            PlacedBall!.SetCenter(x, y);
-        }
-
-        PoolAimer?.RequestUpdate();
-
-        return true;
-    }
-
-    public override bool OnMouseMove(MouseEvent e) => false;
-
-    public override bool OnMouseUp(MouseEvent e)
-    {
-        var x = e.X;
-        var y = e.Y;
-
-        if (!Ready)
-        {
-            return true;
-        }
-
-        if (Touch.IsActive)
-        {
-            Touch.Up(e, x, y);
-
-            return true;
-        }
-
-        return e.Modifiers == ModifierKeys.Meta ? HandleRightMouseUp(e, x, y) : HandleMouseUp(e, x, y);
-    }
-
-    /// <summary>
-    /// The game moved ball <paramref name="index"/>: <paramref name="command"/> 1 moved, 0 back on the
-    /// table, 2 pocketed (16.16 coordinates).
-    /// </summary>
-    public void SetBallPosition(int index, BallPositionKind command, Fixed x, Fixed y, YVector? roll, Vel? spin)
-    {
-        var sprite = BallSprites[index];
-
-        switch (command)
-        {
-            case BallPositionKind.Moved:
-                sprite.SetActive(true);
-                sprite.MoveTo(x, y, roll, spin);
-                break;
-
-            case BallPositionKind.Placed:
-                sprite.PlaceAt(x, y, roll, spin);
-                break;
-
-            case BallPositionKind.Pocketed:
-                sprite.DropInto(x, y);
-                _handler.HandleCollision(CollisionKind.Pocket);
-                break;
-        }
-    }
-
-    /// <summary>
-    /// The game's balls exist (the table's state was loaded): makes the sprites, gives them and the cue to
-    /// the aimer, shows the groups and the called pocket.
-    /// </summary>
-    /// <summary>Motion smoothing (not in the original): draws the balls the latest engine step moved part-way there.</summary>
-    public void SmoothBalls(long currentStep, float alpha)
-    {
-        foreach (var sprite in BallSprites)
-        {
-            sprite.Smooth(currentStep, alpha);
-        }
-    }
-
-    public void InitializeBalls()
-    {
-        CreateBallSprites();
-
-        if (PoolAimer is not null)
-        {
-            PoolAimer.AddBalls(BallSprites);
-            PoolAimer.SetCueSprite(CueSprite);
-        }
-
-        if (_handler.GetPool().Group0 != BallGroup.None)
-        {
-            ShowGroups(_handler.GetPool().Group0);
-        }
-
-        var slot = _handler.GetPool().SelectedSlot;
-
-        if (slot is not null && PoolAimer is not null)
-        {
-            PoolAimer.ShowArrow((int)slot.X.ToFloat(), (int)slot.Y.ToFloat());
-        }
-
-        BallSprite.HideInSlot = _handler.IsSmallWindows();
-        Ready = true;
-    }
-
-    /// <summary>A ball was placed (ball in hand); if it's my shot, the cue comes back.</summary>
-    public void BallPlaced(PoolBall ball)
-    {
-        SetBallPosition(ball.Index, BallPositionKind.Placed, ball.X, ball.Y, null, null);
-
-        if (_handler.IsMyTurn() && CueSprite.GetSelectedBall() is not null)
-        {
-            Activate();
-            ShowCue();
-        }
-    }
-
-    public void HideCue() => CueSprite.SetVisible(false);
 
     /// <summary>Builds the seat bar.</summary>
     private void CreateTopBar()
@@ -449,8 +435,7 @@ public class PoolArea : YahooControl
         Seat0Bar.Add(Arrow1, 17, 0, 0, 1, 1, 0, 0);
         var sit0 = _handler.GetSitContainer(0);
         Seat0Bar.Add(sit0, 17, 0, 0, 1, 1, 1, 0);
-        SeatLabels[1] = new YahooLabel();
-        Seat0Bar.Add(SeatLabels[1]!, 17, 0, 0, 1, 1, 2, 0);
+        Seat0Bar.Add(new YahooLabel(), 17, 0, 0, 1, 1, 2, 0);
         _groupImage0 = new BallImage(null, 20, 20);
         Seat0Bar.Add(_groupImage0, 17, 0, 0, 1, 1, 3, 0);
         Seat0Bar.SetBackColor(_barColor);
@@ -465,8 +450,7 @@ public class PoolArea : YahooControl
         {
             Seat1Bar.Add(Arrow2, 13, 0, 0, 1, 1, 0, 0);
             var sit1 = _handler.GetSitContainer(1);
-            SeatLabels[2] = new YahooLabel();
-            Seat1Bar.Add(SeatLabels[2]!, 13, 0, 0, 1, 1, 1, 0);
+            Seat1Bar.Add(new YahooLabel(), 13, 0, 0, 1, 1, 1, 0);
             Seat1Bar.Add(sit1, 13, 0, 0, 1, 1, 2, 0);
             Seat1Bar.Add(_groupImage1, 13, 0, 0, 1, 1, 3, 0);
             TimeBar = new YahooControl(0);
@@ -491,99 +475,8 @@ public class PoolArea : YahooControl
         Add(bar, 10, 2, 2, 2, 1, 0, 0);
     }
 
-    /// <summary>A right press on a ball points the cue at it.</summary>
-    public bool HandleRightMouseDown(MouseEvent uiEvent, int x, int y)
-    {
-        for (var ballIndex = 0; ballIndex < BallSprites.Length; ballIndex++)
-        {
-            if (BallSprites[ballIndex].IsMoving || !BallSprites[ballIndex].ContainsPoint(x, y) || !CueSprite.IsActive
-                || CueSprite.IsGrabbed || BallSprites[ballIndex].GetInSlot())
-            {
-                continue;
-            }
-
-            CueSprite.AimTowards(new YPoint(BallSprites[ballIndex].Ball.FloatX, BallSprites[ballIndex].Ball.FloatY));
-
-            break;
-        }
-
-        return false;
-    }
-
-    public bool HandleRightMouseUp(MouseEvent uiEvent, int x, int y) => false;
-
-    public override void Layout()
-    {
-        base.Layout();
-        English.SetArea(this);
-    }
-
-    /// <summary>Puts the cue on the last cue ball (if it may still have it), or on the default one.</summary>
-    public void SelectCueBall()
-    {
-        if (CueBall is not null && !CueBall.GetInSlot() && _handler.GetPool().IsWhiteBall(CueBall.Ball))
-        {
-            SetCueBall(CueBall);
-            return;
-        }
-
-        SetCueBall(null);
-    }
-
-    /// <summary>Puts the cue on <paramref name="sprite"/> (the setup's cue ball when the setup insists).</summary>
-    public void SetCueBall(BallSprite? sprite)
-    {
-        var setup = _handler.GetPool().Rules;
-        var target = sprite;
-
-        if (setup.RestrictsBreakPlacement())
-        {
-            var white = setup.WhiteBall!;
-            target = BallSprites[white.Index];
-        }
-
-        CueBall = target;
-
-        if (target is null)
-        {
-            NoCueBall = true;
-            return;
-        }
-
-        CueSprite.SetSelectedBall(target.Ball);
-    }
-
     /// <summary>Shows the pull on the power bar.</summary>
     public void PullCue(int power) => _powerBar.SetPower(power);
-
-    /// <summary>Shows ball <paramref name="ballIndex"/> (the ball to hit, 9-ball) in <paramref name="seat"/>'s group image.</summary>
-    public void ShowTargetBall(int seat, int ballIndex)
-    {
-        if (ballIndex != -1)
-        {
-            var sprite = BallSprites[ballIndex];
-            SetGroupImage(seat, sprite.BaseImage, sprite.NumberImage);
-        }
-    }
-
-    public void ReleasePowerBar()
-    {
-        _powerBar.Reset();
-        GetContainer()!.RequestUpdate();
-    }
-
-    /// <summary>Pocket <paramref name="slot"/> was called: shows the arrow over it.</summary>
-    public void SelectSlot(int slot)
-    {
-        SelectedSlot = slot;
-        SlotSelected = true;
-        var selected = _handler.GetPool().SelectedSlot;
-
-        if (selected is not null && PoolAimer is not null)
-        {
-            PoolAimer.ShowArrow((int)selected.X.ToFloat(), (int)selected.Y.ToFloat());
-        }
-    }
 
     /// <summary>The area's own background colour.</summary>
     public void SetBackColor() => base.SetBackColor(_backgroundColor);
@@ -607,24 +500,7 @@ public class PoolArea : YahooControl
         Invalidate();
     }
 
-    /// <summary>The turn arrow points at <paramref name="seat"/>; the english is reset.</summary>
-    public void SwapArrow(int seat)
-    {
-        if (seat == 0)
-        {
-            Arrow1.SetVisible(true);
-            Arrow2.SetVisible(false);
-        }
-        else
-        {
-            Arrow2.SetVisible(true);
-            Arrow1.SetVisible(false);
-        }
-
-        English.Reset();
-    }
-
-    public void SetGroupImage(int seat, PixelImage? image)
+    private void SetGroupImage(int seat, PixelImage? image)
     {
         if (seat == 0)
         {
@@ -648,7 +524,7 @@ public class PoolArea : YahooControl
     }
 
     /// <summary><paramref name="image"/> with <paramref name="overlay"/> (a number) at (5, 3).</summary>
-    public void SetGroupImage(int seat, PixelImage? image, PixelImage? overlay)
+    private void SetGroupImage(int seat, PixelImage? image, PixelImage? overlay)
     {
         if (overlay is null)
         {
@@ -697,15 +573,6 @@ public class PoolArea : YahooControl
         }
     }
 
-    /// <summary>Every ball is painted.</summary>
-    public void ActivateBalls()
-    {
-        foreach (var element in BallSprites)
-        {
-            element.SetActive(true);
-        }
-    }
-
     /// <summary>Hides the numbers of the balls on the table.</summary>
     public void HideNumbers()
     {
@@ -717,14 +584,4 @@ public class PoolArea : YahooControl
             }
         }
     }
-
-    /// <summary>A fresh cue on its ball, shown.</summary>
-    public void ShowCue()
-    {
-        CueSprite.ResetPosition();
-        CueSprite.SetVisible(true);
-    }
-
-    /// <summary>Training table: shows the Reset button (card 1).</summary>
-    public void ShowResetButton() => Seat1Bar.ShowCard(1);
 }

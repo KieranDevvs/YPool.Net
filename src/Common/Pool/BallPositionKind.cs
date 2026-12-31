@@ -11,7 +11,4 @@ public enum BallPositionKind
 
     /// <summary>Dropped into a pocket.</summary>
     Pocketed = 2,
-
-    /// <summary>Stopped where it is.</summary>
-    Stopped = 3,
 }

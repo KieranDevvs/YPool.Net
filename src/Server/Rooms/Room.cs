@@ -1,20 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using YPool.Common.Pool.Kernel;
+using YPool.Common.Protocol;
 using YPool.Common.Protocol.Messages;
-using YPool.Common.Protocol.Wire;
 using YPool.Data;
 
 namespace YPool.Server.Rooms;
 
-/// <summary>
-/// A lobby room with its players and 255
-/// tables (table 0 is a hidden placeholder that absorbs table commands from players who aren't at the table).
-/// </summary>
+/// <summary>A lobby room with its players and its tables (<see cref="RoomTables"/>).</summary>
 public sealed class Room
 {
-    public const int TableCount = 256;
+    /// <summary>The longest description a table can have.</summary>
+    private const int DescriptionLength = 255;
+
+    /// <summary>The longest thing a player can say at once: what a text box of the client holds.</summary>
+    private const int LineLength = 1024;
+
+    /// <summary>As much of an error report as is written in the log.</summary>
+    private const int ReportLength = 4000;
 
     private readonly Lobby _lobby;
     private readonly List<ClientSession> _ids = [];
@@ -27,14 +31,7 @@ public sealed class Room
         Yport = row.Name;
         Label = row.Label ?? row.Name;
         WelcomeText = row.WelcomeMessage;
-        Tables = new Table[TableCount];
-
-        for (var i = 0; i < Tables.Length; i++)
-        {
-            Tables[i] = new PoolTable(this, i);
-        }
-
-        Tables[0].Open(null, new Dictionary<string, string>());
+        Tables = new RoomTables(this);
     }
 
     internal Lobby Lobby => _lobby;
@@ -50,7 +47,7 @@ public sealed class Room
 
     public IReadOnlyList<ClientSession> Ids => _ids;
 
-    public Table[] Tables { get; }
+    public RoomTables Tables { get; }
 
     public ClientSession? GetId(string? name) => name is not null && _idTable.TryGetValue(name, out var id) ? id : null;
 
@@ -86,8 +83,7 @@ public sealed class Room
 
         if (_idTable.TryGetValue(name, out var previous))
         {
-            Alert(previous, "A new connection has established with your login on the room");
-            previous.Close();
+            previous.ShowOut(RoomExit.OtherScreen, "A new connection has established with your login on the room");
             Alert(id, "Your previous connection has been closed");
         }
 
@@ -98,13 +94,6 @@ public sealed class Room
         if (extra.Length != 0 && !extra.Equals(defaultWelcome, StringComparison.OrdinalIgnoreCase))
         {
             welcome += $"\r\n{extra}";
-        }
-
-        // Tables whose watchers or players left without leaving them are tidied first, so the snapshot shows them as
-        // everyone else now sees them. (The original tidied each table as it described it to the newcomer.)
-        for (var i = 1; i < Tables.Length; i++)
-        {
-            Tables[i].PruneStaleState();
         }
 
         using var snapshot = ServerMessage.Create(ServerMessageId.RoomSnapshot);
@@ -142,51 +131,8 @@ public sealed class Room
             }
         }
 
-        // The tables in play: number, properties, watchers, then who sits where.
-        var tablesInPlay = 0;
-
-        for (var i = 1; i < Tables.Length; i++)
-        {
-            tablesInPlay += Tables[i].IsFree ? 0 : 1;
-        }
-
-        snapshot.Count(tablesInPlay);
-
-        for (var i = 1; i < Tables.Length; i++)
-        {
-            var table = Tables[i];
-
-            if (table.IsFree)
-            {
-                continue;
-            }
-
-            snapshot.Byte(table.Number).Properties(table.Properties!);
-            snapshot.Count(table.Ids.Count);
-
-            foreach (var member in table.Ids)
-            {
-                snapshot.Text(member.Name!);
-            }
-
-            var sits = table.Sits;
-            var seated = 0;
-
-            foreach (var sit in sits)
-            {
-                seated += sit?.Name is null ? 0 : 1;
-            }
-
-            snapshot.Count(seated);
-
-            for (var seat = 0; seat < sits.Length; seat++)
-            {
-                if (sits[seat]?.Name is { } sitName)
-                {
-                    snapshot.Byte(seat).Text(sitName);
-                }
-            }
-        }
+        // The open tables, as anyone in the room may know them.
+        Tables.WriteSnapshot(snapshot, id);
 
         // The welcome; their rating; everyone's ratings (theirs last); their lists, preferences and flags.
         snapshot.Text(welcome).Int(RatingOnTheWire(id.Rating));
@@ -203,8 +149,9 @@ public sealed class Room
             snapshot.Text(key).Text(value);
         }
 
-        snapshot.Long(id.Flags);
+        snapshot.Long(id.Flags).Long(_lobby.Epoch);
         id.Send(snapshot);
+        Tables.TellMissedResults(id);
     }
 
     /// <summary>Whether the player's public flags are shown (All-Star members), and if so the flags.</summary>
@@ -232,12 +179,6 @@ public sealed class Room
         id.Send(blue);
     }
 
-    public void Boot(ClientSession id, int number, string name)
-    {
-        using var boot = ServerMessage.Create(ServerMessageId.Booted, number).Text(name);
-        id.Send(boot);
-    }
-
     public static ServerMessage RatingMessage(string name, int rating) => ServerMessage.Create(ServerMessageId.Rating).Text(name).Int(RatingOnTheWire(rating));
 
     /// <summary>A rating as clients are told it: 16 bits, as the original sent it (ratings never need more).</summary>
@@ -259,26 +200,6 @@ public sealed class Room
         id.Send(preference);
     }
 
-    public void DeclineInvite(ClientSession id, string name, string reason)
-    {
-        using var declined = ServerMessage.Create(ServerMessageId.InvitationDeclined).Text(name).Text(reason);
-        id.Send(declined);
-    }
-
-    // Room-wide notices are built once and sent to everyone (the same bytes for each player).
-
-    public static ServerMessage DoneTableMessage(int table) => ServerMessage.Create(ServerMessageId.TableClosed, table);
-
-    public static ServerMessage JoinTableMessage(string name, int table) => ServerMessage.Create(ServerMessageId.PlayerJoinedTable).Text(name).Byte(table);
-
-    public static ServerMessage LeaveTableMessage(string name, int table) => ServerMessage.Create(ServerMessageId.PlayerLeftTable).Text(name).Byte(table);
-
-    public static ServerMessage MakeTableMessage(int number, IReadOnlyDictionary<string, string> properties) =>
-        ServerMessage.Create(ServerMessageId.TableOpened, number).Properties(properties);
-
-    public static ServerMessage SeatMessage(int number, int sitIndex, string name) =>
-        ServerMessage.Create(ServerMessageId.Seat, number).Byte(sitIndex).Text(name);
-
     public void SendInstantMessagesFromFriendsOnly(ClientSession id, bool flag)
     {
         using var friendsOnly = ServerMessage.Create(ServerMessageId.FriendsOnly).Bool(flag);
@@ -291,12 +212,6 @@ public sealed class Room
         id.Send(information);
     }
 
-    public void Invite(ClientSession id, string name, int table)
-    {
-        using var invite = ServerMessage.Create(ServerMessageId.Invited, table).Text(name);
-        id.Send(invite);
-    }
-
     // ---- commands ----
 
     /// <summary>One command from a player in the room.</summary>
@@ -304,30 +219,40 @@ public sealed class Room
     {
         if (message is not ClientMessage.Pong)
         {
-            id.LastRequestTime = _lobby.NowMilliseconds;
-        }
-
-        // Table commands first: they are most of what arrives (every aim update).
-        if (message is ClientMessage.TableCommand command)
-        {
-            var table = Tables[command.Table];
-
-            // Commands for a table the player isn't at go to the placeholder, which ignores most of them.
-            if (!table.IsFree)
-            {
-                (table.Ids.Contains(id) ? table : Tables[0]).Handle(id, command);
-            }
-
-            return;
+            id.LastRequestTime = _lobby.ElapsedMilliseconds;
         }
 
         switch (message)
         {
+            // Most of what arrives: every move of the cue.
+            case ClientMessage.Cue cue:
+                if (!Flooded(id, id.Limits.Cue, "cue flood"))
+                {
+                    Tables.ShowCue(id, cue.Table, cue.View);
+                }
+
+                break;
+            case ClientMessage.Ask ask:
+                DoAsk(id, ask);
+                break;
+            case ClientMessage.TableChat chat:
+                DoTableChat(id, chat.Table, chat.Text);
+                break;
+            case ClientMessage.Focus focus:
+                if (!Flooded(id, id.Limits.Focus, "focus flood"))
+                {
+                    Tables.ShowFocus(id, focus.Table, focus.Focused);
+                }
+
+                break;
+            case ClientMessage.ResultHeard heard:
+                Tables.Heard(id, heard.Number);
+                break;
             case ClientMessage.Chat chat:
                 DoChat(id, chat.Text);
                 break;
             case ClientMessage.ErrorReport report:
-                _lobby.LogClientError(id, report.Text);
+                DoErrorReport(id, report.Text);
                 break;
             case ClientMessage.SetAvatar avatar:
                 DoSetAvatar(id, avatar.Avatar);
@@ -341,23 +266,14 @@ public sealed class Room
             case ClientMessage.Information information:
                 DoInformation(id, information.Name);
                 break;
-            case ClientMessage.JoinTable join:
-                DoJoinTable(id, join.Table);
-                break;
-            case ClientMessage.LeaveTable leave:
-                DoLeaveTable(id, leave.Table);
-                break;
             case ClientMessage.NewTable newTable:
-                DoMakeTable(id, TableProperties(newTable.Properties));
+                DoMakeTable(id, newTable.Settings, newTable.Description);
                 break;
             case ClientMessage.Watch watch:
                 DoWatch(id, watch.Name);
                 break;
             case ClientMessage.PlayNow:
                 DoPlayNow(id);
-                break;
-            case ClientMessage.DeclineInvitation decline:
-                DoDeclineInvite(id, decline.Name, decline.Reason);
                 break;
             case ClientMessage.Exit:
                 id.Close();
@@ -367,23 +283,27 @@ public sealed class Room
                 DoPrivateChat(id, privateChat.Name, privateChat.Text);
                 break;
             case ClientMessage.Ban ban:
-                DoBan(id, ban.Name, ban.Minutes, ban.Reason);
+                DoBan(id, BanType.Ban, ban.Name, ban.Minutes, ban.Reason);
                 break;
             case ClientMessage.DeclineAllInvitations decline:
                 id.DeclineAllInvitations = decline.Decline;
                 break;
             case ClientMessage.Ignore ignore:
-                id.IgnoredNames.Add(ignore.Name);
+                id.Ignore(ignore.Name);
                 break;
             case ClientMessage.Unignore unignore:
                 id.IgnoredNames.Remove(unignore.Name);
                 break;
             case ClientMessage.Mute mute:
-                DoMute(id, mute.Name, mute.Minutes, mute.Reason);
+                DoBan(id, BanType.Mute, mute.Name, mute.Minutes, mute.Reason);
                 break;
             case ClientMessage.FriendsOnly friendsOnly:
-                id.InstantMessagesFromFriendsOnly = friendsOnly.Enabled;
-                SendInstantMessagesFromFriendsOnly(id, friendsOnly.Enabled);
+                if (!Flooded(id, id.Limits.Request, "request flood"))
+                {
+                    id.InstantMessagesFromFriendsOnly = friendsOnly.Enabled;
+                    SendInstantMessagesFromFriendsOnly(id, friendsOnly.Enabled);
+                }
+
                 break;
             case ClientMessage.SetPreference preference:
                 DoChangeIdProperty(id, preference.Key, preference.Value);
@@ -393,52 +313,43 @@ public sealed class Room
         }
     }
 
-    /// <summary>
-    /// A new table's properties, in the order the original server kept them: the enumeration order of a
-    /// <c>Hashtable</c> they were read into (its capacity their count), which is the order tables list them in.
-    /// </summary>
-    internal static Dictionary<string, string> TableProperties(IReadOnlyCollection<KeyValuePair<string, string>> properties) =>
-        WirePropertyOrder.Create(properties, properties.Count);
-
     private bool Flooded(ClientSession id, FloodRecord record, string what, bool mute = false)
     {
-        var time = record.Log(_lobby.NowMilliseconds);
+        record.Log(_lobby.ElapsedMilliseconds);
 
         if (!record.IsFlood)
         {
             return false;
         }
 
-        var at = DateTimeOffset.FromUnixTimeMilliseconds(time).UtcDateTime;
-
-        if (mute)
-        {
-            id.NotifyMute(at, 30, what, "auto");
-        }
-        else
-        {
-            id.NotifyBan(at, 24 * 60, what, "auto");
-        }
+        _lobby.Ban(id.Name!, mute ? BanType.Mute : BanType.Ban, mute ? 30 : 24 * 60, what, "auto", isOrder: false);
 
         return true;
     }
 
-    internal bool CheckFlood(ClientSession id, FloodRecord record, string what, bool mute = false) => Flooded(id, record, what, mute);
+    /// <summary>As much of what a client sent as others have to take in.</summary>
+    internal static string Cut(string text, int length = LineLength) =>
+        text.Length <= length ? text
+        : char.IsHighSurrogate(text[length - 1]) ? text[..(length - 1)]
+        : text[..length];
+
+    /// <summary>Nothing that the player writes reaches anybody.</summary>
+    private static bool IsMuted(ClientSession id) => id.Ban is { Type: BanType.Mute };
 
     private void DoChat(ClientSession id, string message)
     {
-        if (id.Ban is { Type: BanType.Mute })
+        if (IsMuted(id))
         {
             return;
         }
 
-        if (Flooded(id, id.ChatFlood, "chat flood", mute: true))
+        if (Flooded(id, id.Limits.Chat, "chat flood", mute: true))
         {
             return;
         }
 
         var idName = id.Name!;
-        using var packet = ServerMessage.Create(ServerMessageId.Chat).Text(idName).Text(message);
+        using var packet = ServerMessage.Create(ServerMessageId.Chat).Text(idName).Text(Cut(message));
         var bytes = packet.Span;
 
         foreach (var other in _ids)
@@ -450,16 +361,27 @@ public sealed class Room
         }
     }
 
+    /// <summary>Something has gone wrong on a player's screen. If it keeps going wrong, the log has enough: that is no reason to ban them.</summary>
+    private void DoErrorReport(ClientSession id, string text)
+    {
+        id.Limits.ErrorReports.Log(_lobby.ElapsedMilliseconds);
+
+        if (!id.Limits.ErrorReports.IsFlood)
+        {
+            _lobby.LogClientError(id, Cut(text, ReportLength));
+        }
+    }
+
     private void DoSetAvatar(ClientSession id, byte avatar)
     {
-        if (Flooded(id, id.SetAvatarFlood, "set avatar flood"))
+        if (Flooded(id, id.Limits.SetAvatar, "set avatar flood"))
         {
             return;
         }
 
-        if (!id.IsAllStarMember && avatar > 34)
+        if (avatar >= (id.IsAllStarMember ? GameProtocol.Avatars : 35))
         {
-            id.Close();
+            id.ShowOut(RoomExit.CutOff);
             return;
         }
 
@@ -468,7 +390,7 @@ public sealed class Room
 
     private void DoPing(ClientSession id, string name)
     {
-        if (Flooded(id, id.PingFlood, "ping flood"))
+        if (Flooded(id, id.Limits.Ping, "ping flood"))
         {
             return;
         }
@@ -491,12 +413,10 @@ public sealed class Room
 
     private void DoPong(ClientSession id, string name)
     {
-        if (Flooded(id, id.PongFlood, "pong flood"))
-        {
-            return;
-        }
+        id.Limits.Pong.Log(_lobby.ElapsedMilliseconds);
 
-        if (GetId(name) is { } target)
+        // Too many aren't passed on, but that is no reason to ban anybody: the client answers every ping by itself, however many others send it.
+        if (!id.Limits.Pong.IsFlood && GetId(name) is { } target)
         {
             using var answered = ServerMessage.Create(ServerMessageId.PingAnswered).Text(id.Name!);
             target.Send(answered);
@@ -509,6 +429,11 @@ public sealed class Room
     /// </summary>
     private void DoInformation(ClientSession id, string name)
     {
+        if (Flooded(id, id.Limits.Information, "information flood"))
+        {
+            return;
+        }
+
         var target = GetId(name);
 
         if (target is null)
@@ -516,7 +441,7 @@ public sealed class Room
             return;
         }
 
-        var idle = (int)(_lobby.NowMilliseconds - target.LastRequestTime);
+        var idle = (int)(_lobby.ElapsedMilliseconds - target.LastRequestTime);
         _lobby.RunAfter(_lobby.Database.LoadStatsAsync(name), stats =>
         {
             if (!id.IsClosed)
@@ -526,102 +451,89 @@ public sealed class Room
         });
     }
 
-    internal bool DoJoinTable(ClientSession id, int table)
+    /// <summary>What a player asks of a table. The rules answer it.</summary>
+    private void DoAsk(ClientSession id, ClientMessage.Ask ask)
     {
-        if (table < 1 || table > 255)
+        var (record, what) = ask.Kind switch
         {
-            return false;
-        }
+            TableCommandKind.Come or TableCommandKind.Accept => (id.Limits.JoinTable, "join table flood"),
+            TableCommandKind.Decline => (id.Limits.DeclineInvite, "decline invite flood"),
+            TableCommandKind.Sit => (id.Limits.Sit, "sit flood"),
+            TableCommandKind.Start => (id.Limits.Start, "start flood"),
+            TableCommandKind.AskToCancel => (id.Limits.CancelRequest, "cancel request flood"),
+            TableCommandKind.Agree or TableCommandKind.Refuse => (id.Limits.CancelResponse, "cancel response flood"),
+            TableCommandKind.SetPrivacy => (id.Limits.ChangeTablePrivacy, "change table privacy flood"),
+            TableCommandKind.Invite or TableCommandKind.Boot => (id.Limits.Invite, "invite flood"),
+            _ => (id.Limits.Request, "request flood"),
+        };
 
-        return Tables[table].JoinId(id);
+        if (!Flooded(id, record, what))
+        {
+            Tables.Do(id, IsMuted(id) ? ask with { Reason = "" } : ask);
+        }
     }
 
-    internal bool DoLeaveTable(ClientSession id, int table)
+    private void DoTableChat(ClientSession id, int table, string message)
     {
-        if (table < 1 || table > 255)
+        if (!IsMuted(id) && !Flooded(id, id.Limits.TableChat, "table chat flood", mute: true))
         {
-            return false;
+            Tables.Say(id, table, Cut(message));
         }
-
-        return Tables[table].LeaveId(id);
     }
 
-    internal bool DoMakeTable(ClientSession id, Dictionary<string, string> properties)
+    private void DoMakeTable(ClientSession id, TableSettings settings, string description)
     {
-        for (var i = 1; i < Tables.Length; i++)
+        if (Flooded(id, id.Limits.JoinTable, "join table flood"))
         {
-            Tables[i].PruneStaleState();
-
-            if (Tables[i].Open(id, properties))
-            {
-                return true;
-            }
+            return;
         }
 
-        Alert(id, "The maximum number of tables has already been reached");
-
-        return false;
+        if (!TableRules.IsOffered(settings) || description.Length > DescriptionLength)
+        {
+            Alert(id, "There are no tables like that here");
+        }
+        else if (Tables.Open(id, settings, IsMuted(id) ? "" : description) == 0)
+        {
+            TellFull(id);
+        }
     }
+
+    private void TellFull(ClientSession id) => Alert(id, "The maximum number of tables has already been reached");
 
     /// <summary>Join the first table a player is at. (The original's lookup never matched.)</summary>
     private void DoWatch(ClientSession id, string name)
     {
-        var target = GetId(name);
+        if (Flooded(id, id.Limits.JoinTable, "join table flood"))
+        {
+            return;
+        }
 
-        if (target is null)
+        if (GetId(name) is null)
         {
             Alert(id, $"{name} is not in the room");
-            return;
         }
-
-        if (target.Tables.Count == 0)
+        else if (!Tables.Watch(id, name))
         {
             Alert(id, $"{name} is in the room");
-            return;
         }
-
-        DoJoinTable(id, target.Tables[0].Number);
     }
 
     private void DoPlayNow(ClientSession id)
     {
-        for (var i = 1; i < Tables.Length; i++)
+        if (!Flooded(id, id.Limits.JoinTable, "join table flood") && !Tables.PlayNow(id))
         {
-            if (DoJoinTable(id, i))
-            {
-                return;
-            }
-
-            if (id.IsClosed)
-            {
-                return; // e.g. banned for join flooding
-            }
-        }
-
-        DoMakeTable(id, new Dictionary<string, string> { ["rd"] = "" });
-    }
-
-    private void DoDeclineInvite(ClientSession id, string name, string reason)
-    {
-        if (Flooded(id, id.DeclineInviteFlood, "decline invite flood"))
-        {
-            return;
-        }
-
-        if (GetId(name) is { } target)
-        {
-            DeclineInvite(target, id.Name!, reason);
+            TellFull(id);
         }
     }
 
     private void DoPrivateChat(ClientSession id, string name, string message)
     {
-        if (id.Ban is { Type: BanType.Mute })
+        if (IsMuted(id))
         {
             return;
         }
 
-        if (Flooded(id, id.PrivateChatFlood, "private chat flood", mute: true))
+        if (Flooded(id, id.Limits.PrivateChat, "private chat flood", mute: true))
         {
             return;
         }
@@ -644,109 +556,28 @@ public sealed class Room
             return;
         }
 
-        using var privateChat = ServerMessage.Create(ServerMessageId.PrivateChat).Text(idName).Text(message);
+        using var privateChat = ServerMessage.Create(ServerMessageId.PrivateChat).Text(idName).Text(Cut(message));
         target.Send(privateChat);
     }
 
-    private void DoBan(ClientSession id, string name, int minutes, string reason)
+    /// <summary>An admin bans or mutes a player, who needn't be in this room.</summary>
+    private void DoBan(ClientSession id, BanType type, string name, int minutes, string reason)
     {
-        if (!id.IsAdmin)
+        if (id.IsAdmin)
         {
-            return;
-        }
-
-        var now = _lobby.UtcNow;
-
-        if (GetId(name) is { } target)
-        {
-            target.NotifyBan(now, minutes, reason, id.Name!);
-        }
-        else
-        {
-            _lobby.Database.Ban(name, BanType.Ban, now, PlayerProfile.ClampBanMinutes(minutes), reason, id.Name!, null);
-        }
-    }
-
-    private void DoMute(ClientSession id, string name, int minutes, string reason)
-    {
-        if (!id.IsAdmin)
-        {
-            return;
-        }
-
-        var now = _lobby.UtcNow;
-
-        if (GetId(name) is { } target)
-        {
-            target.NotifyMute(now, minutes, reason, id.Name!);
-        }
-        else
-        {
-            _lobby.Database.Ban(name, BanType.Mute, now, PlayerProfile.ClampMuteMinutes(minutes), reason, id.Name!, null);
+            _lobby.Ban(name, type, minutes, reason, id.Name!, isOrder: true);
         }
     }
 
     private void DoChangeIdProperty(ClientSession id, string key, string value)
     {
-        if (Flooded(id, id.ChangeIdPropertyFlood, "change id property flood"))
+        if (Flooded(id, id.Limits.ChangeIdProperty, "change id property flood"))
         {
             return;
         }
 
         id.Profile?.SetProperty(key, value);
         ChangeIdProperty(id, key, value);
-    }
-
-    /// <summary>An invitation to a table (sent by its host).</summary>
-    internal bool DoInvite(ClientSession id, string name, int table)
-    {
-        if (table < 1 || table > 255)
-        {
-            return false;
-        }
-
-        if (Flooded(id, id.InviteFlood, "invite flood"))
-        {
-            return false;
-        }
-
-        var idName = id.Name!;
-        var target = GetId(name);
-
-        if (target is null)
-        {
-            Alert(id, $"{name} was not found on the server");
-            return false;
-        }
-
-        if (target.DeclineAllInvitations)
-        {
-            Alert(id, $"{name} is not accepting invitations");
-            return false;
-        }
-
-        if (target.IsIgnored(idName))
-        {
-            return false;
-        }
-
-        Invite(target, idName, table);
-
-        return true;
-    }
-
-    internal void DoBoot(ClientSession id, int number, string name)
-    {
-        if (GetId(name) is { } target)
-        {
-            Boot(target, number, id.Name!);
-        }
-    }
-
-    internal void DoChangeTablePrivacy(int number, int privacy)
-    {
-        using var message = ServerMessage.Create(ServerMessageId.TablePrivacy, number).Byte(privacy);
-        Broadcast(message);
     }
 
     /// <summary>A player leaves the room (closing, or replaced by a new login).</summary>
@@ -764,10 +595,7 @@ public sealed class Room
             _idTable.Remove(name);
         }
 
-        foreach (var table in id.Tables.ToArray())
-        {
-            DoLeaveTable(id, table.Number);
-        }
+        Tables.LeaveRoom(id);
 
         using var exit = ServerMessage.Create(ServerMessageId.PlayerLeft).Text(name);
         Broadcast(exit);
@@ -778,12 +606,7 @@ public sealed class Room
     {
         foreach (var id in _ids.ToArray())
         {
-            id.Close();
-        }
-
-        foreach (var table in Tables)
-        {
-            table.Close();
+            id.ShowOut(RoomExit.Closing);
         }
     }
 }

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using YPool.Common.Pool;
+using YPool.Original.Pool;
 
 namespace YPool.Common.Tests.Reference;
 
@@ -64,7 +64,7 @@ public sealed class ReferenceTable
 
         if (context.LegacySettleTiming || context.LegacyOverlapPassThrough || context.LegacyTouchingPassThrough
             || context.LegacyOutOfBoundsFix || context.LegacyCushionBounce || context.LegacySettleSeparation
-            || context.LegacyPocketSweep || context.LegacyCushionCrossing || context.LegacySpinTransfer || context.LegacyCushionEnds || context.LegacyPocketBoxes)
+            || context.LegacyPocketSweep || context.LegacyCushionCrossing || context.LegacySpinTransfer || context.LegacyCushionEnds || context.LegacyPocketBoxes || context.LegacyPocketArea || context.LegacyHintRoll || context.LegacySlideCrawl || context.LegacyExactRack || context.LegacyBreakPower)
         {
             throw new NotSupportedException("The reference is the model with every legacy switch off.");
         }
@@ -116,7 +116,7 @@ public sealed class ReferenceTable
         InArea = Area(context.InArea);
         PlayAreaBalls = Area(geometry.PlayAreaBalls);
         BounceArea = new ReferenceArea(context.BounceArea.Left, context.BounceArea.Top, context.BounceArea.Width, context.BounceArea.Height);
-        PocketArea = new ReferenceArea(context.PocketArea.Left, context.PocketArea.Top, context.PocketArea.Width, context.PocketArea.Height);
+        PocketArea = new ReferenceArea(context.PocketAreaInUse.Left, context.PocketAreaInUse.Top, context.PocketAreaInUse.Width, context.PocketAreaInUse.Height);
 
         // The settle step pushes towards the play area's centre (the engine's _playArea is PlayAreaBalls).
         var playArea = geometry.PlayAreaBalls;
@@ -165,7 +165,7 @@ public sealed class ReferenceTable
     /// <summary>Inside it (whole pixels) no cushion can be reached this tick (<c>PoolContext.BounceArea</c>).</summary>
     public ReferenceArea BounceArea { get; }
 
-    /// <summary>Inside it (whole pixels) no pocket can be reached (<c>PoolContext.PocketArea</c>).</summary>
+    /// <summary>Inside it (whole pixels) no pocket can be reached (<c>PoolContext.PocketAreaInUse</c>).</summary>
     public ReferenceArea PocketArea { get; }
 
     public double CenterX { get; }

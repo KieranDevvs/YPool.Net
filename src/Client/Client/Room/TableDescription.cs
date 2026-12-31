@@ -16,14 +16,6 @@ public class TableDescription : YahooControl
         Add(TextBox, 11, 0, 0, 1, 1, 1, 0);
     }
 
-    /// <summary>Adds the description (<c>dc</c>) to the creator's properties, if one was typed.</summary>
-    public void AddTo(TableCreator creator)
-    {
-        var description = TextTrimming.Trim(TextBox.GetText());
-
-        if (description.Length > 0)
-        {
-            creator.AddProperty("dc", description);
-        }
-    }
+    /// <summary>What was typed.</summary>
+    public string Text => TextTrimming.Trim(TextBox.GetText());
 }

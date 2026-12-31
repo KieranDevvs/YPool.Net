@@ -96,6 +96,15 @@ public class YahooButton : YahooControl
         return true;
     }
 
+    /// <summary>It is no longer pressed, and nothing comes of the press.</summary>
+    public override bool OnMouseTakenAway(MouseEvent e)
+    {
+        MouseIsDown = false;
+        UpdatePressed();
+
+        return true;
+    }
+
     /// <summary>Hatches the face, <paramref name="inset"/> pixels in.</summary>
     protected void HatchFace(YahooGraphics graphics, int inset) =>
         DrawHatch(graphics, inset, inset, Width - 2 * inset, Height - 2 * inset);

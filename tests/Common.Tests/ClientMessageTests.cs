@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Protocol.Messages;
-using YPool.Common.Protocol.Wire;
 
 namespace YPool.Common.Tests;
 
@@ -15,7 +15,7 @@ public class ClientMessageTests
 
     private static IEnumerable<ClientMessage> SampleMessages()
     {
-        yield return new ClientMessage.Login("id=alice", "token é", "agent|rph-client-hash=abc", "us");
+        yield return new ClientMessage.Login("id=alice", "token é", "agent|rph-client-hash=abc", "us", 7, long.MaxValue);
         yield return new ClientMessage.Chat("");
         yield return new ClientMessage.Chat("café 🎱 \ud800 nul\0");
         yield return new ClientMessage.PrivateChat("bob", "hi");
@@ -25,14 +25,10 @@ public class ClientMessageTests
         yield return new ClientMessage.Ping("bob");
         yield return new ClientMessage.Pong("bob");
         yield return new ClientMessage.Information("zed");
-        yield return new ClientMessage.JoinTable(0);
-        yield return new ClientMessage.JoinTable(255);
-        yield return new ClientMessage.LeaveTable(17);
-        yield return new ClientMessage.NewTable([]);
-        yield return new ClientMessage.NewTable([KeyValuePair.Create("rd", ""), KeyValuePair.Create("dc", "my é table"), KeyValuePair.Create("rd", "dup")]);
+        yield return new ClientMessage.NewTable(new TableSettings(GameKind.EightBall, false, true, 0, true), "");
+        yield return new ClientMessage.NewTable(new TableSettings(GameKind.NineBall, true, false, -5, false), "my é table");
         yield return new ClientMessage.Watch("bob");
         yield return new ClientMessage.PlayNow();
-        yield return new ClientMessage.DeclineInvitation("alice", "busy");
         yield return new ClientMessage.Exit();
         yield return new ClientMessage.Ban("bob", -1, "forever");
         yield return new ClientMessage.Ban("bob", int.MaxValue, "");
@@ -43,27 +39,27 @@ public class ClientMessageTests
         yield return new ClientMessage.FriendsOnly(false);
         yield return new ClientMessage.SetPreference("pool_table_color", "Classic");
         yield return new ClientMessage.Focus(3, true);
-        yield return new ClientMessage.Robot(3);
-        yield return new ClientMessage.StartGame(3);
         yield return new ClientMessage.TableChat(3, "gg");
-        yield return new ClientMessage.Stand(3);
-        yield return new ClientMessage.Boot(3, "carol");
-        yield return new ClientMessage.Sit(3, -1);
-        yield return new ClientMessage.Sit(3, 127);
-        yield return new ClientMessage.CancelResponse(3, true, false);
-        yield return new ClientMessage.Invite(3, "dave");
-        yield return new ClientMessage.Resign(3, 1);
-        yield return new ClientMessage.Privacy(3, -128);
-        yield return new ClientMessage.CancelRequest(3, true);
-        yield return new ClientMessage.Cue(3, 300 << 16, -(5 << 16), int.MinValue, int.MaxValue, 120);
-        yield return new ClientMessage.English(3, -1, 1);
-        yield return new ClientMessage.Strike(3, 0, -1, 1, 2, 3, 4, 5, 6);
-        yield return new ClientMessage.Strike(3, 15, 9, int.MinValue, int.MaxValue, 0, 0, -(80 << 16), 900 << 16);
-        yield return new ClientMessage.Reset(3);
-        yield return new ClientMessage.CallPocket(3, 5);
-        yield return new ClientMessage.TimeExpired(3);
-        yield return new ClientMessage.SelectGroup(3, 2);
-        yield return new ClientMessage.PlaceBall(3, 0, -(3 << 16), 900 << 16);
+        yield return new ClientMessage.Cue(255, new CueView(7, 0, new Vec(-(150 << 16), 3), 120 << 16, new Vec(-26, 26)));
+        yield return new ClientMessage.Cue(3, new CueView(int.MaxValue, -1, new Vec(int.MinValue, int.MaxValue), int.MinValue, new Vec(0, 0)));
+        yield return new ClientMessage.ResultHeard(1L << 60);
+
+        foreach (var kind in Enum.GetValues<TableCommandKind>())
+        {
+            if (kind != TableCommandKind.LeaveRoom)
+            {
+                yield return new ClientMessage.Ask(3, kind, 12, 4, 90, "bob", -1, true) with
+                {
+                    Aim = kind switch
+                    {
+                        TableCommandKind.Strike => new Aim(new Vec(int.MinValue, int.MaxValue), new Vec(-(80 << 16), 900 << 16), -1, default),
+                        TableCommandKind.PlaceBall => new Aim(default, default, Controls.NoBall, new Vec(-(3 << 16), 900 << 16)),
+                        _ => default,
+                    },
+                    Reason = kind == TableCommandKind.Decline ? "busy" : "",
+                };
+            }
+        }
     }
 
     [Theory]
@@ -74,13 +70,8 @@ public class ClientMessageTests
         var read = ClientMessage.Read(bytes);
         Assert.Equal(message.GetType(), read.GetType());
         Assert.Equal(message.Id, read.Id);
-        // Properties are a list, so compare what they encode to.
         Assert.Equal(bytes, read.ToArray());
-
-        if (message is not ClientMessage.NewTable)
-        {
-            Assert.Equal(message, read);
-        }
+        Assert.Equal(message, read);
     }
 
     [Fact]
@@ -119,11 +110,14 @@ public class ClientMessageTests
     {
         // A boolean that's neither 0 nor 1.
         Assert.Throws<FormatException>(() => ClientMessage.Read(new byte[] { (byte)ClientMessageId.FriendsOnly, 2 }));
-        // More table properties than allowed, refused before anything is allocated for them.
-        var writer = new WireWriter();
-        writer.WriteByte((byte)ClientMessageId.NewTable);
-        writer.WriteCount(ClientMessage.MaxTableProperties + 1);
-        Assert.Throws<FormatException>(() => ClientMessage.Read(writer.ToArray()));
+        // A game there isn't, a command there isn't, and leaving the room, which isn't asked for this way.
+        Assert.Throws<FormatException>(() => ClientMessage.Read(new byte[] { (byte)ClientMessageId.NewTable, 2, 0, 0, 0, 0, 0 }));
+
+        foreach (var kind in new[] { TableCommandKind.Boot + 1, TableCommandKind.LeaveRoom })
+        {
+            Assert.Throws<FormatException>(() => ClientMessage.Read(new ClientMessage.Ask(3, kind, 1, 0, 0, "", 0, false).ToArray()));
+        }
+
         // An empty message.
         Assert.Throws<EndOfStreamException>(() => ClientMessage.Read(Array.Empty<byte>()));
     }
@@ -131,8 +125,8 @@ public class ClientMessageTests
     [Fact]
     public void OutOfRangeFieldsCantBeWritten()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ClientMessage.JoinTable(256).ToArray());
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ClientMessage.Stand(-1).ToArray());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ClientMessage.Focus(256, true).ToArray());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ClientMessage.TableChat(-1, "").ToArray());
         Assert.Throws<FormatException>(() => new ClientMessage.Chat(new string('x', 70_000)).ToArray());
     }
 
@@ -166,5 +160,5 @@ public class ClientMessageTests
     }
 
     [Fact]
-    public void LoginsDontPrintTheirToken() => Assert.DoesNotContain("secret", new ClientMessage.Login("id=a", "secret", "agent", "us").ToString(), StringComparison.Ordinal);
+    public void LoginsDontPrintTheirToken() => Assert.DoesNotContain("secret", new ClientMessage.Login("id=a", "secret", "agent", "us", 0, 0).ToString(), StringComparison.Ordinal);
 }

@@ -38,6 +38,12 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
     public int ManagedThreadId => _thread?.ManagedThreadId ?? -1;
 
+    /// <summary>The loop was started, and has finished.</summary>
+    internal bool HasEnded => _thread is { IsAlive: false };
+
+    /// <summary>How long stopping waits for the work in hand.</summary>
+    internal TimeSpan StopPatience { get; init; } = TimeSpan.FromSeconds(5);
+
     public bool IsOnLoop => Environment.CurrentManagedThreadId == ManagedThreadId;
 
     /// <summary>
@@ -85,16 +91,16 @@ public sealed class GameLoop : IGameScheduler, IDisposable
 
     private void Enqueue(WorkItem item)
     {
-        if (!_queue.IsAddingCompleted)
+        try
         {
-            try
+            if (!_queue.IsAddingCompleted)
             {
                 _queue.Add(item);
             }
-            catch (InvalidOperationException)
-            {
-                // Shutting down.
-            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Shutting down, or gone.
         }
     }
 
@@ -134,16 +140,31 @@ public sealed class GameLoop : IGameScheduler, IDisposable
         return done.Task;
     }
 
-    public void Stop()
+    /// <summary>Has the loop finish the work it has been given, and waits for that (see <see cref="StopPatience"/>).</summary>
+    /// <returns>Whether it has ended.</returns>
+    public bool Stop()
     {
-        _queue.CompleteAdding();
-        _thread?.Join(TimeSpan.FromSeconds(5));
+        if (_thread is null)
+        {
+            _queue.CompleteAdding();
+
+            return true;
+        }
+
+        // The loop closes its queue itself, as its last work. If it were closed from here while the loop waits on it, the
+        // loop could notice seconds late on a busy computer; it wakes for work at once.
+        Post(_queue.CompleteAdding);
+
+        return _thread.Join(StopPatience);
     }
 
     public void Dispose()
     {
-        Stop();
-        _queue.Dispose();
+        // A loop that is still busy needs its queue: then it's left to the garbage collector.
+        if (Stop())
+        {
+            _queue.Dispose();
+        }
     }
 
     private void Run()

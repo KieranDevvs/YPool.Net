@@ -1,57 +1,35 @@
-using System.Collections.Generic;
+using System.Text;
 using YPool.Client.Core.Text;
-using YPool.Client.Toolkit;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Room;
 
-/// <summary>What the room needs to know about pool tables: seats, options text, version and table creator.</summary>
-public sealed class PoolTableOptions
+/// <summary>How a table's settings read in the list of tables and in an invitation.</summary>
+public static class PoolTableOptions
 {
-    public string? GetOptions(IReadOnlyDictionary<string, string> properties, IStringLookup strings)
+    /// <summary>The seats of a table, not counting practice tables, which have one.</summary>
+    public const int SeatCount = 2;
+
+    /// <summary>The settings, then what the table's maker says of it.</summary>
+    public static string Describe(TableSettings settings, string description, RoomApplet applet)
     {
-        if (PoolGame.IsTraining(properties))
+        var text = new StringBuilder(applet.LookupString(settings.Kind == GameKind.NineBall ? TextId.NineBallOption : TextId.EightBallOption));
+
+        if (!settings.Training)
         {
-            return null;
+            text.Append(' ').Append(settings.Timer > 0 ? $"{settings.Timer}{applet.LookupString(TextId.SecondsPerMove)}" : applet.LookupString(TextId.NoTimer));
+
+            if (settings.Rated)
+            {
+                text.Append(applet.LookupString(TextId.Rated));
+            }
+
+            if (!settings.Forfeits)
+            {
+                text.Append(' ').Append(applet.UiText("option_no_forfeits", "nobody can be made to forfeit."));
+            }
         }
 
-        var options = new System.Text.StringBuilder();
-        options.Append(PoolGame.IsNineBallGame(properties) ? strings.LookupString(TextId.NineBallOption) : strings.LookupString(TextId.EightBallOption));
-        options.Append(' ');
-        var timer = PoolGame.GetTimer(properties);
-        options.Append(timer != -1 ? $"{timer}{strings.LookupString(TextId.SecondsPerMove)}" : strings.LookupString(TextId.NoTimer));
-
-        if (properties.ContainsKey("rd"))
-        {
-            options.Append(strings.LookupString(TextId.Rated));
-        }
-
-        return options.ToString();
+        return description.Length > 0 ? text.Append(' ').Append(description).ToString() : text.ToString();
     }
-
-    public int SitCount => 2;
-
-    /// <summary>The caption over seat <paramref name="seat"/> in the table list's header (none for pool).</summary>
-    public string GetSeatCaption(IStringLookup strings, int seat) => "";
-
-    public string Version => "i";
-
-    /// <summary>1 for practice tables (training or automat), 2 otherwise.</summary>
-    public int IsTraining(IReadOnlyDictionary<string, string> properties) =>
-        properties.ContainsKey("training") || properties.ContainsKey("automat") ? 1 : 2;
-
-    /// <summary>The options plus the table's description.</summary>
-    public string? ToString(IReadOnlyDictionary<string, string> properties, IStringLookup strings)
-    {
-        var text = GetOptions(properties, strings);
-
-        if (properties.TryGetValue("dc", out var description))
-        {
-            text = $"{(text is null ? "" : $"{text} ")}{description}";
-        }
-
-        return text;
-    }
-
-    public PoolTableCreator CreateTableCreator() => new();
 }

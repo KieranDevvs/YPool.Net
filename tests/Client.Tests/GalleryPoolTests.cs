@@ -6,7 +6,7 @@ using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Client.Toolkit.Input;
-using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
 using YPool.Server.Tests;
 
 namespace YPool.Client.Tests;
@@ -65,10 +65,10 @@ public class GalleryPoolTests(ITestOutputHelper output)
             return layout;
         }
 
-        var properties = scene.StartsWith("pool_9ball", StringComparison.Ordinal) ? PoolTestTable.Props("nineBallGame", "")
-            : scene.StartsWith("pool_training", StringComparison.Ordinal) ? PoolTestTable.Props("training", "")
-            : PoolTestTable.Props("timer", "30");
-        layout.Table = new PoolTestTable(properties, scene.StartsWith("pool_small", StringComparison.Ordinal));
+        var settings = scene.StartsWith("pool_9ball", StringComparison.Ordinal) ? PoolTestTable.NineBall
+            : scene.StartsWith("pool_training", StringComparison.Ordinal) ? PoolTestTable.Training
+            : PoolTestTable.Timed;
+        layout.Table = new PoolTestTable(settings, scene.StartsWith("pool_small", StringComparison.Ordinal));
         container.Add(layout.Table.Area, 1, 1, 0, 0);
 
         return layout;
@@ -136,18 +136,19 @@ public class GalleryPoolTests(ITestOutputHelper output)
             area.SetTableColor(color);
         }
 
-        table.Start();
+        // In the baselines the first shot is seat 1's.
+        table.Start(first: 1);
 
         if (scene.StartsWith("pool_training", StringComparison.Ordinal))
         {
-            area.ShowResetButton();
+            area.OfferReset(true);
         }
 
         table.FixRolls();
         PaintNow(headless);
         var aimerX = area.PoolAimer.GetWorldLeft(container);
         var aimerY = area.PoolAimer.GetWorldTop(container);
-        var white = table.Pool.GetBall(0);
+        var white = table.Pool.Balls[0];
         var whiteX = white.FloatX;
         var whiteY = white.FloatY;
 
@@ -161,7 +162,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
             var pressX = aimerX + (int)(whiteX + directionX * 60F);
             var pressY = aimerY + (int)(whiteY + directionY * 60F);
 
-            var target = table.Pool.GetBall(1);
+            var target = table.Pool.Balls[1];
             var targetDeltaX = target.FloatX - whiteX;
             var targetDeltaY = target.FloatY - 9F - whiteY;
             var targetDistance = (float)Math.Sqrt(targetDeltaX * targetDeltaX + targetDeltaY * targetDeltaY);
@@ -234,11 +235,7 @@ public class GalleryPoolTests(ITestOutputHelper output)
 
         if (scene == "pool_called")
         {
-            table.Pool.Group0 = BallGroup.Solids;
-            table.Pool.Group1 = BallGroup.Stripes;
-            table.OnGroupsAssigned(BallGroup.Solids);
-            table.Pool.SelectedSlotIndex = 2;
-            table.OnPocketSelected(2);
+            table.Change(game => game with { Group0 = BallGroup.Solids, CalledPocket = 2 });
         }
     }
 
@@ -270,8 +267,11 @@ public class GalleryPoolTests(ITestOutputHelper output)
         // were left with (in a lone table, a size smaller than in the table window); here they have their own
         // (CaptionsKeepTheirFont checks them).
         var captions = layout.Table is { } captioned ? Captions(captioned.Area, headless.Container) : [];
+
+        // The reference left the cue of a practice game in the corner until the first press; now it lies at the cue ball, aimed.
+        var leftOut = scene == "pool_training" ? [.. captions, new PixelRectangle(0, 60, 12, 165), new PixelRectangle(0, 164, 415, 23)] : captions;
         var differences = Rendering.Differences(expected, actual)
-            .Where(pixel => !captions.Any(caption => pixel.X >= caption.X && pixel.X < caption.X + caption.Width && pixel.Y >= caption.Y && pixel.Y < caption.Y + caption.Height)).ToList();
+            .Where(pixel => !leftOut.Any(area => pixel.X >= area.X && pixel.X < area.X + area.Width && pixel.Y >= area.Y && pixel.Y < area.Y + area.Height)).ToList();
         output.WriteLine($"{differences.Count} pixels differ: {Rendering.SaveComparison(expected, actual, $"gallery_{scene}")}");
 
         foreach (var (x, y) in differences.Take(10))

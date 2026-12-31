@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using YPool.Client.Core.Text;
@@ -6,288 +7,251 @@ using YPool.Client.Pool;
 using YPool.Client.Toolkit;
 using YPool.Common.Numerics;
 using YPool.Common.Pool;
+using YPool.Common.Pool.Kernel;
+using Aim = YPool.Common.Pool.Kernel.Aim;
 
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// A stand-in for the table window (the lead's PoolTableWindow): an <see cref="IPoolAreaHandler"/> and
-/// <see cref="IPoolHandler"/> that does for the drawing what the original pool table did (the shooter's view:
-/// my seat is always the one whose turn it is). The same class exists in tools/ui-reference/GalleryPool.java.
-/// Everything that reaches it from the drawing is recorded in <see cref="Log"/>.
+/// A stand-in for the table window and the server behind it: an <see cref="IPoolAreaHandler"/> that plays by the proved rules at once,
+/// with no connection between. The shot is always ours, whichever seat's it is, unless <see cref="IsWatching"/>. The gallery's baselines
+/// come from a class like it (tools/ui-reference/GalleryPool.java). Everything that reaches it from the drawing is in <see cref="Log"/>.
 /// </summary>
-internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
+internal sealed class PoolTestTable : IPoolAreaHandler, IPoolEngineHandler
 {
     public const int SitWidth = 120;
     public const int SitHeight = 24;
 
+    public static readonly TableSettings EightBall = new(GameKind.EightBall, Training: false, Rated: false, Timer: 0, Forfeits: true);
+    public static readonly TableSettings NineBall = EightBall with { Kind = GameKind.NineBall };
+    public static readonly TableSettings Training = EightBall with { Training = true };
+    public static readonly TableSettings Timed = EightBall with { Timer = 30 };
+
+    private const int Number = 1;
+    private const int First = 1;
+    private const int Second = 2;
+
     private static readonly IStringLookup Strings = new ClientStringLookup(ClientStrings.Load("us"));
 
-    private bool _pullHint = true;
+    private readonly bool _isSmall;
+    private RoomState _room;
+    private bool _isWatching;
 
-    public PoolTestTable(Dictionary<string, string> properties, bool small = false)
+    public PoolTestTable(TableSettings settings, bool isSmall = false)
     {
-        Small = small;
-        // The 9-ball rack shuffle uses the context's random source: 0 keeps the rack unshuffled (in its initial order).
-        Pool = new PoolGame(new PoolContext(() => 0.0));
-        var seats = properties.ContainsKey("training") || properties.ContainsKey("automat") ? 1 : 2;
-        Pool.Initialize(properties, this, seats);
+        _isSmall = isSmall;
+        _room = RoomRules.OpenTable(RoomRules.Open(), settings, First, now: 0);
+        Pool = new ShownGame(settings, this);
         Area = new PoolArea(this);
         Area.SetBackColor();
         Area.PoolAimer.SetTableColor(new RgbColor(45, 109, 43));
         Area.SetTableColor(new RgbColor(45, 109, 43));
     }
 
-    public PoolGame Pool { get; }
+    public ShownGame Pool { get; }
 
     public PoolArea Area { get; }
 
-    public bool Small { get; }
-
     public List<string> Log { get; } = [];
 
-    /// <summary>Calls the table answers like the server would (ball placement is echoed back as accepted).</summary>
-    public bool EchoPlacement { get; set; } = true;
+    /// <summary>What the others at the table were shown of our cue.</summary>
+    public List<CueView> Told { get; } = [];
 
-    // ---- IPoolAreaHandler ----
-    public bool CueActive() => Area?.CueSprite is not null && Area.CueSprite.IsAiming;
+    /// <summary>The last strike.</summary>
+    public (int Ball, Vec Tip, Vec Spin) Struck { get; private set; }
 
-    public void ShowMessage(string s) => Log.Add($"Fd:{s}");
+    public TableState State => _room.Tables[Number];
 
-    public bool PullHintPending
+    /// <summary>The server takes a ball that is placed. Otherwise it doesn't answer.</summary>
+    public bool AnswersPlacing { get; set; } = true;
+
+    /// <summary>A strike can be sent. Otherwise the table says at once that it wasn't.</summary>
+    public bool TakesStrikes { get; set; } = true;
+
+    /// <summary>The shot is somebody else's.</summary>
+    public bool IsWatching
     {
-        get => _pullHint;
-        set => _pullHint = value;
+        get => _isWatching;
+        set
+        {
+            _isWatching = value;
+            Follow();
+        }
     }
 
-    public List<PoolBall> GetBallInPlayArea() => Pool.GetBallsInPlayArea();
+    // ---- what the drawing needs ----
 
-    public YRectangle? BounceArea => Pool.Context.Geometry.OutOfBounceArea;
+    public ShownGame GetPool() => Pool;
 
-    public YIPoint? CenterPoint => Pool.Context.Geometry.CenterPoint;
+    public bool ShowsBalls => Screens.ShowsBalls(State);
 
-    public FixedRectangle? InArea => Pool.Context.Geometry.InArea;
+    public Lineup Lineup => LineupFor(IsMyTurn() ? TableRules.SeatAt(State, Pool.Turn).Sitter : TableRules.Nobody);
 
-    public Fixed LinearFriction => Pool.Context.Geometry.LinearFriction;
+    public CueView WatchedCue { get; set; }
 
-    public int MySitIndex => Pool.Turn;
+    public bool PullHintPending { get; set; } = true;
 
-    public Obstacle[]? Obstacles => Pool.Context.Geometry.Obstacles;
+    public int SitCount => Pool.Training ? 1 : 2;
 
-    public FixedRectangle? PlayArea => Pool.Context.Geometry.PlayAreaBalls;
+    public bool HaveInitialTimePerMove() => Pool.Settings.Timer > 0;
 
-    public YRectangle? PocketArea => Pool.Context.Geometry.OutOfPocketArea;
+    public bool IsMyTurn() => Pool.Running && !IsWatching;
 
-    public PoolGame GetPool() => Pool;
-
-
-    public Fixed RotationFriction => Pool.Context.Geometry.RotationFriction;
-
-    public Fixed SideRotationFriction => Pool.Context.Geometry.SideRotationFriction;
-
-    public int SitCount => !Pool.Training ? 2 : 1;
-
-    public Pocket[]? Slots => Pool.Context.Geometry.Pockets;
-
-    public bool HaveInitialTimePerMove() => Pool.InitialTimePerMove > 0;
-
-    public void ShowTurnHint() => Log.Add("Hd");
-
-    public bool IsMyTurn() => Pool.IsSameTurn(MySitIndex);
-
-    public bool IsSmallWindows() => Small;
+    public bool IsSmallWindows() => _isSmall;
 
     public string LookupString(TextId id) => Strings.LookupString(id);
 
+    public void ShowMessage(string message) => Log.Add($"message:{message}");
+
+    public void ShowTurnHint() => Log.Add("hint");
+
     public void Reset() => Log.Add("reset");
 
-    public void SetSlot(int slot) => Log.Add($"setSlot:{slot}");
+    public void HandleCollision(CollisionKind kind)
+    {
+    }
 
-    public void Strike() => Log.Add("strike");
+    public YahooControl Front => Area.GetContainer()!;
 
     public YahooComponent GetSitContainer(int seat)
     {
         Log.Add($"sit{seat}:{SitWidth}x{SitHeight}");
+
         return new YahooControl(SitWidth, SitHeight);
     }
 
-    public void UpdatePlacedBall(int index, Fixed x, Fixed y)
-    {
-        Log.Add($"updatePB:{index},{x},{y}");
+    public void CallPocket(int pocket) => Log.Add($"pocket:{pocket}");
 
-        if (EchoPlacement)
+    public bool Strike(int ball, Vec tip, Vec spin)
+    {
+        if (!TakesStrikes)
         {
-            Pool.DoUpdatePlacedBall(Pool.Turn, index, x, y);
+            return false;
+        }
+
+        Log.Add("strike");
+        Struck = (ball, tip, spin);
+
+        return true;
+    }
+
+    public bool PlaceBall(int ball, Vec place)
+    {
+        var aim = default(Aim) with { Place = place };
+        var facts = TablePlay.Facts(State, Pool.Engine.Now, CommandOf(TableCommandKind.PlaceBall, State.Game.Turn, choice: ball), aim, default);
+
+        // As at a table window, which looks for itself first.
+        if (!facts.Fits)
+        {
+            return false;
+        }
+
+        Log.Add($"place:{ball},{place.X >> 16},{place.Y >> 16}");
+
+        if (AnswersPlacing)
+        {
+            Ask(TableCommandKind.PlaceBall, State.Game.Turn, choice: ball, aim: aim);
+            Follow();
+            Area.Player.Do(InputKind.Answer);
+        }
+
+        return true;
+    }
+
+    public void TellCue(CueView cue) => Told.Add(cue);
+
+    // ---- what the engine tells ----
+
+    public void HandleContact(Contact contact, int speed)
+    {
+    }
+
+    public void HandleIterate()
+    {
+    }
+
+    public void HandleStop()
+    {
+    }
+
+    public void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, Vec roll, int spin)
+    {
+        if (Area is { Ready: true } area)
+        {
+            area.SetBallPosition(index, kind, null, Fixed.FromRaw(spin));
         }
     }
 
-    // ---- IPoolHandler (what the original pool table did with the area) ----
-    public override void HandleStart()
+    // ---- the server's part ----
+
+    /// <summary>Everyone sits down, seat 0 presses start, and the game begins, with every ball on its spot.</summary>
+    /// <param name="first">Whose shot is the first.</param>
+    public void Start(int first = 0)
     {
-        Area.ActivateBalls();
-        Area.ShowCue();
-
-        if (IsMyTurn())
-        {
-            MyTurn();
-        }
-        else
-        {
-            NotMyTurn();
-        }
-
-        Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.Group0);
-        int targetBall;
-
-        if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
-        {
-            Area.ShowGroups(BallGroup.None);
-            Area.ShowTargetBall(Pool.Turn, targetBall);
-        }
-    }
-
-    public override void OnGroupsAssigned(BallGroup type0) => Area.ShowGroups(type0);
-
-    public override void HandleSetPosition(int index, BallPositionKind kind, Fixed x, Fixed y, YIVector? roll, Vel? spin)
-    {
-        var rollVector = new YVector();
-
-        if (roll is not null)
-        {
-            rollVector.SetCoordinates(roll.X.ToFloat(), roll.Y.ToFloat());
-        }
-        else
-        {
-            rollVector.SetCoordinates(0.0F, 0.0F);
-        }
-
-        Area.SetBallPosition(index, kind, x, y, rollVector, spin);
-    }
-
-    public override void OnBallPlaced(PoolBall ball) => Area.BallPlaced(ball);
-
-    public override void OnStateLoaded() => Area.InitializeBalls();
-
-    public override void OnGameStarted()
-    {
-        Area.ActivateBalls();
-        Area.ShowCue();
-        Area.Activate();
-        Area.SwapArrow(Pool.Turn);
-        Area.ShowGroups(Pool.Group0);
-
-        if (Pool.Rules.IsNineBall)
-        {
-            Area.ShowNumbers();
-        }
-
-        int targetBall;
-
-        if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
-        {
-            Area.ShowGroups(BallGroup.None);
-            Area.ShowTargetBall(Pool.Turn, targetBall);
-        }
+        Ask(TableCommandKind.Sit, seat: 0, choice: 0);
 
         if (!Pool.Training)
         {
-            if (IsMyTurn())
-            {
-                MyTurn();
-            }
-            else
-            {
-                NotMyTurn();
-            }
+            Ask(TableCommandKind.Come, seat: 1);
+            Ask(TableCommandKind.Sit, seat: 1, choice: 1);
         }
-    }
 
-    public override void OnPocketSelected(int pocket) => Area.SelectSlot(pocket);
+        // At an unrated table the first press starts the game.
+        Ask(TableCommandKind.Start, seat: 0, draw: first);
 
-    public override void OnTableReset() => Area.ActivateBalls();
-
-    public override string? GetSeatName(int seat) => "X";
-
-    public override void OnTurnChanged(int turn, bool ballInHand)
-    {
-        Area.SwapArrow(turn);
-
-        if (Pool.Rules.IsNineBall)
+        for (var seat = 0; seat < SitCount && State.Game.Phase == RulesPhase.Confirming; seat++)
         {
-            Area.ShowNumbers();
+            Ask(TableCommandKind.Confirm, seat);
         }
 
-        int targetBall;
-
-        if ((targetBall = Pool.Rules.GetTargetBall()) != -1)
-        {
-            Area.ShowGroups(BallGroup.None);
-            Area.ShowTargetBall(turn, targetBall);
-        }
-
-        if (IsMyTurn())
-        {
-            MyTurn();
-        }
-        else
-        {
-            NotMyTurn();
-        }
-
-        if (!Pool.Training)
-        {
-            var timePerMove = Pool.InitialTimePerMove;
-
-            if (timePerMove > 0)
-            {
-                if (Pool.GetInitialAimState())
-                {
-                    timePerMove = 180;
-                }
-
-                Area.TimeLabel.SetCaption(Formater.FormatTimer(timePerMove));
-            }
-        }
-    }
-
-    /// <summary>
-    /// Our turn: selects the cue ball and, while the game runs, shows the cue aimed at the target ball (the my-turn
-    /// view, restored without a snapshot).
-    /// </summary>
-    private void MyTurn()
-    {
-        Area.SelectCueBall();
-
-        if (Pool.Running)
-        {
-            Area.Activate();
-            Area.ShowCue();
-            var targetBall = Pool.Rules.GetTargetBall();
-
-            if (targetBall != -1)
-            {
-                Area.CueSprite.AimTowards(Pool.GetBall(targetBall).ToFloatPoint());
-            }
-
-            Area.CueSprite.SetChanged(false);
-            Area.English.SetChanged(false);
-        }
-
+        Area.InitializeBalls();
+        Follow();
         ShowTurnHint();
+
+        if (HaveInitialTimePerMove())
+        {
+            Area.TimeLabel.SetCaption(Formater.FormatTimer(Pool.BallInHand ? 180 : Pool.Settings.Timer));
+        }
     }
 
-    private void NotMyTurn()
-    {
-        Area.Deactivate();
+    /// <summary>The game is now as <paramref name="change"/> makes it, and the drawing hears of it.</summary>
+    public void Change(Func<RulesState, RulesState> change) => Change(state => state with { Game = change(state.Game) });
 
-        if (!Pool.Running || Pool.Phase != GamePhase.Aiming)
+    /// <summary>The shot is over, and the next one is seat <paramref name="turn"/>'s.</summary>
+    public void NextShot(int turn, bool ballInHand = false) => Change(state => state with
+    {
+        Turn = state.Turn + 1,
+        Game = state.Game with { Phase = RulesPhase.Aiming, Turn = turn, BallInHand = ballInHand },
+    });
+
+    /// <summary>The cue ball and ball 1 are here now, and every other ball is in a pocket.</summary>
+    public void LeaveTwo((int X, int Y) cue, (int X, int Y) ball)
+    {
+        Pool.Engine.Settle([.. Pool.Balls.Select(each => each.Index switch
         {
-            Area.HideCue();
+            0 => new BallPosition(0, Fixed.FromInt(cue.X), Fixed.FromInt(cue.Y), -1),
+            1 => new BallPosition(1, Fixed.FromInt(ball.X), Fixed.FromInt(ball.Y), -1),
+            _ => new BallPosition(each.Index, Fixed.FromInt(470 - 20 * each.Index), Fixed.FromInt(317), 0),
+        })]);
+        Change(game => game with { OnTable = 0b11, BallInHand = false });
+    }
+
+    /// <summary>News of the table reaches the drawing.</summary>
+    public void Follow()
+    {
+        Pool.Rules = State.Game;
+        ref readonly var balls = ref Pool.Engine.Now;
+
+        if (WatchedCue.Shot != State.Turn)
+        {
+            WatchedCue = Controls.FirstView(LineupFor(TableRules.Nobody) with { Shot = State.Turn }, balls.Balls, WatchedCue.Ball);
         }
+
+        Area.Follow();
     }
 
     /// <summary>The highlight offsets the recording gallery fixes (BallSprite starts them at random).</summary>
-    public static readonly float[][] Rolls = Enumerable.Range(0, 16).Select(index => new[] { (index % 5 - 2) * 2.5F, (index % 3 - 1) * 3.5F }).ToArray();
+    public static readonly float[][] Rolls = [.. Enumerable.Range(0, 16).Select(index => new[] { (index % 5 - 2) * 2.5F, (index % 3 - 1) * 3.5F })];
 
     public void FixRolls()
     {
@@ -299,21 +263,37 @@ internal sealed class PoolTestTable : NullPoolHandler, IPoolAreaHandler
         }
     }
 
-    public void Start()
+    private void Change(Func<TableState, TableState> change)
     {
-        Pool.Setup();
-        Pool.SetRunning(true);
+        _room = _room with { Tables = _room.Tables.SetItem(Number, change(State)) };
+        Follow();
     }
 
-    public static Dictionary<string, string> Props(params string[] keysAndValues)
+    private Lineup LineupFor(int viewer)
     {
-        var properties = new Dictionary<string, string>();
+        ref readonly var balls = ref Pool.Engine.Now;
 
-        for (var i = 0; i < keysAndValues.Length; i += 2)
+        return Controls.LineupOf(State, viewer, elapsed: 0, balls.Balls, balls.Racked);
+    }
+
+    private TableCommand CommandOf(TableCommandKind kind, int seat, int choice = 0)
+    {
+        var other = kind == TableCommandKind.Start ? TableRules.SeatAt(State, 1 - seat).Sitter : TableRules.Nobody;
+
+        return new TableCommand(kind, seat == 0 ? First : Second, State.Opening, State.GameNumber, State.Turn, other, choice, ToLeave: false);
+    }
+
+    private void Ask(TableCommandKind kind, int seat, int choice = 0, Aim aim = default, int draw = 0)
+    {
+        var draws = new Draws(default, default, default, Power: 1 << 16);
+        var done = TablePlay.Do(_room, Pool.Engine.Now, Number, CommandOf(kind, seat, choice), aim, default(TableFacts) with { Draw = draw }, draws, now: 0);
+
+        if (done.Why != Refusal.None)
         {
-            properties[keysAndValues[i]] = keysAndValues[i + 1];
+            throw new InvalidOperationException($"{kind}: {done.Why}");
         }
 
-        return properties;
+        _room = done.Room;
+        Pool.Engine.Load(done.Balls, default, BallPositionKind.Placed, isRolling: false);
     }
 }

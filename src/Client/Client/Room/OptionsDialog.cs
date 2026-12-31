@@ -22,7 +22,12 @@ public class OptionsDialog : YahooDialog
         DoneButton = new YahooButton(applet.LookupString(TextId.Done));
         Add(new YahooLabel("Yahoo! Messenger Preferences:"), 17, 0, 0, 2, 1, 0, 0);
         Add(applet.ShowLinkToYahooMessengerCheckBox, 17, 0, 0, 1, 1, 0, 1, 0, 10, 0, 0);
-        Add(applet.HelpButton, 17, 0, 0, 1, 1, 1, 1);
+
+        if (applet.GetParameter("help_url") is not null)
+        {
+            Add(applet.HelpButton, 17, 0, 0, 1, 1, 1, 1);
+        }
+
         var separator = new YahooComponent(1, 1);
         separator.SetBackColor(new RgbColor(0x666666));
         Add(separator, 2, 1, 0, 2, false, 3, 10, 3, 10);

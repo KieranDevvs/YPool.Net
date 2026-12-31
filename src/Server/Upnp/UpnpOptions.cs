@@ -13,7 +13,10 @@ public sealed class UpnpOptions
     /// <summary>Forward the web port too (sign-in, the browser client and its game socket), not just the game port.</summary>
     public bool ForwardWebPort { get; set; } = true;
 
-    /// <summary>How long the router keeps each forwarding; the server renews it at half that. 0: until removed.</summary>
+    /// <summary>
+    /// How long the router keeps each forwarding, a week at most; the server renews it at half that. 0: until removed (it is still asked for
+    /// again every half an hour, as a router that has been started again may have forgotten it).
+    /// </summary>
     public int LeaseMinutes { get; set; } = 60;
 
     /// <summary>How long to wait for the router to answer the search.</summary>

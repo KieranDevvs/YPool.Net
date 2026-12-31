@@ -2,6 +2,7 @@ using System;
 using YPool.Client.Drawing;
 using YPool.Client.Pool;
 using YPool.Client.Toolkit;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Client.Table;
 
@@ -145,7 +146,7 @@ internal sealed class TablePreferences : ITableColorEditorOwner, ICueControlEdit
 
     private void ApplyCueControlSettings()
     {
-        _window.PoolArea?.CueSprite?.SetDirectionControl(_cueTapUnits, _cueMaxUnits, _cueAccelerationDelayMilliseconds, _cueAccelerationRampMilliseconds);
+        _window.PoolArea.Player.Speed = new TurnSpeed(_cueTapUnits, _cueMaxUnits, _cueAccelerationDelayMilliseconds, _cueAccelerationRampMilliseconds);
         CueEditor?.SetValues(_cueTapUnits, _cueMaxUnits, _cueAccelerationDelayMilliseconds, _cueAccelerationRampMilliseconds);
     }
 

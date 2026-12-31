@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using YPool.Common.Numerics;
+using YPool.Common.Pool.Kernel;
 
 namespace YPool.Common.Pool;
 
 /// <summary>
-/// Plays a captured shot again from its exact starting state, in a private game: tick by tick positions, the engine's
+/// Plays a shot again from the table as it was just before it, in a private game: tick by tick positions, the engine's
 /// events, and anything that moved a ball further than its velocity allows.
 /// </summary>
 public sealed class ShotReplay
@@ -19,96 +19,78 @@ public sealed class ShotReplay
     private readonly List<int[]> _frames = [];
     private readonly List<ReplayEvent> _events = [];
 
-    private ShotReplay(PoolGame game)
+    private ShotReplay(ShotTable before)
     {
-        Game = game;
+        Game = new ShownGame(before, new NullEngineHandler());
     }
 
-    /// <summary>The replay's game (at the end of the shot once <see cref="Run"/> returns).</summary>
-    public PoolGame Game { get; }
+    /// <summary>The replay's game (as the balls came to rest once <see cref="Run"/> returns).</summary>
+    public ShownGame Game { get; }
 
+    /// <summary>The strike is one the controls can make.</summary>
     public bool Accepted { get; private set; }
 
-    /// <summary>Engine steps until the balls stopped (or <see cref="MaxTicks"/>).</summary>
+    /// <summary>Engine steps until the balls on the table stopped (or <see cref="MaxTicks"/>).</summary>
     public int Ticks { get; private set; }
+
+    /// <summary>Engine steps until the potted ones lay still too.</summary>
+    public int Steps { get; private set; }
 
     public bool Stopped { get; private set; }
 
-    /// <summary>Per tick (index 0 = before the strike): x, y and pocket of every ball, three ints per ball.</summary>
+    /// <summary>Per step (index 0 = before the strike): x, y and pocket of every ball, three ints per ball.</summary>
     public IReadOnlyList<int[]> Frames => _frames;
 
     public IReadOnlyList<ReplayEvent> Events => _events;
 
     public IEnumerable<ReplayEvent> Suspicious => _events.Where(replayEvent => replayEvent.IsSuspicious);
 
-    /// <summary>The outcome as the client reports it when the balls stop.</summary>
+    /// <summary>How the shot ended.</summary>
     public ShotOutcome? Outcome { get; private set; }
 
-    /// <summary>The complete state when the balls stopped (before the rules are applied).</summary>
-    public PoolSnapshot? After { get; private set; }
+    /// <summary>The balls that the rules then put back on their spots, as a <see cref="BallSet"/>.</summary>
+    public uint PutBack { get; private set; }
 
-    /// <summary>The rules' decision on this outcome (turn, groups, target ball, fouls).</summary>
-    public string? Rules { get; private set; }
+    /// <summary>The game by its own rules once the shot has been judged, if it came to an end.</summary>
+    public RulesState? RulesAfter { get; private set; }
 
-    /// <summary>A fresh game in the state of <paramref name="snapshot"/> (to show it, or to replay from it).</summary>
-    public static PoolGame Restore(IReadOnlyDictionary<string, string> properties, int seats, PoolSnapshot snapshot, IPoolHandler? handler = null)
+    /// <summary>Plays <paramref name="strike"/> from <paramref name="before"/>.</summary>
+    public static ShotReplay Run(ShotTable before, StrikeInfo strike, bool recordFrames = true)
     {
-        var game = new PoolGame(new PoolContext(() => 0.0));
-        game.Initialize(properties, handler ?? new NullPoolHandler(), seats);
-        game.Setup();
-        game.Engine.LogMessages = false;
-        snapshot.RestoreInto(game);
-
-        return game;
-    }
-
-    /// <summary>Replays <paramref name="strike"/> from <paramref name="before"/>.</summary>
-    public static ShotReplay Run(IReadOnlyDictionary<string, string> properties, int seats, PoolSnapshot before, StrikeInfo strike,
-        bool recordFrames = true, bool applyRules = true)
-    {
-        var handler = new StopHandler();
-        var replay = new ShotReplay(Restore(properties, seats, before, handler));
-        replay.Play(handler, strike, recordFrames, applyRules);
+        var replay = new ShotReplay(before);
+        replay.Play(before, strike, recordFrames);
 
         return replay;
     }
 
-    private void Play(StopHandler handler, StrikeInfo strike, bool recordFrames, bool applyRules)
+    private void Play(ShotTable before, StrikeInfo strike, bool recordFrames)
     {
-        var game = Game;
-        var tick = 0;
-        game.Context.Diagnostic = (ball, what, x, y) =>
-        {
-            var moved = ReplayEvent.IsFixUp(what) ? Pixels(ball.X.Raw - (long)x.Raw, ball.Y.Raw - (long)y.Raw) : 0;
-            _events.Add(new ReplayEvent(tick, ball.Index, what, x, y, moved));
-        };
-        var previous = Frame(game);
+        var engine = Game.Engine;
+        var previous = Frame(Game);
 
         if (recordFrames)
         {
             _frames.Add(previous);
         }
 
-        Accepted = game.DoStrike(strike.Turn, strike.Index, strike.CueTip.NewCopy(), strike.EnglishOffset.NewCopy(),
-            strike.FirstContact.NewCopy(), strike.HintBall);
+        Accepted = engine.IsFair(strike.Index, strike.Tip, strike.Offset, strike.Hint);
 
         if (!Accepted)
         {
             return;
         }
 
-        // A client plays its own strike with the engine paused and switches it back on straight after (the capture
-        // happens inside, while it is off); remote strikes and the server run with it on.
-        game.Engine.Active = true;
-        var speedBefore = Speeds(game);
+        engine.Strike(strike.Index, new Aim(strike.Tip, strike.Offset, strike.Hint, default));
+        var speedBefore = Speeds(Game);
 
-        while (tick < MaxTicks && !handler.Stopped)
+        while (Steps < MaxTicks && engine.Moving)
         {
-            tick++;
-            game.Engine.HandleTimer(15);
-            var frame = Frame(game);
-            var speedAfter = Speeds(game);
-            FindJumps(tick, previous, frame, speedBefore, speedAfter);
+            Steps++;
+            engine.Tick();
+            AddEvents();
+            var frame = Frame(Game);
+            var speedAfter = Speeds(Game);
+            FindJumps(previous, frame, speedBefore, speedAfter);
 
             if (recordFrames)
             {
@@ -117,18 +99,21 @@ public sealed class ShotReplay
 
             previous = frame;
             speedBefore = speedAfter;
+
+            if (!Stopped)
+            {
+                Ticks = Steps;
+                Stopped = !engine.IsRolling;
+            }
         }
 
-        game.Context.Diagnostic = null;
-        Ticks = tick;
-        Stopped = handler.Stopped;
-        Outcome = ShotOutcome.From(game.BuildShotResult());
-        After = PoolSnapshot.Capture(game);
+        Outcome = ShotOutcome.Of(Game);
 
-        if (applyRules && Stopped)
+        if (Stopped)
         {
-            game.DoNotifyTStat(game.BuildShotResult(), false);
-            Rules = RulesSummary(game);
+            var judged = before.Judge(strike, engine.Now);
+            RulesAfter = judged.State;
+            PutBack = judged.Respot;
         }
     }
 
@@ -136,9 +121,9 @@ public sealed class ShotReplay
     /// A ball on the table that moved further in one step than any ball's speed could carry it. Velocities are per
     /// step, and in a collision between equal balls none comes out faster than the fastest going in, so a ball can't
     /// travel further in a step than the fastest ball on the table was moving at its start (or itself at its end).
-    /// The margin covers the opening-break boost and rounding; the engine's own fix-ups are reported separately.
+    /// The margin covers the opening-break boost and rounding.
     /// </summary>
-    private void FindJumps(int tick, int[] before, int[] after, long[] speedBefore, long[] speedAfter)
+    private void FindJumps(int[] before, int[] after, long[] speedBefore, long[] speedAfter)
     {
         var fastest = speedBefore.Max();
 
@@ -152,28 +137,30 @@ public sealed class ShotReplay
             var moved = Pixels(after[3 * i] - (long)before[3 * i], after[3 * i + 1] - (long)before[3 * i + 1]);
             var allowed = 1.5 * Math.Max(fastest, speedAfter[i]) / Fixed.One.Raw + 2.0;
 
-            if (moved > allowed && moved > 2.0 && !HasSuspiciousEvent(tick, i))
+            if (moved > allowed && moved > 2.0)
             {
-                _events.Add(new ReplayEvent(tick, i, "jump", Fixed.FromRaw(before[3 * i]), Fixed.FromRaw(before[3 * i + 1]), moved));
+                _events.Add(new ReplayEvent(Steps, i, "jump", Fixed.FromRaw(before[3 * i]), Fixed.FromRaw(before[3 * i + 1]), moved));
             }
         }
     }
 
-    // A loop rather than LINQ: a lambda capturing tick and the loop variable allocated a closure on every tick.
-    private bool HasSuspiciousEvent(int tick, int ball)
+    /// <summary>What happened in the last tick.</summary>
+    private void AddEvents()
     {
-        foreach (var replayEvent in _events)
+        foreach (var contact in Game.Engine.LastContacts)
         {
-            if (replayEvent.Tick == tick && replayEvent.Ball == ball && replayEvent.IsSuspicious)
+            var ball = Game.Balls[contact.Ball];
+            var what = contact.Kind switch
             {
-                return true;
-            }
+                ContactKind.Ball => $"collision with ball {contact.Other.ToString(CultureInfo.InvariantCulture)}",
+                ContactKind.Cushion => "cushion",
+                _ => "pocketed",
+            };
+            _events.Add(new ReplayEvent(Steps, contact.Ball, what, ball.X, ball.Y));
         }
-
-        return false;
     }
 
-    private static int[] Frame(PoolGame game)
+    private static int[] Frame(ShownGame game)
     {
         var frame = new int[game.Balls.Length * 3];
 
@@ -187,15 +174,13 @@ public sealed class ShotReplay
         return frame;
     }
 
-    /// <summary>Speeds from the raw velocity components (a vector's own Abs() would touch its cache).</summary>
-    private static long[] Speeds(PoolGame game)
+    private static long[] Speeds(ShownGame game)
     {
         var speeds = new long[game.Balls.Length];
 
         foreach (var ball in game.Balls)
         {
-            var velocity = ball.Velocity;
-            speeds[ball.Index] = (long)Math.Sqrt((double)velocity.X.Raw * velocity.X.Raw + (double)velocity.Y.Raw * velocity.Y.Raw);
+            speeds[ball.Index] = Vectors.Length(ball.Motion.Velocity);
         }
 
         return speeds;
@@ -205,25 +190,14 @@ public sealed class ShotReplay
         Math.Sqrt((double)deltaX * deltaX + (double)deltaY * deltaY) / Fixed.One.Raw;
 
     /// <summary>The rules' state, one line.</summary>
-    public static string RulesSummary(PoolGame game)
+    public static string Describe(RulesState rules)
     {
-        var builder = new StringBuilder();
-        builder.Append(CultureInfo.InvariantCulture,
-            $"running={game.Running} turn={game.Turn} turnNum={game.TurnNumber} turnChanged={game.Rules.IsTurnChanged} groups={(int)game.Group0}/{(int)game.Group1} ");
-        builder.Append(CultureInfo.InvariantCulture, $"targetBall={game.Rules.GetTargetBall()} calledPocket={game.SelectedSlotIndex}");
+        var line = string.Create(CultureInfo.InvariantCulture,
+            $"{rules.Phase}, seat {rules.Turn + 1}'s shot, groups {rules.Group0}/{PoolRules.OtherGroup(rules.Group0)}, ball in hand {rules.BallInHand}, pocket called {rules.CalledPocket}");
 
-        if (game.Rules is NineBallSetup nine)
-        {
-            builder.Append(CultureInfo.InvariantCulture, $" fouls={nine.Fouls0}/{nine.Fouls1}");
-        }
+        var fouls = rules.Kind == GameKind.NineBall ? $", fouls in a row {rules.Fouls0}/{rules.Fouls1}" : "";
+        var winner = rules.Winner >= 0 ? $", won by seat {rules.Winner + 1}" : "";
 
-        return builder.ToString();
-    }
-
-    private sealed class StopHandler : NullPoolHandler
-    {
-        public bool Stopped { get; private set; }
-
-        public override void HandleStopMoving() => Stopped = true;
+        return $"{line}{fouls}{winner}";
     }
 }

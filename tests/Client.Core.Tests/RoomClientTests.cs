@@ -6,16 +6,20 @@ using Xunit;
 using YPool.Client.Core.Accounts;
 using YPool.Client.Core.Room;
 using YPool.Client.Core.Text;
+using YPool.Common.Pool.Kernel;
 using YPool.Common.Protocol.Messages;
-using YPool.Common.Protocol.Wire;
 using YPool.Server.Rooms;
+using RoomState = YPool.Client.Core.Room.RoomState;
 
 namespace YPool.Client.Core.Tests;
 
 /// <summary>Room protocol paths the scenarios don't cover, message by message.</summary>
 public class RoomClientTests
 {
+    private static readonly TableSettings EightBall = new(GameKind.EightBall, false, true, 0, true);
+
     private readonly List<byte[]> _sent = [];
+    private readonly PlayerNumbers _names = new();
     private readonly RoomClient _room;
 
     public RoomClientTests() => _room = new RoomClient("beginner_lounge", GameCredentials.For("me", "tok"), _sent.Add, new ClientOptions { ReportedAgent = "agent" });
@@ -49,13 +53,51 @@ public class RoomClientTests
             snapshot.Int(1200);
         }
 
-        return snapshot.Int(1200).Count(0).Count(0).Count(0).Long(0);
+        return snapshot.Int(1200).Count(0).Count(0).Count(0).Long(0).Long(1);
     }
+
+    /// <summary>A table opens, for the third time under its number.</summary>
+    private static ServerMessage Opened(int table, TableSettings settings, string description = "")
+    {
+        var message = Room(ServerMessageId.TableOpened).Byte(table).Int(3);
+        TableWire.WriteSettings(message.Writer, settings);
+
+        return message.Text(description);
+    }
+
+    /// <summary>A table as it is, for us.</summary>
+    private ServerMessage Shown(int table, TableState state)
+    {
+        var message = ServerMessage.Create(ServerMessageId.Table, table);
+        WriteShown(message, state);
+
+        return message;
+    }
+
+    private void WriteShown(ServerMessage message, TableState state)
+    {
+        var me = _names.Of("me");
+        TableWire.WriteTable(message.Writer, Screens.Seen(state, me), me, _names);
+
+        if (state.There.Contains(me))
+        {
+            message.Byte((int)BallsNews.Now);
+            TableWire.WriteBalls(message.Writer, TablePlay.Opened(state.Settings), default, false);
+        }
+    }
+
+    /// <summary>A table whose host is the first of those who are there.</summary>
+    private TableState With(params string[] there) => TableRules.Open(3, EightBall, _names.Of(there.FirstOrDefault("")), 0) with
+    {
+        There = [.. there.Select(_names.Of)],
+    };
+
+    private Seat Sitting(string name) => TableRules.Idle(_names.Of(name));
 
     private RoomClient LoggedIn(params string[] others)
     {
         Server(Room(ServerMessageId.RoomReady));
-        Server(Room(ServerMessageId.LoggedIn).Text("me"));
+        Server(Room(ServerMessageId.LoggedIn).Text("me").Long(1));
         Server(Snapshot(others));
         _sent.Clear();
 
@@ -68,9 +110,9 @@ public class RoomClientTests
         string? loggedIn = null;
         _room.LoggedIn += name => loggedIn = name;
         Server(Room(ServerMessageId.RoomReady));
-        Assert.Equal(new ClientMessage.Login("id=me", "tok", "agent", "us"), ClientMessage.Read(Assert.Single(_sent)));
+        Assert.Equal(new ClientMessage.Login("id=me", "tok", "agent", "us", 0, 0), ClientMessage.Read(Assert.Single(_sent)));
         Assert.Equal(RoomState.LoggingIn, _room.State);
-        Server(Room(ServerMessageId.LoggedIn).Text("me"));
+        Server(Room(ServerMessageId.LoggedIn).Text("me").Long(1));
         Assert.Equal(("me", RoomState.InRoom), (loggedIn, _room.State));
 
         // Nothing else is sent on entering (the original's statuses went to a server that ignored them).
@@ -82,18 +124,40 @@ public class RoomClientTests
     }
 
     [Fact]
-    public void RefusedLoginReportsTheServersAlert()
+    public void WhoeverIsShownOutIsToldWhyOnce()
     {
-        string? failed = null;
-        var alerts = 0;
-        _room.LoginFailed += message => failed = message;
-        _room.Alert += _ => alerts++;
+        var told = new List<(RoomExit, string)>();
+        _room.ShownOut += (why, text) => told.Add((why, text));
         Server(Room(ServerMessageId.RoomReady));
-        Server(Room(ServerMessageId.Alert).Text("Invalid login"));
-        _room.OnChannelClosed();
-        Assert.Equal("Invalid login", failed);
+        Server(Room(ServerMessageId.ShownOut).Byte((int)RoomExit.SignInAgain).Text("Invalid login"));
+        _room.OnShownOut(RoomExit.Lost, ""); // the channel closes too
+        Assert.Equal([(RoomExit.SignInAgain, "Invalid login")], told);
         Assert.Equal(RoomState.Closed, _room.State);
-        Assert.Equal(0, alerts); // as the original: the login failure, not an alert
+    }
+
+    [Fact]
+    public void WhoeverLeavesIsNotToldThatTheyAreOut()
+    {
+        var told = 0;
+        _room.ShownOut += (_, _) => told++;
+        Server(Room(ServerMessageId.RoomReady));
+        Server(Room(ServerMessageId.LoggedIn).Text("me").Long(1));
+        _room.Exit();
+        _room.OnShownOut(RoomExit.Lost, "");
+        Assert.Equal(0, told);
+    }
+
+    [Fact]
+    public void AScreenThatComesBackSaysWhichLoginItCarriesOnFrom()
+    {
+        Server(Room(ServerMessageId.RoomReady));
+        Server(Room(ServerMessageId.LoggedIn).Text("me").Long(7));
+        Assert.Equal(7, _room.LoginNumber);
+        var sent = new List<byte[]>();
+        var again = new RoomClient("beginner_lounge", GameCredentials.For("me", "tok") with { CarriesOn = _room.LoginNumber }, sent.Add);
+        using var ready = Room(ServerMessageId.RoomReady);
+        again.Receive(ready.Span.ToArray());
+        Assert.Equal(7, Assert.IsType<ClientMessage.Login>(ClientMessage.Read(Assert.Single(sent))).CarriesOn);
     }
 
     [Fact]
@@ -111,12 +175,12 @@ public class RoomClientTests
     public void TheSnapshotIsAppliedAsTheMessagesItReplaces()
     {
         Server(Room(ServerMessageId.RoomReady));
-        Server(Room(ServerMessageId.LoggedIn).Text("me"));
+        Server(Room(ServerMessageId.LoggedIn).Text("me").Long(1));
         var events = new List<string>();
         _room.PlayerEntered += player => events.Add($"enter {player.Name}");
         _room.PublicFlagsChanged += (player, old) => events.Add($"flags {player.Name} {player.PublicFlags} was {old}");
         _room.AvatarChanged += player => events.Add($"avatar {player.Name} {player.Avatar}");
-        _room.TableAdded += table => events.Add($"table {table.Number} {string.Join(",", table.Properties.Keys)}");
+        _room.TableAdded += table => events.Add($"table {table.Number} {table.Settings.Kind} {table.Description}");
         _room.PlayerJoinedTable += (player, table) => events.Add($"join {player.Name} {table.Number}");
         _room.SeatChanged += (table, seat, name) => events.Add($"seat {table.Number} {seat} {name}");
         _room.SystemMessage += line => events.Add($"system {line}");
@@ -126,26 +190,31 @@ public class RoomClientTests
         _room.PreferenceChanged += (key, value) => events.Add($"pref {key}={value}");
         _room.FlagsChanged += flags => events.Add($"account flags {flags}");
 
-        Server(Room(ServerMessageId.RoomSnapshot)
+        var snapshot = Room(ServerMessageId.RoomSnapshot)
             .Count(2).Text("amy").Byte(3).Bool(true).Int(9).Text("bob").Byte(200).Bool(false)
             .Byte(5).Bool(false)
-            .Count(1).Byte(7).Count(2).Text("eightBallGame").Text("").Text("rd").Text("").Count(2).Text("amy").Text("bob").Count(1).Byte(1).Text("bob")
+            .Count(1).Byte(7).Int(3);
+        TableWire.WriteSettings(snapshot.Writer, EightBall);
+        snapshot.Text("for fun");
+        WriteShown(snapshot, With("amy", "bob") with { Seat1 = Sitting("bob") });
+        Server(snapshot
             .Text("Welcome\r\nsecond line").Int(1500)
             .Int(1600).Int(-32768).Int(1500)
             .Count(1).Text("amy").Count(1).Text("bob").Count(2).Text("pool_table_color").Text("Navy").Text("games_common_sound").Text("1")
-            .Long(4));
+            .Long(4).Long(77));
 
         Assert.Equal(
         [
             "enter amy", "flags amy 9 was 0", "avatar amy 3",
             "enter bob", "avatar bob -56", // avatars are signed bytes, as the original read them
             "enter me", "avatar me 5",
-            "table 7 rd,eightBallGame", "join amy 7", "join bob 7", "seat 7 1 bob",
+            "table 7 EightBall for fun", "join amy 7", "join bob 7", "seat 7 1 bob",
             "system Welcome", "system second line",
             "rating me 1500", "rating amy 1600", "rating bob -32768", "rating me 1500",
             "friends amy", "ignored bob", "pref pool_table_color=Navy", "pref games_common_sound=1",
             "account flags 4",
         ], events);
+        Assert.Equal(77, _room.Epoch);
         Assert.True(_room.Players["bob"].IsProvisional);
         Assert.Equal(["amy", "bob"], _room.Tables[7]!.Watchers.Select(player => player.Name));
     }
@@ -229,49 +298,67 @@ public class RoomClientTests
     public void TablesSeatsAndWatchers()
     {
         LoggedIn("bob");
-        var props = WirePropertyOrder.Create([KeyValuePair.Create("rd", ""), KeyValuePair.Create("eightBallGame", "")], 2);
-        Server(ServerMessage.Create(ServerMessageId.TableOpened, 3).Properties(props));
+        Server(Opened(3, EightBall));
         var table = _room.Tables[3]!;
-        Assert.Equal((2, true, false, -1L), (table.SeatCount, table.IsRated, table.IsTraining, table.StartTimeMilliseconds));
+        Assert.Equal((2, EightBall, TablePrivacy.Public), (table.SeatCount, table.Settings, table.Privacy));
 
-        Server(Room(ServerMessageId.PlayerJoinedTable).Text("bob").Byte(3));
-        Server(ServerMessage.Create(ServerMessageId.Seat, 3).Byte(1).Text("bob"));
+        Server(Shown(3, With("bob") with { Seat1 = Sitting("bob") }));
         Assert.Same(_room.Players["bob"], table.Seats[1]);
         Assert.Contains(table, _room.Players["bob"].Tables);
 
-        Server(ServerMessage.Create(ServerMessageId.Seat, 3).Byte(1).Text(""));
+        Server(Shown(3, With("bob")));
         Assert.Null(table.Seats[1]);
+        Assert.Contains(table, _room.Players["bob"].Tables);
 
-        // A seat out of range is ignored.
-        Server(ServerMessage.Create(ServerMessageId.Seat, 3).Byte(9).Text("bob"));
-        Assert.All(table.Seats, Assert.Null);
+        var changed = 0;
+        _room.TablePrivacyChanged += _ => changed++;
+        Server(Shown(3, With("bob") with { Privacy = TablePrivacy.Private }));
+        Assert.Equal((TablePrivacy.Private, 1), (table.Privacy, changed));
 
-        Server(ServerMessage.Create(ServerMessageId.TablePrivacy, 3).Byte(2));
-        Assert.Equal(2, table.Privacy);
-
-        TableInfo? removed = null;
-        _room.TableRemoved += removedTable => removed = removedTable;
-        Server(ServerMessage.Create(ServerMessageId.TableClosed, 3));
-        Assert.Same(table, removed);
+        // Closing it is told as everybody getting up and leaving.
+        var events = new List<string>();
+        _room.SeatChanged += (_, seat, name) => events.Add($"seat {seat} {name}");
+        _room.PlayerLeftTable += (player, _) => events.Add($"{player.Name} left");
+        _room.TableRemoved += removed => events.Add($"{removed.Number} closed");
+        Server(Shown(3, With("bob") with { Seat0 = Sitting("bob") }));
+        Server(Room(ServerMessageId.TableClosed).Byte(3));
+        Assert.Equal(["seat 0 bob", "seat 0 ", "bob left", "3 closed"], events);
         Assert.Null(_room.Tables[3]);
+        Assert.Empty(_room.Players["bob"].Tables);
+    }
+
+    /// <summary>Someone may be named at a table when they have just left the room, or before the room hears of them.</summary>
+    [Fact]
+    public void WhoeverIsntInTheRoomIsntShownAtATable()
+    {
+        LoggedIn("bob");
+        Server(Opened(3, EightBall));
+        Server(Shown(3, With("bob", "ghost") with { Seat0 = Sitting("ghost") }));
+        Assert.Equal(["bob"], _room.Tables[3]!.Watchers.Select(player => player.Name));
+        Assert.Null(_room.Tables[3]!.Seats[0]);
+        Server(Shown(3, With("bob")));
+        Server(Room(ServerMessageId.PlayerLeft).Text("bob"));
+        Server(Shown(3, With()));
+        Assert.Empty(_room.Tables[3]!.Watchers);
     }
 
     [Fact]
     public void JoiningATableCreatesItsClientQuietly()
     {
         LoggedIn();
-        Server(ServerMessage.Create(ServerMessageId.TableOpened, 1).Properties(new Dictionary<string, string> { ["eightBallGame"] = "" }));
+        Server(Opened(1, EightBall));
 
         PoolTableClient? joined = null;
         _room.JoinedTable += client => joined = client;
-        Server(Room(ServerMessageId.PlayerJoinedTable).Text("me").Byte(1));
+        Server(Shown(1, With("me")));
         Assert.NotNull(joined);
         Assert.Same(joined, _room.Tables[1]!.Client);
+        Assert.True(joined!.IsHost);
         Assert.Empty(_sent); // (the original sent a numeric self-test the servers ignored)
 
         PoolTableClient? left = null;
         _room.LeftTable += client => left = client;
-        Server(Room(ServerMessageId.PlayerLeftTable).Text("me").Byte(1));
+        Server(Shown(1, With()));
         Assert.Same(joined, left);
         Assert.True(joined!.IsClosed);
         Assert.Null(_room.Tables[1]!.Client);
@@ -281,49 +368,83 @@ public class RoomClientTests
     public void TableMessagesReachTheirTable()
     {
         LoggedIn("bob");
-        Server(ServerMessage.Create(ServerMessageId.TableOpened, 4).Properties(new Dictionary<string, string> { ["eightBallGame"] = "" }));
-        Server(Room(ServerMessageId.PlayerJoinedTable).Text("me").Byte(4));
+        Server(Opened(4, EightBall));
+        Server(Shown(4, With("me", "bob")));
         var table = _room.Tables[4]!.Client!;
-        string? host = null;
-        table.HostChanged += name => host = name;
+        var heard = new List<string>();
+        table.Chat += (player, text) => heard.Add($"{player.Name}: {text}");
+        table.HostChanged += name => heard.Add($"host {name}");
 
-        Server(ServerMessage.Create(ServerMessageId.Host, 4).Text("bob"));
-        Server(ServerMessage.Create(ServerMessageId.Host, 9).Text("nobody")); // a table we aren't at: ignored
+        Server(Room(ServerMessageId.TableChat).Byte(4).Text("bob").Text("hi"));
+        Server(Room(ServerMessageId.TableChat).Byte(9).Text("bob").Text("a table we aren't at"));
+        Server(Shown(4, With("bob", "me")));
 
-        Assert.Equal("bob", host);
+        Assert.Equal(["bob: hi", "host bob"], heard);
         Assert.False(table.IsHost);
     }
 
     [Fact]
-    public void BootedFromATableLeavesIt()
+    public void BootedFromATableWeAreToldAndGone()
     {
         LoggedIn("host");
-        Server(ServerMessage.Create(ServerMessageId.TableOpened, 5).Properties(new Dictionary<string, string>()));
+        Server(Opened(5, EightBall));
+        Server(Shown(5, With("host", "me")));
         (int, string)? booted = null;
         _room.Booted += (tableNumber, host) => booted = (tableNumber, host);
-        Server(ServerMessage.Create(ServerMessageId.Booted, 5).Text("host"));
+        Server(Room(ServerMessageId.Notice).Byte(5).Byte((int)Notice.Booted).Text("host").Text(""));
+        Server(Shown(5, With("host")));
         Assert.Equal((5, "host"), booted);
-        Assert.Equal(new ClientMessage.LeaveTable(5), LastSent());
+        Assert.Null(_room.Tables[5]!.Client);
+        Assert.Empty(_sent);
+    }
+
+    [Fact]
+    public void ARefusalSaysWhatWasAskedAndWhy()
+    {
+        LoggedIn("bob");
+        Server(Opened(5, EightBall));
+        var refused = new List<string>();
+        _room.Refused += (table, kind, why, about) => refused.Add($"{table} {kind} {why} {about}");
+        Server(Room(ServerMessageId.Refused).Byte(5).Byte((int)TableCommandKind.Come).Byte((int)Refusal.NotInvited).Text(""));
+        Server(Room(ServerMessageId.Refused).Byte(6).Byte((int)TableCommandKind.Boot).Byte((int)Refusal.NotReached).Text("bob"));
+        Assert.Equal(["5 Come NotInvited ", "6 Boot NotReached bob"], refused);
+    }
+
+    /// <summary>The server sends a result until it knows that it was heard; each is shown once.</summary>
+    [Fact]
+    public void AGamesResultIsShownOnceAndAnsweredEachTime()
+    {
+        LoggedIn("bob");
+        var ended = new List<GameNews>();
+        _room.GameEnded += ended.Add;
+
+        for (var time = 0; time < 2; time++)
+        {
+            Server(Room(ServerMessageId.GameResult).Long(12).Byte(5).Int(3).Int(2).Text("me").Text("bob").Byte(1).Bool(true));
+            Assert.Equal(new ClientMessage.ResultHeard(12), LastSent());
+        }
+
+        Assert.Equal(new GameNews(5, "me", "bob", 1, true), Assert.Single(ended));
+        Assert.Equal("bob", ended[0].WinnerName);
+        Assert.Equal(2, _sent.Count);
     }
 
     [Fact]
     public void InvitationsDeclinesPingsAndInformation()
     {
         LoggedIn("bob");
-        Server(ServerMessage.Create(ServerMessageId.TableOpened, 2).Properties(new Dictionary<string, string>()));
+        Server(Opened(2, EightBall));
         (int, string)? invite = null;
         _room.Invited += (table, player) => invite = (table.Number, player.Name);
-        Server(ServerMessage.Create(ServerMessageId.Invited, 2).Text("bob"));
+        Server(Shown(2, With("bob") with { Invited = [_names.Of("me")] }));
+        Server(Room(ServerMessageId.Notice).Byte(2).Byte((int)Notice.Invited).Text("bob").Text(""));
         Assert.Equal((2, "bob"), invite);
         Assert.True(_room.Tables[2]!.Invited);
 
         string? declined = null;
-        _room.InvitationDeclined += (player, reason) => declined = $"{player.Name}:{reason}";
-        Server(Room(ServerMessageId.InvitationDeclined).Text("bob").Text("busy")); // we never invited bob: ignored
-        Assert.Null(declined);
-        _room.Invite(2, "bob");
-        Server(Room(ServerMessageId.InvitationDeclined).Text("bob").Text("busy"));
-        Assert.Equal("bob:busy", declined);
+        _room.InvitationDeclined += (table, name, reason) => declined = $"{table.Number}:{name}:{reason}";
+        Server(Room(ServerMessageId.Notice).Byte(2).Byte((int)Notice.Declined).Text("bob").Text("busy"));
+        Assert.Equal("2:bob:busy", declined);
 
         _sent.Clear();
         Server(Room(ServerMessageId.Pinged).Text("bob")); // pinged: answer automatically
@@ -356,24 +477,21 @@ public class RoomClientTests
     {
         LoggedIn();
         Assert.Throws<InvalidDataException>(() => _room.Receive(new byte[] { 0 }));
-        Assert.Throws<InvalidDataException>(() => _room.Receive(new byte[] { 39 }));
+        Assert.Throws<InvalidDataException>(() => _room.Receive(new byte[] { 48 }));
         Assert.Throws<EndOfStreamException>(() => _room.Receive(new byte[] { (byte)ServerMessageId.Chat }));
         Assert.Throws<FormatException>(() => _room.Receive(new byte[] { (byte)ServerMessageId.FriendsOnly, 7 }));
     }
 
     [Theory]
-    [InlineData(true, false, false, true, null, null, "rd,eightBallGame")]
-    [InlineData(true, false, false, false, 30, null, "ff,rd,timer,eightBallGame")]
-    [InlineData(true, false, true, true, null, null, "training")]
-    [InlineData(false, true, true, true, null, null, "nineBallGame,training")]
-    [InlineData(true, true, false, true, 45, "fun game", "nineBallGame,rd,dc,timer")]
-    [InlineData(false, false, false, true, null, null, "eightBallGame")]
-    public void NewTablePropertiesGoOutInWirePropertyOrder(bool rated, bool nineBall, bool training, bool forceForfeit,
-        int? timer, string? description, string javaOrder)
+    [InlineData(true, false, false, true, null, null)]
+    [InlineData(true, false, false, false, 30, " a  game ")]
+    [InlineData(true, false, true, true, 45, null)]
+    [InlineData(false, true, true, true, null, null)]
+    [InlineData(true, true, false, true, 45, "fun game")]
+    public void ANewTableIsAskedForAsItWasChosen(bool rated, bool nineBall, bool training, bool forceForfeit, int? timer, string? description)
     {
-        // Expected orders: recorded from the original client's hash table (initial capacity 7), filled as its table
-        // dialog did.
-        var options = new TableOptions
+        LoggedIn();
+        _room.CreateTable(new TableOptions
         {
             Rated = rated,
             NineBall = nineBall,
@@ -381,55 +499,58 @@ public class RoomClientTests
             AllowForceForfeit = forceForfeit,
             TimerSeconds = timer,
             Description = description,
-        };
-        Assert.Equal(javaOrder, string.Join(",", options.ToProperties().Keys));
-        LoggedIn();
-        _room.CreateTable(options);
+        });
         var sent = Assert.IsType<ClientMessage.NewTable>(LastSent());
-        Assert.Equal(javaOrder, string.Join(",", sent.Properties.Select(pair => pair.Key)));
+        // Training is never rated or timed.
+        Assert.Equal(new TableSettings(nineBall ? GameKind.NineBall : GameKind.EightBall, training, rated && !training, training ? 0 : timer ?? 0, forceForfeit), sent.Settings);
+        Assert.Equal(description?.Trim() ?? "", sent.Description);
+        Assert.True(TableRules.IsOffered(sent.Settings));
     }
 
     [Fact]
     public void CommandsAreTheMessagesTheyName()
     {
-        LoggedIn();
+        LoggedIn("bob");
+        Server(Opened(4, EightBall));
 
         _room.SendChat("hi");
         _room.JoinAndSit(4, 1);
         _room.PlayNow();
         _room.Watch("bob");
         _room.Boot(4, "bob");
-        _room.DeclineInvitation("bob", "no");
+        _room.AcceptInvitation(4);
+        _room.DeclineInvitation(4, "no");
         _room.SetDeclineAllInvitations(true);
         _room.ChangeAvatar(12);
         _room.Ban("bob", 5, "r");
         _room.Mute("bob", -1, "m");
         _room.ReportError("xé");
-        _room.JoinTable(300); // only the low byte, as the original wrote it
-        _room.Sit(4, -1);
+        _room.JoinTable(300); // there is no such table
+        _room.Sit(5, 0);
         _room.Exit();
 
         Assert.Equal<ClientMessage>(
         [
             new ClientMessage.Chat("hi"),
-            new ClientMessage.JoinTable(4), new ClientMessage.Sit(4, 1),
+            Ask(TableCommandKind.Come), Ask(TableCommandKind.Sit, choice: 1),
             new ClientMessage.PlayNow(),
             new ClientMessage.Watch("bob"),
-            new ClientMessage.Boot(4, "bob"),
-            new ClientMessage.DeclineInvitation("bob", "no"),
+            Ask(TableCommandKind.Boot, "bob"),
+            Ask(TableCommandKind.Accept),
+            Ask(TableCommandKind.Decline) with { Reason = "no" },
             new ClientMessage.DeclineAllInvitations(true),
             new ClientMessage.SetAvatar(12),
             new ClientMessage.Ban("bob", 5, "r"),
             new ClientMessage.Mute("bob", -1, "m"),
             new ClientMessage.ErrorReport("xé"),
-            new ClientMessage.JoinTable(44),
-            new ClientMessage.Sit(4, -1),
             new ClientMessage.Exit(),
         ], _sent.Select(bytes => ClientMessage.Read(bytes)));
 
         Assert.Equal(RoomState.Closed, _room.State);
         _room.SendChat("after closing");
-        Assert.Equal(15, _sent.Count);
+        Assert.Equal(14, _sent.Count);
+
+        static ClientMessage.Ask Ask(TableCommandKind kind, string other = "", int choice = 0) => new(4, kind, 3, 0, 0, other, choice, false);
     }
 
     [Fact]

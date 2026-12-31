@@ -34,11 +34,17 @@ internal sealed class FakeLoginView : ILoginView
 
     public void SetUsername(string? name) => Calls.Add($"SetUsername {name}");
 
+    public void ClearPasswords() => Calls.Add("ClearPasswords");
+
     public void ShowSignIn() => Calls.Add("ShowSignIn");
 
     public void ShowRegister() => Calls.Add("ShowRegister");
 
     public void ShowChangePassword() => Calls.Add("ShowChangePassword");
+
+    public void ShowResetPassword() => Calls.Add("ShowResetPassword");
+
+    public void ShowRecoveryCode(string code) => Calls.Add($"ShowRecoveryCode {code}");
 
     void ILoginView.Open()
     {

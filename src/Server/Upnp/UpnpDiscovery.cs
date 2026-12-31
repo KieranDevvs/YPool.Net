@@ -186,9 +186,14 @@ public static class UpnpDiscovery
     {
         XDocument description;
 
+        if (!CanReach(location))
+        {
+            return null;
+        }
+
         try
         {
-            description = XDocument.Parse(await http.GetStringAsync(location, cancellationToken));
+            description = UpnpGateway.Parse(await http.GetByteArrayAsync(location, cancellationToken));
         }
         catch (Exception exception) when (exception is HttpRequestException or System.Xml.XmlException)
         {
@@ -203,14 +208,19 @@ public static class UpnpDiscovery
         {
             var service = services.FirstOrDefault(element => Child(element, "serviceType") == serviceType);
 
-            if (service is not null && Child(service, "controlURL") is { Length: > 0 } control)
+            if (service is not null && Child(service, "controlURL") is { Length: > 0 } control && Uri.TryCreate(baseAddress, control, out var address)
+                && CanReach(address))
             {
-                return new UpnpGateway(http, new Uri(baseAddress, control), serviceType);
+                return new UpnpGateway(http, address, serviceType);
             }
         }
 
         return null;
     }
+
+    /// <summary>Anything on the network can answer a search, with any address: routers are asked over HTTP, and IPv4.</summary>
+    internal static bool CanReach(Uri address) =>
+        (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps) && address.HostNameType is UriHostNameType.IPv4 or UriHostNameType.Dns;
 
     /// <summary>The interfaces that are up (not loopback), with their IPv4 address and gateways.</summary>
     private static List<(string Name, IPAddress Address, IPAddress[] Gateways)> LocalInterfaces()

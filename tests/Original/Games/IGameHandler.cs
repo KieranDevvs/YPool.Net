@@ -1,0 +1,15 @@
+namespace YPool.Original.Games;
+
+/// <summary>Callbacks from a game to its table.</summary>
+public interface IGameHandler
+{
+    void HandleStart();
+
+    void HandleStartTick(int time);
+
+    void HandleStop(IWireSerializable? data);
+
+    void HandleStopTick();
+
+    void HandleUpdateStatus(bool allSeatsStarted);
+}
