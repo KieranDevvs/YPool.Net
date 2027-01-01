@@ -410,7 +410,7 @@ public class PoolAreaBehaviourTests
 
     /// <summary>
     /// The ball moves as far as the hand does, so it doesn't jump when it is taken by its edge, and a click on it alone doesn't move it
-    /// (docs/physics-verification-plan.md, item 46).
+    /// (docs/physics-bugs-found.md, item 46).
     /// </summary>
     [Fact]
     public void TheBallInHandMovesOnlyAsFarAsTheHand()
@@ -637,7 +637,7 @@ public class PoolAreaBehaviourTests
 
     /// <summary>
     /// Whoever watches sees the shooter's cue where the shooter has it. It used to be placed with the pull of the message before
-    /// (docs/physics-verification-plan.md, item 53).
+    /// (docs/physics-bugs-found.md, item 53).
     /// </summary>
     [Fact]
     public void AWatchedCueGlidesToWhereTheShooterHasIt()
@@ -701,7 +701,7 @@ public class PoolAreaBehaviourTests
         }
     }
 
-    /// <summary>Two buttons are two hands: what the one does ends with that one (docs/physics-verification-plan.md, item 48).</summary>
+    /// <summary>Two buttons are two hands: what the one does ends with that one (docs/physics-bugs-found.md, item 48).</summary>
     [Fact]
     public void EachButtonOfTheMouseHasItsOwnHold()
     {
@@ -843,7 +843,7 @@ public class PoolAreaBehaviourTests
 
     /// <summary>
     /// In training any ball on the table may be struck, and the cue goes to the one that is clicked. The table used to lose its aim when
-    /// that one lay in a pocket (docs/physics-verification-plan.md, item 95).
+    /// that one lay in a pocket (docs/physics-bugs-found.md, item 95).
     /// </summary>
     [Fact]
     public void InTrainingTheCueGoesToTheBallClicked()

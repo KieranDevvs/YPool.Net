@@ -1,4 +1,4 @@
-// The rules of the game, written from docs/physics-verification-plan.md (T18 to T28, T32 and T38), not from the code.
+// The rules of the game, written from docs/game-rules.md (T18 to T28, T32 and T38), not from the code.
 // Scoring.dfy proves that the game's own code does exactly this; the theorems at the end are the plan's rules one by one.
 module TheRules {
   datatype Colour = Solids | Stripes

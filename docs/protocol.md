@@ -1,12 +1,9 @@
 # The game protocol
 
-How the YPool client and server talk once a player has signed in over HTTP. It replaced the original Yahoo! Pool
-protocol (the `"YAHOO!"` handshake, XOR keystreams, `'o'`/`'d'`/`'e'` frames and Java `DataOutputStream` payloads),
-keeping what players see and hear. Up to version 3 it had one message for each of the original's. Since version 4 the
-messages about tables are of another kind: a screen asks, the server decides with the proved rules
-(`src/Common/Pool/Kernel`), and everyone gets the table as it is now. No screen judges a shot or keeps a game of its
-own. The scenario transcripts (`baselines/protocol/transcripts`) and the replays of the recorded Java sessions check
-what comes of it. The code is in `src/Common/Protocol`.
+How the YPool client and server talk once a player has signed in over HTTP. At a table a screen asks, the server decides
+with the proved rules (`src/Common/Pool/Kernel`), and everyone gets the table as it is now. No screen judges a shot or
+keeps a game of its own. The scenario transcripts (`baselines/protocol/transcripts`) and the replays of the recorded Java
+sessions check what comes of it. The code is in `src/Common/Protocol`.
 
 The same bytes go over TCP (the desktop client, port 11998 by default), TLS (when the server has a certificate)
 and the binary messages of a WebSocket (`/game`, for the browser), where message boundaries mean nothing.
@@ -71,7 +68,7 @@ number (a byte, 0–255), but for ResultHeard and GameResult.
 ### Client to server (`ClientMessage`)
 
 The server decodes each message on the connection's read loop, off the game loop, and refuses it whole if it is
-malformed, truncated or has bytes left over: as with a command that failed in the original, its room channel closes.
+malformed, truncated or has bytes left over: its room channel closes.
 Messages that arrive while a login is being checked wait for it, in order.
 
 | Ids | Messages |
@@ -90,10 +87,6 @@ opening of the table, which game and which turn it is meant for, the player it i
 (a seat, ball, pocket, group, privacy or request) and whether the player asks to cancel in order to leave; then, for a
 strike, the tip from the ball's centre, the spin and the ball ahead (or -1); for a ball put down, where; for a declined
 invitation, why. As it says what it was meant for, one that arrives late can't count for another table, game or turn.
-
-Gone, because the servers read and ignored them: client statuses (`'~'`: screen size, advertising), the numeric
-self-test (`0x9F`), the shooter's own shot result (`0x85`: the server trusts its own simulation) and the clock's notices
-(`'('`: the server has the clock).
 
 ### Server to client (`ServerMessageId`)
 
@@ -130,17 +123,12 @@ break varies.
 **GameResult** goes to everybody the game concerns, wherever they are in the room, until their screen has answered with
 ResultHeard.
 
-**Entering a room.** The original told a newcomer about every player (entered, public flags, avatar), every table
-(opened, its watchers, its seats), then the welcome, the ratings, their lists, preferences and flags, each as a
-message of its own, and told everyone else about the newcomer in four. Now:
+**Entering a room** takes one message to the newcomer and one to everyone else:
 
 - **RoomSnapshot**, to the newcomer: the players already there (name, avatar, public flags if shown), the newcomer's
   avatar and flags, the tables in play (number, opening, settings, description, then as in Table), the welcome, the newcomer's rating,
   everyone's ratings (the newcomer's last), friends, ignored names, preferences and flags.
 - **PlayerArrived**, to everyone else: name, avatar, public flags if shown, rating.
-
-The client applies them by running, in the original's order, the handlers of the messages they replace, so it raises
-exactly the events it raised before.
 
 **Leaving it.** A player who is let out, or not let in, is told why in ShownOut (`RoomExit`): sign in again, in the room
 on another screen, banned, another version, try again, cut off, the server is closing, no such room. A client whose line
@@ -152,10 +140,6 @@ with every Login: the server may still hold a connection of the same screen that
 arrived.
 
 Before the server closes, it tells everyone so, and gives that a moment to go out.
-
-Gone, because the server never sent them: voice changes, table property changes, the options and "game running"
-prompts, the clock adjustments and the protocol versions. The game history that came with a table's state is gone too
-(the client never read it).
 
 ## TLS
 
@@ -175,51 +159,3 @@ another version with its own and closes the connection, and the client reports t
 | 2 | Rack, sent before a 9-ball game begins, and BreakPower, before every game (`docs/divergences.md` rows 66 and 67). |
 | 3 | Strike: the tip is measured from the ball's centre and the point of first contact is gone, both ways. The server refuses a strike the controls can't make and answers with GameState (rows 68 and 81). |
 | 4 | Ask, Table, Refused, Notice and GameResult replace the messages about sitting, starting, moves, cancelling, invitations, boots and results: only the server judges. Alive, both ways. ShownOut, and logins with numbers (rows 83 and on). |
-
-## What it saves
-
-Version 1 against the original protocol. (Version 4 was compared with version 3 the same way, with the server's work
-alone: 49,500 aim updates and chats take 37.9 ms where 94,500 took 54.2 ms, as a cue and its spin mark now go together;
-changes at a table cost about three times as much, as everyone gets the whole table.)
-
-Measured with `tools/YPool.ProtocolBench` on one machine (Windows 11, .NET 10, Release), on the commit before the
-change and after it: 150 tables of four players (two seated, two watching), 600 clients in one room, 300 rounds of
-aim updates and 100 room chats.
-
-**The server's work alone** (`-- loop`: one thread, real clients wired straight to the server's sessions, tiered
-compilation off for steady numbers; three runs each):
-
-| | legacy | game protocol |
-|---|---:|---:|
-| 600 players entering the room | 210–228 ms, 161 MB allocated | 34–44 ms, 9.7 MB |
-| queued to their clients | 16.2 MB | 4.1 MB |
-| 94,500 aim updates and chats | 370–600 ns each, 16.6 MB allocated | 222–231 ns each, 7.2 MB |
-| queued to the tables | 8.3 MB | 5.4 MB |
-
-**End to end** (the real server and clients over loopback TCP; three runs each):
-
-| | legacy | game protocol |
-|---|---:|---:|
-| entering: game loop busy | 762–810 ms | 83–84 ms |
-| entering: process CPU (server and clients) | 6.6–8.1 s | 0.6–0.9 s |
-| entering: bytes to clients | 26.1 MB | 4.4 MB |
-| entering: allocated | 689–760 MB | 157 MB |
-| tables, seats, start: game loop busy | 231–464 ms | 134–145 ms |
-| tables, seats, start: process CPU | 3.2–4.0 s | 0.8–1.2 s |
-| tables, seats, start: bytes to clients / to the server | 11.6 MB / 97 KB | 7.5 MB / 7 KB |
-| aim and chat: bytes to clients / to the server | 12.6 MB / 2.6 MB | 7.4 MB / 1.4 MB |
-| aim and chat: allocated | 134–141 MB | 98–109 MB |
-
-The aim phase's game-loop time end to end is the same within noise (it is bound by the benchmark's one thread
-polling 600 clients); the server-only run is the measure of its cost. Codec hot paths (`-- codec`): decoding an aim
-update 84 ns, building its relay 45 ns (no allocation).
-
-Where it comes from:
-
-- **No keystream:** the original XORed every byte, separately for every recipient of a broadcast.
-- **Encode once, copy into each connection's batch:** server messages are built into pooled writers, and a
-  connection's messages from one burst of the game loop's work go out in one write.
-- **Decode off the game loop:** a connection decodes and checks each message on its read loop; the game loop gets
-  typed messages through closure-free work items.
-- **Fewer, smaller messages:** varint frames (2–3 bytes instead of 7), compact fields, one snapshot on entering a
-  room, and nothing the other side ignored.

@@ -11,7 +11,7 @@ namespace YPool.Server.Rooms;
 
 /// <summary>
 /// The tables of a room. What happens at them is the proved rules' doing (<see cref="TablePlay"/>, <see cref="RoomRules"/>;
-/// docs/physics-verification-plan.md). This passes on what players ask, lets the time go by, and after every change sends each
+/// docs/game-rules.md). This passes on what players ask, lets the time go by, and after every change sends each
 /// player what the rules say they may know (<see cref="Screens"/>).
 /// </summary>
 public sealed class RoomTables

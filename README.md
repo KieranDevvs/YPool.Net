@@ -21,7 +21,7 @@ you can host yourself. It has the same lobby, rooms and tables as the original J
 screen.
 
 What sets it apart is underneath. How the balls move, how a game is scored and who may do what at a table are written down as
-[47 rules](docs/physics-verification-plan.md#theorems), and a computer has checked proofs that the game's code keeps them: not for the shots
+[47 rules](docs/game-rules.md), and a computer has checked proofs that the game's code keeps them: not for the shots
 somebody thought to test, but for every shot there can be. [How that works, and where it ends, is explained below](#proved-not-just-tested).
 
 ## Contents
@@ -48,7 +48,6 @@ somebody thought to test, but for every shot there can be. [How that works, and 
   - [Using the window](#using-the-window)
   - [Memory and files](#memory-and-files)
   - [Viewing someone else's shots](#viewing-someone-elses-shots)
-  - [Issue found with it (fixed)](#issue-found-with-it-fixed)
 - [**Running a server**](#running-a-server)
   - [Configuring the server](#configuring-the-server)
   - [Databases](#databases)
@@ -160,7 +159,7 @@ flowchart LR
 ```
 
 1. **Write the rules down.** Each is a sentence anyone can argue with, such as "no ball moves further than its speed allows". There are 47,
-   T1 to T47, in [the verification plan](docs/physics-verification-plan.md#theorems).
+   T1 to T47, in [the rules of the game](docs/game-rules.md).
 2. **Put everything they speak of in one place.** That is [the kernel](src/Common/Pool/Kernel): about 6,400 lines of C# that only compute. No
    floating point, clock, randomness or hidden state, and every loop has an end. The server and all the clients run it, and nothing else
    decides where a ball goes or whose turn it is.
@@ -227,7 +226,7 @@ original's physics, in this version of it, or in the server. Some of those fixed
 - The server believed whatever strike a client sent, even one 17 times as fast as a full-power break.
 - A potted ball could flash across the table for a frame or two.
 
-Each is listed in [the plan](docs/physics-verification-plan.md#what-has-to-change-first), and every difference from the original game in
+Each is listed in [the bugs found](docs/physics-bugs-found.md), and every difference from the original game in
 [divergences.md](docs/divergences.md).
 
 ### Who checks the checkers?
@@ -514,18 +513,6 @@ exactly as if you had recorded them.
 - The window is reached from **Options** in a table window, so you need to be at a table (any table, even
   watching) to open it.
 
-### Issue found with it (fixed)
-
-The recorder found a desync in the original game. When a shot ended with two balls overlapping, the server sent its
-result before its engine separated them ("shift from intersect"), and every client's engine separated them at a
-different moment. The shooter's table could end up tens of pixels out of step with the server's, and later shots
-from that position ended with balls jumping to the server's positions (the "teleporting" balls).
-
-Now every engine separates overlapping balls just before it reports that the balls stopped, so the server's result
-includes the separation and every table agrees (docs/divergences.md, row 39). Shots recorded before the fix still
-show the jump: open one whose details say "The server's result differs" and switch between **After** (where that
-player's table put the balls) and **Server** (where the server's result moved them).
-
 <p align="right"><a href="#contents">↑ Contents</a></p>
 
 ## Running a server
@@ -773,7 +760,7 @@ holds for every shot and every game is [proved](#proved-not-just-tested) as well
 - **Protocol (`ProtocolScenarioTests`):** seven scripted sessions of several players (the room, logins,
   moderation, tables, rated 8-ball, 9-ball and training, a game to the end) record every event the clients raise,
   with its arguments and timing, the clients' final state and the database's writes, and must come out as in
-  `baselines/protocol/transcripts` (recorded again when the physics' and the rules' mistakes were fixed). The codec,
+  `baselines/protocol/transcripts`. The codec,
   frames and every message are tested on their own too, malformed and truncated input included (`WireCodecTests`,
   `ClientMessageTests`, `TableWireTests`, `FrameCodecTests`, `ConnectionTests`, `TlsTests`).
 - **Server (`CaptureReplayTests`, `LobbyTests`, `TcpServerTests`):** a recorded two-player session against the
@@ -889,9 +876,6 @@ repo (`ygames`): set `YPOOL_LEGACY_REPO` to its folder, or put it next to this o
 - `baselines/java-harness/run-traces.sh` (or `.ps1`) regenerates the golden physics traces.
 - `tools/ui-reference` screenshots the applet for the pixel comparisons (its README has the setup).
 
-(The tools that ran the original applet against this server and recorded sessions went with the legacy protocol;
-the recordings they made stay in `baselines/protocol/` and are still replayed.)
-
 ### Fuzzing the physics
 
 The physics is proved now (see [above](#proved-not-just-tested)), which says more than any number of shots can. The fuzzer
@@ -902,7 +886,7 @@ dotnet run --project tools/YPool.PhysicsFuzz -c Release -- --shots 10000000 --ou
 ```
 
 <details>
-<summary><b>How it chooses shots, what it checks and what it found</b></summary>
+<summary><b>How it chooses shots, and what it checks</b></summary>
 
 There are far too many possible shots to try them all, but the physics' bugs aren't spread evenly among them: they
 live where the code takes rare turns (a ball on a cushion and another hitting it in the same tick, two balls
@@ -940,14 +924,6 @@ as a shot recorder file to open in the app or `tools/YPool.ShotTool`. A shot tha
 for ever) is named and the run stops. The report says how often each of the engine's rarer paths ran (collisions,
 cushions, pockets), and how close the physics came to each rule's limit.
 
-It found, and these are fixed (docs/divergences.md rows 54 to 62): balls jumping through each other as the table
-settled and when knocked into a cushion, balls passing through one another, balls flying over pockets, balls going
-through pockets' jaws and through the point where a jaw meets the pocket's side, a slow sliding ball gaining speed
-from nothing, a stretch of a pocket's jaw the table took to be off the table, and a table that could hang the
-server. Over 8 million shots now (two seeds, a quarter of them near
-misses varied) no ball jumps, overlaps, leaves the table, speeds up or keeps moving, and every shot plays the same
-twice.
-
 To add real games' shots, export them from the table window's Options > Export and remake the corpus (the recorded
 sessions' shots come from `YPOOL_SESSION_SHOTS=<file.json> dotnet test tests/Client.Core.Tests --filter RecordedSessionShots`):
 
@@ -967,8 +943,6 @@ collision roll and speed are traded evenly (`SpinTransferFactor`). The engine's 
 the original was played with, and changing it would change how every spin shot plays. The fuzzer allows for it (a
 ball may go as fast as the strike's speed, rolling speed or roll, plus its side spin). In 2 million shots, 36 end up
 more than 1.5 times as fast as they were struck, the most 1.8 times (a soft shot, 0.22 to 0.40 pixels a tick).
-(Before row 60's fix, a very soft spin shot could come back 8 times as fast: that was a bug, not the design.)
-
 <details>
 <summary><b>Comparing with exact arithmetic</b></summary>
 
@@ -988,12 +962,9 @@ bounce up to half a pixel a tick off (the most common); a 16.16 rounding tips a 
 other way; a vector under a quarter of a pixel gets its direction from too few bits, so the sliding step can treat
 roll and velocity as apart when they aren't (a nearly stopped ball with heavy backspin can be sent off at 2 pixels a
 tick where the model stops it); the 1/256 pixel square root puts a slow collision due at the very end of a tick at
-the start of the next, and a ball dropping into a pocket a tick sooner or later. It found the pocket box of row 62.
-(One more, from the arithmetic: the time two balls meet squares a 64-bit value that wraps round for a pair 460
-pixels apart closing at 50 pixels a tick; both terms wrap alike, and where they don't, the pair is 9 ticks from
-meeting, so the answer, not this tick, is still right.)
+the start of the next, and a ball dropping into a pocket a tick sooner or later.
 
-It runs on every core, about 28,000 shots (5.5 million ticks) a second on an 8-core desktop: each thread plays its
+The fuzzer runs on every core, about 28,000 shots (5.5 million ticks) a second on an 8-core desktop: each thread plays its
 shots into its own preallocated columns (every ball's position, velocity and slot, one row a tick), and checks them
 once a cache-sized batch is full, eight balls an instruction (SIMD), allocating nothing per tick. A clean run of N
 shots means each rule is broken by fewer than about 3 in N shots of its mix (with 95% confidence).
@@ -1007,7 +978,8 @@ shots means each rule is broken by fewer than about 3 in N shots of its mix (wit
 | Document | What is in it |
 |---|---|
 | [proofs/README.md](proofs/README.md) | Which lemma proves which rule, the numbers promised, and what is not proved |
-| [docs/physics-verification-plan.md](docs/physics-verification-plan.md) | The 47 rules in full, every mistake found on the way, and how the work was done |
+| [docs/game-rules.md](docs/game-rules.md) | The 47 rules in full, and what they leave out on purpose |
+| [docs/physics-bugs-found.md](docs/physics-bugs-found.md) | Every bug found on the way, by number |
 | [docs/divergences.md](docs/divergences.md) | Every deliberate difference from the original game |
 | [docs/protocol.md](docs/protocol.md) | The game protocol, message by message |
 | [docs/name-map.md](docs/name-map.md), [docs/java-names.md](docs/java-names.md) | The original's Java names and what they are called here |

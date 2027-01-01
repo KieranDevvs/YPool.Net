@@ -1,7 +1,7 @@
 # The proofs
 
 Machine-checked proofs of the ball physics, the scoring and the rules around the game: the theorems T1 to T47 of
-`docs/physics-verification-plan.md`. They hold for every legal table, strike, command and moment, not for samples.
+[the rules](../docs/game-rules.md). They hold for every legal table, strike, command and moment, not for samples.
 A few things are only bounded, or lie outside this code: "What no theorem says" below lists them all.
 
 **They are about the code in `src/Common/Pool/Kernel`.** The game runs on it: `PoolEngine` calls it for every strike, tick, aim and spot,
@@ -65,7 +65,7 @@ A contract is on the function itself, in the kernel.
 | T32 a refused move changes nothing | `RulesOfPlay.T32_…`, `RulesOfTheTable.Next` |
 | T33 to T37, T40, T43, T46 around the game | `RulesOfTheTable`, `RulesOfEnding`, `RulesOfSeats`, `RulesOfTheRoom`, `WhateverHappens`, `WhatScreensShow` |
 | T38 training | `RulesOfPlay.T38_…`, `RulesOfSeats.T38_…`, `WhateverHappens.T38_…` |
-| T39 the table is today's table | `SameAsFrozen` (a copy of today's formulas and tables, in `Frozen.dfy`), with `T39_TickAndControls`; `TheRack` |
+| T39 the table is the frozen one | `SameAsFrozen` (a copy of the formulas and tables as they were, in `Frozen.dfy`), with `T39_TickAndControls`; `TheRack` |
 | T41 every contact counts | `Meeting`, `TableContacts`, `Passing`, `OneTouch.T41_…`, `TheTips` |
 | T47 a ball is drawn where it is | `WhereBallsAreDrawn.T47_…`, and the contracts of `BallView` |
 | T42 the server's code is the rules | `SameTable`, `SameRoom.T42_AnyTable`, and with the balls `TheRoomsBalls.T42_…` |
@@ -88,7 +88,7 @@ Lengths are in pixels, speeds in pixels a tick. A tick is 15 ms. "Each way" mean
   - The break's extra power can raise it 1.36 times at each contact it acts on.
   - A cushion adds 0.002, a pocket's jaw 0.13 % more, and a tick of friction 0.006.
   - A ball that has all but stopped can get a longer roll from the sliding formula: 2.42 times at most, in a tick in which its speed is under 0.11 and
-    its roll lies within about 10 degrees of it. This is today's formula, kept on purpose.
+    its roll lies within about 10 degrees of it. This is the original's formula, kept on purpose.
 
   This holds as long as it comes to 45 or less. In 1.1 million random shots it did to the end of 97 %, and no ball was ever over it. For the rest, only
   the 64 is left.
@@ -122,10 +122,10 @@ That none can, in any shot at all, is not proved, not even for two balls alone.
 
 - **Three limits are kept, but not shown to be out of reach:** the 61 seconds of T8, the 64 px a tick of T7 once what a shot has added up to is over
   45, and the guard. The numbers above say how far from them random shots stayed.
-- **The frozen copy of today's formulas has two small additions.** `Parted` takes off what rounding leaves two balls closing by after they collide (it
+- **The frozen copy of the formulas has two small additions.** `Parted` takes off what rounding leaves two balls closing by after they collide (it
   acts in 1 contact of 4,850, by 0.003 px a tick at most), and `NotInto` does the same at a cushion (it never acted in 1.46 million bounces). T31 and
-  T39 are about today's formulas with those two.
-- **The controls** (T44) are proved against the rules, not against a frozen copy of today's: only their numbers are.
+  T39 are about the frozen formulas with those two.
+- **The controls** (T44) are proved against the rules, not against a frozen copy: only their numbers are.
 - **T28** ("every game can still be won") is about shots that the rules allow. That a cue can always play such a shot is not shown.
 - **What is not in the kernel**, and so not proved:
   - T16: that the server passes on every move and answers every one it refuses (the kernel says what the answer is), the delays, and the limit on how
@@ -139,6 +139,12 @@ That none can, in any shot at all, is not proved, not even for two balls alone.
   - T46: pages that sleep and connections that are slow.
   - T47: that a window asks for the right moment, and draws each ball at the pixel it is told; and that a ball put somewhere is taken as put, not as
     rolled there. `DrawnBallTests` and `SmoothMotionTests` check those.
+
+## How the proofs were tested
+
+A proof of the wrong statement is worth nothing. So 80 changes that put fixed bugs back were made one at a time, and each makes a proof fail. Three
+went unnoticed at first, and theorems were added for them. Of over 300 random mistakes since, the only ones that go unnoticed change nothing. The
+proofs were also run from three starting points of the solver.
 
 ## What is still trusted
 

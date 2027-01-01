@@ -2,8 +2,7 @@
 
 This port follows the applet in the legacy Java repo (`ygames/newyahoo`, an earlier Yahoo! Pool client). A later
 build of the real Yahoo! client survives as `potj.jar` (classes dated 2009-02-24; Internet Archive item
-`potj_20220528`, kept at `ygames/archive/potj.jar/`). These notes record how that build differs, so the differences
-can be ported later if wanted. Class names below are potj's obfuscated ones (decompiled with Vineflower).
+`potj_20220528`, kept at `ygames/archive/potj.jar/`). These notes record how that build differs. Class names below are potj's obfuscated ones (decompiled with Vineflower).
 
 | potj class | This port |
 |---|---|
@@ -65,22 +64,11 @@ This port (and the earlier applet) use the checkbox instead (the `games_common_s
 the account; the room only shows the checkbox while it is off). Either way the choice is made when a table window is
 built; the window itself is sized to its content and can't be resized.
 
-### Porting notes
-
-A trial port (reverted) needed:
-
-- `TableControlContainer.CreateControlPanel`: the new banner branch when `NoPopupTables && !IsSmallWindows()`, and
-  an empty component in the status line's place under the game area unless `IsKids()`.
-- `PoolTableWindow.SetStatusLine`: also set the banner label, unless `IsKids()`.
-- `TableTitle.HandleCreateFrame`: no `TableBanner` overlay when the header already lays the picture out.
-- Tests: the `GalleryTableTests` table scenes are baselines from the earlier applet, so they would need the earlier
-  layout kept behind a switch (the trial used an applet parameter, `status_under_table=true`), or new baselines.
-
 ## Physics
 
 The 2009 physics is the same as the earlier applet's, as the legacy repo had it before its 2026 changes: the same
 table geometry, math tables, friction and ball constants, engine loop, cushion bounce and rolling/sliding friction.
-The only differences are three changes made in the legacy repo in 2026, which this port keeps as bug fixes:
+The only differences are three changes made in the legacy repo in 2026, which this port has too:
 
 1. `NearFirstCollisionWithinTick` (the "graze shot fix"): potj only uses the plain collision-time formula.
 2. Ball-to-ball collision response: potj (and the earlier applet) take the speed along a vector that is never set

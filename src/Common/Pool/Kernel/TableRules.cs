@@ -4,7 +4,7 @@ namespace YPool.Common.Pool.Kernel;
 
 /// <summary>
 /// The rules around a game: seats, starting, the clock, ending early, the host. Pure functions, proved equal to the rules as
-/// written in docs/physics-verification-plan.md (T33 to T37, T40, T42 and T43; the proofs are in the proofs folder).
+/// written in docs/game-rules.md (T33 to T37, T40, T42 and T43; the proofs are in the proofs folder).
 /// The server first brings the table up to date (<see cref="Advance"/>), then asks <see cref="WhyNot"/> about a command, and
 /// only then does it (<see cref="Do"/>). A screen asks <see cref="WhyNot"/> too, to know what to offer.
 /// </summary>

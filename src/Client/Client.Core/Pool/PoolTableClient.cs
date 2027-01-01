@@ -12,7 +12,7 @@ using YPool.Common.Protocol.Wire;
 namespace YPool.Client.Core.Room;
 
 /// <summary>
-/// A table we are at, without the UI. The server decides all that happens there, by the proved rules (docs/physics-verification-plan.md),
+/// A table we are at, without the UI. The server decides all that happens there, by the proved rules (docs/game-rules.md),
 /// and sends the table as it is after every change. This shows it: it plays the shots tick by tick, tells the UI what has changed, and
 /// sends what the player asks. Drive it with <see cref="RoomClient.Tick"/>.
 /// </summary>

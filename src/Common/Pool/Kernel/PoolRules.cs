@@ -2,7 +2,7 @@ namespace YPool.Common.Pool.Kernel;
 
 /// <summary>
 /// The rules of 8-ball, 9-ball and training: what each move and each shot makes of a game. Pure functions, proved equal to
-/// the rules as written in docs/physics-verification-plan.md (T18 to T28 and T38; the proofs are in the proofs folder).
+/// the rules as written in docs/game-rules.md (T18 to T28 and T38; the proofs are in the proofs folder).
 /// A move that isn't allowed gives back the game as it was.
 /// </summary>
 public static class PoolRules

@@ -325,7 +325,7 @@ public class TouchControlsTests
 
     /// <summary>
     /// One finger turns the cue while another pulls it by the power bar. They were mixed up: the first to come up ended what the other
-    /// was doing, or shot (docs/physics-verification-plan.md, item 48).
+    /// was doing, or shot (docs/physics-bugs-found.md, item 48).
     /// </summary>
     [Fact]
     public void TwoFingersEachHaveTheirOwnHold()

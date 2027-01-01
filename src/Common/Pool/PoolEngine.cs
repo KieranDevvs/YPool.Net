@@ -9,7 +9,7 @@ namespace YPool.Common.Pool;
 
 /// <summary>
 /// The balls of one table, for whoever runs or shows it. All that happens to them is the proved code's doing
-/// (<see cref="TablePlay"/>, <see cref="Rail"/>; docs/physics-verification-plan.md). This keeps the
+/// (<see cref="TablePlay"/>, <see cref="Rail"/>; docs/game-rules.md). This keeps the
 /// table from one tick to the next, copies it to the <see cref="PoolBall"/>s that the rules and the screens read, and tells
 /// the game what happened.
 /// </summary>

@@ -1,7 +1,7 @@
 # Baselines: what the C# code is tested against
 
-These are reference recordings taken from the original Java code. `YPool.Common`
-must reproduce `physics/` **bit-for-bit**. The server and the client core must
+These are reference recordings taken from the original Java code. The original's
+physics as ported (`tests/Original`) must reproduce `physics/` **bit-for-bit**. The server and the client core must
 reproduce the protocol recordings in `protocol/`.
 
 The scripts that regenerate them need the legacy Java repo (`ygames`, with
@@ -17,9 +17,6 @@ The scripts that regenerate them need the legacy Java repo (`ygames`, with
 | `protocol/transcripts/` | Not from the Java code: what seven scripted multi-player sessions on the C# server and clients look like to the players (every event, its timing, the final state, the database's writes), first recorded on the original protocol, and again when what they show was changed on purpose. `ProtocolScenarioTests` checks that they come out the same; `YPOOL_UPDATE_TRANSCRIPTS=1` rewrites them (only for an intended change). |
 | `java-compat/golden.txt` | Values from the Java runtime for the compatibility primitives and serialised game state (`harness.CompatGolden`) |
 | `shots/` | Shot recorder exports kept as regression data (not from the Java code). `ypool-shots-teleport-repro.json` is the reproduction of the settle-timing desync (divergences row 39), recorded before the fix and before the code-style renames; `ShotCaptureCompatibilityTests` checks it still loads and replays (as the current physics plays it). `ypool-shots-pass-through-repro.json` is a training shot in which ball 15 slid through ball 2 (divergences row 44); `BallPassThroughTests` replays it. `ypool-shots-rail-repro.json` has two training shots where the server's result arrived before the client's pocketed ball reached the rail (divergences row 45); `RailTests` plays them. |
-
-Pool2 (`common.po2`) is out of scope for now. `Po2Sim` is kept so it can be revisited.
-Run with `VARIANTS="po po2"` (sh) or `-Variants po,po2` (ps1). See "Findings" for why it is parked.
 
 ## Regenerating the Java-compat golden file
 
@@ -114,44 +111,25 @@ then for each of vel, wX, h: `int cos, int sin, int abs(e), byte flags`, then
 
 **RULES:** `running turn turnNum state type0 type1 aimInit slot turnChanged firstColl sideColl pocketed=[…]`.
 
-## Findings that affect the port
+## What to know about the original
 
 1. **The vectors carry hidden state between ticks.** `YIVector` (po) caches
    `cos`/`sin`/`abs` behind `angleChanged`/`absChanged` dirty flags, and several
    operations deliberately (or buggily) leave the cache stale. For example, `mul(f)`
    only marks `abs` dirty when `|f| > 1`, and `add(float)` moves along the
    *cached* direction. Later physics depends on these stale values, so the C# port
-   must copy the cache semantics exactly. That is why the caches are in STATE.
+   in `tests/Original` copies the cache semantics exactly. That is why the caches are in STATE.
 2. **`setup.getState()` has side effects.** It re-spots the cue ball after a lone
    scratch. Never call it just to inspect the rules.
 3. **The legacy code has `Math.random()` bugs.**
    - `TrainingSetup` and `NineBallTrainingSetup` use `(int) Math.random() * 6 + 1`,
      which is always 1 because of cast precedence.
    - The 9-ball rack shuffle uses unseeded `Math.random()`.
-   - Port these to an injectable RNG, and keep the always-1 behaviour unless it's
-     deliberately fixed.
-4. **`common.yutils._cls159` is a copy of `java.util.Random`'s LCG** (with
-   `cy(n) = (next32 & 0x7fffffff) % n`). It is seeded from the table timestamp and
-   picks who breaks. Reimplement it exactly.
-5. **`TrainingSetup.getWhiteBall()` is always null.** Training lets you strike ball 0.
-6. **Pool2 (`common.po2`) is not viable as-is.** In the harness, 16 of 23 scenarios
-   never finished:
-   - every hard break
-   - every 9-ball game, before the first shot
-   - random 8-ball games, straight after the break
-
-   The cause is an endless loop in `PoolBall.Kv`'s out-of-bounds fix-up, which would
-   also tie up the server's game thread. It is parked; see the port plan.
-7. **The client changes the opening break before sending it** (`YahooPoolTable.strike`):
-   a ±10 random power jitter, then a ×1.4 pull-back boost. Only the final `cueDist`
-   goes over the wire, and the server replays it. `8ball_break_boosted` covers the
-   boosted range (power 168).
 
 ## Protocol capture
 
 The sessions here were recorded through a TCP proxy between the original applet and the original Java server (or
-this server, when it still spoke the original protocol). That tooling went with the original protocol; the
-recordings stay, and the tests replay them by translating each message to the game protocol's
+this server, when it still spoke the original protocol). The tests replay them by translating each message to the game protocol's
 (`tests/Server.Tests/Shared`: `LegacyFrameCodec` reads the frames, `LegacyCommands` and the client tests'
 `LegacyServerMessages` translate, `MessageText` compares by meaning).
 **`.ycap` format:**
@@ -200,4 +178,3 @@ It is 2 connections, about 22 KB and about 500 frames.
   The C# server answers with a failure instead (`docs/divergences.md`, row 17).
 - **The client version is checked.** After login the server compares the SHA-256 of `client.jar`, which the
   client sends inside the agent string (`|rph-client-hash=`), with the copy published in the launcher folder.
-

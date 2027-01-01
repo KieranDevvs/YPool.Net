@@ -5,7 +5,7 @@ namespace YPool.Common.Pool.Kernel;
 /// <summary>
 /// The controls of the player whose shot it is: from the cue, the pull, the spin mark, the ball in hand and what a hand, a key or the
 /// table does next, to how they stand then and what is sent. Only the player's own hand moves them, but for a cue that is laid
-/// afresh as a shot begins or the ball to strike is placed or changed (T29 and T44 in docs/physics-verification-plan.md; the proofs
+/// afresh as a shot begins or the ball to strike is placed or changed (T29 and T44 in docs/game-rules.md; the proofs
 /// are in the proofs folder). The hand moves them as in the original.
 /// </summary>
 public static class Controls

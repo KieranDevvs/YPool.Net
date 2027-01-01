@@ -10,7 +10,7 @@ using YPool.Server.Tests;
 namespace YPool.Client.Tests;
 
 /// <summary>
-/// Every table window draws each ball where it is, and nowhere else (T47 of docs/physics-verification-plan.md): the proved
+/// Every table window draws each ball where it is, and nowhere else (T47 of docs/game-rules.md): the proved
 /// <see cref="BallView"/> says where that is, and these see that the windows go by it.
 /// </summary>
 [Collection("windows")]

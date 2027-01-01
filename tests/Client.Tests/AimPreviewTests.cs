@@ -36,7 +36,7 @@ public class AimPreviewTests
     });
 
     /// <summary>
-    /// The guide went along the line in steps of about 20 pixels and missed a ball met just at the end of one (docs/physics-verification-plan.md,
+    /// The guide went along the line in steps of about 20 pixels and missed a ball met just at the end of one (docs/physics-bugs-found.md,
     /// item 75), a ball the cue ball touches (92), any ball while the cue ball is in a pocket's mouth (66) and a ball in a mouth that is
     /// met inside it (90).
     /// </summary>

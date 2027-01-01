@@ -1,5 +1,5 @@
 include "RulesOfTheTable.dfy"
-// A room's tables together, written from docs/physics-verification-plan.md (T40, T43, T45 and T46), not from the code.
+// A room's tables together, written from docs/game-rules.md (T40, T43, T45 and T46), not from the code.
 module TheRoom {
   import opened TheTable
   import opened TableReached

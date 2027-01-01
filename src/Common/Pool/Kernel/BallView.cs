@@ -1,7 +1,7 @@
 namespace YPool.Common.Pool.Kernel;
 
 /// <summary>
-/// Where each ball is drawn (T47 of docs/physics-verification-plan.md). A ball is drawn where it lies, on the table or on the rail.
+/// Where each ball is drawn (T47 of docs/game-rules.md). A ball is drawn where it lies, on the table or on the rail.
 /// Between two ticks one that rolls may be drawn part of the way from one place to the other, but only along the table or along the
 /// rail: never on its way from a pocket to the rail, nor from the rail back to the table.
 /// </summary>

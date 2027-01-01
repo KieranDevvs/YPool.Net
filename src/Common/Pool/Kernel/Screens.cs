@@ -4,7 +4,7 @@ namespace YPool.Common.Pool.Kernel;
 
 /// <summary>
 /// What each player's screen is told of a table, and what it offers them. Pure functions, proved to be what
-/// docs/physics-verification-plan.md says (T16, T28, T33, T35, T43 and T45; the proofs are in the proofs folder). After every
+/// docs/game-rules.md says (T16, T28, T33, T35, T43 and T45; the proofs are in the proofs folder). After every
 /// change the server sends each player the table <see cref="Seen"/> by them. Their screen shows that, and offers what
 /// <see cref="Offers"/> says.
 /// </summary>

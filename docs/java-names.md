@@ -2,7 +2,7 @@
 
 The C# code was ported from a decompiled Java applet and its server. Its comments used to give the original
 name next to each C# member (often a meaningless decompiled one such as `Kz` or `_cls159`); those notes now live
-here, by file, so the code reads on its own. [name-map.md](name-map.md) has the types and the main renames. A
+here, by file. [name-map.md](name-map.md) has the types and the main renames. A
 blank C# column is a note on the file's type or inside a member. The original's physics is kept, as it was ported, in
 `tests/Original`, for the recordings: the game itself runs on `src/Common/Pool/Kernel` (see [divergences.md](divergences.md), row 82).
 
@@ -31,7 +31,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | `PoolTableClient.Sat` | `doSit` |
 | `PoolTableClient.Stood` | `doStand` |
 | `PoolTableClient.SeatAvatarChanged` | `doChangeAvatar` |
-| `PoolTableClient.Voice` | `doVoice` |
 | `PoolTableClient.StateUpdated` | `doUpdate` |
 | `PoolTableClient.CallPocket` | `setSlot` |
 | `PoolTableClient.Strike` | `YahooPoolTable.strike()` |
@@ -81,7 +80,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | `RoomClient.RatingChanged` | `doChangeRating` |
 | `RoomClient.PublicFlagsChanged` | `doChangePublicFlags` |
 | `RoomClient.TablePrivacyChanged` | `doChangeTablePrivacy` |
-| `RoomClient.TablePropertiesChanged` | `doChangeTableProperties` |
 | `RoomClient.FriendsChanged` | `updateFriends` |
 | `RoomClient.IgnoredAdded` | `doIgnore` |
 | `RoomClient.InstantMessagesFromFriendsOnlyChanged` | `doImFromFriendsOnly` |
@@ -199,7 +197,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | C# | Original |
 |---|---|
 | `HostServices.LoadImage` | `getImage` |
-| `HostServices.ScreenSizeStatus` | `java.awt.Dimension.toString()` |
 
 ## src/Client/Client/Hosting/PageWindow.cs
 
@@ -316,7 +313,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | `CueSprite.ContainsPoint` | `containsPoint` |
 | `CueSprite.BoundsOf` | `hk` |
 | `CueSprite.UpdatePosition` | `Xk` |
-| `CueSprite._scratchPoint, _scratchVector, _perpendicular, _x` | `U, V, W, X` |
 | `CueSprite.IntBounds` | `java.awt.Rectangle` |
 | `CueSprite.IntBounds.Contains` | `Rectangle.contains(x, y)` |
 | `CueSprite (remarks: _positionX, _positionY)` | `posX, posY` |
@@ -531,15 +527,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | `YahooBallImage._shadow` | `ybi_c` |
 | `YahooBallImage.SetShadowLayer` | `dp` |
 
-## src/Client/Client/Pool/YahooPoolImageList.Data.cs (removed: the images are PNG files in src/Client/Client/Assets/Images now)
-
-| C# | Original |
-|---|---|
-| `YahooPoolImageList.Names` | `a` |
-| `YahooPoolImageList.RollNames` | `b` |
-| `YahooPoolImageList.StripeRollNames` | `c` |
-| `YahooPoolImageList.Data` | `e` |
-
 ## src/Client/Client/Pool/YahooPoolImageList.cs
 
 | C# | Original |
@@ -608,7 +595,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | C# | Original |
 |---|---|
 | `AvatarImageList` | `y.ycontrols.AvatarImageList` |
-| `AvatarImageList.Items` | `items` |
 
 ## src/Client/Client/Room/ClientPlatform.cs
 
@@ -1052,7 +1038,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | `PoolTableWindow.Beep` | `beep` |
 | `PoolTableWindow.CloseWindow` | `close` |
 | `PoolTableWindow.DoChangeHost` | `doChangeHost` |
-| `PoolTableWindow.DoVoice` | `doVoice` |
 | `PoolTableWindow.RemoveId` | `jq` |
 | `PoolTableWindow.ShowQuickMessage` | `Pq` |
 | `PoolTableWindow.ProcessMessages` | `processMessages` |
@@ -1409,16 +1394,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | `Id.Avatar` | `avatar` |
 | `Id.Tables` | `Vector<y.yutils.Table>` |
 
-## src/Client/Client/Toolkit/ImageReader.cs (removed: the images are PNG files in src/Client/Client/Assets/Images now)
-
-| C# | Original |
-|---|---|
-| `ImageReader` | `y.utils.ImageReader` |
-| `ImageReader.GetHeight` | `getHeight` |
-| `ImageReader.GetWidth` | `getWidth` |
-| `ImageReader.GetImage` | `getImage(data, flag)` |
-| `ImageReader.GetImagePixels` | `getImagePixels` |
-
 ## src/Client/Client/Toolkit/ListBoxView.cs
 
 | C# | Original |
@@ -1529,7 +1504,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 | `YahooCheckBox.Checked` | `checked` |
 | `YahooCheckBox.Pressed` | `ycb_f` |
 | `YahooCheckBox.Enabled` | `enabled` |
-| `YahooCheckBox.RadioImage` | `h` |
 | `YahooCheckBox.Click` | `zo` |
 
 ## src/Client/Client/Toolkit/YahooComboBox.cs
@@ -2488,7 +2462,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 |---|---|
 | `Room` | `server.yutils.YahooRoom` |
 | `Room` | `server.po.YahooPoolRoom` |
-| `Room.ReadHashtable` | `YahooUtils.readHashtable` |
 |  | `addId` |
 |  | `parseData` |
 |  | `doWatch` |
@@ -2514,19 +2487,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 |---|---|
 | `Headless.Show` | `pack/addNotify/reshape` |
 
-## tests/Client.Tests/ImageReaderTests.cs (removed: the images are PNG files in src/Client/Client/Assets/Images now)
-
-| C# | Original |
-|---|---|
-| `ImageReaderTests` | `PixelGrabber` |
-| `ImageReaderTests` | `getImagePixels` |
-
-## tests/Client.Tests/InputWidgetTests.cs
-
-| C# | Original |
-|---|---|
-| `InputWidgetTests.ArrowPolygonsMatchJava` | `Arrow.Jy` |
-
 ## tests/Client.Tests/ListBehaviourTests.cs
 
 | C# | Original |
@@ -2543,8 +2503,6 @@ blank C# column is a note on the file's type or inside a member. The original's 
 
 | C# | Original |
 |---|---|
-| `PoolTestTable.MyTurn` | `Jd` |
-| `PoolTestTable.NotMyTurn` | `Id` |
 | `PoolTestTable.Start` | `pool.setup(); pool.setRunning(true)` |
 | `PoolTestTable` | `YahooPoolTable` |
 | `PoolTestTable..ctor` | `rackPos/initPos` |

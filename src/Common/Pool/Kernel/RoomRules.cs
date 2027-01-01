@@ -4,7 +4,7 @@ namespace YPool.Common.Pool.Kernel;
 
 /// <summary>
 /// The rules of a room: which table opens, where Play Now leads, when a table closes, and who has to hear a result. Pure
-/// functions, proved equal to the rules as written in docs/physics-verification-plan.md (T40, T43, T45 and T46; the proofs are
+/// functions, proved equal to the rules as written in docs/game-rules.md (T40, T43, T45 and T46; the proofs are
 /// in the proofs folder). Each table plays by <see cref="TableRules"/>, whatever happens at the others.
 /// </summary>
 public static class RoomRules

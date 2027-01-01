@@ -1,5 +1,5 @@
 include "TheRules.dfy"
-// The rules around the game, written from docs/physics-verification-plan.md (T33 to T37, T40, T42 and T43), not from the
+// The rules around the game, written from docs/game-rules.md (T33 to T37, T40, T42 and T43), not from the
 // code. SameTable.dfy proves that the game's own code does exactly this; RulesOfTheTable.dfy proves the plan's rules from it
 // one by one.
 module TheTable {
