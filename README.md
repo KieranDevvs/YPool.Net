@@ -1,6 +1,6 @@
 <div align="center">
 
-# YPool
+# YPool.NET
 
 **Yahoo! Pool, brought back as a modern .NET game, with physics and rules that are mathematically proved.**
 
